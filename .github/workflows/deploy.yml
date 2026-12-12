@@ -40,7 +40,7 @@ jobs:
       - name: Checkout arcane_lexicon dependency
         working-directory: .
         env:
-          LEXICON_REVISION: c3b7279fd4847e5e155a4e0a577a7afb6ab48ec3
+          LEXICON_REVISION: 6521eb836e814cabab7db19d63877dde78b80cfc
         run: |
           git init -q ../arcane_lexicon
           git -C ../arcane_lexicon fetch --depth 1 https://github.com/TimeZone-LLC/arcane_lexicon.git "$LEXICON_REVISION"
