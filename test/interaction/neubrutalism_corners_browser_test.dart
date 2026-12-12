@@ -189,10 +189,15 @@ void main() {
               '.corner-card',
               '#draft',
               '#stock',
-              '[role="switch"]',
-              '.neubrutalism-toggle-switch-thumb',
+              if (variant == NeubrutalismVariant.classic) '[role="switch"]',
+              if (variant == NeubrutalismVariant.classic)
+                '.neubrutalism-toggle-switch-thumb',
             ]) {
               _expectCorners(selector, expectedRounded);
+            }
+            if (variant == NeubrutalismVariant.neuComic) {
+              _expectCorners('[role="switch"]', false);
+              _expectCorners('.neubrutalism-toggle-switch-thumb', false);
             }
             _expectCorners('.explicit-square', false);
             _expectCorners('#square-avatar .neubrutalism-avatar-inner', false);

@@ -81,7 +81,7 @@ uses stylized spot inks, not an ICC-profiled CMYK print simulation.
 Patterns disappear in forced-colors and print output; reduced-motion settings
 remove animation.
 
-The [Print Club example](../../examples/neubrutalism_print_club/README.md) includes
+The [Print Club example](../../example/neubrutalism_print_club/README.md) includes
 a live Classic/NeuComic selector and direct light/dark preview links.
 
 ## Controls and motion
@@ -97,6 +97,6 @@ animate; counters pause when hidden. Reduced-motion preferences disable motion
 and let counters settle immediately. Explicit card decorations and accent colors
 remain available.
 
-Print Club's [component gallery](../../examples/neubrutalism_print_club/README.md)
+Print Club's [component gallery](../../example/neubrutalism_print_club/README.md)
 contains 37 interactive fixtures covering all 104 renderer slots, with direct
 Classic/NeuComic and light/dark controls.

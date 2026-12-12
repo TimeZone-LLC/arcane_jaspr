@@ -79,9 +79,9 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   --nb-radius-soft-lg: 2px;
   --nb-switch-track-radius: 0;
   --nb-switch-thumb-radius: 0;
-  --neucomic-control-radius: 2px 0 2px 0;
-  --neucomic-field-radius: 2px;
-  --neucomic-panel-radius: 1px;
+  --neucomic-control-radius: 0;
+  --neucomic-field-radius: 0;
+  --neucomic-panel-radius: 0;
   --neucomic-ink: var(--foreground);
   --neucomic-paper: color-mix(in srgb, var(--card) 92%, #D7C7A4);
   --neucomic-paper-edge: #DED5C3;
@@ -112,7 +112,10 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   line-height: 1.5;
 }
 
-#arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-rounded {
+html #arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-rounded {
+  --neucomic-control-radius: 4px;
+  --neucomic-field-radius: 4px;
+  --neucomic-panel-radius: 4px;
   --nb-switch-track-radius: 0;
   --nb-switch-thumb-radius: 0;
 }
@@ -205,7 +208,7 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   font-size: .9375rem !important;
 }
 
-#arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-button:is([data-variant="primary"], [data-variant="default"]), .neubrutalism-cta-card-button, .neubrutalism-pricing-card-cta):not([data-arcane-decorated]) {
+#arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-button:is([data-variant="primary"], [data-variant="default"]), .neubrutalism-cta-card-button, .neubrutalism-pricing-card-cta):not([data-arcane-decorated], [data-arcane-accent]) {
   border-width: 3px !important;
   background: var(--nb-accent) !important;
   color: var(--nb-on-accent) !important;
@@ -551,7 +554,7 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
 
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-slider-track {
   height: 4px !important;
-  border: 0 !important;
+  border: 1px solid var(--foreground) !important;
   border-radius: 0 !important;
   background: var(--border) !important;
   box-shadow: none !important;
@@ -566,7 +569,7 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-slider-thumb {
   width: 22px !important;
   height: 26px !important;
-  border: 2px solid var(--neucomic-ink) !important;
+  border: 2px solid var(--foreground) !important;
   border-radius: 0 !important;
   background: var(--neucomic-slider-thumb) !important;
   box-shadow: none !important;

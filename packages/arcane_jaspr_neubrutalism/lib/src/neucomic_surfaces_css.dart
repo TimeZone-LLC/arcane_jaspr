@@ -10,7 +10,8 @@ class NeuComicSurfacesCss {
 /* Cards frame an independent object; statistics and supporting rows stay flat. */
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-card, .arcane-structured-card, .neubrutalism-feature-card, .neubrutalism-icon-card, .neubrutalism-pricing-card, .neubrutalism-flexi-card):not([data-arcane-decorated]) {
   border: 3px solid var(--arcane-card-accent, var(--neucomic-ink)) !important;
-  border-radius: var(--neucomic-panel-radius) !important;
+  --nb-radius-soft: var(--neucomic-panel-radius);
+  border-radius: var(--neucomic-panel-radius);
   background: var(--neucomic-paper) !important;
   color: var(--neucomic-paper-ink) !important;
   box-shadow: none !important;
@@ -81,7 +82,7 @@ class NeuComicSurfacesCss {
   box-shadow: none !important;
 }
 
-#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-cta-card:not([data-arcane-decorated]) > :is(h3, p, .neubrutalism-cta-card-icon) {
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-cta-card:not([data-arcane-decorated]) > :is(h3, p, .neubrutalism-cta-card-icon):not([data-arcane-accent]) {
   color: var(--neucomic-narration-ink) !important;
 }
 
@@ -159,7 +160,7 @@ class NeuComicSurfacesCss {
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-dialog, .neubrutalism-sheet, .neubrutalism-drawer, .neubrutalism-command-dialog) {
   border: 3px solid var(--neucomic-ink) !important;
   border-radius: var(--neucomic-panel-radius) !important;
-  background: var(--neucomic-paper) !important;
+  background: var(--card) !important;
   color: var(--neucomic-paper-ink) !important;
   box-shadow: var(--neucomic-overlay-shadow) !important;
 }
@@ -353,7 +354,7 @@ class NeuComicSurfacesCss {
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-data-table-header, .neubrutalism-static-table thead) {
   border-bottom: 2px solid var(--neucomic-ink) !important;
-  background: transparent !important;
+  background: var(--card) !important;
   color: var(--foreground) !important;
 }
 

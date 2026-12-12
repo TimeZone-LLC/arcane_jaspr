@@ -245,10 +245,10 @@ void main() {
           reason: 'Selected table row text on the accent fill',
         );
         if (variant == NeubrutalismVariant.neuComic) {
-          expect(header.fontFamily, contains('Comic Neue'));
+          expect(header.fontFamily, contains('Inter'));
           expect(
             _style('.neubrutalism-static-table th').fontFamily,
-            contains('Comic Neue'),
+            contains('Inter'),
           );
         }
       });

@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:js_interop';
+
 import 'package:arcane_jaspr/arcane_jaspr.dart';
 import 'package:arcane_jaspr/core/interaction/runtime/runtime.dart';
 import 'package:arcane_jaspr_neubrutalism/arcane_jaspr_neubrutalism.dart';
@@ -227,6 +229,9 @@ void main() {
       final web.HTMLElement content = _element('.neubrutalism-dialog-content');
       final web.HTMLElement title = _element('.neubrutalism-dialog-title');
       final web.HTMLElement actions = _element('.neubrutalism-dialog-actions');
+      for (final animation in dialog.getAnimations().toDart) {
+        await animation.finished.toDart;
+      }
       final web.DOMRect dialogBounds = dialog.getBoundingClientRect();
       expect(dialogBounds.top, greaterThanOrEqualTo(16));
       expect(

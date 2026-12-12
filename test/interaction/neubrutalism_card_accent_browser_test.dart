@@ -1,6 +1,7 @@
 @TestOn('browser')
 library;
 
+import 'dart:js_interop';
 import 'dart:math' as math;
 
 import 'package:arcane_jaspr/arcane_jaspr.dart';
@@ -15,12 +16,26 @@ web.HTMLElement _element(String selector) =>
 web.CSSStyleDeclaration _style(String selector) =>
     web.window.getComputedStyle(_element(selector));
 
-double _contrast(String foreground, String background) {
+double _contrast(
+  String foreground,
+  String background, [
+  String backing = 'white',
+]) {
+  final canvas = web.HTMLCanvasElement()
+    ..width = 1
+    ..height = 1;
+  final context = canvas.getContext('2d')! as web.CanvasRenderingContext2D;
   double luminance(String color) {
-    final List<double> channels = RegExp(r'\d+(?:\.\d+)?')
-        .allMatches(color)
+    context.fillStyle = backing.toJS;
+    context.fillRect(0, 0, 1, 1);
+    context.fillStyle = color.toJS;
+    context.fillRect(0, 0, 1, 1);
+    final List<double> channels = context
+        .getImageData(0, 0, 1, 1)
+        .data
+        .toDart
         .take(3)
-        .map((Match match) => double.parse(match.group(0)!) / 255)
+        .map((int value) => value / 255)
         .map(
           (double value) => value <= 0.04045
               ? value / 12.92
@@ -121,7 +136,10 @@ void main() {
               '3px',
               reason: '$id keeps its theme frame',
             );
-            expect(frame.boxShadow, isNot('none'));
+            expect(
+              frame.boxShadow,
+              variant == NeubrutalismVariant.neuComic ? 'none' : isNot('none'),
+            );
             expect(
               _element('#$id > *').hasAttribute('data-arcane-decorated'),
               isFalse,
@@ -137,6 +155,7 @@ void main() {
                 _style('#$id > *').backgroundColor,
               ),
               greaterThanOrEqualTo(4.5),
+              reason: id,
             );
           }
           for (final String id in <String>['cta-custom', 'cta-default']) {
@@ -146,6 +165,7 @@ void main() {
             expect(
               _contrast(button.color, button.backgroundColor),
               greaterThanOrEqualTo(4.5),
+              reason: id,
             );
           }
           for (final String selector in <String>[
@@ -154,8 +174,13 @@ void main() {
           ]) {
             final web.CSSStyleDeclaration icon = _style(selector);
             expect(
-              _contrast(icon.color, icon.backgroundColor),
+              _contrast(
+                icon.color,
+                icon.backgroundColor,
+                _style('${selector.split(' ').first} > *').backgroundColor,
+              ),
               greaterThanOrEqualTo(3),
+              reason: selector,
             );
           }
         },

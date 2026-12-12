@@ -182,7 +182,9 @@ void main() {
       expect(_style('[role="checkbox"]').outlineStyle, 'solid');
       expect(
         _style('[role="checkbox"]').animationName,
-        _reduced ? 'none' : 'nb-mark-settle',
+        _reduced || variant == NeubrutalismVariant.neuComic
+            ? 'none'
+            : 'nb-mark-settle',
       );
       final web.HTMLElement toggle = _element('[role="switch"]');
       final web.HTMLElement thumb = _element(
@@ -194,8 +196,13 @@ void main() {
       expect(toggle.getAttribute('aria-checked'), 'true');
       final web.DOMRect trackRect = toggle.getBoundingClientRect();
       final web.DOMRect thumbRect = thumb.getBoundingClientRect();
-      expect(thumbRect.left, greaterThan(trackRect.left));
-      expect(thumbRect.right, lessThan(trackRect.right));
+      if (variant == NeubrutalismVariant.neuComic) {
+        expect(thumbRect.width, 0);
+        expect(web.window.getComputedStyle(toggle, '::after').opacity, '1');
+      } else {
+        expect(thumbRect.left, greaterThan(trackRect.left));
+        expect(thumbRect.right, lessThan(trackRect.right));
+      }
       expect(checkbox.getAnimations().toDart, isEmpty);
       if (_reduced) {
         expect(

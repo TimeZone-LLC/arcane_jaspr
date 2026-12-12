@@ -664,6 +664,12 @@ html.dark #arcane-root.arcane-theme-neubrutalism .kb-search-input {
   color: var(--nb-on-accent) !important;
 }
 
+@supports (color: contrast-color(red)) {
+  #arcane-root.arcane-theme-neubrutalism .neubrutalism-cta-card-button[data-arcane-accent] {
+    color: contrast-color(var(--arcane-card-accent)) !important;
+  }
+}
+
 #arcane-root.arcane-theme-neubrutalism .neubrutalism-testimonial-card [data-arcane-intrinsic-shape="avatar"]:not(img) {
   border: var(--nb-border-thin) solid var(--nb-line);
   background: var(--nb-accent) !important;
