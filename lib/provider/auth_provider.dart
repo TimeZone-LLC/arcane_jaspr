@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:arcane_jaspr/arcane_jaspr.dart';
-import 'package:fast_log/fast_log.dart';
+import 'dart:developer' as developer;
 import 'package:web/web.dart' as web;
 
 class _AuthInheritedProvider extends InheritedWidget {
@@ -51,7 +51,11 @@ class _ArcaneAuthProviderState extends State<ArcaneAuthProvider> {
   @override
   void initState() {
     super.initState();
-    verbose('ArcaneAuthProvider initializing...');
+    developer.log(
+      'ArcaneAuthProvider initializing...',
+      name: 'ArcaneAuth',
+      level: 500,
+    );
 
     JasprAuthService.instance.initialize(serverApiUrl: component.serverApiUrl);
 
@@ -71,20 +75,32 @@ class _ArcaneAuthProviderState extends State<ArcaneAuthProvider> {
 
     if (!_hasInitialized) {
       _hasInitialized = true;
-      verbose('Initial auth state received, skipping redirect');
+      developer.log(
+        'Initial auth state received, skipping redirect',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
       return;
     }
 
     if (newState.isAuthenticated && previousState.isLoading) {
       if (component.redirectOnLogin != null) {
-        info('User authenticated, redirecting to ${component.redirectOnLogin}');
+        developer.log(
+          'User authenticated, redirecting to ${component.redirectOnLogin}',
+          name: 'ArcaneAuth',
+          level: 800,
+        );
         _navigateTo(component.redirectOnLogin!);
       }
     } else if (!newState.isAuthenticated &&
         !newState.isLoading &&
         previousState.isAuthenticated) {
       if (component.redirectOnLogout != null) {
-        info('User logged out, redirecting to ${component.redirectOnLogout}');
+        developer.log(
+          'User logged out, redirecting to ${component.redirectOnLogout}',
+          name: 'ArcaneAuth',
+          level: 800,
+        );
         _navigateTo(component.redirectOnLogout!);
       }
     }

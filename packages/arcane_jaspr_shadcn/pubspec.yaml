@@ -10,7 +10,7 @@ environment:
 
 dependencies:
   arcane_jaspr: ^6.0.0
-  jaspr: '>=0.23.1 <1.0.0'
+  jaspr: ^0.23.5
   web: ^1.1.1
 
 dev_dependencies:

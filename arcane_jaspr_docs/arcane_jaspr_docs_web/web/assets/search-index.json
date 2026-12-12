@@ -1,11 +1,11 @@
 {
-  "generated": "2026-10-15T17:13:32.461107Z",
+  "generated": "2026-12-12T19:31:19.851238Z",
   "itemCount": 80,
   "items": [
     {
       "title": "Arcane Jaspr",
       "description": "Flutter-first docs for Arcane Jaspr",
-      "url": "/",
+      "url": "/arcane_jaspr/",
       "section": "",
       "keywords": [
         "arcane",
@@ -33,7 +33,7 @@
     {
       "title": "Arcane Lexicon",
       "description": "A styled front door for Arcane Jaspr documentation.",
-      "url": "/Landing",
+      "url": "/arcane_jaspr/Landing",
       "section": "Landing",
       "keywords": [
         "arcane",
@@ -44,7 +44,7 @@
     {
       "title": "ArcaneAccordion",
       "description": "Use accordions for compact question-and-answer blocks or progressive disclosure sections where one page should stay scannable.",
-      "url": "/docs/components/accordion",
+      "url": "/arcane_jaspr/docs/components/accordion",
       "section": "components",
       "keywords": [
         "arcaneaccordion"
@@ -54,7 +54,7 @@
     {
       "title": "ArcaneAlert",
       "description": "Use alerts for inline feedback, validation messages, and status updates that should be styled by the active renderer.",
-      "url": "/docs/components/alert",
+      "url": "/arcane_jaspr/docs/components/alert",
       "section": "components",
       "keywords": [
         "arcanealert",
@@ -65,7 +65,7 @@
     {
       "title": "ArcaneAlertDialog",
       "description": "Use alert dialogs for focused confirmation moments where the user needs a clear title, message, and acknowledgement action.",
-      "url": "/docs/components/alert-dialog",
+      "url": "/arcane_jaspr/docs/components/alert-dialog",
       "section": "components",
       "keywords": [
         "arcanealertdialog"
@@ -75,7 +75,7 @@
     {
       "title": "ArcaneAspectRatio",
       "description": "Use aspect ratio containers to keep media, charts, and framed previews stable across responsive widths.",
-      "url": "/docs/components/aspect-ratio",
+      "url": "/arcane_jaspr/docs/components/aspect-ratio",
       "section": "components",
       "keywords": [
         "arcaneaspectratio"
@@ -85,7 +85,7 @@
     {
       "title": "ArcaneAvatar",
       "description": "Use avatars and avatar groups for people, teams, account identity, and compact ownership signals.",
-      "url": "/docs/components/avatar",
+      "url": "/arcane_jaspr/docs/components/avatar",
       "section": "components",
       "keywords": [
         "arcaneavatar"
@@ -95,7 +95,7 @@
     {
       "title": "ArcaneBreadcrumbs",
       "description": "Use breadcrumbs to show hierarchy and give users a quick route back through nested documentation or app pages.",
-      "url": "/docs/components/breadcrumb",
+      "url": "/arcane_jaspr/docs/components/breadcrumb",
       "section": "components",
       "keywords": [
         "arcanebreadcrumbs"
@@ -105,7 +105,7 @@
     {
       "title": "ArcaneCalendar",
       "description": "Use calendars for visible date selection surfaces that can inherit renderer-specific spacing, border, and state treatment.",
-      "url": "/docs/components/calendar",
+      "url": "/arcane_jaspr/docs/components/calendar",
       "section": "components",
       "keywords": [
         "arcanecalendar"
@@ -115,7 +115,7 @@
     {
       "title": "ArcaneChart",
       "description": "Use charts for lightweight value comparisons that should match the surrounding component theme.",
-      "url": "/docs/components/chart",
+      "url": "/arcane_jaspr/docs/components/chart",
       "section": "components",
       "keywords": [
         "arcanechart",
@@ -126,7 +126,7 @@
     {
       "title": "ArcaneCheckbox",
       "description": "Use checkboxes for independent boolean choices with optional label and description copy.",
-      "url": "/docs/components/checkbox",
+      "url": "/arcane_jaspr/docs/components/checkbox",
       "section": "components",
       "keywords": [
         "arcanecheckbox"
@@ -136,7 +136,7 @@
     {
       "title": "ArcaneCombobox",
       "description": "Use comboboxes when users need to choose from named options with search-friendly semantics.",
-      "url": "/docs/components/combobox",
+      "url": "/arcane_jaspr/docs/components/combobox",
       "section": "components",
       "keywords": [
         "arcanecombobox"
@@ -146,7 +146,7 @@
     {
       "title": "ArcaneCommand",
       "description": "Use command surfaces for launcher-style navigation and power-user action palettes.",
-      "url": "/docs/components/command",
+      "url": "/arcane_jaspr/docs/components/command",
       "section": "components",
       "keywords": [
         "arcanecommand"
@@ -156,7 +156,7 @@
     {
       "title": "ArcaneContextMenu",
       "description": "Use context menus for secondary actions attached to a specific trigger or surface.",
-      "url": "/docs/components/context-menu",
+      "url": "/arcane_jaspr/docs/components/context-menu",
       "section": "components",
       "keywords": [
         "arcanecontextmenu"
@@ -166,7 +166,7 @@
     {
       "title": "ArcaneDatePicker",
       "description": "Use date pickers for form-style date selection with label support and renderer-owned input chrome.",
-      "url": "/docs/components/date-picker",
+      "url": "/arcane_jaspr/docs/components/date-picker",
       "section": "components",
       "keywords": [
         "arcanedatepicker"
@@ -176,7 +176,7 @@
     {
       "title": "ArcaneDialog",
       "description": "Use dialogs for contained tasks that need title, body content, and action buttons.",
-      "url": "/docs/components/dialog",
+      "url": "/arcane_jaspr/docs/components/dialog",
       "section": "components",
       "keywords": [
         "arcanedialog"
@@ -186,7 +186,7 @@
     {
       "title": "ArcaneDirection",
       "description": "Use direction wrappers when a subtree needs explicit left-to-right, right-to-left, or automatic text direction.",
-      "url": "/docs/components/direction",
+      "url": "/arcane_jaspr/docs/components/direction",
       "section": "components",
       "keywords": [
         "arcanedirection"
@@ -196,17 +196,21 @@
     {
       "title": "ArcaneDisclosure",
       "description": "Use collapsible disclosure when secondary content should stay accessible without dominating the page.",
-      "url": "/docs/components/collapsible",
+      "url": "/arcane_jaspr/docs/components/collapsible",
       "section": "components",
       "keywords": [
-        "arcanedisclosure"
+        "arcanedisclosure",
+        "controlled",
+        "onopenchange",
+        "open",
+        "state"
       ],
-      "content": "ArcaneDisclosure Use collapsible disclosure when secondary content should stay accessible without dominating the page. The live preview and code sample above use the neutral API. The selected stylesheet owns spacing, density, radius, color, and interaction styling, so the same app code can render differently under Shadcn or Neon. Source: See the $1 for the full exported surface and source mapping."
+      "content": "ArcaneDisclosure Use collapsible disclosure when secondary content should stay accessible without dominating the page. The live preview and code sample above use the neutral API. The selected stylesheet owns spacing, density, radius, color, and interaction styling, so the same app code can render differently under Shadcn or Neon. Controlled open state By default the browser opens and closes the disclosure, and only sets where it starts. Pass to own the state: a click on the summary calls it with"
     },
     {
       "title": "ArcaneDrawer",
       "description": "Use drawers for temporary side panels, navigation overlays, and narrow-screen detail surfaces.",
-      "url": "/docs/components/drawer",
+      "url": "/arcane_jaspr/docs/components/drawer",
       "section": "components",
       "keywords": [
         "arcanedrawer"
@@ -216,7 +220,7 @@
     {
       "title": "ArcaneDropdownMenu",
       "description": "Use dropdown menus for compact action lists attached to a button-like trigger.",
-      "url": "/docs/components/dropdown-menu",
+      "url": "/arcane_jaspr/docs/components/dropdown-menu",
       "section": "components",
       "keywords": [
         "arcanedropdownmenu"
@@ -226,7 +230,7 @@
     {
       "title": "ArcaneEmptyState",
       "description": "Use empty states when a list, table, or workflow has no content and should offer a next action.",
-      "url": "/docs/components/empty",
+      "url": "/arcane_jaspr/docs/components/empty",
       "section": "components",
       "keywords": [
         "arcaneemptystate"
@@ -234,20 +238,9 @@
       "content": "ArcaneEmptyState Use empty states when a list, table, or workflow has no content and should offer a next action. The live preview and code sample above use the neutral API. The selected stylesheet owns spacing, density, radius, color, and interaction styling, so the same app code can render differently under Shadcn or Neon. Source: See the $1 for the full exported surface and source mapping."
     },
     {
-      "title": "ArcaneFieldWrapper",
-      "description": "Use field wrappers to pair an input with label, helper text, and validation-ready layout.",
-      "url": "/docs/components/field",
-      "section": "components",
-      "keywords": [
-        "arcanefieldwrapper",
-        "fieldid"
-      ],
-      "content": "ArcaneFieldWrapper Use field wrappers to pair an input with label, helper text, and validation-ready layout. Set to the of the wrapped input to associate the visible label with that control. Clicking the label focuses the input, and assistive technology reads the label as its accessible name. The live preview and code sample above use the neutral API. The selected stylesheet owns spacing, density, radius, color, and interaction styling, so the same app code can render differently under Shadcn or"
-    },
-    {
       "title": "ArcaneHoverCard",
       "description": "Use hover cards for lightweight contextual previews that should appear near a trigger.",
-      "url": "/docs/components/hover-card",
+      "url": "/arcane_jaspr/docs/components/hover-card",
       "section": "components",
       "keywords": [
         "arcanehovercard"
@@ -257,7 +250,7 @@
     {
       "title": "ArcaneInputGroup",
       "description": "Use input groups when an input and action button need to read as one related control.",
-      "url": "/docs/components/input-group",
+      "url": "/arcane_jaspr/docs/components/input-group",
       "section": "components",
       "keywords": [
         "arcaneinputgroup"
@@ -267,7 +260,7 @@
     {
       "title": "ArcaneItem",
       "description": "Use items for clickable rows and navigation entries that need renderer-owned hit area and state styling.",
-      "url": "/docs/components/item",
+      "url": "/arcane_jaspr/docs/components/item",
       "section": "components",
       "keywords": [
         "arcaneitem",
@@ -278,7 +271,7 @@
     {
       "title": "ArcaneKbd",
       "description": "Use keyboard tokens for shortcuts, key hints, and command documentation.",
-      "url": "/docs/components/kbd",
+      "url": "/arcane_jaspr/docs/components/kbd",
       "section": "components",
       "keywords": [
         "arcanekbd",
@@ -289,7 +282,7 @@
     {
       "title": "ArcaneMenubar",
       "description": "Use menubars for app-style command groups that expose nested menu actions.",
-      "url": "/docs/components/menubar",
+      "url": "/arcane_jaspr/docs/components/menubar",
       "section": "components",
       "keywords": [
         "arcanemenubar"
@@ -299,7 +292,7 @@
     {
       "title": "ArcaneNavDropdown",
       "description": "Use navigation menus for top-level navigation with richer dropdown content.",
-      "url": "/docs/components/navigation-menu",
+      "url": "/arcane_jaspr/docs/components/navigation-menu",
       "section": "components",
       "keywords": [
         "arcanenavdropdown"
@@ -309,7 +302,7 @@
     {
       "title": "ArcaneOtpInput",
       "description": "Use OTP inputs for short segmented verification codes and other fixed-length token entry.",
-      "url": "/docs/components/input-otp",
+      "url": "/arcane_jaspr/docs/components/input-otp",
       "section": "components",
       "keywords": [
         "arcaneotpinput"
@@ -319,7 +312,7 @@
     {
       "title": "ArcanePagination",
       "description": "Use pagination for bounded result sets where users need page navigation without custom chrome.",
-      "url": "/docs/components/pagination",
+      "url": "/arcane_jaspr/docs/components/pagination",
       "section": "components",
       "keywords": [
         "arcanepagination"
@@ -329,7 +322,7 @@
     {
       "title": "ArcanePopover",
       "description": "Use popovers for small anchored panels that should be visible without leaving the current page.",
-      "url": "/docs/components/popover",
+      "url": "/arcane_jaspr/docs/components/popover",
       "section": "components",
       "keywords": [
         "arcanepopover"
@@ -339,7 +332,7 @@
     {
       "title": "ArcaneProgressBar",
       "description": "Use progress bars to show determinate task progress with renderer-owned sizing and status color.",
-      "url": "/docs/components/progress",
+      "url": "/arcane_jaspr/docs/components/progress",
       "section": "components",
       "keywords": [
         "0.0",
@@ -352,7 +345,7 @@
     {
       "title": "ArcaneRadioGroup",
       "description": "Use radio groups when exactly one option should be selected from a small set.",
-      "url": "/docs/components/radio-group",
+      "url": "/arcane_jaspr/docs/components/radio-group",
       "section": "components",
       "keywords": [
         "arcaneradiogroup"
@@ -362,7 +355,7 @@
     {
       "title": "ArcaneResizable",
       "description": "Use resizable layouts for workbench-style panes and split surfaces.",
-      "url": "/docs/components/resizable",
+      "url": "/arcane_jaspr/docs/components/resizable",
       "section": "components",
       "keywords": [
         "arcaneresizable"
@@ -372,7 +365,7 @@
     {
       "title": "ArcaneScrollArea",
       "description": "Use scroll areas when a bounded region should manage overflow without changing the surrounding layout.",
-      "url": "/docs/components/scroll-area",
+      "url": "/arcane_jaspr/docs/components/scroll-area",
       "section": "components",
       "keywords": [
         "arcanescrollarea"
@@ -382,7 +375,7 @@
     {
       "title": "ArcaneSelect",
       "description": "Use selects for constrained option picking in forms and toolbars.",
-      "url": "/docs/components/select",
+      "url": "/arcane_jaspr/docs/components/select",
       "section": "components",
       "keywords": [
         "arcaneselect"
@@ -392,7 +385,7 @@
     {
       "title": "ArcaneSeparator",
       "description": "Use separators to divide related content with optional labels that stay theme-aware.",
-      "url": "/docs/components/separator",
+      "url": "/arcane_jaspr/docs/components/separator",
       "section": "components",
       "keywords": [
         "arcaneseparator"
@@ -402,7 +395,7 @@
     {
       "title": "ArcaneSheet",
       "description": "Use sheets for temporary panels that slide from an edge while preserving the user context.",
-      "url": "/docs/components/sheet",
+      "url": "/arcane_jaspr/docs/components/sheet",
       "section": "components",
       "keywords": [
         "arcanesheet"
@@ -412,7 +405,7 @@
     {
       "title": "ArcaneSidebar",
       "description": "Use sidebars for durable app navigation, workspace sections, and shell-level commands.",
-      "url": "/docs/components/sidebar",
+      "url": "/arcane_jaspr/docs/components/sidebar",
       "section": "components",
       "keywords": [
         "arcanesidebar"
@@ -422,7 +415,7 @@
     {
       "title": "ArcaneSkeleton",
       "description": "Use skeletons to reserve layout while data is loading.",
-      "url": "/docs/components/skeleton",
+      "url": "/arcane_jaspr/docs/components/skeleton",
       "section": "components",
       "keywords": [
         "arcaneskeleton"
@@ -432,7 +425,7 @@
     {
       "title": "ArcaneSlider",
       "description": "Use sliders for bounded numeric choices where direct manipulation is more efficient than typing.",
-      "url": "/docs/components/slider",
+      "url": "/arcane_jaspr/docs/components/slider",
       "section": "components",
       "keywords": [
         "arcaneslider"
@@ -442,7 +435,7 @@
     {
       "title": "ArcaneSonner",
       "description": "Use sonner surfaces for toast stacks and transient notifications.",
-      "url": "/docs/components/sonner",
+      "url": "/arcane_jaspr/docs/components/sonner",
       "section": "components",
       "keywords": [
         "arcanesonner"
@@ -452,7 +445,7 @@
     {
       "title": "ArcaneSpinner",
       "description": "Use spinners for indeterminate loading states and short pending operations.",
-      "url": "/docs/components/spinner",
+      "url": "/arcane_jaspr/docs/components/spinner",
       "section": "components",
       "keywords": [
         "arcanespinner"
@@ -462,7 +455,7 @@
     {
       "title": "ArcaneStatusBadge",
       "description": "Use badges for status, category, and lightweight metadata that needs a compact visual treatment.",
-      "url": "/docs/components/badge",
+      "url": "/arcane_jaspr/docs/components/badge",
       "section": "components",
       "keywords": [
         "arcanestatusbadge"
@@ -472,7 +465,7 @@
     {
       "title": "ArcaneTabs",
       "description": "Use tabs to switch between related panels without leaving the current route.",
-      "url": "/docs/components/tabs",
+      "url": "/arcane_jaspr/docs/components/tabs",
       "section": "components",
       "keywords": [
         "arcanetabs"
@@ -482,7 +475,7 @@
     {
       "title": "ArcaneToggleButton",
       "description": "Use toggles for independent pressed/unpressed controls such as formatting or tool modes.",
-      "url": "/docs/components/toggle",
+      "url": "/arcane_jaspr/docs/components/toggle",
       "section": "components",
       "keywords": [
         "arcanetogglebutton"
@@ -492,7 +485,7 @@
     {
       "title": "ArcaneToggleGroup",
       "description": "Use toggle groups for mutually related segmented choices.",
-      "url": "/docs/components/toggle-group",
+      "url": "/arcane_jaspr/docs/components/toggle-group",
       "section": "components",
       "keywords": [
         "arcanetogglegroup"
@@ -502,7 +495,7 @@
     {
       "title": "ArcaneToggleSwitch",
       "description": "Use switches for immediate on/off settings.",
-      "url": "/docs/components/switch",
+      "url": "/arcane_jaspr/docs/components/switch",
       "section": "components",
       "keywords": [
         "arcanetoggleswitch"
@@ -512,7 +505,7 @@
     {
       "title": "ArcaneTooltip",
       "description": "Use tooltips for short contextual help on controls that should not add permanent page text.",
-      "url": "/docs/components/tooltip",
+      "url": "/arcane_jaspr/docs/components/tooltip",
       "section": "components",
       "keywords": [
         "arcanetooltip"
@@ -521,8 +514,8 @@
     },
     {
       "title": "Ascii",
-      "description": "The Ascii theme, with live component examples, text motion, and datum lines.",
-      "url": "/ascii",
+      "description": "Paper, ink, fine datum lines, and smooth orbital and text motion.",
+      "url": "/arcane_jaspr/ascii",
       "section": "",
       "keywords": [
         ".\n\n",
@@ -530,8 +523,11 @@
         "arcane",
         "arcaneapp",
         "arcaneslotcounter",
+        "artcraft",
         "ascii",
         "asciidatum",
+        "asciiorbit",
+        "asciireveal",
         "asciistylesheet",
         "asciitext",
         "asciitextmotion",
@@ -541,22 +537,25 @@
         "datum",
         "ink",
         "installation",
+        "javascript",
         "knowledgebaseapp",
         "lexicon",
         "lines",
         "motion",
+        "orbit",
         "paper",
         "reduced",
+        "reveal",
         "selection",
         "siteconfig",
         "text"
       ],
-      "content": "Installation Ascii is a renderer package for Arcane Jaspr. Add the core and theme packages to a Jaspr project using local checkout paths: Import the theme and pass to the application root. Existing Arcane buttons, forms, tables, menus, dialogs, and layouts use the theme automatically. Paper and ink uses the paper palette. uses the ink palette. Keep the selected brightness in application state and rebuild when a toggle changes it. Theme selection does not require separate component trees or custo"
+      "content": "Installation Ascii is a renderer package for Arcane Jaspr. Add the core and theme packages to a Jaspr project using local checkout paths: Import the theme and pass to the application root. Existing Arcane buttons, forms, tables, menus, dialogs, and layouts use the theme automatically. Paper and ink Warm neutral surfaces and fine rules keep content prominent. Headings and reading text use proportional type; controls, annotations, and numeric readouts retain the monospace character. The visual and"
     },
     {
       "title": "Authoring like Flutter",
       "description": "Semantic decoration interpreted by each theme, plus bounded literal overrides",
-      "url": "/docs/concepts/permeability",
+      "url": "/arcane_jaspr/docs/concepts/permeability",
       "section": "concepts",
       "keywords": [
         "arcaneapp",
@@ -610,7 +609,7 @@
     {
       "title": "Borders",
       "description": "Reference for border, radius, and outline enums",
-      "url": "/docs/styles/borders",
+      "url": "/arcane_jaspr/docs/styles/borders",
       "section": "styles",
       "keywords": [
         "accent",
@@ -665,7 +664,7 @@
     {
       "title": "Button",
       "description": "Use buttons for primary, secondary, and outline actions while leaving visual weight and sizing to the selected renderer.",
-      "url": "/docs/components/button",
+      "url": "/arcane_jaspr/docs/components/button",
       "section": "components",
       "keywords": [
         "button"
@@ -675,7 +674,7 @@
     {
       "title": "ButtonGroup",
       "description": "Use button groups when related actions should be presented as one compact control cluster.",
-      "url": "/docs/components/button-group",
+      "url": "/arcane_jaspr/docs/components/button-group",
       "section": "components",
       "keywords": [
         "buttongroup"
@@ -685,7 +684,7 @@
     {
       "title": "Card",
       "description": "Use cards to group related content into a renderer-owned surface without hard-coding padding, radius, or elevation.",
-      "url": "/docs/components/card",
+      "url": "/arcane_jaspr/docs/components/card",
       "section": "components",
       "keywords": [
         "card",
@@ -696,7 +695,7 @@
     {
       "title": "Card Family",
       "description": "StatCard, FeatureCard, CtaCard, TestimonialCard, and PricingCard on the primary surface",
-      "url": "/docs/components/card-family",
+      "url": "/arcane_jaspr/docs/components/card-family",
       "section": "components",
       "keywords": [
         ".\n\n",
@@ -727,7 +726,7 @@
     {
       "title": "CardCarousel",
       "description": "Use carousels for horizontally browsable cards, feature blocks, and compact preview collections.",
-      "url": "/docs/components/carousel",
+      "url": "/arcane_jaspr/docs/components/carousel",
       "section": "components",
       "keywords": [
         "cardcarousel"
@@ -737,7 +736,7 @@
     {
       "title": "Color Operations",
       "description": "Opacity and blend helpers for any CSS color string via the ArcaneColorOps extension",
-      "url": "/docs/styles/color-ops",
+      "url": "/arcane_jaspr/docs/styles/color-ops",
       "section": "styles",
       "keywords": [
         "${color}30",
@@ -767,7 +766,7 @@
     {
       "title": "Colors",
       "description": "Reference for background, text, and border color enums",
-      "url": "/docs/styles/colors",
+      "url": "/arcane_jaspr/docs/styles/colors",
       "section": "styles",
       "keywords": [
         "#000000",
@@ -858,7 +857,7 @@
     {
       "title": "Component Catalog",
       "description": "Generated Arcane Jaspr surface catalog for the Flutter-first primary import and advanced HTML escape hatch",
-      "url": "/docs/components-catalog",
+      "url": "/arcane_jaspr/docs/components-catalog",
       "section": "docs",
       "keywords": [
         "(22)",
@@ -1165,7 +1164,7 @@
     {
       "title": "DataTable",
       "description": "Use data tables for structured records where columns, rows, and cell renderers stay declarative.",
-      "url": "/docs/components/data-table",
+      "url": "/arcane_jaspr/docs/components/data-table",
       "section": "components",
       "keywords": [
         "datatable"
@@ -1175,7 +1174,7 @@
     {
       "title": "Deployment",
       "description": "Deploy your documentation to production",
-      "url": "/guides/deployment",
+      "url": "/arcane_jaspr/guides/deployment",
       "section": "guides",
       "keywords": [
         ":\n\n",
@@ -1198,7 +1197,7 @@
     {
       "title": "Design Tokens",
       "description": "Reference for all Arcane UI design tokens",
-      "url": "/docs/concepts/tokens",
+      "url": "/arcane_jaspr/docs/concepts/tokens",
       "section": "concepts",
       "keywords": [
         "(arcanecolors)",
@@ -1377,7 +1376,7 @@
     {
       "title": "Display & Layout",
       "description": "Reference for display, position, and flex layout enums",
-      "url": "/docs/styles/display",
+      "url": "/arcane_jaspr/docs/styles/display",
       "section": "styles",
       "keywords": [
         "alignitems",
@@ -1423,7 +1422,7 @@
     {
       "title": "Effects",
       "description": "Reference for shadow, transition, transform, and other effect enums",
-      "url": "/docs/styles/effects",
+      "url": "/arcane_jaspr/docs/styles/effects",
       "section": "styles",
       "keywords": [
         "alignitems",
@@ -1464,7 +1463,7 @@
     {
       "title": "Ergonomics",
       "description": "The cx class-join helper and semantic tag on Container",
-      "url": "/docs/concepts/ergonomics",
+      "url": "/arcane_jaspr/docs/concepts/ergonomics",
       "section": "concepts",
       "keywords": [
         "_joinclasses",
@@ -1483,9 +1482,48 @@
       "content": "Ergonomics A couple of small helpers remove boilerplate that otherwise gets copy-pasted across a codebase. cx: joining class names joins CSS class names into a single space-separated string, skipping and blank entries. It replaces the ad-hoc helper that tends to get reinvented at every call site that composes conditional classes. Source: Pass it to any parameter, mixing always-on classes with conditional ones: and whitespace-only entries are dropped, so a branch simply contributes nothing: Seman"
     },
     {
+      "title": "Field",
+      "description": "Lay out a label, a control, help text and errors as one accessible form field.",
+      "url": "/arcane_jaspr/docs/components/field",
+      "section": "components",
+      "keywords": [
+        "and",
+        "arcanefieldcontent",
+        "arcanefielddescription",
+        "arcanefielderror",
+        "arcanefieldgroup",
+        "arcanefieldlabel",
+        "arcanefieldlegend",
+        "arcanefieldscope",
+        "arcanefieldseparator",
+        "arcanefieldset",
+        "arcanefieldtitle",
+        "arcanefieldwrapper",
+        "arcaneformfield",
+        "arcaneselect",
+        "arcanetoggleswitch",
+        "controls",
+        "field",
+        "fieldorientation",
+        "hand-built",
+        "hooks",
+        "infobutton",
+        "labels",
+        "links",
+        "orientation",
+        "separators",
+        "sets",
+        "states",
+        "styling",
+        "textarea",
+        "textinput"
+      ],
+      "content": "Field The field components follow shadcn's family. A field pairs a label with its control, puts help text and errors under it, and wires the accessibility links for you. Source: Labels and links renders a pointing at the field's . Leave out and the field generates one. , , and inside a field take that id on their own. They also link every and through , and set when the field is . Put descriptions and errors directly in the field or in its , so the field can find them. Any other control reads the"
+    },
+    {
       "title": "Import Surfaces",
       "description": "There is no alias layer; use the primary import first and advanced imports only by choice",
-      "url": "/docs/concepts/aliases",
+      "url": "/arcane_jaspr/docs/concepts/aliases",
       "section": "concepts",
       "keywords": [
         "advanced",
@@ -1505,7 +1543,7 @@
     {
       "title": "Installation",
       "description": "Build the canonical counter app with the Flutter-first Arcane Jaspr surface",
-      "url": "/docs/quick-start",
+      "url": "/arcane_jaspr/docs/quick-start",
       "section": "docs",
       "keywords": [
         "app",
@@ -1536,7 +1574,7 @@
     {
       "title": "Introduction",
       "description": "Arcane Jaspr primary surface and documentation map",
-      "url": "/docs",
+      "url": "/arcane_jaspr/docs",
       "section": "docs",
       "keywords": [
         "advanced",
@@ -1568,7 +1606,7 @@
     {
       "title": "Quick Start",
       "description": "Add Arcane Jaspr to a Jaspr project or scaffold a project with Oracular",
-      "url": "/docs/installation",
+      "url": "/arcane_jaspr/docs/installation",
       "section": "docs",
       "keywords": [
         "add",
@@ -1612,7 +1650,7 @@
     {
       "title": "Spacing",
       "description": "Reference for padding, margin, and gap enums",
-      "url": "/docs/styles/spacing",
+      "url": "/arcane_jaspr/docs/styles/spacing",
       "section": "styles",
       "keywords": [
         "(vertical",
@@ -1670,7 +1708,7 @@
     {
       "title": "StaticTable",
       "description": "Use static tables for simple tabular content that does not need sorting or row state.",
-      "url": "/docs/components/table",
+      "url": "/arcane_jaspr/docs/components/table",
       "section": "components",
       "keywords": [
         "statictable"
@@ -1680,7 +1718,7 @@
     {
       "title": "Styling",
       "description": "Learn how to style components using ArcaneStyleData",
-      "url": "/docs/concepts/styling",
+      "url": "/arcane_jaspr/docs/concepts/styling",
       "section": "concepts",
       "keywords": [
         ":\n\n",
@@ -1747,7 +1785,7 @@
     {
       "title": "Styling",
       "description": "Preview renderer-owned styling and copy the ArcaneStyleData shape used by the active stylesheet.",
-      "url": "/styling",
+      "url": "/arcane_jaspr/styling",
       "section": "",
       "keywords": [
         "arcanebox",
@@ -1769,7 +1807,7 @@
     {
       "title": "Text",
       "description": "Use typography primitives to express semantic text hierarchy without hard-coded CSS.",
-      "url": "/docs/components/typography",
+      "url": "/arcane_jaspr/docs/components/typography",
       "section": "components",
       "keywords": [
         "text"
@@ -1779,7 +1817,7 @@
     {
       "title": "TextArea",
       "description": "Use text areas for multi-line text entry with renderer-owned resize and field chrome.",
-      "url": "/docs/components/textarea",
+      "url": "/arcane_jaspr/docs/components/textarea",
       "section": "components",
       "keywords": [
         "textarea"
@@ -1789,7 +1827,7 @@
     {
       "title": "TextInput",
       "description": "Use text inputs for simple labeled text entry while renderer packages own the field density and border treatment.",
-      "url": "/docs/components/input",
+      "url": "/arcane_jaspr/docs/components/input",
       "section": "components",
       "keywords": [
         "textinput"
@@ -1799,20 +1837,24 @@
     {
       "title": "Theming",
       "description": "Learn how to configure stylesheets and theming in Arcane Jaspr",
-      "url": "/docs/concepts/theming",
+      "url": "/arcane_jaspr/docs/concepts/theming",
       "section": "concepts",
       "keywords": [
         ":\n\n",
         "aliases",
+        "and",
         "arcane",
         "arcaneapp",
         "arcanebox",
         "arcanescaffold",
+        "arcaneselect",
+        "arcaneslider",
         "arcanestyledata",
         "arcanestylesheet",
         "arcanethemetoggle",
         "asciistylesheet",
         "available",
+        "black",
         "borderpreset",
         "brightness",
         "buildcontext",
@@ -1831,8 +1873,10 @@
         "myrenderers",
         "mystylesheet",
         "neonstylesheet",
+        "neubrutalism",
         "neubrutalismstylesheet",
         "neubrutalismtheme",
+        "red",
         "renderers",
         "shadcnstylesheet",
         "site",
@@ -1843,6 +1887,7 @@
         "stylesheets",
         "support",
         "textcolor",
+        "textinput",
         "theme",
         "theming",
         "toggle",
@@ -1856,7 +1901,7 @@
     {
       "title": "Typography",
       "description": "Reference for font size, weight, family, and text styling enums",
-      "url": "/docs/styles/typography",
+      "url": "/arcane_jaspr/docs/styles/typography",
       "section": "styles",
       "keywords": [
         "12px",
@@ -1917,7 +1962,7 @@
     {
       "title": "Why Jaspr?",
       "description": "When to choose Jaspr over Flutter for web development",
-      "url": "/docs/why-jaspr",
+      "url": "/arcane_jaspr/docs/why-jaspr",
       "section": "docs",
       "keywords": [
         "<a>",

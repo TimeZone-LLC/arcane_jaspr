@@ -5,7 +5,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:fast_log/fast_log.dart';
 
 /// Dart reserved words that need special handling
 const Set<String> dartReservedWords = <String>{
@@ -298,7 +297,7 @@ void main() async {
   // Read icon info from the lucide font info.json
   final File infoFile = File('assets/fonts/lucide/info.json');
   if (!infoFile.existsSync()) {
-    error(
+    stderr.writeln(
       'info.json not found. Run: npm pack lucide-static && extract font files',
     );
     exit(1);
@@ -530,7 +529,7 @@ class ArcaneIcon {
 
     // Get the codepoint for the target icon
     if (!codepoints.containsKey(targetIconName)) {
-      warn('Alias "$aliasName" -> "$targetIconName" not found in icon set');
+      stderr.writeln('Alias "$aliasName" -> "$targetIconName" not found in icon set');
       continue;
     }
 
@@ -578,7 +577,7 @@ class ArcaneIcon {
   final File outputFile = File('lib/component/view/icon.dart');
   await outputFile.writeAsString(buffer.toString());
 
-  info('Generated ${outputFile.path} with ${iconNames.length} icons');
+  stdout.writeln('Generated ${outputFile.path} with ${iconNames.length} icons');
 
   // Generate CSS file for the font
   await _generateFontCss();
@@ -603,5 +602,5 @@ Future<void> _generateFontCss() async {
 
   final File cssFile = File('assets/fonts/lucide/lucide.css');
   await cssFile.writeAsString(css);
-  info('Generated ${cssFile.path}');
+  stdout.writeln('Generated ${cssFile.path}');
 }

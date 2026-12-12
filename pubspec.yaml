@@ -9,17 +9,16 @@ environment:
   sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
-  jaspr: '>=0.23.1 <1.0.0'
-  meta: ^1.18.3
-  fast_log: ^1.0.7
+  jaspr: ^0.23.5
+  meta: ^1.19.0
   web: ^1.1.1
-  http: ^1.6.0
+  http: ^1.7.0
 
 dev_dependencies:
-  jaspr_test: '>=0.23.1 <1.0.0'
+  jaspr_test: ^0.23.5
   lints: ^6.1.0
   build_runner: ^2.15.0
-  jaspr_builder: '>=0.23.1 <1.0.0'
+  jaspr_builder: ^0.23.5
   arcane_jaspr_shadcn:
     path: packages/arcane_jaspr_shadcn
   arcane_jaspr_neon:

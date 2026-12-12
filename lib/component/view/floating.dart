@@ -291,6 +291,7 @@ class _ArcaneHoverCardState extends State<ArcaneHoverCard> {
   }
 
   void _handleBlur() {
+    if (!mounted) return;
     _focused = false;
     if (!_hovered) _startCloseTimer();
   }

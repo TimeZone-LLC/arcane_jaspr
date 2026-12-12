@@ -7,6 +7,6 @@
     "test:layout": "node ascii-layout.test.mjs"
   },
   "devDependencies": {
-    "playwright": "1.62.1"
+    "playwright": "1.66.0"
   }
 }

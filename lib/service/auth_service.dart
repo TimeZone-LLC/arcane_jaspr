@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
-import 'package:fast_log/fast_log.dart';
+import 'dart:developer' as developer;
 import 'package:http/http.dart' as http;
 
 import 'auth_state.dart';
@@ -15,9 +15,13 @@ extension type _FirebaseAuth._(JSObject _) implements JSObject {
   external _FirebaseUser? get currentUser;
   external JSPromise<_UserCredential> signInWithPopup(_AuthProvider provider);
   external JSPromise<_UserCredential> signInWithEmailAndPassword(
-      String email, String password);
+    String email,
+    String password,
+  );
   external JSPromise<_UserCredential> createUserWithEmailAndPassword(
-      String email, String password);
+    String email,
+    String password,
+  );
   external JSPromise<JSAny?> signOut();
   external JSPromise<JSAny?> sendPasswordResetEmail(String email);
   external void onAuthStateChanged(JSFunction callback);
@@ -87,19 +91,31 @@ class JasprAuthService {
 
   void initialize({String? serverApiUrl}) {
     _serverApiUrl = serverApiUrl;
-    verbose('JasprAuthService initializing...');
+    developer.log(
+      'JasprAuthService initializing...',
+      name: 'ArcaneAuth',
+      level: 500,
+    );
 
     void callback(JSAny? user) {
       _handleAuthStateChange(user as _FirebaseUser?);
     }
 
     _firebase.auth().onAuthStateChanged(callback.toJS);
-    info('JasprAuthService initialized');
+    developer.log(
+      'JasprAuthService initialized',
+      name: 'ArcaneAuth',
+      level: 800,
+    );
   }
 
   Future<void> _handleAuthStateChange(_FirebaseUser? firebaseUser) async {
     if (firebaseUser != null) {
-      verbose('Auth state changed: user signed in (${firebaseUser.uid})');
+      developer.log(
+        'Auth state changed: user signed in (${firebaseUser.uid})',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
 
       final JSString jsToken = await firebaseUser.getIdToken().toDart;
       final String idToken = jsToken.toDart;
@@ -120,7 +136,11 @@ class JasprAuthService {
 
       _updateState(AuthState.authenticated(authUser));
     } else {
-      verbose('Auth state changed: user signed out');
+      developer.log(
+        'Auth state changed: user signed out',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
       _updateState(const AuthState.unauthenticated());
     }
   }
@@ -131,35 +151,45 @@ class JasprAuthService {
   }
 
   Future<void> signInWithGitHub() async {
-    print('[ArcaneAuth] signInWithGitHub called');
     _updateState(const AuthState.loading());
     try {
-      verbose('Signing in with GitHub...');
-      print('[ArcaneAuth] Creating GitHub provider...');
+      developer.log(
+        'Signing in with GitHub...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
+
       final _GithubAuthProvider provider = _GithubAuthProvider();
-      print('[ArcaneAuth] Calling signInWithPopup...');
+
       await _firebase.auth().signInWithPopup(provider).toDart;
-      print('[ArcaneAuth] signInWithPopup completed');
     } catch (e) {
-      print('[ArcaneAuth] GitHub sign-in error: $e');
-      error('GitHub sign-in failed: $e');
+      developer.log(
+        'GitHub sign-in failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
 
   Future<void> signInWithGoogle() async {
-    print('[ArcaneAuth] signInWithGoogle called');
     _updateState(const AuthState.loading());
     try {
-      verbose('Signing in with Google...');
-      print('[ArcaneAuth] Creating Google provider...');
+      developer.log(
+        'Signing in with Google...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
+
       final _GoogleAuthProvider provider = _GoogleAuthProvider();
-      print('[ArcaneAuth] Calling signInWithPopup...');
+
       await _firebase.auth().signInWithPopup(provider).toDart;
-      print('[ArcaneAuth] signInWithPopup completed');
     } catch (e) {
-      print('[ArcaneAuth] Google sign-in error: $e');
-      error('Google sign-in failed: $e');
+      developer.log(
+        'Google sign-in failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
@@ -167,11 +197,15 @@ class JasprAuthService {
   Future<void> signInWithApple() async {
     _updateState(const AuthState.loading());
     try {
-      verbose('Signing in with Apple...');
+      developer.log('Signing in with Apple...', name: 'ArcaneAuth', level: 500);
       final _OAuthProvider provider = _OAuthProvider('apple.com');
       await _firebase.auth().signInWithPopup(provider).toDart;
     } catch (e) {
-      error('Apple sign-in failed: $e');
+      developer.log(
+        'Apple sign-in failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
@@ -179,19 +213,30 @@ class JasprAuthService {
   Future<void> signInWithEmail(String email, String password) async {
     _updateState(const AuthState.loading());
     try {
-      verbose('Signing in with email...');
+      developer.log('Signing in with email...', name: 'ArcaneAuth', level: 500);
       await _firebase.auth().signInWithEmailAndPassword(email, password).toDart;
     } catch (e) {
-      error('Email sign-in failed: $e');
+      developer.log(
+        'Email sign-in failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
 
   Future<void> registerWithEmail(
-      String email, String password, String displayName) async {
+    String email,
+    String password,
+    String displayName,
+  ) async {
     _updateState(const AuthState.loading());
     try {
-      verbose('Registering with email...');
+      developer.log(
+        'Registering with email...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
       final _UserCredential credential = await _firebase
           .auth()
           .createUserWithEmailAndPassword(email, password)
@@ -203,28 +248,44 @@ class JasprAuthService {
             .toDart;
       }
     } catch (e) {
-      error('Email registration failed: $e');
+      developer.log(
+        'Email registration failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
     try {
-      verbose('Sending password reset email to $email...');
+      developer.log(
+        'Sending password reset email...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
       await _firebase.auth().sendPasswordResetEmail(email).toDart;
-      success('Password reset email sent');
+      developer.log(
+        'Password reset email sent',
+        name: 'ArcaneAuth',
+        level: 800,
+      );
     } catch (e) {
-      error('Password reset failed: $e');
+      developer.log(
+        'Password reset failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       throw _parseFirebaseError(e);
     }
   }
 
   Future<void> signOut() async {
     try {
-      verbose('Signing out...');
+      developer.log('Signing out...', name: 'ArcaneAuth', level: 500);
       await _firebase.auth().signOut().toDart;
     } catch (e) {
-      error('Sign out failed: $e');
+      developer.log('Sign out failed: $e', name: 'ArcaneAuth', level: 1000);
       _updateState(AuthState.withError(_parseFirebaseError(e)));
     }
   }
@@ -241,7 +302,11 @@ class JasprAuthService {
       );
       return token;
     } catch (e) {
-      error('Token refresh failed: $e');
+      developer.log(
+        'Token refresh failed: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       return null;
     }
   }
@@ -250,7 +315,11 @@ class JasprAuthService {
     if (_serverApiUrl == null) return;
 
     try {
-      verbose('Syncing user to server...');
+      developer.log(
+        'Syncing user to server...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
       final http.Response response = await http.post(
         Uri.parse('$_serverApiUrl/api/auth/sync'),
         headers: <String, String>{
@@ -269,32 +338,60 @@ class JasprAuthService {
         final Map<String, dynamic> data =
             jsonDecode(response.body) as Map<String, dynamic>;
         if (data['created'] == true) {
-          info('New user created on server: ${user.uid}');
+          developer.log(
+            'New user created on server: ${user.uid}',
+            name: 'ArcaneAuth',
+            level: 800,
+          );
         } else {
-          verbose('User synced to server: ${user.uid}');
+          developer.log(
+            'User synced to server: ${user.uid}',
+            name: 'ArcaneAuth',
+            level: 500,
+          );
         }
       } else {
-        warn('Failed to sync user to server: ${response.statusCode}');
+        developer.log(
+          'Failed to sync user to server: ${response.statusCode}',
+          name: 'ArcaneAuth',
+          level: 900,
+        );
       }
     } catch (e) {
-      warn('Failed to sync user to server: $e');
+      developer.log(
+        'Failed to sync user to server: $e',
+        name: 'ArcaneAuth',
+        level: 900,
+      );
     }
   }
 
   Future<bool> deleteAccount() async {
     if (_serverApiUrl == null) {
-      warn('Cannot delete account: server API URL not configured');
+      developer.log(
+        'Cannot delete account: server API URL not configured',
+        name: 'ArcaneAuth',
+        level: 900,
+      );
       return false;
     }
 
     final _FirebaseUser? user = _firebase.auth().currentUser;
     if (user == null) {
-      warn('Cannot delete account: no user signed in');
+      developer.log(
+        'Cannot delete account: no user signed in',
+        name: 'ArcaneAuth',
+        level: 900,
+      );
       return false;
     }
 
     try {
-      verbose('Deleting account from server...');
+      developer.log(
+        'Deleting account from server...',
+        name: 'ArcaneAuth',
+        level: 500,
+      );
 
       final JSString jsToken = await user.getIdToken(true).toDart;
       final String idToken = jsToken.toDart;
@@ -308,15 +405,27 @@ class JasprAuthService {
       );
 
       if (response.statusCode == 200) {
-        info('Account deleted from server');
+        developer.log(
+          'Account deleted from server',
+          name: 'ArcaneAuth',
+          level: 800,
+        );
         await signOut();
         return true;
       } else {
-        warn('Failed to delete account: ${response.statusCode} - ${response.body}');
+        developer.log(
+          'Failed to delete account: ${response.statusCode}',
+          name: 'ArcaneAuth',
+          level: 900,
+        );
         return false;
       }
     } catch (e) {
-      error('Failed to delete account: $e');
+      developer.log(
+        'Failed to delete account: $e',
+        name: 'ArcaneAuth',
+        level: 1000,
+      );
       return false;
     }
   }

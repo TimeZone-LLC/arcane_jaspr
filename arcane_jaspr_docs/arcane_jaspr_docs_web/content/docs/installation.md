@@ -28,11 +28,11 @@ The repo-owned templates already target the Flutter-first Arcane Jaspr surface.
 
 ### Prerequisites
 
-- Dart SDK `>=3.10.0`
+- Dart 3.13.7 for the docs build (the library supports Dart 3.10 and later)
 - Jaspr CLI
 
 ```bash
-dart pub global activate jaspr_cli
+dart pub global activate jaspr_cli 0.23.5
 ```
 
 ### Add the Package

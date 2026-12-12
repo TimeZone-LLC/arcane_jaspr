@@ -401,7 +401,7 @@ class NeuComicSurfacesCss {
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-accordion, .neubrutalism-disclosure-group) {
   border: 2px solid var(--neucomic-ink) !important;
   border-radius: 0 !important;
-  background: transparent !important;
+  background: var(--card) !important;
   box-shadow: none !important;
 }
 
@@ -421,7 +421,7 @@ class NeuComicSurfacesCss {
 
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-disclosure-group > .neubrutalism-disclosure + .neubrutalism-disclosure,
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-accordion > details + details {
-  border-top: 1px solid var(--border);
+  border-top: 2px solid var(--border);
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-disclosure-summary, .neubrutalism-accordion > details > summary) {
@@ -437,9 +437,13 @@ class NeuComicSurfacesCss {
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-disclosure-chevron, .neubrutalism-accordion-chevron) {
   width: 26px;
   height: 26px;
-  border: 1px solid var(--neucomic-ink);
+  border: 0;
   border-radius: 50%;
   background: var(--card);
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-rounded :is(.neubrutalism-accordion, .neubrutalism-disclosure-group) {
+  border-radius: var(--nb-radius-soft) !important;
 }
 
 /* Sidebar selection is one complete ink shape; hierarchy comes from spacing. */

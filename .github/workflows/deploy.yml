@@ -30,28 +30,36 @@ jobs:
         working-directory: arcane_jaspr_docs/arcane_jaspr_docs_web
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Dart
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: 3.13.7
 
       - name: Checkout arcane_lexicon dependency
         working-directory: .
-        run: git clone --depth 1 https://github.com/ArcaneArts/arcane_lexicon.git ../arcane_lexicon
+        env:
+          LEXICON_REVISION: c3b7279fd4847e5e155a4e0a577a7afb6ab48ec3
+        run: |
+          git init -q ../arcane_lexicon
+          git -C ../arcane_lexicon fetch --depth 1 https://github.com/TimeZone-LLC/arcane_lexicon.git "$LEXICON_REVISION"
+          git -C ../arcane_lexicon checkout --detach FETCH_HEAD
 
       - name: Install dependencies
         run: dart pub get
 
       - name: Install jaspr CLI
-        run: dart pub global activate jaspr_cli
+        run: dart pub global activate jaspr_cli 0.23.5
 
       - name: Generate search index
         run: dart tool/generate_search_index.dart --base-url=/arcane_jaspr
 
       - name: Build static site
         run: dart pub global run jaspr_cli:jaspr build --dart-define=BASE_URL=/arcane_jaspr
+
+      - name: Extract shared palette styles
+        run: node "$GITHUB_WORKSPACE/../arcane_lexicon/tool/extract_theme_css.mjs" build/jaspr
 
       - name: Install browser policy runner
         working-directory: tool/browser_policy
@@ -75,6 +83,11 @@ jobs:
           ARCANE_DOCS_URL=http://127.0.0.1:41737/arcane_jaspr \
             npm --prefix tool/browser_policy run test:layout
 
+      - name: Record documentation revisions
+        run: |
+          jq -n --arg arcane_jaspr "$GITHUB_SHA" --arg arcane_lexicon "$(git -C "$GITHUB_WORKSPACE/../arcane_lexicon" rev-parse HEAD)" \
+            '{arcane_jaspr: $arcane_jaspr, arcane_lexicon: $arcane_lexicon}' > build/jaspr/revisions.json
+
       - name: Add .nojekyll
         run: touch build/jaspr/.nojekyll
 
@@ -82,10 +95,10 @@ jobs:
         run: cp build/jaspr/index.html build/jaspr/404.html
 
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: arcane_jaspr_docs/arcane_jaspr_docs_web/build/jaspr
 
@@ -98,7 +111,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
       # Rebuilds the arcane_lexicon docs against this arcane_jaspr revision.
       # The token is a fine-grained PAT scoped to arcane_lexicon only.

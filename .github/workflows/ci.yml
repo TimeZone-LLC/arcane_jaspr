@@ -41,19 +41,24 @@ jobs:
             skip_publish: true
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Dart
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: 3.13.7
 
       # Same sibling-checkout pattern as the docs deploy workflow: the kb
       # package's dependency_overrides points at ../arcane_lexicon relative to
       # this workspace.
       - name: Checkout arcane_lexicon dependency
         if: matrix.needs_lexicon == true
-        run: git clone --depth 1 https://github.com/ArcaneArts/arcane_lexicon.git ../arcane_lexicon
+        env:
+          LEXICON_REVISION: c3b7279fd4847e5e155a4e0a577a7afb6ab48ec3
+        run: |
+          git init -q ../arcane_lexicon
+          git -C ../arcane_lexicon fetch --depth 1 https://github.com/TimeZone-LLC/arcane_lexicon.git "$LEXICON_REVISION"
+          git -C ../arcane_lexicon checkout --detach FETCH_HEAD
 
       - name: Install dependencies
         working-directory: ${{ matrix.package }}

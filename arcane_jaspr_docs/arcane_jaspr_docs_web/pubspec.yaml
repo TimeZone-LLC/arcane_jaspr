@@ -8,8 +8,8 @@ environment:
 
 dependencies:
   web: ^1.1.1
-  jaspr: ^0.23.1
-  jaspr_content: ^0.5.2
+  jaspr: ^0.23.5
+  jaspr_content: ^0.5.4
   arcane_jaspr:
     path: ../../
   arcane_jaspr_ascii:
@@ -26,12 +26,11 @@ dependencies:
     path: ../../packages/arcane_jaspr_kb
   arcane_lexicon:
     path: ../../../arcane_lexicon
-  fast_log: ^1.0.7
 
 dev_dependencies:
   build_runner: ^2.15.0
-  build_web_compilers: ^4.8.0
-  jaspr_builder: ^0.23.1
+  build_web_compilers: ^4.8.5
+  jaspr_builder: ^0.23.5
   lints: ^6.1.0
 
 dependency_overrides:

@@ -80,9 +80,17 @@ void main() {
           ],
         ),
       );
-      final List<String> controls = RegExp(
-        r'<(?:input|textarea|select)\b[^>]*>',
-      ).allMatches(html).map((RegExpMatch match) => match.group(0)!).toList();
+      final List<String> controls =
+          RegExp(r'<(?:input|textarea|select|button)\b[^>]*>')
+              .allMatches(html)
+              .map((match) => match.group(0)!)
+              .where(
+                (tag) =>
+                    !tag.contains('data-arcane-select-backing=') &&
+                    (!tag.startsWith('<button') ||
+                        tag.contains('role="combobox"')),
+              )
+              .toList();
       final Set<String> ids = controls
           .map((String control) => _attribute(control, 'id'))
           .toSet();
