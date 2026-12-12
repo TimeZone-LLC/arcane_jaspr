@@ -136,15 +136,14 @@
 
 #arcane-root:not(.arcane-theme-win95):not(.arcane-theme-ascii) {
   --font-sans: 'Akzidenz-GroteskPro', sans-serif;
-  font-family: var(--font-sans);
 }
 
 #arcane-root.arcane-theme-ascii {
-  font-family: 'Hack', monospace;
+  --font-sans: 'Hack', monospace !important;
 }
 
-#arcane-root:not(.arcane-theme-win95) :is(pre, code, kbd, samp) {
-  font-family: 'Hack', monospace !important;
+#arcane-root:not(.arcane-theme-win95) {
+  --font-mono: 'Hack', monospace !important;
 }
 
 /* The content package also styles the document root after this stylesheet.

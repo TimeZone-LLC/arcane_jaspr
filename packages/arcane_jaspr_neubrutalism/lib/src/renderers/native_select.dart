@@ -191,6 +191,14 @@ class _NeubrutalismNativeSelectState extends State<NeubrutalismNativeSelect> {
         ),
         Component.element(
           tag: 'select',
+          events: {
+            'change': (event) {
+              final value = domEventValue(event);
+              if (value == _value) return;
+              setState(() => _value = value);
+              props.onChange?.call(value);
+            },
+          },
           attributes: <String, String>{
             'hidden': '',
             'aria-hidden': 'true',

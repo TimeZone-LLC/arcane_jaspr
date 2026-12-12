@@ -411,6 +411,8 @@ function handleListboxKey(e) {
     const option = target.closest('[role="option"]');
     if (option && !option.disabled && option.getAttribute('aria-disabled') !== 'true') {
       e.preventDefault();
+      const triggerId = surface.getAttribute('data-arcane-select-trigger');
+      if (triggerId) document.getElementById(triggerId)?.focus({ preventScroll: true });
       option.click();
       return true;
     }

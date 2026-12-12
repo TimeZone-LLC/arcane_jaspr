@@ -157,7 +157,7 @@ void main() {
         );
         await pumpEventQueue();
         final web.HTMLSelectElement select =
-            _element('#status') as web.HTMLSelectElement;
+            _element('select[name="status"]') as web.HTMLSelectElement;
         expect(select.value, 'draft');
         for (final String value in <String>['published', 'draft']) {
           select.value = value;
@@ -166,7 +166,10 @@ void main() {
           );
           await pumpEventQueue();
           expect(selected, value);
-          expect((_element('#status') as web.HTMLSelectElement).value, value);
+          expect(
+            (_element('select[name="status"]') as web.HTMLSelectElement).value,
+            value,
+          );
         }
         expect(changes, <String>['published', 'draft']);
         expect(_element('label[for="status"]').textContent, 'Status');
