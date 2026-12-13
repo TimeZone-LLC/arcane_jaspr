@@ -3,6 +3,7 @@
 // Uses the Lucide icon font for efficient loading
 // Font files: assets/fonts/lucide/lucide.woff2 (245KB for all 1663 icons)
 
+import 'package:arcane_jaspr/core/theme_provider.dart' show ArcaneThemeContext;
 import 'package:arcane_jaspr/flutter.dart';
 import 'package:jaspr/jaspr.dart'
     hide
@@ -62,6 +63,7 @@ final class _LucideIcon extends ArcaneGlyph {
   Widget build(BuildContext context) {
     final double px = size.pixels;
     return dom.i(
+      classes: context.stylesheetOrNull?.glyphClass(codepoint),
       styles: dom.Styles(raw: <String, String>{
         'font-family': "'lucide', sans-serif",
         'font-style': 'normal',

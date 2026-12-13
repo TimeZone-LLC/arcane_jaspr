@@ -55,7 +55,7 @@ class Win95Checkbox extends CheckboxRenderBase {
             'align-items': 'center',
             'justify-content': 'center',
             'flex-shrink': '0',
-            // Centres the 13px well on the 18px first caption line.
+            // Align the well with the first line of a multiline caption.
             if (props.description != null) 'margin-top': '2px',
             ...?props.decoration?.universalStyles(),
             ...?props.styles?.toMap(),

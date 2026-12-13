@@ -1,3 +1,4 @@
+import 'package:arcane_jaspr/component/view/icon.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
 
@@ -28,6 +29,11 @@ class Win95ConfirmDialog extends ConfirmDialogRenderBase {
 
   @override
   String get messageFontSize => '0.9375rem';
+
+  @override
+  Component get defaultIcon => props.destructive
+      ? ArcaneIcon.triangleAlert(size: IconSize.xl)
+      : ArcaneIcon.info(size: IconSize.xl);
 
   @override
   Component buildIcon(Component icon, bool destructive) => dom.div(
@@ -64,6 +70,9 @@ class Win95AlertDialog extends AlertDialogRenderBase {
 
   @override
   String get messageFontSize => '0.9375rem';
+
+  @override
+  Component get defaultIcon => ArcaneIcon.info(size: IconSize.xl);
 
   @override
   Component buildIcon(Component icon) => dom.div(

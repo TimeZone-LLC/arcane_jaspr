@@ -41,6 +41,9 @@ abstract class ConfirmDialogRenderBase extends StatelessComponent {
   /// `font-size` applied to the message text.
   String get messageFontSize;
 
+  /// Optional system symbol when the caller supplies no custom icon.
+  Component? get defaultIcon => null;
+
   /// Builds the (theme-specific) icon node shown above the message.
   Component buildIcon(Component icon, bool destructive);
 
@@ -67,7 +70,8 @@ abstract class ConfirmDialogRenderBase extends StatelessComponent {
               },
             ),
             <Component>[
-              if (props.icon != null) buildIcon(props.icon!, props.destructive),
+              if (props.icon ?? defaultIcon case final Component icon)
+                buildIcon(icon, props.destructive),
               dom.div(
                 styles: dom.Styles(
                   raw: <String, String>{
@@ -136,6 +140,9 @@ abstract class AlertDialogRenderBase extends StatelessComponent {
   /// `font-size` applied to the message text.
   String get messageFontSize;
 
+  /// Optional system symbol when the caller supplies no custom icon.
+  Component? get defaultIcon => null;
+
   /// Builds the (theme-specific) icon node shown above the message.
   Component buildIcon(Component icon);
 
@@ -161,7 +168,8 @@ abstract class AlertDialogRenderBase extends StatelessComponent {
               },
             ),
             <Component>[
-              if (props.icon != null) buildIcon(props.icon!),
+              if (props.icon ?? defaultIcon case final Component icon)
+                buildIcon(icon),
               dom.div(
                 styles: dom.Styles(
                   raw: <String, String>{

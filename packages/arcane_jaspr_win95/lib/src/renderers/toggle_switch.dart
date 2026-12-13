@@ -6,7 +6,7 @@ import 'package:arcane_jaspr/core/props/toggle_switch_props.dart';
 import 'package:arcane_jaspr/core/dom_value.dart';
 import 'package:arcane_jaspr/core/rendering/base/toggle_switch_render_base.dart';
 
-/// A native button switch with a raised grip and an associated label.
+/// A native button switch with a check mark and an associated label.
 class Win95ToggleSwitch extends ToggleSwitchRenderBase {
   const Win95ToggleSwitch(super.props, {super.key});
 

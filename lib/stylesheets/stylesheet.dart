@@ -27,6 +27,10 @@ abstract class ArcaneStylesheet {
 
   RadiusConfig get radius => const RadiusConfig();
 
+  /// Optional CSS treatment for a bundled Lucide glyph. The original glyph
+  /// remains available to forced-color modes and themes without a substitute.
+  String? glyphClass(String codepoint) => null;
+
   String get fontFaces => '';
 
   String get componentCss => '';
