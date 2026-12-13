@@ -50,15 +50,15 @@ class Win95Select<T> extends SelectRenderBase<T> {
   @override
   String get optionsPadding => '0';
 
-  /// The 13px check box well; win95_css paints the well and the shared
+  /// The shared check box well; win95_css paints the well and the shared
   /// `--w95-check` tick from the option's selection state.
   @override
   Map<String, String> optionCheckboxStyles(bool isSelected) =>
       const <String, String>{
         'position': 'relative',
-        'flex': '0 0 13px',
-        'width': '13px',
-        'height': '13px',
+        'flex': '0 0 var(--w95-check-size)',
+        'width': 'var(--w95-check-size)',
+        'height': 'var(--w95-check-size)',
       };
 
   @override

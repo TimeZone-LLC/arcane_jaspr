@@ -464,6 +464,15 @@ void main() {
       expect(primary, isNot(contains('inset 0 0 0 1px')));
     });
 
+    test('pressing a command preserves its footprint in a wrapping toolbar', () {
+      final String pressed = _rule(
+        css,
+        '#arcane-root.arcane-theme-win95 .win95-button:active:not([data-disabled="true"])',
+      );
+      expect(pressed, contains('box-shadow: var(--w95-pressed);'));
+      expect(pressed, isNot(contains('padding')));
+    });
+
     test('ringed buttons give the ring back in padding at every size', () {
       // The 1px ring is a real border on primary and destructive buttons, so
       // each size takes 1px off its padding to keep the normal footprint.
@@ -899,20 +908,20 @@ void main() {
       expect(mask['5,5'], isNotNull);
     });
 
-    test('the checkbox well is 13px around the 7x7 tick', () {
+    test('the checkbox well and tick scale with the caption', () {
       final String box = _rule(
         css,
         '#arcane-root.arcane-theme-win95 .win95-checkbox-box {',
       );
-      expect(box, contains('width: 13px;'));
-      expect(box, contains('height: 13px;'));
+      expect(box, contains('width: var(--w95-check-size);'));
+      expect(box, contains('height: var(--w95-check-size);'));
       final String tick = _rule(
         css,
         '#arcane-root.arcane-theme-win95 '
         '.win95-checkbox-box[data-state="checked"]::after,',
       );
-      expect(tick, contains('width: 7px;'));
-      expect(tick, contains('height: 7px;'));
+      expect(tick, contains('width: var(--w95-tick-size);'));
+      expect(tick, contains('height: var(--w95-tick-size);'));
     });
 
     test('scroll arrows are stepped 7x4 bitmaps with a flat pressed frame', () {

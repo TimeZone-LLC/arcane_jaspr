@@ -3,6 +3,7 @@ import 'package:arcane_jaspr/theme/index.dart';
 
 import 'package:arcane_jaspr_win95/src/win95_css.dart';
 import 'package:arcane_jaspr_win95/src/win95_font.dart';
+import 'package:arcane_jaspr_win95/src/win95_glyphs.dart';
 import 'package:arcane_jaspr_win95/src/win95_loader_palette.dart';
 import 'package:arcane_jaspr_win95/src/win95_theme.dart';
 import 'package:arcane_jaspr_win95/src/renderers/win95_renderers.dart';
@@ -107,6 +108,12 @@ class Win95Stylesheet extends ArcaneStylesheet {
   /// Self-hosted bitmap MS Sans Serif so the theme is authentic offline.
   @override
   String get fontFaces => win95FontFaces;
+
+  @override
+  String? glyphClass(String codepoint) {
+    final String? name = win95GlyphNames[codepoint];
+    return name == null ? null : 'win95-glyph win95-glyph-$name';
+  }
 
   // NOTE: a stylesheet's bodyClass must be a SINGLE CSS token — consumers feed it
   // to `DOMTokenList.remove()`, which throws on any string containing a space.

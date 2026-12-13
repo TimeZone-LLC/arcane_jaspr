@@ -124,6 +124,8 @@ void main() {
       final DocumentResponse response = await tester.request('/');
       expect(response.statusCode, 200, reason: response.body);
       final String html = response.body;
+      expect(html, contains('class="win95-glyph win95-glyph-folder"'));
+      expect(html, contains('class="win95-glyph win95-glyph-warning"'));
       final List<String> radios = _inputTags(html);
       expect(radios, hasLength(9));
       for (final RadioGroupVariant variant in RadioGroupVariant.values) {
@@ -162,6 +164,26 @@ void main() {
       }
     });
   }
+
+  test(
+    'Win95 desktop controls share metrics and leave unknown icons alone',
+    () {
+      const Win95Stylesheet sheet = Win95Stylesheet();
+      expect(sheet.glyphClass('unknown'), isNull);
+      final String css = sheet.componentCss;
+      expect(css, contains('--w95-ui-size: 1rem;'));
+      expect(css, contains('.win95-toggle-switch[aria-checked="true"]'));
+      expect(css, contains('--w95-check-size: 1.125rem;'));
+      expect(css, contains('--w95-tick-size: .75rem;'));
+      expect(css, contains('min-height: var(--w95-command-height);'));
+      expect(css, contains('--w95-command-height: 44px;'));
+      expect(css, contains('.win95-list-row.is-selected'));
+      expect(css, contains('.win95-statusbar > *'));
+      expect(css, contains('max-height: calc(100dvh - 12px)'));
+      expect(css, contains('@media (forced-colors: none)'));
+      expect(css, isNot(contains('rgba(0, 0, 0, 0.45)')));
+    },
+  );
 
   test('Win95 semantic text meets AA on silver and dark silver faces', () {
     for (final Win95Theme theme in Win95Theme.values) {

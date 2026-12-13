@@ -1,3 +1,4 @@
+import 'package:arcane_jaspr/component/view/icon.dart';
 import 'package:jaspr/jaspr.dart';
 
 import 'package:arcane_jaspr/core/props/alert_props.dart';
@@ -8,14 +9,12 @@ class Win95Alert extends AlertRenderBase {
   const Win95Alert(super.props, {super.key});
 
   @override
-  Component get defaultIcon => Component.text(switch (props.color) {
-    ColorVariant.info => 'i',
-    ColorVariant.success => 'ok',
-    ColorVariant.warning => '!',
-    ColorVariant.destructive => 'x',
-    ColorVariant.primary => 'i',
-    ColorVariant.secondary => 'i',
-  });
+  Component get defaultIcon => switch (props.color) {
+    ColorVariant.success => ArcaneIcon.circleCheck(size: IconSize.xl),
+    ColorVariant.warning => ArcaneIcon.triangleAlert(size: IconSize.xl),
+    ColorVariant.destructive => ArcaneIcon.circleX(size: IconSize.xl),
+    _ => ArcaneIcon.info(size: IconSize.xl),
+  };
 
   @override
   String get rootClass => 'win95-alert ';

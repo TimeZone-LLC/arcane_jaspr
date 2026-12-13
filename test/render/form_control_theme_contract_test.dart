@@ -108,7 +108,7 @@ void main() {
           '  height: 54px !important;',
         ),
       );
-      expect(select, contains('font-size: 1.219rem !important;'));
+      expect(select, contains('font-size: var(--w95-ui-size) !important;'));
 
       final String button = _rule(
         css,
@@ -247,19 +247,16 @@ void main() {
         '#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]) {',
       );
       expect(box, contains('appearance: none !important;'));
-      expect(box, contains('width: 13px !important;'));
-      expect(box, contains('height: 13px !important;'));
+      expect(box, contains('width: var(--w95-check-size) !important;'));
+      expect(box, contains('height: var(--w95-check-size) !important;'));
       expect(box, contains('box-shadow: var(--w95-sunken) !important;'));
 
       final String checked = _rule(
         css,
-        '#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):checked {',
+        '#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):checked::after,',
       );
-      // The 7x7 tick as seven 1x2 columns in the field text colour.
-      expect(
-        RegExp(r'linear-gradient\(var\(--w95-bare-tick\)').allMatches(checked),
-        hasLength(7),
-      );
+      expect(checked, contains('mask-image: var(--w95-check);'));
+      expect(checked, contains('width: var(--w95-tick-size);'));
 
       final String radio = _rule(
         css,
@@ -329,7 +326,7 @@ void main() {
       }
       final List<String> wells = _tags(html, 'win95-select-option-check');
       expect(wells, hasLength(2));
-      expect(_compact(wells.first), contains('width:13px'));
+      expect(_compact(wells.first), contains('width:var(--w95-check-size)'));
 
       final String menuTick = _rule(
         css,
@@ -338,7 +335,7 @@ void main() {
       expect(menuTick, contains('mask-image: var(--w95-check) !important;'));
       final String optionTick = _rule(
         css,
-        '#arcane-root.arcane-theme-win95 .win95-select-option[data-arcane-state="selected"] .win95-select-option-check::after {',
+        '#arcane-root.arcane-theme-win95 .win95-select-option[data-arcane-state="selected"] .win95-select-option-check::after,',
       );
       expect(optionTick, contains('mask-image: var(--w95-check);'));
     });

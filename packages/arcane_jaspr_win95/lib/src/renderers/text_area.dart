@@ -17,7 +17,7 @@ class Win95TextArea extends TextAreaRenderBase {
     required bool isReadOnly,
   }) => <String, String>{
     'padding': '0.4rem 0.5rem',
-    'font-size': '1.219rem',
+    'font-size': 'var(--w95-ui-size)',
     'font-family': 'var(--font-sans)',
     'line-height': '1.4',
     'background-color': 'var(--w95-field)',
@@ -33,20 +33,20 @@ class Win95TextArea extends TextAreaRenderBase {
 
   @override
   Map<String, String> labelStyles() => const <String, String>{
-    'font-size': '1.125rem',
+    'font-size': 'var(--w95-ui-size)',
     'font-weight': '700',
     'color': 'var(--w95-face-text)',
   };
 
   @override
   Map<String, String> errorStyles() => const <String, String>{
-    'font-size': '1.125rem',
+    'font-size': 'var(--w95-ui-size)',
     'color': '#c00000',
   };
 
   @override
   Map<String, String> helperStyles() => const <String, String>{
-    'font-size': '1.125rem',
+    'font-size': 'var(--w95-ui-size)',
     'color': 'var(--w95-face-text)',
   };
 }

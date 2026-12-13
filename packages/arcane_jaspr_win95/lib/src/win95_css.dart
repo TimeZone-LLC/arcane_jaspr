@@ -7,6 +7,7 @@ import 'package:arcane_jaspr/util/content/prose_styles.dart'
     show arcaneAllDocsStyles;
 
 import 'package:arcane_jaspr_win95/src/win95_cursor_assets.dart';
+import 'package:arcane_jaspr_win95/src/win95_glyphs.dart';
 import 'package:arcane_jaspr_win95/src/win95_loader_assets.dart';
 import 'package:arcane_jaspr_win95/src/win95_loader_palette.dart';
 import 'package:arcane_jaspr_win95/src/win95_pixel_assets.dart';
@@ -48,6 +49,8 @@ class Win95Css {
       PaletteGenerator.contrastingForeground(theme.desktop),
     );
     final String titleA = _hex(theme.titleStart);
+    final String darkTitle = theme == Win95Theme.standard ? '#153779' : titleA;
+    final String darkSelection = theme == Win95Theme.standard ? '#254f98' : titleA;
     final String titleB = _hex(theme.titleEnd);
     final String selection = _hex(theme.accent);
     final String accentForeground = _hex(
@@ -134,6 +137,10 @@ class Win95Css {
   --arcane-transition-slower: 0s;
 
   /* --- Win95 3D primitives (light / silver) --- */
+  --w95-ui-size: 1rem;
+  --w95-check-size: 1.125rem;
+  --w95-tick-size: .75rem;
+  --w95-command-height: 2.125rem;
   --w95-face: #c0c0c0;
   --w95-face-text: #000000;
   --w95-hilite: #ffffff;   /* outer top-left highlight */
@@ -340,12 +347,12 @@ class Win95Css {
   --w95-desktop: var(--w95-desktop-in, color-mix(in srgb, $desktop 30%, #050505));
   --w95-desktop-text: var(--w95-desktop-text-in, #ffffff);
   --arcane-app-foreground: var(--w95-desktop-text);
-  --w95-title-a: var(--w95-title-a-in, $titleA);
+  --w95-title-a: var(--w95-title-a-in, $darkTitle);
   --w95-title-b: var(--w95-title-b-in, $titleB);
   --w95-title-text: var(--w95-title-text-in, #ffffff);
   --w95-title-inactive-a: #2a2a2a;
   --w95-title-inactive-text: #8e8e8e;
-  --w95-selection: var(--w95-selection-in, $selection);
+  --w95-selection: var(--w95-selection-in, $darkSelection);
   --w95-selection-text: var(--w95-selection-text-in, #ffffff);
   --w95-caption-buttons: url("$win95CaptionButtonsDark");
   --w95-caption-min-max: url("$win95CaptionMinMaxDark");
@@ -397,7 +404,7 @@ class Win95Css {
   gap: 0.4rem;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 1.219rem;
+  font-size: var(--w95-ui-size);
   line-height: 1;
   white-space: nowrap;
   border: none;
@@ -408,18 +415,18 @@ class Win95Css {
   cursor: var(--w95-cursor-arrow);
   text-decoration: none;
   padding: 0.4rem 0.9rem;
-  min-height: 1.6rem;
+  min-height: 1.875rem;
   transition: none;
 }
 
 #arcane-root.arcane-theme-win95 .win95-button[data-size="sm"] {
   padding: 0.28rem 0.65rem;
-  font-size: 1.125rem;
-  min-height: 1.35rem;
+  font-size: var(--w95-ui-size);
+  min-height: 1.625rem;
 }
 #arcane-root.arcane-theme-win95 .win95-button[data-size="lg"] {
   padding: 0.55rem 1.2rem;
-  font-size: 1.35rem;
+  font-size: 1.125rem;
 }
 #arcane-root.arcane-theme-win95 .win95-button[data-size="iconSm"] {
   padding: 0.3rem;
@@ -510,13 +517,10 @@ class Win95Css {
   text-underline-offset: 2px;
 }
 
-/* Press: swap the bevel and nudge the label down-right, like a real button. */
+/* Keep the footprint stable on pointer-down. Replacing small or host
+   padding with medium padding can wrap a command out from under the pointer. */
 #arcane-root.arcane-theme-win95 .win95-button:active:not([data-disabled="true"]):not([data-variant="link"]):not([data-variant="ghost"]) {
   box-shadow: var(--w95-pressed);
-  padding-top: calc(0.4rem + 1px);
-  padding-left: calc(0.9rem + 1px);
-  padding-bottom: calc(0.4rem - 1px);
-  padding-right: calc(0.9rem - 1px);
 }
 #arcane-root.arcane-theme-win95 .win95-button[data-disabled="true"] {
   color: var(--w95-disabled-text);
@@ -712,7 +716,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-gallery-tile-title {
   min-width: 0;
   font-weight: 700;
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
   line-height: 1.15;
   color: var(--w95-title-text);
   white-space: nowrap;
@@ -834,7 +838,7 @@ class Win95Css {
   border-radius: 0;
   cursor: var(--w95-cursor-arrow);
   color: var(--w95-face-text);
-  font-size: 1.219rem;
+  font-size: var(--w95-ui-size);
   transition: none;
 }
 #arcane-root.arcane-theme-win95 .win95-dropdown-item:hover,
@@ -847,7 +851,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-dropdown-label,
 #arcane-root.arcane-theme-win95 .win95-command-group-heading {
   padding: 0.3rem 0.5rem;
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
   font-weight: 700;
   color: var(--w95-face-text);
 }
@@ -875,7 +879,7 @@ class Win95Css {
   box-shadow: var(--w95-sunken);
   padding: 0.3rem 0.4rem;
   font-family: var(--font-sans);
-  font-size: 1.219rem;
+  font-size: var(--w95-ui-size);
   transition: none;
 }
 
@@ -1002,7 +1006,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-select-error,
 #arcane-root.arcane-theme-win95 .win95-radio-group-error {
   color: var(--destructive);
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
 }
 #arcane-root.arcane-theme-win95.dark .win95-text-input-error,
 #arcane-root.arcane-theme-win95.dark .win95-select-error,
@@ -1013,7 +1017,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-select-helper,
 #arcane-root.arcane-theme-win95 .win95-radio-group-helper {
   color: var(--w95-face-text);
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
 }
 #arcane-root.arcane-theme-win95 .win95-select.error .win95-select-trigger,
 #arcane-root.arcane-theme-win95 .arcane-text-input:not([data-arcane-field-inner])[aria-invalid="true"],
@@ -1024,12 +1028,12 @@ class Win95Css {
 
 /* ---------- Checkbox / radio / toggle ---------- */
 
-/* The Win95 check box is a 13x13 sunken well: a 2px bevel around a 9x9 field
-   that centres the 7x7 tick with a whole pixel on every side. */
+/* Scale the sunken well and tick with the caption. Leave room on each
+   side for the two bevel pixels and one clear pixel. */
 #arcane-root.arcane-theme-win95 .win95-checkbox-box {
   position: relative;
-  width: 13px;
-  height: 13px;
+  width: var(--w95-check-size);
+  height: var(--w95-check-size);
   border: none;
   border-radius: 0;
   background: var(--w95-field);
@@ -1044,6 +1048,9 @@ class Win95Css {
 /* The tick is drawn geometry (--w95-check), not a character: U+2714 lands at a
    different weight, width and baseline in every font in the fallback stack,
    which is the same failure the window-control masks were introduced to end. */
+#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):checked::after,
+#arcane-root.arcane-theme-win95 .win95-toggle-switch[aria-checked="true"] .win95-toggle-thumb::after,
+#arcane-root.arcane-theme-win95 .win95-select-option[data-arcane-state="selected"] .win95-select-option-check::after,
 #arcane-root.arcane-theme-win95 .win95-checkbox-box[data-state="checked"]::after,
 #arcane-root.arcane-theme-win95 .win95-checkbox-box[data-arcane-state="selected"]::after,
 #arcane-root.arcane-theme-win95 input:checked + .win95-checkbox-box::after {
@@ -1051,17 +1058,14 @@ class Win95Css {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 7px;
-  height: 7px;
+  width: var(--w95-tick-size);
+  height: var(--w95-tick-size);
   background-color: var(--w95-field-text);
-  -webkit-mask-image: var(--w95-check);
   mask-image: var(--w95-check);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
   mask-position: center;
-  -webkit-mask-size: 7px 7px;
-  mask-size: 7px 7px;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  forced-color-adjust: none;
 }
 /* A disabled check box fills its well with the button face and greys the
    tick; the caption is engraved with the other disabled labels below. */
@@ -1075,19 +1079,16 @@ class Win95Css {
   color: inherit !important;
 }
 
-/* Bare native check boxes and radios (hosts that skip ArcaneCheckbox and
-   ArcaneRadioGroup) take the same 13px well and 7x7 tick. The tick is seven
-   1x2 columns in the field text colour, so it follows the scheme without a
-   pseudo-element on the input. Switch-role inputs are left to their host. */
+/* Hosts may use a native check box without the Arcane wrapper. */
 #arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]) {
+  position: relative;
   --w95-bare-well: var(--w95-field);
-  --w95-bare-tick: var(--w95-field-text);
   appearance: none !important;
   -webkit-appearance: none !important;
   box-sizing: border-box !important;
-  flex: 0 0 13px;
-  width: 13px !important;
-  height: 13px !important;
+  flex: none;
+  width: var(--w95-check-size) !important;
+  height: var(--w95-check-size) !important;
   padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -1097,59 +1098,15 @@ class Win95Css {
 }
 #arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):disabled {
   --w95-bare-well: var(--w95-face);
-  --w95-bare-tick: var(--w95-disabled-text);
 }
-#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):checked {
-  background:
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 3px 6px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 4px 7px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 5px 8px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 6px 7px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 7px 6px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 8px 5px / 1px 2px no-repeat,
-    linear-gradient(var(--w95-bare-tick), var(--w95-bare-tick)) 9px 4px / 1px 2px no-repeat,
-    var(--w95-bare-well) !important;
+#arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):disabled:checked::after,
+#arcane-root.arcane-theme-win95 .win95-toggle-switch:disabled .win95-toggle-thumb::after {
+  background-color: var(--w95-disabled-text);
 }
 #arcane-root.arcane-theme-win95 input[type="checkbox"]:not([role="switch"]):focus-visible {
   outline: 1px dotted var(--w95-face-text) !important;
   outline-offset: 1px !important;
 }
-/* Win95 had no toggle switch — render it in-idiom: a sunken track with a raised
-   square thumb that slides. */
-#arcane-root.arcane-theme-win95 .win95-toggle-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  width: 2.6rem;
-  height: 1.3rem;
-  border: none;
-  border-radius: 0;
-  background: var(--w95-field);
-  box-shadow: var(--w95-sunken);
-  padding: 2px;
-  cursor: var(--w95-cursor-arrow);
-  transition: none;
-}
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-arcane-state="selected"] {
-  background: var(--w95-selection);
-}
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-disabled="true"] {
-  opacity: 0.5;
-  cursor: var(--w95-cursor-arrow);
-}
-#arcane-root.arcane-theme-win95 .win95-toggle-thumb {
-  width: 1.15rem;
-  height: 1.05rem;
-  border-radius: 0;
-  background: var(--w95-face);
-  box-shadow: var(--w95-raised);
-  transition: none;
-}
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-arcane-state="selected"] .win95-toggle-thumb {
-  transform: translateX(1.15rem);
-}
-
 /* ---------- Alerts (message-box panels) ---------- */
 
 #arcane-root.arcane-theme-win95 .win95-alert {
@@ -1190,7 +1147,7 @@ class Win95Css {
   gap: 0.35rem;
   padding: 0.1rem 0.5rem;
   border-radius: 0;
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -1356,7 +1313,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-sidebar-group-label {
   letter-spacing: 0;
   text-transform: none;
-  font-size: 1.125rem;
+  font-size: var(--w95-ui-size);
   font-weight: 700;
   color: var(--w95-face-text);
 }
@@ -3406,68 +3363,42 @@ class Win95Css {
   line-height: 1.2 !important;
 }
 
-/* ============================================================
-   TOGGLE SWITCH (Win95 idiom: sunken track + raised square thumb)
-   DOM: label.win95-toggle-wrapper
-          > button.win95-toggle-switch(.active/[data-state=checked])
-              > span.win95-toggle-thumb
-          + span.win95-toggle-label
-   ============================================================ */
-
+/* Preserve the switch's keyboard and ARIA contract. Its visual indicator
+   uses the same well and tick as a dialog checkbox. */
 #arcane-root.arcane-theme-win95 .win95-toggle-wrapper {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0.5rem !important;
-  cursor: var(--w95-cursor-arrow) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  cursor: var(--w95-cursor-arrow);
 }
-
-/* Sunken well the thumb rides in. */
 #arcane-root.arcane-theme-win95 .win95-toggle-switch {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  flex-shrink: 0 !important;
-  width: 44px !important;
-  height: 22px !important;
-  padding: 3px !important;
-  box-sizing: border-box !important;
-  background: var(--w95-field) !important;
-  box-shadow: var(--w95-sunken) !important;
-  border: none !important;
-  border-radius: 0 !important;
-  cursor: var(--w95-cursor-arrow) !important;
-  transition: none !important;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: var(--w95-cursor-arrow);
 }
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-arcane-state="selected"] {
-  background: var(--w95-selection) !important;
-}
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-disabled="true"],
-#arcane-root.arcane-theme-win95 .win95-toggle-switch:disabled {
-  opacity: 0.5 !important;
-  cursor: var(--w95-cursor-arrow) !important;
-}
-
-/* Raised silver square grip; inner height = 22 - 2*3 = 16px. */
 #arcane-root.arcane-theme-win95 .win95-toggle-thumb {
-  width: 16px !important;
-  height: 16px !important;
-  box-sizing: border-box !important;
-  background: var(--w95-face) !important;
-  box-shadow: var(--w95-raised) !important;
-  border: none !important;
-  border-radius: 0 !important;
-  transition: none !important;
+  position: relative;
+  width: var(--w95-check-size);
+  height: var(--w95-check-size);
+  background: var(--w95-field);
+  box-shadow: var(--w95-sunken);
+  color: var(--w95-field-text);
 }
-
-/* Travel = inner width (44 - 2*3 = 38) - thumb (16) = 22px. */
-#arcane-root.arcane-theme-win95 .win95-toggle-switch[data-arcane-state="selected"] .win95-toggle-thumb {
-  transform: translateX(22px) !important;
+#arcane-root.arcane-theme-win95 .win95-toggle-switch:disabled .win95-toggle-thumb {
+  background: var(--w95-face);
+  color: var(--w95-disabled-text);
 }
-
 #arcane-root.arcane-theme-win95 .win95-toggle-label {
-  color: var(--w95-face-text) !important;
-  font-size: 0.8rem !important;
-  line-height: 1.2 !important;
+  color: var(--w95-face-text);
+  font-size: var(--w95-ui-size);
+  line-height: 1.25;
 }
 
 /* ================= tables ================= */
@@ -3614,7 +3545,7 @@ class Win95Css {
   height: 38px !important;
   padding: 2px calc(1.15rem + 8px) 2px 6px !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   line-height: normal !important;
   cursor: var(--w95-cursor-arrow) !important;
   transition: none !important;
@@ -3671,7 +3602,7 @@ class Win95Css {
 }
 #arcane-root.arcane-theme-win95 .arcane-select-error {
   color: var(--destructive) !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 
 /* ---------- Custom select trigger (.win95-select-trigger) ----------
@@ -3741,7 +3672,7 @@ class Win95Css {
   cursor: var(--w95-cursor-arrow) !important;
   text-align: left !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   transition: none !important;
 }
 #arcane-root.arcane-theme-win95 .win95-select-option:hover:not(:disabled):not(.disabled),
@@ -3780,19 +3711,6 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-select-option-check > * {
   display: none !important;
 }
-#arcane-root.arcane-theme-win95 .win95-select-option[data-arcane-state="selected"] .win95-select-option-check::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 7px;
-  height: 7px;
-  background-color: var(--w95-field-text);
-  -webkit-mask-image: var(--w95-check);
-  mask-image: var(--w95-check);
-  -webkit-mask-size: 7px 7px;
-  mask-size: 7px 7px;
-}
 #arcane-root.arcane-theme-win95 .win95-select-option:disabled .win95-select-option-check {
   background: var(--w95-face);
 }
@@ -3816,7 +3734,7 @@ class Win95Css {
   box-shadow: var(--w95-sunken) !important;
   padding: 0.3rem 0.4rem !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   outline: none !important;
 }
 #arcane-root.arcane-theme-win95 .win95-select-search input:focus {
@@ -3843,7 +3761,7 @@ class Win95Css {
   min-height: 1.9rem !important;
   text-align: left !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   cursor: var(--w95-cursor-arrow) !important;
 }
 #arcane-root.arcane-theme-win95 .arcane-combobox-trigger::after {
@@ -3892,7 +3810,7 @@ class Win95Css {
   cursor: var(--w95-cursor-arrow) !important;
   text-align: left !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 #arcane-root.arcane-theme-win95 .arcane-combobox-option:hover,
 #arcane-root.arcane-theme-win95 .arcane-combobox-option.selected,
@@ -3910,7 +3828,7 @@ class Win95Css {
   padding: 0.3rem 0.4rem !important;
   margin-bottom: 2px !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   outline: none !important;
 }
 
@@ -4130,7 +4048,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-accordion summary > div:first-child {
   font-family: var(--font-sans) !important;
   font-weight: 700 !important;
-  font-size: 1.05rem !important;
+  font-size: var(--w95-ui-size) !important;
   letter-spacing: normal !important;
   line-height: 1.3 !important;
   color: var(--w95-face-text) !important;
@@ -4199,7 +4117,7 @@ class Win95Css {
   user-select: none !important;
   font-family: var(--font-sans) !important;
   font-weight: 700 !important;
-  font-size: 1.05rem !important;
+  font-size: var(--w95-ui-size) !important;
   color: var(--w95-face-text) !important;
 }
 #arcane-root.arcane-theme-win95 .win95-disclosure-summary::-webkit-details-marker {
@@ -4310,7 +4228,7 @@ class Win95Css {
   color: var(--w95-face-text) !important;
   box-shadow: var(--w95-raised) !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.05rem !important;
+  font-size: var(--w95-ui-size) !important;
   font-weight: 400 !important;
   letter-spacing: normal !important;
   text-transform: none !important;
@@ -4718,7 +4636,7 @@ class Win95Css {
   padding: 1px 6px !important;
   border-radius: 0 !important;
   color: var(--w95-face-text) !important;
-  font-size: 16.5px !important;
+  font-size: var(--w95-ui-size) !important;
   line-height: 17px !important;
   white-space: nowrap !important;
   overflow: hidden !important;
@@ -4823,7 +4741,7 @@ class Win95Css {
 
 /* Modal scrim behind the panel. */
 #arcane-root.arcane-theme-win95 .win95-drawer-overlay {
-  background: rgba(0, 0, 0, 0.45) !important;
+  background: transparent !important;
 }
 
 /* Opaque silver window. data-position is on the overlay, so the panel edge
@@ -4883,7 +4801,7 @@ class Win95Css {
    ============================================================ */
 
 #arcane-root.arcane-theme-win95 .win95-sheet-overlay {
-  background: rgba(0, 0, 0, 0.45) !important;
+  background: transparent !important;
 }
 
 #arcane-root.arcane-theme-win95 .win95-sheet {
@@ -4960,7 +4878,7 @@ class Win95Css {
   justify-content: center !important;
   box-sizing: border-box !important;
   overflow-y: auto !important;
-  background: rgba(0, 0, 0, 0.45) !important;
+  background: transparent !important;
 }
 #arcane-root.arcane-theme-win95 .win95-dialog-overlay {
   align-items: center !important;
@@ -5005,17 +4923,17 @@ class Win95Css {
   display: flex !important;
   align-items: center !important;
   box-sizing: border-box !important;
-  height: 20px !important;
-  min-height: 20px !important;
+  height: 24px !important;
+  min-height: 24px !important;
   margin: 0 0 3px 0 !important;
   padding: 0 24px 0 6px !important;
   background: var(--w95-title-bar) !important;
   color: var(--w95-title-text) !important;
   font-family: var(--font-sans) !important;
-  font-size: 16.5px !important;
+  font-size: var(--w95-ui-size) !important;
   font-weight: 700 !important;
   letter-spacing: normal !important;
-  line-height: 20px !important;
+  line-height: 24px !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -5079,7 +4997,7 @@ class Win95Css {
 }
 #arcane-root.arcane-theme-win95 .win95-dialog-close {
   position: absolute !important;
-  top: 6px !important;
+  top: 8px !important;
   right: 5px !important;
   z-index: 2 !important;
 }
@@ -5157,7 +5075,7 @@ class Win95Css {
   box-shadow: var(--w95-sunken) !important;
   padding: 3px 5px !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 #arcane-root.arcane-theme-win95 .win95-command-input::placeholder {
   color: var(--w95-field-placeholder) !important;
@@ -5243,7 +5161,7 @@ class Win95Css {
   box-shadow: var(--w95-window-frame) !important;
   padding: 2px !important;
   min-width: 160px !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   z-index: 1000 !important;
   opacity: 1 !important;
 }
@@ -5264,7 +5182,7 @@ class Win95Css {
   border-radius: 0 !important;
   box-shadow: none !important;
   font-family: var(--font-sans) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   line-height: 1.5 !important;
   text-align: left !important;
   white-space: nowrap !important;
@@ -5378,7 +5296,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .win95-context-menu-label,
 #arcane-root.arcane-theme-win95 .win95-menubar-label {
   padding: 2px 8px !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
@@ -5398,7 +5316,7 @@ class Win95Css {
   border: none !important;
   border-radius: 0 !important;
   box-shadow: var(--w95-raised-thin) !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 
 #arcane-root.arcane-theme-win95 .win95-menubar-trigger {
@@ -5411,7 +5329,7 @@ class Win95Css {
   border-radius: 0 !important;
   box-shadow: none !important;
   font-family: inherit !important;
-  font-size: 1.219rem !important;
+  font-size: var(--w95-ui-size) !important;
   line-height: 1 !important;
   cursor: var(--w95-cursor-arrow) !important;
   transition: none !important;
@@ -5925,7 +5843,7 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
   gap: 0.4rem;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 1.219rem;
+  font-size: var(--w95-ui-size);
   line-height: 1;
   white-space: nowrap;
   padding: 0.4rem 0.9rem;
@@ -5942,10 +5860,6 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
 #arcane-root.arcane-theme-win95 .win95-toggle-button[aria-pressed="true"],
 #arcane-root.arcane-theme-win95 .win95-toggle-button[data-state="on"] {
   box-shadow: var(--w95-pressed);
-  padding-top: calc(0.4rem + 1px);
-  padding-left: calc(0.9rem + 1px);
-  padding-bottom: calc(0.4rem - 1px);
-  padding-right: calc(0.9rem - 1px);
 }
 #arcane-root.arcane-theme-win95 .win95-toggle-button:active:not(.disabled) {
   box-shadow: var(--w95-pressed);
@@ -6073,11 +5987,11 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
 /* Match the text-input error treatment, including the high-contrast mode. */
 #arcane-root.arcane-theme-win95 .arcane-textarea-error {
   color: var(--destructive) !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 #arcane-root.arcane-theme-win95 .arcane-textarea-helper {
   color: var(--w95-face-text) !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
 }
 
 /* Field wrapper: renderer emits bare <label>/<p> with no classes and no Win95
@@ -6096,7 +6010,7 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
 }
 #arcane-root.arcane-theme-win95 .win95-field-wrapper > p {
   margin: 0 !important;
-  font-size: 1.125rem !important;
+  font-size: var(--w95-ui-size) !important;
   color: var(--muted-foreground) !important;
 }
 #arcane-root.arcane-theme-win95 .win95-field-wrapper > p:last-child {
@@ -6106,7 +6020,7 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
 /* ===== refine:toggles ===== */
 /* Checkbox: the box holds the drawn tick (--w95-check) as its ::after and
    nothing else, so no text may leak into it — a host that slots its own child
-   in must not push the well out of its 13px square. */
+   in must not push the well out of its square. */
 #arcane-root.arcane-theme-win95 .win95-checkbox-box {
   font-size: 0 !important;
 }
@@ -6461,7 +6375,7 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
    Focus rectangles that land where Windows 95 drew them: around the LABEL.
    The single global :focus-visible rule insets the dotted rect 3px, which is
    right for a push button but wrong for a checkbox — the render base puts the
-   tabindex on the 13px check well, so the rect became a ~7px dotted square
+   tabindex on the check well, so the rect became a tiny dotted square
    inside the well itself instead of a rectangle around the caption.
    ============================================================ */
 /* Only suppress the well's own rect when there IS a caption block to move it
@@ -6486,6 +6400,181 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
   outline: 1px dotted var(--w95-face-text) !important;
   outline-offset: -3px !important;
 }
+
+/* Native uploads use the same segmented meter as ArcaneProgress.
+   Retain the browser's busy signal for indeterminate tasks. */
+@media (forced-colors: none) {
+  #arcane-root.arcane-theme-win95 progress[value] {
+    appearance: none;
+    height: 20px;
+    padding: 2px;
+    border: 0;
+    background: var(--w95-face);
+    box-shadow: var(--w95-sunken-thin);
+    --w95-meter: repeating-linear-gradient(90deg,
+      var(--w95-selection) 0 16px, transparent 16px 18px);
+  }
+  #arcane-root.arcane-theme-win95 progress[value]::-webkit-progress-bar {
+    background: transparent;
+  }
+  #arcane-root.arcane-theme-win95 progress[value]::-webkit-progress-value {
+    background: var(--w95-meter);
+  }
+  #arcane-root.arcane-theme-win95 progress[value]::-moz-progress-bar {
+    background: var(--w95-meter);
+  }
+}
+
+/* Shared desktop surfaces. Keep application layout and data in the host. */
+#arcane-root.arcane-theme-win95 .win95-toolbar,
+#arcane-root.arcane-theme-win95 .win95-statusbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 4px;
+  padding: 3px;
+  color: var(--w95-face-text);
+  background: var(--w95-face);
+  font: var(--w95-ui-size)/1.25 var(--font-sans);
+}
+/* Text, icon and file commands share one baseline, even in nested groups. */
+#arcane-root.arcane-theme-win95 .win95-toolbar .win95-button[data-size],
+#arcane-root.arcane-theme-win95 .win95-toolbar .win95-toolbar-command {
+  box-sizing: border-box;
+  min-height: var(--w95-command-height);
+}
+#arcane-root.arcane-theme-win95 .win95-toolbar .win95-button[data-size^="icon"] {
+  width: var(--w95-command-height);
+  height: var(--w95-command-height);
+  padding: 0;
+}
+#arcane-root.arcane-theme-win95 .win95-toolbar > [role="separator"] {
+  width: 2px;
+  height: 22px;
+  box-shadow: var(--w95-sunken-thin);
+}
+#arcane-root.arcane-theme-win95 .win95-statusbar > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 7px;
+  box-shadow: var(--w95-sunken-thin);
+  overflow-wrap: anywhere;
+}
+#arcane-root.arcane-theme-win95 .win95-list {
+  min-width: 0;
+  overflow: auto;
+  background: var(--w95-field);
+  color: var(--w95-field-text);
+  box-shadow: var(--w95-sunken);
+  padding: 3px;
+}
+#arcane-root.arcane-theme-win95 .win95-list-header > * {
+  color: var(--w95-face-text);
+  background: var(--w95-face);
+  box-shadow: var(--w95-raised);
+  padding: 4px 8px;
+}
+#arcane-root.arcane-theme-win95 .win95-list [aria-selected="true"],
+#arcane-root.arcane-theme-win95 .win95-list-row.is-selected {
+  color: var(--w95-selection-text);
+  background: var(--w95-selection);
+}
+#arcane-root.arcane-theme-win95 .win95-list-row:focus-visible,
+#arcane-root.arcane-theme-win95 .win95-data-table-row:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -2px;
+}
+#arcane-root.arcane-theme-win95 .win95-form-actions,
+#arcane-root.arcane-theme-win95 .win95-dialog-actions,
+#arcane-root.arcane-theme-win95 .win95-tabs-list,
+#arcane-root.arcane-theme-win95 .win95-menubar {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+#arcane-root.arcane-theme-win95 .win95-dialog-actions .win95-button {
+  min-width: min(100%, 80px);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#arcane-root.arcane-theme-win95 .win95-menubar-trigger[accesskey]::first-letter {
+  text-decoration: underline;
+}
+#arcane-root.arcane-theme-win95 .win95-menubar-trigger[accesskey] {
+  display: block !important;
+}
+#arcane-root.arcane-theme-win95 .win95-menubar-item:focus-visible:not(.disabled) {
+  background: var(--w95-selection) !important;
+  color: var(--w95-selection-text) !important;
+}
+#arcane-root.arcane-theme-win95 .win95-dialog-content > div:has(> .win95-confirm-dialog-icon) {
+  flex-direction: row !important;
+  text-align: start !important;
+  gap: 12px !important;
+  overflow-wrap: anywhere;
+}
+#arcane-root.arcane-theme-win95 .win95-confirm-dialog-icon {
+  flex: 0 0 32px;
+}
+#arcane-root.arcane-theme-win95 .win95-dialog-content {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+#arcane-root.arcane-theme-win95 :is(.win95-tooltip,.arcane-tooltip) {
+  max-width: min(32rem, calc(100vw - 24px)) !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+#arcane-root.arcane-theme-win95 .win95-tabs-trigger:disabled,
+#arcane-root.arcane-theme-win95 .win95-toggle-wrapper:has(:disabled) .win95-toggle-label {
+  opacity: 1 !important;
+  color: var(--w95-disabled-text) !important;
+  text-shadow: 1px 1px 0 var(--w95-hilite);
+}
+@media (max-width: 600px), (pointer: coarse) {
+  #arcane-root.arcane-theme-win95 {
+    --w95-command-height: 44px;
+    --w95-check-size: 1.25rem;
+    --w95-tick-size: .875rem;
+  }
+  #arcane-root.arcane-theme-win95 :is(.win95-button, .win95-tabs-trigger,
+    .win95-menubar-trigger, .win95-menubar-item, .win95-dropdown-item,
+    .win95-toggle-wrapper, .win95-checkbox-wrapper, .win95-select-option,
+    .win95-select-trigger, .win95-text-input, .arcane-select) {
+    min-height: 44px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-button[data-size^="icon"] {
+    min-width: 44px;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-overlay {
+    padding: 6px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog {
+    max-height: calc(100dvh - 12px) !important;
+    max-width: 100%;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-content {
+    padding: 10px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-title {
+    min-height: 48px !important;
+    padding-right: 52px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-close {
+    width: 44px !important;
+    height: 44px !important;
+    top: 5px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-actions {
+    padding: 6px 10px 10px !important;
+  }
+  #arcane-root.arcane-theme-win95 .win95-dialog-actions .win95-button {
+    flex: 1 1 auto;
+  }
+}
+
+${win95GlyphCss()}
 
 /* System high contrast removes bevel shadows; retain real control edges. */
 @media (forced-colors: active) {
@@ -6520,8 +6609,9 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
     outline: 2px solid Highlight;
     outline-offset: -3px;
   }
-  #arcane-root.arcane-theme-win95 .win95-checkbox-box::after {
-    background-color: CanvasText;
+  #arcane-root.arcane-theme-win95 :is(.win95-checkbox-box, .win95-toggle-thumb,
+    .win95-select-option-check, input[type="checkbox"])::after {
+    background-color: CanvasText !important;
     forced-color-adjust: none;
   }
   #arcane-root.arcane-theme-win95 :focus-visible {

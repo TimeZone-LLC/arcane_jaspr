@@ -335,6 +335,7 @@ void main() async {
 // Uses the Lucide icon font for efficient loading
 // Font files: assets/fonts/lucide/lucide.woff2 (245KB for all ${iconNames.length} icons)
 
+import 'package:arcane_jaspr/core/theme_provider.dart' show ArcaneThemeContext;
 import 'package:arcane_jaspr/flutter.dart';
 import 'package:jaspr/jaspr.dart'
     hide
@@ -377,6 +378,10 @@ extension IconSizeExtension on IconSize {
 /// preventing callers from composing overlapping or multi-icon marks.
 sealed class ArcaneGlyph extends StatelessWidget {
   const ArcaneGlyph({super.key});
+
+  /// The same glyph drawn at [size], for wrappers that draw every icon in a
+  /// control at one size.
+  ArcaneGlyph sized(IconSize size);
 }
 
 /// Base component for font-based icons.
@@ -391,9 +396,15 @@ final class _LucideIcon extends ArcaneGlyph {
   });
 
   @override
+  ArcaneGlyph sized(IconSize size) =>
+      _LucideIcon(codepoint: codepoint, size: size);
+
+  @override
   Widget build(BuildContext context) {
     final double px = size.pixels;
     return dom.i(
+      attributes: const <String, String>{'aria-hidden': 'true'},
+      classes: context.stylesheetOrNull?.glyphClass(codepoint),
       styles: dom.Styles(raw: <String, String>{
         'font-family': "'lucide', sans-serif",
         'font-style': 'normal',
@@ -427,6 +438,14 @@ final class _CustomSvgIcon extends ArcaneGlyph {
   });
 
   @override
+  ArcaneGlyph sized(IconSize size) => _CustomSvgIcon(
+        viewBox: viewBox,
+        paths: paths,
+        pathFills: pathFills,
+        size: size,
+      );
+
+  @override
   Widget build(BuildContext context) {
     final String px = size.pixels.toStringAsFixed(0);
     return Component.element(
@@ -436,6 +455,7 @@ final class _CustomSvgIcon extends ArcaneGlyph {
         'height': px,
         'viewBox': viewBox,
         'fill': 'currentColor',
+        'aria-hidden': 'true',
       },
       children: <Component>[
         for (final (int index, String path) in paths.indexed)
