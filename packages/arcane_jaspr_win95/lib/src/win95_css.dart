@@ -5892,6 +5892,11 @@ html:has(#arcane-root.arcane-theme-win95)::-webkit-scrollbar-corner {
 #arcane-root.arcane-theme-win95 [data-slot="field"] {
   --arcane-field-control-height: 2rem;
 }
+#arcane-root.arcane-theme-win95 [data-slot="field"] :is(
+  .win95-text-input, .arcane-text-input:not([data-arcane-field-inner])
+) {
+  min-height: var(--arcane-field-control-height);
+}
 #arcane-root.arcane-theme-win95 [data-slot="field-label"] {
   font-family: var(--font-sans);
   font-size: 1rem;
