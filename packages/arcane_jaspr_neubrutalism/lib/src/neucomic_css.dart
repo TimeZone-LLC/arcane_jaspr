@@ -1,14 +1,14 @@
 class NeuComicCss {
   const NeuComicCss._();
 
-  static const int lightPaper = 0xFFFAF9F6;
-  static const int lightPanel = 0xFFFFFFFF;
-  static const int lightInk = 0xFF171717;
-  static const int darkPaper = 0xFF17191C;
-  static const int darkPanel = 0xFF24272C;
-  static const int darkBorder = 0xFF767B83;
-  static const int redAccent = 0xFFD42D38;
-  static const int darkRedAccent = 0xFFB85C50;
+  static const int lightPaper = 0xFFF8EDCF;
+  static const int lightPanel = 0xFFFFF8E7;
+  static const int lightInk = 0xFF111A27;
+  static const int darkPaper = 0xFF111B26;
+  static const int darkPanel = 0xFF1C2C3A;
+  static const int darkBorder = 0xFFFFECC8;
+  static const int redAccent = 0xFFC33222;
+  static const int darkRedAccent = 0xFFFF7452;
 
   static const String styles = r'''
 html.light #arcane-root.arcane-theme-neubrutalism.neucomic,
@@ -20,16 +20,21 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   --font-sans: 'Inter', Arial, Helvetica, sans-serif;
   --font-heading: var(--font-sans);
   --font-body: var(--font-sans);
-  --background: #FAF9F6;
-  --foreground: #171717;
-  --secondary-background: #FFFFFF;
+  --neucomic-black: #101824;
+  --neucomic-cream: #fff1ce;
+  --neucomic-gold: #ffcc39;
+  --neucomic-red: #f85036;
+  --neucomic-lettering: 'Comic Neue', var(--font-sans);
+  --background: #f8edcf;
+  --foreground: #111a27;
+  --secondary-background: #fff8e7;
   --card: var(--secondary-background);
   --card-foreground: var(--foreground);
   --card-hover: var(--muted);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --muted: #ECECEA;
-  --muted-foreground: #555555;
+  --muted: #f0e5cc;
+  --muted-foreground: #524b43;
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
   --accent: var(--muted);
@@ -91,11 +96,11 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   --neucomic-print-pattern: radial-gradient(circle at 1px 1px, color-mix(in srgb, currentColor 12%, transparent) .6px, transparent .8px);
   --neucomic-control-ink: var(--foreground);
   --neucomic-slider-fill: #70747B;
-  --neucomic-slider-thumb: var(--card);
+  --neucomic-slider-thumb: var(--neucomic-gold);
   --neucomic-print-ink: #171717;
   --neucomic-narration: #F1EDE4;
   --neucomic-narration-ink: #171717;
-  --neucomic-selection: var(--nb-accent-in, #E5DFD2);
+  --neucomic-selection: var(--nb-accent-in, var(--neucomic-gold));
   --neucomic-selection-ink: var(--nb-on-accent-in, #171717);
   --neucomic-action-shadow: 3px 3px 0 var(--neucomic-print-ink);
   --radius-sm: 2px;
@@ -121,7 +126,7 @@ html #arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-rounded {
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-red {
-  --nb-accent: var(--nb-accent-in, #D42D38);
+  --nb-accent: var(--nb-accent-in, #c33222);
   --nb-on-accent: var(--nb-on-accent-in, #FFFFFF);
   --nb-on-main: var(--nb-on-accent);
   --main-foreground: var(--nb-on-accent);
@@ -129,32 +134,32 @@ html #arcane-root.arcane-theme-neubrutalism.neucomic.neubrutalism-rounded {
 
 html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
 #arcane-root.dark.arcane-theme-neubrutalism.neucomic {
-  --background: var(--nb-dark-bg-in, #17191C);
-  --foreground: #D8D4CA;
-  --secondary-background: #24272C;
-  --muted: #30343A;
-  --muted-foreground: #A6A39B;
+  --background: var(--nb-dark-bg-in, #111b26);
+  --foreground: #fff1ce;
+  --secondary-background: #1c2c3a;
+  --muted: #253e50;
+  --muted-foreground: #d2c8b3;
   --border: #50545A;
   --ring: var(--foreground);
-  --nb-accent: var(--nb-accent-in, #B85C50);
+  --nb-accent: var(--nb-accent-in, #ff7452);
   --nb-on-accent: var(--nb-on-accent-in, #000000);
   --nb-on-main: var(--nb-on-accent);
   --main-foreground: var(--nb-on-accent);
   --nb-line: var(--nb-line-in, #111315);
-  --nb-control-line: var(--nb-line-in, #767B83);
+  --nb-control-line: var(--nb-line-in, #ffecc8);
   --nb-shadow-color: #111315;
   --neucomic-ink: #111315;
   --neucomic-paper: var(--card);
   --neucomic-paper-edge: #55534D;
   --neucomic-paper-under: #303136;
   --neucomic-print-ink: #111315;
-  --neucomic-control-ink: var(--nb-line-in, #767B83);
+  --neucomic-control-ink: var(--nb-line-in, #ffecc8);
   --neucomic-slider-fill: #767B83;
-  --neucomic-slider-thumb: #D8D4CA;
+  --neucomic-slider-thumb: var(--neucomic-gold);
   --neucomic-narration: #2D3035;
   --neucomic-narration-ink: #D8D4CA;
-  --neucomic-selection: var(--nb-accent-in, #383D44);
-  --neucomic-selection-ink: var(--nb-on-accent-in, #D8D4CA);
+  --neucomic-selection: var(--nb-accent-in, var(--neucomic-gold));
+  --neucomic-selection-ink: var(--nb-on-accent-in, var(--neucomic-black));
   --neucomic-action-shadow: 2px 2px 0 #111315;
   --neucomic-dot-ink: #50545A;
   --neucomic-hatch: none;
@@ -192,7 +197,16 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease !important;
 }
 
+#arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-button, .neubrutalism-cta-card-button, .neubrutalism-tabs-trigger, .neubrutalism-tab-bar-item):not([data-size^="icon"]) {
+  font-family: var(--font-display) !important;
+  font-size: 1.1875rem !important;
+  font-weight: 400 !important;
+  line-height: 1.1 !important;
+  letter-spacing: .04em !important;
+}
+
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-button[data-size="sm"] {
+  font-size: 1.0625rem !important;
   min-height: 2.25rem !important;
   padding: .5rem .8rem !important;
 }
@@ -205,7 +219,7 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-button[data-size="lg"] {
   min-height: 3.125rem !important;
   padding: .8rem 1.4rem !important;
-  font-size: .9375rem !important;
+  font-size: 1.375rem !important;
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-button:is([data-variant="primary"], [data-variant="default"]), .neubrutalism-cta-card-button, .neubrutalism-pricing-card-cta):not([data-arcane-decorated], [data-arcane-accent]) {
@@ -224,7 +238,14 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
   box-shadow: none !important;
 }
 
-#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-button:is([data-variant="secondary"], [data-variant="outline"]):not([data-arcane-decorated]) {
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-button[data-variant="secondary"]:not([data-arcane-decorated], [data-arcane-accent]) {
+  background: var(--neucomic-gold) !important;
+  border-color: var(--neucomic-black) !important;
+  color: var(--neucomic-black) !important;
+  box-shadow: var(--neucomic-action-shadow) !important;
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-button[data-variant="outline"]:not([data-arcane-decorated]) {
   background: var(--neucomic-paper) !important;
   color: var(--neucomic-paper-ink) !important;
 }
@@ -253,11 +274,11 @@ html.dark #arcane-root.arcane-theme-neubrutalism.neucomic,
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-text-input-wrapper > label, .neubrutalism-textarea-label, .neubrutalism-select-label, .neubrutalism-radio-group-label, .neubrutalism-date-picker > span:first-child, .neubrutalism-time-picker > span:first-child, .neubrutalism-otp-input > span:first-child, .neubrutalism-field-label, .neubrutalism-field-label-row > label, .neubrutalism-slider-label, [data-slot="field-label"], [data-slot="field-legend"]) {
-  font-family: var(--font-sans) !important;
-  font-size: .75rem !important;
-  font-weight: 800 !important;
-  line-height: 1.4 !important;
-  letter-spacing: .055em !important;
+  font-family: var(--font-display) !important;
+  font-size: 1.125rem !important;
+  font-weight: 400 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .04em !important;
   text-transform: uppercase !important;
   color: var(--foreground) !important;
 }

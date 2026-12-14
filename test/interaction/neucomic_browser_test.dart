@@ -222,15 +222,15 @@ void main() {
           greaterThanOrEqualTo(3),
         );
         if (brightness == Brightness.dark) {
-          expect(_style('#arcane-root').backgroundColor, 'rgb(23, 25, 28)');
-          expect(_style('#arcane-root').color, 'rgb(216, 212, 202)');
-          expect(_style('.paper-panel').backgroundColor, 'rgb(36, 39, 44)');
+          expect(_style('#arcane-root').backgroundColor, 'rgb(17, 27, 38)');
+          expect(_style('#arcane-root').color, 'rgb(255, 241, 206)');
+          expect(_style('.paper-panel').backgroundColor, 'rgb(28, 44, 58)');
           expect(_style('.paper-panel').borderTopColor, 'rgb(17, 19, 21)');
           expect(
             _style('.neucomic-caption').backgroundColor,
             'rgb(45, 48, 53)',
           );
-          expect(_style('#save').backgroundColor, 'rgb(184, 92, 80)');
+          expect(_style('#save').backgroundColor, 'rgb(255, 116, 82)');
           expect(
             _contrast(_style('#save').color, _style('#save').backgroundColor),
             greaterThanOrEqualTo(4.5),

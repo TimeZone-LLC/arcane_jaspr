@@ -64,6 +64,10 @@ class ArcaneGalleryTile {
   /// key when tiles can be reordered while retaining their positions.
   final String? dragId;
 
+  /// Stable artwork identity for theme decoration, independent of dragging.
+  /// Supply this when the same artwork can have different links or captions.
+  final String? decorationId;
+
   /// Slot: corner badges rendered over the media.
   final List<Widget> overlay;
 
@@ -81,6 +85,7 @@ class ArcaneGalleryTile {
     this.href,
     this.onTap,
     this.dragId,
+    this.decorationId,
     this.overlay = const <Widget>[],
     this.footer,
     this.classes = '',

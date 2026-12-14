@@ -389,7 +389,7 @@ void main() {
     );
 
     testClient(
-      'NeuComic panels keep assertive desktop and safe phone angles in ${brightness.name}',
+      'NeuComic mounts stay with the artwork across resizes in ${brightness.name}',
       (ClientTester tester) async {
         const List<double> ratios = <double>[2.3, 1.7, 1, 1, 1, 1, 1, 1];
         _mount(tester, 1320, brightness, sourceRatios: ratios);
@@ -399,11 +399,15 @@ void main() {
           '[data-arcane-gallery-item]',
         )!;
         expect(_layoutBounds(first).width, greaterThan(650));
-        expect(_rotation(first), lessThanOrEqualTo(-2.4));
+        final String mount = web.window
+            .getComputedStyle(first, '::before')
+            .backgroundImage;
+        expect(mount, contains('data:image/svg+xml'));
+        expect(_rotation(first), greaterThan(1));
         final web.Element second =
             web.document.querySelectorAll('[data-arcane-gallery-item]').item(1)!
                 as web.Element;
-        expect(_rotation(second), greaterThanOrEqualTo(2.8));
+        expect(_rotation(second), lessThan(-.5));
 
         final web.HTMLElement frame =
             web.document.querySelector('#gallery-frame')! as web.HTMLElement;
@@ -411,7 +415,11 @@ void main() {
         await _settle();
         _checkPanels(320, ratios);
         first = web.document.querySelector('[data-arcane-gallery-item]')!;
-        expect(_rotation(first), lessThanOrEqualTo(-1));
+        expect(_rotation(first), inInclusiveRange(.5, 1.25));
+        expect(
+          web.window.getComputedStyle(first, '::before').backgroundImage,
+          mount,
+        );
       },
     );
 
@@ -521,14 +529,8 @@ void main() {
         final web.NodeList panels = web.document.querySelectorAll(
           '[data-arcane-gallery-item]',
         );
-        expect(
-          _rotation(panels.item(0)! as web.Element),
-          lessThanOrEqualTo(-2.4),
-        );
-        expect(
-          _rotation(panels.item(1)! as web.Element),
-          greaterThanOrEqualTo(2.8),
-        );
+        expect(_rotation(panels.item(0)! as web.Element), greaterThan(1));
+        expect(_rotation(panels.item(1)! as web.Element), lessThan(-.5));
         for (int index = 0; index < bounds.length; index++) {
           expect(bounds[index].width, greaterThanOrEqualTo(179.9));
           if (index + 1 < bounds.length &&

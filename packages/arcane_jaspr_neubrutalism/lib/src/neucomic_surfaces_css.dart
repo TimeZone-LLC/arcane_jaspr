@@ -57,7 +57,12 @@ class NeuComicSurfacesCss {
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-card[data-variant="outlined"]:not([data-arcane-decorated]) {
+  border-width: 1px !important;
   background: transparent !important;
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-card[data-variant="elevated"]:not([data-arcane-decorated], [data-arcane-accent]) {
+  box-shadow: 5px 5px var(--neucomic-print-ink) !important;
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-card.clickable, .neubrutalism-feature-card.clickable, a.neubrutalism-feature-card, .neubrutalism-icon-card.clickable, a.neubrutalism-icon-card):not([data-arcane-decorated]):hover {
@@ -75,11 +80,24 @@ class NeuComicSurfacesCss {
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-cta-card:not([data-arcane-decorated]) {
+  position: relative;
   border: 3px solid var(--arcane-card-accent, var(--neucomic-print-ink)) !important;
   border-radius: var(--neucomic-panel-radius) !important;
   background: var(--neucomic-narration) !important;
   color: var(--neucomic-narration-ink) !important;
   box-shadow: none !important;
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-cta-card:not([data-arcane-decorated])::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: -10px;
+  width: min(22%, 65px);
+  height: 42px;
+  background: var(--neucomic-flare-image) center / contain no-repeat;
+  transform: rotate(18deg);
+  pointer-events: none;
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-cta-card:not([data-arcane-decorated]) > :is(h3, p, .neubrutalism-cta-card-icon):not([data-arcane-accent]) {
@@ -271,7 +289,7 @@ class NeuComicSurfacesCss {
   box-shadow: none !important;
 }
 
-/* Notice color sits in the symbol and fill, never in a one-sided stripe. */
+/* A small halftone panel carries the status symbol. */
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-alert, .neubrutalism-toast) {
   --neucomic-notice-accent: var(--primary);
   border: 2px solid var(--neucomic-ink) !important;
@@ -302,14 +320,39 @@ class NeuComicSurfacesCss {
   box-shadow: none !important;
 }
 
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-alert:not([data-arcane-decorated]) {
+  position: relative;
+  isolation: isolate;
+  box-shadow: var(--neucomic-action-shadow) !important;
+  padding-inline-start: 16px !important;
+  gap: 28px !important;
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-alert:not([data-arcane-decorated]):has(.neubrutalism-alert-icon)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 64px;
+  background: radial-gradient(#10182455 1px, transparent 1.3px) 0 0 / 5px 5px var(--neucomic-notice-accent);
+  clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+}
+
+#arcane-root.arcane-theme-neubrutalism.neucomic .neubrutalism-alert .neubrutalism-alert-icon {
+  background: var(--neucomic-cream) !important;
+  color: var(--neucomic-black) !important;
+  transform: rotate(-7deg);
+  box-shadow: 2px 2px var(--neucomic-black) !important;
+}
+
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-alert-title, .neubrutalism-toast-title) {
-  font: 700 .9rem/1.4 var(--font-sans) !important;
+  font: 400 1.25rem/1.12 var(--font-display) !important;
   color: inherit !important;
   letter-spacing: 0 !important;
 }
 
 #arcane-root.arcane-theme-neubrutalism.neucomic :is(.neubrutalism-alert-description, .neubrutalism-toast-message, .neubrutalism-toast-description) {
-  font: 400 .875rem/1.55 var(--font-sans) !important;
+  font: 700 1.0625rem/1.25 var(--neucomic-lettering) !important;
   color: inherit !important;
 }
 

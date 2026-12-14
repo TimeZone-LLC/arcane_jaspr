@@ -8,6 +8,7 @@ import 'package:arcane_jaspr_neubrutalism/src/neubrutalism_motion_css.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neubrutalism_theme.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neubrutalism_variant.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neucomic_css.dart';
+import 'package:arcane_jaspr_neubrutalism/src/neucomic_art.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neucomic_fonts.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neucomic_gallery_css.dart';
 import 'package:arcane_jaspr_neubrutalism/src/neucomic_surfaces_css.dart';
@@ -120,6 +121,7 @@ class NeubrutalismStylesheet extends ArcaneStylesheet {
       '${NeubrutalismCss.componentCss(theme)}'
       '${NeubrutalismMotionCss.styles}'
       '${NeuComicCss.styles}'
+      '${NeuComicArt.styles}'
       '${NeuComicSurfacesCss.styles}'
       '${NeuComicGalleryCss.styles}';
 }

@@ -95,14 +95,58 @@ body { margin: 0; }
 #arcane-root.dark .pc-total { border-color: color-mix(in srgb, var(--border) 50%, var(--background)); }
 #arcane-root.dark .pc-studio { background: color-mix(in srgb, var(--background) 55%, var(--card)); }
 #arcane-root.dark .pc-feature-art figcaption { background: #e9e4d6; color: #191917; }
-.neucomic .pc-brand { font-size: 32px; font-weight: 400; letter-spacing: .015em; }
-.neucomic .pc-brand-symbol { font-family: var(--font-heading); font-weight: 400; transform: rotate(-5deg); }
-.neucomic .pc-navigation nav a { font-family: var(--font-sans); font-size: 18px; }
-.neucomic .pc-hero { gap: clamp(36px, 5vw, 76px); }
-.neucomic .pc-hero h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(76px, 9vw, 130px); letter-spacing: .01em; line-height: .91; }
-.neucomic .pc-hero .pc-eyebrow { display: inline-block; padding: 5px 10px; border: 2px solid var(--nb-line); border-radius: var(--nb-radius-tight, 0); background: var(--card); font-family: var(--font-sans); font-size: 14px; font-weight: 700; letter-spacing: 0; transform: rotate(-2deg); }
-.neucomic .pc-highlight { display: inline-block; padding: 0 .05em .04em; border: 3px solid var(--nb-line); transform: rotate(-3deg); }
-.neucomic .pc-intro { font-size: 20px; line-height: 1.5; }
+.neucomic .pc-header { background: var(--card); }
+.neucomic .pc-brand { font-size: 40px; font-weight: 400; letter-spacing: .025em; transform: rotate(-2deg); text-shadow: 2px 2px var(--card), 4px 4px var(--neucomic-red); }
+.neucomic .pc-brand-symbol { background: var(--neucomic-gold); color: var(--neucomic-black); text-shadow: none; transform: rotate(-5deg); }
+.neucomic .pc-navigation nav a { font: 700 19px/1.15 var(--neucomic-lettering); }
+.neucomic .pc-hero { position: relative; isolation: isolate; gap: clamp(36px, 5vw, 76px); }
+.neucomic .pc-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 38%;
+  clip-path: polygon(37% 0, 100% 0, 100% 100%, 0 100%);
+  background: radial-gradient(#0b152d55 1.3px, transparent 1.45px) 0 0 / 6px 6px,
+    repeating-conic-gradient(from 33deg at 51% 57%, transparent 0 12deg, #10182421 12deg 20deg), #65c8cd;
+}
+.neucomic .pc-hero h1 {
+  position: relative;
+  margin: 32px 0 42px;
+  font: 400 min(8.85vw, 131px)/.98 var(--font-display);
+  letter-spacing: .004em;
+  transform: rotate(-3deg);
+  text-shadow: 2px 3px var(--background), 4px 5px var(--neucomic-red);
+}
+.neucomic .pc-hero h1::after {
+  content: "";
+  position: absolute;
+  width: 29%;
+  height: 55%;
+  right: 14%;
+  top: 5%;
+  background: var(--neucomic-nib-image) center bottom / contain no-repeat;
+  transform: rotate(4deg);
+}
+.neucomic .pc-eyebrow { display: inline-block; padding: 5px 10px; border: 2px solid var(--neucomic-black); background: var(--neucomic-gold); color: var(--neucomic-black); font-weight: 700; transform: skewX(-7deg); box-shadow: 3px 3px var(--neucomic-black); }
+.neucomic .pc-highlight {
+  display: inline-block;
+  position: relative;
+  background: transparent;
+  padding: 0;
+  color: var(--neucomic-gold);
+  -webkit-text-stroke: .05em var(--neucomic-black);
+  paint-order: stroke fill;
+  transform: rotate(2deg);
+  text-shadow: .04em .05em var(--neucomic-black), .065em .075em var(--neucomic-red);
+}
+.neucomic .pc-highlight::after {
+  content: "";
+  position: absolute;
+  inset: 102% -4% -17% -9%;
+  background: var(--neucomic-swipe-image) center / 100% 100% no-repeat;
+  transform: rotate(-4deg);
+}
+.neucomic .pc-intro { font: 700 24px/1.18 var(--neucomic-lettering); }
 .neucomic .pc-hero-note { max-width: 330px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; line-height: 1.5; }
 .neucomic .pc-feature-art { padding: 9px; background: #f8edcf; color: #171612; border-color: #171612; transform: rotate(1deg); box-shadow: 7px 8px 0 #171612; }
 .neucomic .pc-feature-art img { aspect-ratio: 10 / 9; object-fit: contain; }
@@ -117,8 +161,8 @@ body { margin: 0; }
 .neucomic .pc-workshop-art { padding: 8px; background: #f8edcf; }
 .neucomic .pc-workshop-art img { border: 2px solid #171612; }
 .neucomic .pc-category-label { left: 22px; bottom: 22px; font-family: var(--font-sans); font-size: 13px; font-weight: 700; text-transform: none; transform: rotate(-3deg); }
-.neucomic .pc-workshop h3 { font-family: var(--font-heading); font-size: 32px; font-weight: 400; letter-spacing: .015em; line-height: 1.08; }
-.neucomic .pc-workshop-description { font-size: 17px; line-height: 1.5; }
+.neucomic .pc-workshop h3 { font: 400 32px/1.08 var(--font-display); letter-spacing: .015em; }
+.neucomic .pc-workshop-description { font: 700 19px/1.28 var(--neucomic-lettering); padding-bottom: 18px; }
 .neucomic .pc-workshop-date { font-family: var(--font-sans); font-size: 12px; font-weight: 700; }
 .neucomic .pc-price { font-size: 30px; font-weight: 400; }
 .neucomic .pc-studio-grid > div { background: var(--background); padding: 28px; border: 3px solid var(--nb-line); border-radius: var(--nb-radius-soft-lg, 0); }
@@ -170,7 +214,8 @@ body { margin: 0; }
   .pc-studio-grid, .pc-plan { grid-template-columns: 1fr; gap: 36px; padding-block: 48px; }
   .pc-plan-summary { max-width: none; }
   .pc-footer { align-items: start; flex-direction: column; gap: 16px; }
-  .neucomic .pc-hero h1 { font-size: clamp(78px, 15vw, 116px); }
+  .neucomic .pc-hero::before { inset: auto 0 0; height: min(96vw, 600px); }
+  .neucomic .pc-hero h1 { font-size: min(17.6vw, 116px); }
   .neucomic .pc-feature-art { width: min(100% - 10px, 570px); }
   .neucomic .pc-feature-art img { aspect-ratio: 10 / 9; }
   .neucomic .pc-edition-band { font-size: 24px; }
@@ -182,9 +227,15 @@ body { margin: 0; }
   .pc-appearance > .neubrutalism-toggle-wrapper { grid-column: 1 / -1; }
   .pc-form-fields .neubrutalism-radio-group-options { grid-template-columns: 1fr !important; }
   .neucomic .pc-brand { font-size: 30px; }
+  .neucomic .pc-appearance { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 8px 12px; }
+  #arcane-root.neucomic .pc-appearance .neubrutalism-select-trigger {
+    font-size: 14px !important;
+    padding-inline: 9px !important;
+    gap: 3px !important;
+  }
   .neucomic .pc-navigation nav a { font-size: 17px; }
   .neucomic .pc-hero { gap: 32px; }
-  .neucomic .pc-hero h1 { font-size: clamp(70px, 19vw, 90px); }
+  .neucomic .pc-hero h1 { font-size: 17.6vw; margin: 21px 0 25px; }
   .neucomic .pc-hero .pc-eyebrow { font-size: 12px; }
   .neucomic .pc-intro { font-size: 18px; }
   .neucomic .pc-feature-art { padding: 5px; }

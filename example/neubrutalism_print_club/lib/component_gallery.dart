@@ -1260,7 +1260,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
             ArcaneGalleryTile(
               title: '$print print',
               media: ArcaneGalleryMedia(
-                aspectRatio: 1.25,
+                aspectRatio: _comic ? 5 / 3 : 1.25,
                 src: '/prints/$print${_comic ? '-comic' : ''}.svg',
                 alt: '$print sample print artwork',
               ),
