@@ -81,6 +81,9 @@ abstract class AlertRenderBase extends StatelessComponent {
   Map<String, String> decorationStyles(ArcaneDecoration? decoration) =>
       const <String, String>{};
 
+  /// Non-interactive decoration inside the native surface.
+  Component? get ornament => null;
+
   @override
   Component build(BuildContext context) {
     return dom.div(
@@ -104,6 +107,7 @@ abstract class AlertRenderBase extends StatelessComponent {
         ),
       ),
       <Component>[
+        ?ornament,
         // Icon
         if (props.showIcon)
           dom.div(

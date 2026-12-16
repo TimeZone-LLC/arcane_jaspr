@@ -37,9 +37,16 @@ abstract class CardRenderBase extends StatelessComponent {
   Map<String, String> decorationStyles(ArcaneDecoration? decoration) =>
       const <String, String>{};
 
+  /// Non-interactive decoration inside the native surface.
+  Component? get ornament => null;
+
   @override
   Component build(BuildContext context) {
-    final List<Component> content = props.children ?? <Component>[props.child!];
+    final List<Component> content = <Component>[
+      ?ornament,
+      ...?props.children,
+      if (props.children == null) props.child!,
+    ];
 
     final Map<String, String> allStyles = layerStyles(
       <String, String>{...baseStyles(props), ...variantStyles(props)},

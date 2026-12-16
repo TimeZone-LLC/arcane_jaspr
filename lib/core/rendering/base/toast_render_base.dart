@@ -62,6 +62,9 @@ abstract class ToastRenderBase extends StatelessComponent {
     ToastVariant.loading => loadingAccent,
   };
 
+  /// Non-interactive decoration inside the native surface.
+  Component? get ornament => null;
+
   @override
   Component build(BuildContext context) {
     final String accentVar = _accent(props.variant);
@@ -97,6 +100,7 @@ abstract class ToastRenderBase extends StatelessComponent {
           'mouseleave': (_) => props.onMouseLeave!(),
       },
       <Component>[
+        ?ornament,
         dom.div(
           classes: '$classPrefix-toast-icon',
           styles: dom.Styles(

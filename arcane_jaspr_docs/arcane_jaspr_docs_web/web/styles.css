@@ -134,6 +134,13 @@
   --content-code-font: var(--font-mono);
 }
 
+/* Keep the documentation on its bundled faces when a renderer supplies
+   its own body and code defaults. Display lettering stays theme-specific. */
+#arcane-root:is(.kb-style-minimalism, .kb-style-neucomic, .kb-style-neubrutalism) {
+  --font-sans: 'Akzidenz-GroteskPro', sans-serif !important;
+  --font-mono: 'Hack', monospace !important;
+}
+
 /* The content package also styles the document root after this stylesheet.
    Keep the actual inherited document faces on the bundled Arcane families. */
 html,
@@ -1069,28 +1076,28 @@ html.light #arcane-root[class*="neon-"],
   gap: 1rem;
 }
 
-.ascii-workbench {
+.minimalism-workbench {
   min-width: 0;
   color: var(--foreground);
   font-family: var(--font-sans);
 }
 
-.ascii-workbench *,
-.ascii-workbench *::before,
-.ascii-workbench *::after {
+.minimalism-workbench *,
+.minimalism-workbench *::before,
+.minimalism-workbench *::after {
   box-sizing: border-box;
 }
 
-.ascii-workbench p {
+.minimalism-workbench p {
   margin: 0;
   line-height: 1.7;
 }
 
-.ascii-showcase-hero {
+.minimalism-showcase-hero {
   padding: 0 0 2rem;
 }
 
-.ascii-showcase-hero-grid {
+.minimalism-showcase-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: clamp(1.5rem, 4vw, 4rem);
@@ -1098,48 +1105,52 @@ html.light #arcane-root[class*="neon-"],
   padding-block: 2.75rem 1rem;
 }
 
-.ascii-workbench .ascii-showcase-title {
+.minimalism-showcase-hero-grid > :first-child {
+  container-type: inline-size;
+}
+
+.minimalism-workbench .minimalism-showcase-title {
   margin: 0 0 1.5rem;
   padding: 0;
   border: 0;
   font-family: var(--font-heading);
-  font-size: clamp(5rem, 10vw, 9rem);
+  font-size: min(20cqi, 9rem);
   line-height: 0.95;
   letter-spacing: -0.075em;
   font-weight: 500;
 }
 
-.ascii-workbench .ascii-showcase-lede {
+.minimalism-workbench .minimalism-showcase-lede {
   max-width: 24ch;
   font-size: clamp(1.375rem, 2.5vw, 2rem);
   line-height: 1.25;
   letter-spacing: -0.035em;
 }
 
-.ascii-workbench .ascii-showcase-description {
+.minimalism-workbench .minimalism-showcase-description {
   margin-top: 1.25rem;
   max-width: 51ch;
   color: var(--muted-foreground);
   font-size: 0.9375rem;
 }
 
-.ascii-showcase-actions {
+.minimalism-showcase-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1.75rem;
 }
 
-.ascii-showcase-specimen {
+.minimalism-showcase-specimen {
   min-width: 0;
   padding: 0;
 }
 
-.ascii-showcase-orbit {
+.minimalism-showcase-orbit {
   margin-bottom: 1.5rem;
 }
 
-.ascii-showcase-orbit :is(.ascii-orbit-type, .ascii-orbit-code, .ascii-orbit-number, .ascii-orbit-serif) {
+.minimalism-showcase-orbit :is(.minimalism-orbit-type, .minimalism-orbit-code, .minimalism-orbit-number, .minimalism-orbit-serif) {
   display: grid;
   place-items: center;
   width: clamp(2.5rem, 5vw, 4.25rem);
@@ -1150,37 +1161,37 @@ html.light #arcane-root[class*="neon-"],
   line-height: 1;
 }
 
-.ascii-showcase-orbit .ascii-orbit-code {
+.minimalism-showcase-orbit .minimalism-orbit-code {
   font-size: clamp(0.625rem, 1.3vw, 0.875rem);
   font-family: var(--font-mono);
   white-space: nowrap;
 }
 
-.ascii-showcase-orbit .ascii-orbit-number {
+.minimalism-showcase-orbit .minimalism-orbit-number {
   color: var(--background);
   background: var(--foreground);
   font-family: var(--font-mono);
 }
 
-.ascii-showcase-orbit .ascii-orbit-serif {
+.minimalism-showcase-orbit .minimalism-orbit-serif {
   font-family: Georgia, serif;
   font-style: italic;
 }
 
-.ascii-showcase-specimen > .ascii-datum + .ascii-datum {
+.minimalism-showcase-specimen > .minimalism-datum + .minimalism-datum {
   margin-top: 0.875rem;
 }
 
-.ascii-showcase-section {
+.minimalism-showcase-section {
   padding: 2.5rem 0 0;
   scroll-margin-top: 5rem;
 }
 
-.ascii-showcase-section-heading {
+.minimalism-showcase-section-heading {
   margin: 1.5rem 0;
 }
 
-.ascii-workbench .ascii-showcase-section-heading h2 {
+.minimalism-workbench .minimalism-showcase-section-heading h2 {
   margin: 0 0 0.75rem;
   padding: 0;
   border: 0;
@@ -1189,13 +1200,13 @@ html.light #arcane-root[class*="neon-"],
   letter-spacing: -0.04em;
 }
 
-.ascii-showcase-section-heading p {
+.minimalism-showcase-section-heading p {
   max-width: 67ch;
   color: var(--muted-foreground);
   font-size: 0.9375rem;
 }
 
-.ascii-showcase-motion-controls {
+.minimalism-showcase-motion-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -1203,31 +1214,31 @@ html.light #arcane-root[class*="neon-"],
   margin-bottom: 1.25rem;
 }
 
-.ascii-showcase-motion-controls > :first-child {
+.minimalism-showcase-motion-controls > :first-child {
   flex: 1 1 18rem;
   min-width: 0;
 }
 
-.ascii-showcase-motion-controls > :nth-child(2) {
+.minimalism-showcase-motion-controls > :nth-child(2) {
   flex: 1 1 13rem;
   min-width: 0;
 }
 
-.ascii-showcase-motion-actions {
+.minimalism-showcase-motion-actions {
   display: flex;
   flex: 0 0 100%;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.ascii-showcase-motion-samples {
+.minimalism-showcase-motion-samples {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   border: 1px solid var(--border);
   background: var(--card);
 }
 
-.ascii-showcase-motion-sample {
+.minimalism-showcase-motion-sample {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -1238,48 +1249,48 @@ html.light #arcane-root[class*="neon-"],
   overflow-wrap: anywhere;
 }
 
-.ascii-showcase-motion-sample:nth-child(2) {
+.minimalism-showcase-motion-sample:nth-child(2) {
   border-left: 1px solid var(--border);
 }
 
-.ascii-showcase-motion-sample:nth-child(n+3) {
+.minimalism-showcase-motion-sample:nth-child(n+3) {
   border-top: 1px solid var(--border);
 }
 
-.ascii-showcase-motion-sample:nth-child(4) {
+.minimalism-showcase-motion-sample:nth-child(4) {
   border-left: 1px solid var(--border);
   gap: 0.75rem;
 }
 
-.ascii-showcase-reveal-line {
+.minimalism-showcase-reveal-line {
   font-family: var(--font-sans);
   font-size: 1.125rem;
 }
 
-.ascii-showcase-label {
+.minimalism-showcase-label {
   font-size: 0.6875rem;
   letter-spacing: 0.1em;
   color: var(--muted-foreground);
 }
 
-.ascii-workbench .ascii-showcase-footnote {
+.minimalism-workbench .minimalism-showcase-footnote {
   margin-top: 0.875rem;
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
 
-.ascii-showcase-family-tabs {
+.minimalism-showcase-family-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
   margin-bottom: 1.25rem;
 }
 
-.ascii-showcase-family-tabs button {
+.minimalism-showcase-family-tabs button {
   min-height: 44px;
 }
 
-.ascii-showcase-component-controls {
+.minimalism-showcase-component-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
@@ -1287,11 +1298,11 @@ html.light #arcane-root[class*="neon-"],
   margin-bottom: 1rem;
 }
 
-.ascii-showcase-component-controls > * {
+.minimalism-showcase-component-controls > * {
   min-width: 0;
 }
 
-.ascii-showcase-current {
+.minimalism-showcase-current {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1302,23 +1313,23 @@ html.light #arcane-root[class*="neon-"],
   font-size: 0.8125rem;
 }
 
-.ascii-showcase-section .arcane-demo-kicker,
-.ascii-showcase-section .arcane-demo-meta,
-.ascii-showcase-section .arcane-demo-section-title {
+.minimalism-showcase-section .arcane-demo-kicker,
+.minimalism-showcase-section .arcane-demo-meta,
+.minimalism-showcase-section .arcane-demo-section-title {
   display: none;
 }
 
-.ascii-showcase-section .arcane-demo-preview-scope {
+.minimalism-showcase-section .arcane-demo-preview-scope {
   min-height: 320px;
 }
 
-.ascii-showcase-all-components {
+.minimalism-showcase-all-components {
   padding: 1rem 0;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
 
-.ascii-showcase-all-components summary {
+.minimalism-showcase-all-components summary {
   min-height: 44px;
   cursor: pointer;
   font-family: var(--font-mono);
@@ -1326,87 +1337,90 @@ html.light #arcane-root[class*="neon-"],
   line-height: 44px;
 }
 
-.ascii-showcase-all-components summary:focus-visible {
+.minimalism-showcase-all-components summary:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
 }
 
-.ascii-showcase-index {
+.minimalism-showcase-index {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   padding-top: 1rem;
 }
 
-.ascii-showcase-index h3 {
+.minimalism-showcase-index h3 {
   margin: 0 0 0.5rem;
   font-size: 0.9375rem;
 }
 
-.ascii-showcase-index-links {
+.minimalism-showcase-index-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
 }
 
-.ascii-showcase-index-links button {
+.minimalism-showcase-index-links button {
   min-height: 44px;
 }
 
 @media (max-width: 720px) {
-  .ascii-showcase-hero-grid {
+  .minimalism-showcase-hero-grid {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 2rem;
   }
 
-  .ascii-showcase-specimen {
+  .minimalism-showcase-specimen {
     max-width: 24rem;
     width: 100%;
     margin-inline: auto;
   }
 
-  .ascii-showcase-motion-controls {
+  .minimalism-showcase-motion-controls {
     align-items: stretch;
   }
 
-  .ascii-showcase-motion-actions > button {
-    flex: 1 1 10rem;
+  .minimalism-showcase-motion-actions > button {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 0.5rem;
   }
 
-  .ascii-showcase-motion-samples,
-  .ascii-showcase-component-controls,
-  .ascii-showcase-index {
+  .minimalism-showcase-motion-samples,
+  .minimalism-showcase-component-controls,
+  .minimalism-showcase-index {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ascii-showcase-motion-sample {
+  .minimalism-showcase-motion-sample {
     min-height: 8rem;
     padding: 1.25rem;
   }
 
-  .ascii-showcase-motion-sample:nth-child(2),
-  .ascii-showcase-motion-sample:nth-child(4) {
+  .minimalism-showcase-motion-sample:nth-child(2),
+  .minimalism-showcase-motion-sample:nth-child(4) {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
 
-  .ascii-showcase-section .arcane-demo-preview-scope {
+  .minimalism-showcase-section .arcane-demo-preview-scope {
     min-height: 360px;
   }
 }
 
-.ascii-showcase-scroll-rail {
+.minimalism-showcase-scroll-rail {
   width: 100%;
   height: 280px;
   overflow: hidden;
   border: 1px solid var(--border);
 }
 
-.ascii-showcase-scroll-rail > div {
+.minimalism-showcase-scroll-rail > div {
   min-height: 280px !important;
 }
 
-.ascii-showcase-scroll-rail [id='main-rail'] {
+.minimalism-showcase-scroll-rail [id='main-rail'] {
   position: relative !important;
   top: 0 !important;
   height: 280px !important;

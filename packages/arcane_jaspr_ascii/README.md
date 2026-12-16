@@ -1,24 +1,7 @@
 # Ascii
 
-A paper-and-ink theme for Arcane Jaspr: proportional reading type, monospace annotations, fine datum rules, and smooth motion. Every Arcane component uses the existing semantic renderer contracts, including forms, navigation, tables, charts, overlays, galleries, and layout primitives.
-
-## Install
-
-For a local checkout, add the package alongside Arcane:
-
-```yaml
-dependencies:
-  arcane_jaspr:
-    path: /path/to/arcane_jaspr
-  arcane_jaspr_ascii:
-    path: /path/to/arcane_jaspr/packages/arcane_jaspr_ascii
-
-dependency_overrides:
-  arcane_jaspr:
-    path: /path/to/arcane_jaspr
-  arcane_jaspr_shadcn:
-    path: /path/to/arcane_jaspr/packages/arcane_jaspr_shadcn
-```
+Ascii is a standalone character-based renderer for Arcane Jaspr. Use the core
+and renderer from the same checkout. See the [showcase and installation example](../../arcane_jaspr_docs/arcane_jaspr_docs_web/content/ascii.md).
 
 ```dart
 import 'package:arcane_jaspr/arcane_jaspr.dart';
@@ -26,71 +9,118 @@ import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
 
 ArcaneApp(
   stylesheet: const AsciiStylesheet(),
-  brightness: Brightness.light,
-  home: Column(children: const <Widget>[
-    AsciiDatum(label: 'Runtime', value: 'LIVE'),
-    AsciiText('Every signal, in view.', cursor: true),
-    Button(label: 'Inspect'),
-  ]),
+  brightness: Brightness.dark,
+  home: const AsciiNebula(
+    child: Column(children: [
+      AsciiHeading('HELLO'),
+      AsciiText('Welcome to Arcane.'),
+      Button(label: 'Explore', href: '/docs'),
+    ]),
+  ),
 )
 ```
 
-The stylesheet ID is `ascii`; its display name is `Ascii`. Use the usual Arcane brightness controls for the light paper and dark ink palettes. Reading text and headings use locally available Geist, Inter, or system sans fonts. Controls and annotations use Geist Mono, IBM Plex Mono, Hack, or system monospace. The package makes no external font requests.
+## Composing illustrations
 
-## Orbit and reveal
+- `AsciiPalette.deepSpace` and `AsciiPalette.porcelain` expose the dark and light colors.
+- `AsciiArt` preserves multiline text. Set `label` for a meaningful illustration. Unlabelled art is decorative.
+- `AsciiHeading` draws capitals and digits. Other titles use a readable heading.
+- `asciiBanner('HELLO', ink: '#@')` returns seven lines of plain text using the same alphabet. The showcase lets you edit and copy a banner.
+- `AsciiFrame` supports single, heavy and corner frames. `AsciiDivider` repeats a pattern.
+- `AsciiField` renders an `AsciiEffect` with a reproducible seed. Choose a speed multiplier, density from 0 to 1.5, and optional foreground content. `AsciiNebula` selects the two-arm spiral.
+- `AsciiGrid.frame` returns runs of equal ink for each row and can run on the server. `AsciiGrid.layers` packs the same glyphs into one multiline string per ink, allowing the browser to reuse a fixed set of text elements.
+- `AsciiMotion.enabled` stores the browser preference. A shared display clock targets 20 updates per second for ambient motion and up to 60 while the pointer moves. Text and counters use 100 ms ticks. Hidden tabs and offscreen fields pause. Reduced motion takes priority.
 
-`AsciiOrbit` gives a composition slowly turning hairline rings and orbiting content. `AsciiReveal` introduces content when it reaches the viewport. Both are optional: ordinary controls retain short, smooth state transitions.
+## Scenes and palettes
+
+The showcase has 15 backgrounds and eight smaller patterns. Try `nebula`,
+`aurora`, `tide`, `rain`, `terrain`, `bloom`, `meteors`, `blackHole`, `ocean`,
+`cybercity`, `dna`, `topography`, `fireflies`, `constellations` or `vortex`.
+Use the scene's own pointer response or choose `attract`, `disperse` or
+`ripple`. The characters settle when the pointer leaves. Set `strength` to
+zero to disable interaction. The grid reduces resolution on slower devices.
 
 ```dart
-const AsciiOrbit(
-  duration: Duration(seconds: 120),
-  children: <Widget>[
-    Text('Aa'),
-    Text('01'),
-    Text('+ / :'),
-  ],
-)
-
-const AsciiReveal(
-  delay: Duration(milliseconds: 120),
-  child: Text('A measured entrance.'),
-)
+const stylesheet = AsciiStylesheet(scheme: AsciiScheme.deepOcean);
+final controller = AsciiFieldController();
+final field = AsciiField(
+  controller: controller,
+  effect: AsciiEffect.ocean,
+  interaction: AsciiInteraction.ripple,
+  glyphs: AsciiGlyphs.blocks,
+  speed: .8,
+  density: 1.2,
+);
 ```
 
-Both accept `animated`, `classes`, and `key`. Orbit defaults to a 120-second revolution; reveal defaults to a 700-millisecond entrance. Orbit pauses offscreen, in hidden tabs, and during interaction. Reduced-motion preferences and `data-ascii-motion="off"` stop decorative movement and keep content visible. Include a pause control for continuously moving compositions. Content remains visible in server-rendered pages without JavaScript.
+Call `controller.capture()` while the field is mounted to get the current
+frame as plain text. **Copy Dart** in the showcase exports the selected
+field and palette. Every scheme supports light and dark mode. Choose
+`original`, `phosphor`, `amber`, `ultraviolet`, `mono` or `deepOcean`.
+`AsciiMotion.intensity` persists settings from 0.1 to 1 in the browser.
 
-The visual direction follows [ArtCraft](https://getartcraft.com/): warm neutral paper keeps artwork and content prominent; proportional type supports reading; monospace annotations and datum marks preserve the ASCII identity. Slow orbital movement adds depth to a chosen composition, while short eased transitions make controls responsive.
+## Images and plots
 
-## Text and datum motion
-
-`AsciiText` accepts `motion` (`AsciiTextMotion.decode`, `typewriter`, or `none`), `duration`, `delay`, `cursor`, and `classes`. Characters retain their final layout throughout the entrance, so surrounding content stays in place. Unicode graphemes remain intact. Assistive technology receives the complete text once, immediately. The cursor blinks four times and then disappears.
+Pass row-major RGBA bytes in a `Uint8List` to the converter. Use fixed-width
+characters in the ramp, ordered from low to high brightness.
 
 ```dart
-const AsciiText(
-  'Connection established.',
-  motion: AsciiTextMotion.typewriter,
-  duration: Duration(milliseconds: 1200),
-  cursor: true,
-)
-
-const AsciiDatum(label: 'Sample window', value: '60 seconds')
+final picture = AsciiRaster(width, height, pixels).convert(
+  columns: 96,
+  ramp: ' ░▒▓█',
+  color: AsciiImageColor.palette,
+);
+final image = AsciiImage(picture, label: 'A ringed planet');
 ```
 
-`AsciiDatum` draws a flexible horizontal datum between its `label` and optional `value`. Set `animated: false` for a stationary rule. Its plus marks and rule are decorative; the label and value remain ordinary readable text. Both components accept `classes` and a Jaspr `key`; change the key to replay an entrance.
+`AsciiImageColor.original` samples the image colors and `single` uses one ink.
+`picture.text` contains the copyable characters. The showcase decodes local
+images in the browser and samples at most 640 pixels on the longest side.
 
-## Component behavior
+`asciiSparkline` scales a series to its range. `asciiWaveform` draws values
+from 0 to 1 in Braille. `AsciiRadialMeter` exposes a labelled percentage.
+`AsciiSignal` calls a sampler with elapsed seconds while visible and playing.
+Provide `history` for an initial plot when motion is off.
 
-- Buttons respond with restrained color changes; inputs and selected items use complete outlines and fills.
-- Menus and dialogs resolve into view. Sheets and drawers retain directional motion. Cards respond to interaction without moving their descendants.
-- Progress fills move smoothly. Indeterminate loading uses changing glyphs, and skeletons pulse only while displayed as loading states.
-- Tables, counters, and specification rows use aligned numerals. Structural layouts retain normal document flow and inherit the theme through their children.
+The bundled ArcaneMono subset derives from the repository's Hack Regular
+and adds fixed-width Braille and stars. See [the license](FONT_LICENSE.txt).
+The ArcaneCells display face uses the same 5 × 7 alphabet as `AsciiHeading`.
+Documentation titles remain selectable text. Run `python3 tool/build_font.py`
+with `fonttools[woff]` to regenerate both faces.
 
-All CSS motion respects `prefers-reduced-motion`. Set `data-ascii-motion="off"` on a containing element to disable CSS motion for that subtree and reveal text immediately. Slot counters also honor the system preference and pause their timers while the document is hidden. Focus indicators remain visible in forced-colors mode.
+When a field has foreground content, the spiral widens around it and distant
+dots remain visible between letters. The motion button in the docs header
+and the showcase pause control share the same preference.
 
-## Custom surfaces
+## Moving from Ascii 1
 
-Use the standard Arcane tokens (`--background`, `--foreground`, `--card`, `--border`, `--input`, `--primary`, and `--muted-foreground`) for application surfaces. `--input` supplies stronger control boundaries; `--ascii-rule` and `--ascii-soft-rule` supply decorative rules. Motion uses `--ascii-duration` and `--ascii-ease`.
+For the original paper and ink design, use `arcane_jaspr_minimalism`, replace the
+`Ascii` prefix with `Minimalism` (including `MinimalismStylesheet`,
+`MinimalismOrbit`, `MinimalismDatum`, `MinimalismText` and `MinimalismReveal`)
+and use the `minimalism` stylesheet ID. The original showcase lives at `/minimalism`.
 
-Optional classes are `ascii-surface` for a square framed surface, `ascii-label` for compact uppercase metadata, `ascii-readout` for numeric text, `ascii-divider` for a horizontal rule, and `ascii-enter` for a finite opacity entrance. Keep ordinary controls and content in normal document flow; use orbital positioning only inside an `AsciiOrbit` composition.
+## Checking the showcase
 
-The Arcane documentation app includes the `/ascii` workbench with replay controls and the complete interactive component catalog. Lexicon integrations can offer `AsciiStylesheet()` as an ordinary `KBStylesheetOption`.
+Run `dart analyze` and `dart test` in this package. With the docs build
+served locally, run the browser checks from the repository root.
+
+```sh
+npm --prefix tool/browser_policy install
+(cd tool/browser_policy && npx playwright install chromium)
+ARCANE_DOCS_URL=http://127.0.0.1:8163 npm --prefix tool/browser_policy run test:ascii
+```
+
+The browser suite checks interactions, keyboard access, WCAG A and AA
+rules through 2.1, responsive layouts and eight visual snapshots. The
+snapshots use paused scenes and average small regions to tolerate font
+rasterization differences. Inspect any `*-actual.png` output before using
+`npm --prefix tool/browser_policy run update:ascii` with the same URL.
+
+To repeat the mobile palette test, install WebKit with
+`npx playwright install webkit` in `tool/browser_policy` and run
+`npm --prefix tool/browser_policy run test:ascii:webkit` from the root
+with the same URL.
+
+For a release, check scrolling and scene gestures on a phone. With VoiceOver
+or TalkBack, verify that the banner and converted image have short descriptions,
+the meter announces its value and the artwork does not interrupt navigation.

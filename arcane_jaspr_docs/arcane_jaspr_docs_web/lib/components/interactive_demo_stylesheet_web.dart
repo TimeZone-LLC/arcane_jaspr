@@ -1,5 +1,15 @@
 import 'package:arcane_jaspr/arcane_jaspr.dart';
+import 'package:arcane_jaspr_neubrutalism/arcane_jaspr_neubrutalism.dart';
 import 'package:web/web.dart' as web;
+import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
+
+AsciiScheme currentAsciiScheme() {
+  final root = web.document.getElementById('arcane-root');
+  return AsciiScheme.values.firstWhere(
+    (scheme) => root?.classList.contains('kb-palette-${scheme.name}') ?? false,
+    orElse: () => AsciiScheme.original,
+  );
+}
 
 ArcaneStylesheet _resolvePaletteStylesheet(
   String stylesheetId,
@@ -34,14 +44,21 @@ ArcaneStylesheet resolveDemoStylesheet(
   required Map<String, ArcaneStylesheet> neubrutalismStylesheets,
   required Map<String, ArcaneStylesheet> win95Stylesheets,
   required ArcaneStylesheet asciiStylesheet,
+  required ArcaneStylesheet minimalismStylesheet,
   required ArcaneStylesheet fallbackStylesheet,
 }) {
   web.Element? root = web.document.getElementById('arcane-root');
   String? storedStylesheetId = web.window.localStorage.getItem(
     'arcane-stylesheet-id',
   );
+  if (storedStylesheetId == 'neucomic' ||
+      (storedStylesheetId == null &&
+          root?.classList.contains('kb-style-neucomic') == true)) {
+    return const NeubrutalismStylesheet(variant: NeubrutalismVariant.neuComic);
+  }
+  if (storedStylesheetId == 'minimalism') return minimalismStylesheet;
   if (storedStylesheetId == 'ascii') {
-    return asciiStylesheet;
+    return AsciiStylesheet(scheme: currentAsciiScheme());
   }
   if (storedStylesheetId == 'shadcn') {
     return _resolvePaletteStylesheet(
@@ -77,8 +94,11 @@ ArcaneStylesheet resolveDemoStylesheet(
   }
 
   if (root != null) {
+    if (root.classList.contains('kb-style-minimalism')) {
+      return minimalismStylesheet;
+    }
     if (root.classList.contains('kb-style-ascii')) {
-      return asciiStylesheet;
+      return AsciiStylesheet(scheme: currentAsciiScheme());
     }
     if (root.classList.contains('kb-style-shadcn')) {
       return _resolvePaletteStylesheet(

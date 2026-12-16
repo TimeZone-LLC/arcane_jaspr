@@ -137,14 +137,7 @@ abstract class DropdownMenuRenderBase extends StatelessComponent {
         },
       ),
       <Component>[
-        dom.div(
-          classes: triggerClass,
-          attributes: triggerAttrs,
-          styles: const dom.Styles(
-            raw: <String, String>{'display': 'inline-block'},
-          ),
-          <Component>[props.trigger],
-        ),
+        buildTrigger(triggerAttrs),
         dom.div(
           id: surfaceId,
           classes: menuClass,
@@ -165,6 +158,14 @@ abstract class DropdownMenuRenderBase extends StatelessComponent {
       ],
     );
   }
+
+  /// A renderer can place the anchor and menu semantics on the trigger itself.
+  Component buildTrigger(Map<String, String> triggerAttrs) => dom.div(
+    classes: triggerClass,
+    attributes: triggerAttrs,
+    styles: const dom.Styles(raw: <String, String>{'display': 'inline-block'}),
+    <Component>[props.trigger],
+  );
 
   Component buildMenuItem(ArcaneMenuItem item, String surfaceId) {
     return switch (item) {

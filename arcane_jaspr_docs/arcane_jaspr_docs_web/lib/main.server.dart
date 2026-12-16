@@ -2,6 +2,7 @@
 library;
 
 import 'package:arcane_lexicon/arcane_lexicon.dart' hide runApp;
+import 'package:arcane_jaspr_minimalism/arcane_jaspr_minimalism.dart';
 import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
 import 'package:arcane_jaspr_neon/arcane_jaspr_neon.dart';
 import 'package:arcane_jaspr_neubrutalism/arcane_jaspr_neubrutalism.dart';
@@ -9,10 +10,14 @@ import 'package:arcane_jaspr_shadcn/arcane_jaspr_shadcn.dart';
 import 'package:arcane_jaspr_win95/arcane_jaspr_win95.dart';
 import 'package:arcane_jaspr_kb/arcane_jaspr_kb.dart';
 import 'package:jaspr/server.dart';
+import 'package:arcane_jaspr/arcane_jaspr.dart' as arc;
+import 'package:jaspr/dom.dart' as dom;
 
 import 'package:arcane_neon_web/components/ascii_showcase.dart';
+import 'package:arcane_neon_web/components/minimalism_showcase.dart';
 import 'package:arcane_neon_web/components/interactive_demo.dart';
 import 'package:arcane_neon_web/main.server.options.dart';
+import 'package:arcane_neon_web/theme_assets.dart';
 
 /// Base URL for the site (for GitHub Pages subdirectory hosting)
 const String baseUrl = String.fromEnvironment('BASE_URL', defaultValue: '');
@@ -75,10 +80,66 @@ const ArcaneStylesheet win95Eggplant = Win95Stylesheet(
 const ArcaneStylesheet win95Desert = Win95Stylesheet(theme: Win95Theme.desert);
 const ArcaneStylesheet win95Rose = Win95Stylesheet(theme: Win95Theme.rose);
 
+// Lexicon applies one DOMTokenList token per option and one per palette.
+// Keep the variant and its parent selector in separate slots.
+class _ComicOption extends NeubrutalismStylesheet {
+  const _ComicOption() : super(variant: NeubrutalismVariant.neuComic);
+  @override
+  String get bodyClass => 'neucomic';
+}
+
 const ArcaneStylesheet asciiStylesheet = AsciiStylesheet();
 const ArcaneStylesheet selectedStylesheet = asciiStylesheet;
 const List<KBStylesheetOption> stylesheetOptions = <KBStylesheetOption>[
-  KBStylesheetOption(id: 'ascii', label: 'Ascii', stylesheet: asciiStylesheet),
+  KBStylesheetOption(
+    id: 'ascii',
+    label: 'Ascii',
+    stylesheet: asciiStylesheet,
+    palettes: [
+      KBPaletteOption(
+        id: 'original',
+        label: 'Original',
+        stylesheet: asciiStylesheet,
+        swatch: '#57e3f5',
+      ),
+      KBPaletteOption(
+        id: 'phosphor',
+        label: 'Phosphor green',
+        stylesheet: AsciiStylesheet(scheme: AsciiScheme.phosphor),
+        swatch: '#61ff93',
+      ),
+      KBPaletteOption(
+        id: 'amber',
+        label: 'Amber CRT',
+        stylesheet: AsciiStylesheet(scheme: AsciiScheme.amber),
+        swatch: '#ffc254',
+      ),
+      KBPaletteOption(
+        id: 'ultraviolet',
+        label: 'Ultraviolet',
+        stylesheet: AsciiStylesheet(scheme: AsciiScheme.ultraviolet),
+        swatch: '#b796ff',
+      ),
+      KBPaletteOption(
+        id: 'mono',
+        label: 'Monochrome',
+        stylesheet: AsciiStylesheet(scheme: AsciiScheme.mono),
+        swatch: '#efefef',
+      ),
+      KBPaletteOption(
+        id: 'deepOcean',
+        label: 'Deep ocean',
+        stylesheet: AsciiStylesheet(scheme: AsciiScheme.deepOcean),
+        swatch: '#44def8',
+      ),
+    ],
+    knowledgeBaseRenderers: AsciiKnowledgeBaseRenderers(),
+  ),
+  KBStylesheetOption(
+    id: 'minimalism',
+    label: 'Minimalism',
+    stylesheet: MinimalismStylesheet(),
+  ),
   KBStylesheetOption(
     id: 'win95',
     label: 'Windows 95',
@@ -201,6 +262,20 @@ const List<KBStylesheetOption> stylesheetOptions = <KBStylesheetOption>[
     ],
   ),
   KBStylesheetOption(
+    id: 'neucomic',
+    label: 'NeuComic',
+    stylesheet: _ComicOption(),
+    knowledgeBaseRenderers: NeuComicKnowledgeBaseRenderers(),
+    palettes: [
+      KBPaletteOption(
+        id: 'red',
+        label: 'Red',
+        stylesheet: _ComicOption(),
+        bodyClass: 'arcane-theme-neubrutalism',
+      ),
+    ],
+  ),
+  KBStylesheetOption(
     id: 'neubrutalism',
     label: 'NeuBrutalism',
     stylesheet: neubrutalismStylesheet,
@@ -273,44 +348,67 @@ const List<KBStylesheetOption> stylesheetOptions = <KBStylesheetOption>[
   ),
 ];
 
+Component _demo(String type) {
+  if (type != 'ascii-showcase' && type != 'minimalism-showcase') {
+    return InteractiveDemoPage(componentType: type);
+  }
+  final ascii = type == 'ascii-showcase';
+  final id = ascii ? 'ascii' : 'minimalism';
+  return arc.Builder(
+    builder: (context) {
+      if (arc.ArcaneThemeProvider.of(context)?.stylesheet.id == id) {
+        return dom.div(
+          attributes: {'data-showcase': id},
+          [ascii ? const AsciiShowcase() : const MinimalismShowcase()],
+        );
+      }
+      return dom.button(
+        attributes: {'type': 'button', 'data-open-showcase': id},
+        [
+          Component.text(
+            ascii ? 'Open Ascii showcase' : 'Open Minimalism showcase',
+          ),
+        ],
+      );
+    },
+  );
+}
+
 void main() async {
   Jaspr.initializeApp(options: defaultServerOptions);
 
-  runApp(
-    await KnowledgeBaseApp.create(
-      config: SiteConfig(
-        name: 'ArcaneJaspr',
-        description:
-            'Documentation for ArcaneJaspr - A dart package for building web ui with Jaspr.',
-        contentDirectory: 'content',
-        landingPath: 'Landing',
-        baseUrl: baseUrl,
-        githubUrl: 'https://github.com/ArcaneArts/arcane_jaspr',
-        searchEnabled: true,
-        tocEnabled: true,
-        themeToggleEnabled: true,
-        stylesheetSwitcherEnabled: true,
-        paletteSwitcherEnabled: true,
-        pageNavEnabled: true,
-        headerLinks: const <NavLink>[
-          NavLink(label: 'Ascii', href: '/ascii'),
-          NavLink(label: 'Docs', href: '/docs'),
-          NavLink(label: 'Components', href: '/docs/components/accordion'),
-          NavLink(label: 'Styling', href: '/styling'),
-        ],
-        navigationBarEnabled: true,
-        navigationBarPosition: KBNavigationBarPosition.top,
-        defaultTheme: KBThemeMode.light,
-        showEditLink: true,
-        editBranch: 'master',
-        sidebarFooter: 'Built with Arcane Lexicon',
-        sidebarFooterUrl: 'https://github.com/ArcaneArts/arcane_lexicon',
-      ),
-      stylesheet: selectedStylesheet,
-      stylesheetOptions: stylesheetOptions,
-      demoBuilder: (String componentType) => componentType == 'ascii-showcase'
-          ? const AsciiShowcase()
-          : InteractiveDemoPage(componentType: componentType),
+  final site = await KnowledgeBaseApp.create(
+    config: SiteConfig(
+      name: 'ArcaneJaspr',
+      description:
+          'Documentation for ArcaneJaspr - A dart package for building web ui with Jaspr.',
+      contentDirectory: 'content',
+      landingPath: 'Landing',
+      baseUrl: baseUrl,
+      githubUrl: 'https://github.com/ArcaneArts/arcane_jaspr',
+      searchEnabled: true,
+      tocEnabled: true,
+      themeToggleEnabled: true,
+      stylesheetSwitcherEnabled: true,
+      paletteSwitcherEnabled: true,
+      pageNavEnabled: true,
+      headerLinks: const <NavLink>[
+        NavLink(label: 'Ascii', href: '/ascii'),
+        NavLink(label: 'Docs', href: '/docs'),
+        NavLink(label: 'Components', href: '/docs/components/accordion'),
+        NavLink(label: 'Styling', href: '/styling'),
+      ],
+      navigationBarEnabled: true,
+      navigationBarPosition: KBNavigationBarPosition.top,
+      defaultTheme: KBThemeMode.light,
+      showEditLink: true,
+      editBranch: 'master',
+      sidebarFooter: 'Built with Arcane Lexicon',
+      sidebarFooterUrl: 'https://github.com/ArcaneArts/arcane_lexicon',
     ),
+    stylesheet: selectedStylesheet,
+    stylesheetOptions: stylesheetOptions,
+    demoBuilder: _demo,
   );
+  runApp(withThemeAssets(site));
 }

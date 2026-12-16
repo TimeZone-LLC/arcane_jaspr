@@ -96,6 +96,13 @@ abstract class SliderRenderBase extends StatelessComponent {
           );
   }
 
+  bool get _hasUnits =>
+      (props.valuePrefix?.isNotEmpty ?? false) ||
+      (props.valueSuffix?.isNotEmpty ?? false);
+
+  String _displayValue(double value) =>
+      '${props.valuePrefix ?? ''}${value.toStringAsFixed(props.valueDecimals)}${props.valueSuffix ?? ''}';
+
   /// Per-instance decoration overrides. Default: none. A theme overrides this
   /// to translate an [ArcaneDecoration] (elevation intent, theme-specific
   /// fields) into its own CSS. Fields a theme does not implement are ignored.
@@ -132,6 +139,11 @@ abstract class SliderRenderBase extends StatelessComponent {
             ? null
             : encodeArcaneAction(props.onChangeAction!),
       ),
+      if (_hasUnits) ...{
+        'data-arcane-slider-prefix': ?props.valuePrefix,
+        'data-arcane-slider-suffix': ?props.valueSuffix,
+        'data-arcane-slider-decimals': props.valueDecimals.toString(),
+      },
       ...extraRootAttrs(),
     };
 
@@ -175,9 +187,7 @@ abstract class SliderRenderBase extends StatelessComponent {
                   classes: '$classPrefix-value',
                   styles: dom.Styles(raw: valueTextStyles()),
                   <Component>[
-                    Component.text(
-                      '${props.valuePrefix ?? ''}${(props.isRange ? loValue : props.value).toStringAsFixed(props.valueDecimals)}${props.valueSuffix ?? ''}',
-                    ),
+                    Component.text(_displayValue(singleValue)),
                   ],
                 ),
             ],
@@ -291,6 +301,7 @@ abstract class SliderRenderBase extends StatelessComponent {
       'aria-valuemin': props.min.toString(),
       'aria-valuemax': props.max.toString(),
       'aria-valuenow': ariaValueNow.toString(),
+      if (_hasUnits) 'aria-valuetext': _displayValue(ariaValueNow),
       ..._thumbAriaLabel(kind),
     };
 

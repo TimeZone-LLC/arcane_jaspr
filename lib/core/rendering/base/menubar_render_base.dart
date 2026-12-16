@@ -33,6 +33,9 @@ abstract class MenubarRenderBase extends StatelessComponent {
   /// CSS class prefix (e.g. `'neon'`, `'neubrutalism'`).
   String get themePrefix;
 
+  /// Native menu accelerators are opt-in. The browser supplies the modifier.
+  String? menuAccessKey(int index) => null;
+
   /// Inline styles for the root `menubar` element.
   Map<String, String> get rootStyles;
 
@@ -101,6 +104,7 @@ abstract class MenubarRenderBase extends StatelessComponent {
             'aria-haspopup': 'menu',
             'aria-controls': surfaceId,
             'aria-expanded': '$isOpen',
+            if (menuAccessKey(index) case final String key) 'accesskey': key,
             'data-arcane-menubar-trigger': '',
             ...anchorAttrs(anchorId),
             ...interactionAttrs(ArcaneInteraction.toggleMenu(surfaceId)),
@@ -128,9 +132,9 @@ abstract class MenubarRenderBase extends StatelessComponent {
           },
           events: <String, EventCallback>{
             'arcane:open': (event) {
-                if (event.target == event.currentTarget) {
+              if (event.target == event.currentTarget) {
                 props.onMenuChange?.call(index);
-                }
+              }
             },
             'arcane:close': (event) {
               if (event.target == event.currentTarget &&

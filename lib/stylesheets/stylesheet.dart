@@ -31,6 +31,13 @@ abstract class ArcaneStylesheet {
 
   MotionConfig get motion => const MotionConfig();
 
+  /// Optional CSS treatment for a bundled Lucide glyph. The original glyph
+  /// remains available to forced-color modes and themes without a substitute.
+  String? glyphClass(String codepoint) => null;
+
+  /// Optional text substitute for a font codepoint or named inline icon.
+  String? iconText(String identifier) => null;
+
   String get fontFaces => '';
 
   String get componentCss => '';

@@ -6,6 +6,9 @@ import '../../util/style_types/arcane_style_data.dart';
 
 /// Accordion item data model.
 class ArcaneAccordionItem {
+  /// Keeps the item's open state across rebuilds that reorder, add or remove
+  /// items. Defaults to [title].
+  final String? id;
   final String title;
   final String content;
   final Widget? customContent;
@@ -19,19 +22,24 @@ class ArcaneAccordionItem {
 
   const ArcaneAccordionItem({
     required this.title,
+    this.id,
     this.content = '',
     this.customContent,
     this.defaultOpen = false,
     this.category,
     this.accentColor,
   });
+
+  String get openKey => id ?? title;
 }
 
-/// Collapsible accordion component.
+/// Collapsible accordion widget.
 ///
-/// This is a StatelessComponent that delegates state management to the renderer,
-/// ensuring proper event handling in SSR environments.
-class ArcaneAccordion extends StatelessWidget {
+/// Items open and close natively (`<details>`), and the accordion keeps which
+/// ones are open, so a rebuild (live data, a parent's setState) leaves them
+/// as the user left them. [ArcaneAccordionItem.defaultOpen] opens an item when
+/// it first appears or when it turns on.
+class ArcaneAccordion extends StatefulWidget {
   final List<ArcaneAccordionItem> items;
   final bool allowMultiple;
   final bool bordered;
@@ -71,14 +79,58 @@ class ArcaneAccordion extends StatelessWidget {
   }) : variant = AccordionVariant.faq;
 
   @override
-  Widget build(BuildContext context) {
-    // Determine which items should be open by default
-    final Set<int> defaultOpenItems = {};
-    for (int i = 0; i < items.length; i++) {
-      if (items[i].defaultOpen) {
-        defaultOpenItems.add(i);
+  State<ArcaneAccordion> createState() => _ArcaneAccordionState();
+}
+
+class _ArcaneAccordionState extends State<ArcaneAccordion> {
+  final Set<String> _open = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final ArcaneAccordionItem item in widget.items) {
+      if (item.defaultOpen) _open.add(item.openKey);
+    }
+  }
+
+  @override
+  void didUpdateWidget(ArcaneAccordion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final Set<String> wasDefault = <String>{
+      for (final ArcaneAccordionItem item in oldWidget.items)
+        if (item.defaultOpen) item.openKey,
+    };
+    final Set<String> present = <String>{};
+    for (final ArcaneAccordionItem item in widget.items) {
+      present.add(item.openKey);
+      if (item.defaultOpen && !wasDefault.contains(item.openKey)) {
+        _open.add(item.openKey);
       }
     }
+    _open.retainAll(present);
+  }
+
+  void _toggle(int index, bool open) {
+    if (index < 0 || index >= widget.items.length) return;
+    final String key = widget.items[index].openKey;
+    if (_open.contains(key) == open) return;
+    setState(() {
+      if (open) {
+        if (!widget.allowMultiple) _open.clear();
+        _open.add(key);
+      } else {
+        _open.remove(key);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<ArcaneAccordionItem> items = widget.items;
+    final Set<int> openItems = <int>{
+      for (int i = 0; i < items.length; i++)
+        if (_open.contains(items[i].openKey)) i,
+    };
 
     final List<AccordionItemProps> itemProps = items
         .map(
@@ -95,13 +147,14 @@ class ArcaneAccordion extends StatelessWidget {
     return context.renderers.accordion(
       AccordionProps(
         items: itemProps,
-        openItems: defaultOpenItems,
-        allowMultiple: allowMultiple,
-        bordered: bordered,
-        variant: variant,
-        defaultAccentColor: defaultAccentColor,
-        styles: styles,
-        decoration: decoration,
+        openItems: openItems,
+        onToggle: _toggle,
+        allowMultiple: widget.allowMultiple,
+        bordered: widget.bordered,
+        variant: widget.variant,
+        defaultAccentColor: widget.defaultAccentColor,
+        styles: widget.styles,
+        decoration: widget.decoration,
       ),
     );
   }

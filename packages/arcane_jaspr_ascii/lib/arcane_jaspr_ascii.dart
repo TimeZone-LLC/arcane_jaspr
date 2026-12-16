@@ -1,7 +1,10 @@
 library;
 
-export 'package:arcane_jaspr_ascii/src/ascii_datum.dart';
-export 'package:arcane_jaspr_ascii/src/ascii_orbit.dart';
-export 'package:arcane_jaspr_ascii/src/ascii_reveal.dart';
 export 'package:arcane_jaspr_ascii/src/ascii_stylesheet.dart';
-export 'package:arcane_jaspr_ascii/src/ascii_text.dart';
+export 'package:arcane_jaspr_ascii/src/art.dart' hide decorative, AsciiEdges;
+export 'package:arcane_jaspr_ascii/src/field.dart';
+export 'package:arcane_jaspr_ascii/src/grid.dart';
+export 'package:arcane_jaspr_ascii/src/motion.dart';
+export 'package:arcane_jaspr_ascii/src/renderers/ascii_renderers.dart';
+export 'package:arcane_jaspr_ascii/src/image.dart';
+export 'package:arcane_jaspr_ascii/src/signals.dart';

@@ -43,6 +43,9 @@ abstract class DialogRenderBase extends StatelessComponent {
   Map<String, String> decorationStyles(ArcaneDecoration? decoration) =>
       const <String, String>{};
 
+  /// Non-interactive decoration inside the native surface.
+  Component? get ornament => null;
+
   @override
   Component build(BuildContext context) {
     final String surfaceId = props.id ?? generateAutoId();
@@ -97,6 +100,7 @@ abstract class DialogRenderBase extends StatelessComponent {
             },
           ),
           <Component>[
+            ?ornament,
             if (props.showCloseButton)
               dom.button(
                 classes: '$themePrefix-dialog-close',

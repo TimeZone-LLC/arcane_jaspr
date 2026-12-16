@@ -57,6 +57,8 @@ abstract class TextAreaRenderBase extends StatelessComponent {
   Component build(BuildContext context) =>
       FieldIdentity(id: props.id, builder: _buildField);
 
+  Component wrapTextArea(Component input) => input;
+
   Component _buildField(String fieldId) {
     final bool hasError = props.error != null;
     final String? descriptionId = hasError
@@ -122,7 +124,7 @@ abstract class TextAreaRenderBase extends StatelessComponent {
     if (props.label == null &&
         props.error == null &&
         props.helperText == null) {
-      return textArea;
+      return wrapTextArea(textArea);
     }
 
     return dom.div(
@@ -167,7 +169,7 @@ abstract class TextAreaRenderBase extends StatelessComponent {
                 ),
             ],
           ),
-        textArea,
+        wrapTextArea(textArea),
         if (props.error != null)
           dom.span(
             id: descriptionId,

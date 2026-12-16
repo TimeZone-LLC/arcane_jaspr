@@ -1,14 +1,9 @@
 # Changelog
 
-## [1.0.0] - 2026-10-15
+## 2.0.0
 
-### Added
+The showcase includes 15 interactive backgrounds, eight smaller patterns and a banner editor. Choose among six light and dark color schemes, tune pointer effects and motion, then copy the frame or its Dart configuration.
 
-- Ascii light and dark stylesheets for every Arcane renderer family, with fine datum rules, monospace typography, bracketed controls, and stepped loading states.
-- Accessible `AsciiText` decode and typewriter motion and `AsciiDatum` animated rules.
-- Reduced-motion and forced-colors support, reusable surface and readout classes, and Lexicon styling.
+Convert RGBA pixels into selectable text with `AsciiRaster` and `AsciiImage`. Plot samples with `asciiSparkline`, `asciiWaveform`, `AsciiRadialMeter` and `AsciiSignal`. Use `asciiBanner` to generate copyable lettering. Fields adapt to slower devices and respect reduced motion.
 
-### Fixed
-
-- Calendar grids and chart bars retain their geometry in hydrated applications, and card actions, native fields, and skeleton surfaces use square theme corners.
-- Skeletons honor their explicit animation setting.
+Ascii now renders controls, illustrations and charts with characters. The former paper and ink theme, including its motion components and history, moved to `arcane_jaspr_minimalism`.

@@ -10,6 +10,8 @@ import 'package:arcane_neon_web/components/ascii_showcase.dart'
     deferred as _ascii_showcase;
 import 'package:arcane_neon_web/components/interactive_demo.dart'
     deferred as _interactive_demo;
+import 'package:arcane_neon_web/components/minimalism_showcase.dart'
+    deferred as _minimalism_showcase;
 import 'package:jaspr_content/components/_internal/tab_bar.dart'
     deferred as _tab_bar;
 
@@ -40,6 +42,10 @@ ClientOptions get defaultClientOptions => ClientOptions(
         componentType: p['componentType'] as String,
       ),
       loader: _interactive_demo.loadLibrary,
+    ),
+    'minimalism_showcase': ClientLoader(
+      (p) => _minimalism_showcase.MinimalismShowcase(),
+      loader: _minimalism_showcase.loadLibrary,
     ),
     'jaspr_content:tab_bar': ClientLoader(
       (p) => _tab_bar.TabBar(

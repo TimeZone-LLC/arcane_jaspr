@@ -90,3 +90,12 @@ double? domEventDetailNumber(Object? event, String key) {
   final JSAny? value = detail?.getProperty<JSAny?>(key.toJS);
   return (value as JSNumber?)?.toDartDouble;
 }
+
+/// Reads `open` from the element listening for the event (a `<details>`).
+bool domEventCurrentTargetOpen(Object? event) {
+  final JSObject? object = event as JSObject?;
+  final JSObject? current =
+      object?.getProperty<JSAny?>('currentTarget'.toJS) as JSObject?;
+  return (current?.getProperty<JSAny?>('open'.toJS) as JSBoolean?)?.toDart ??
+      false;
+}

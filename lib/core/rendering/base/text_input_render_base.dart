@@ -81,6 +81,8 @@ abstract class TextInputRenderBase extends StatelessComponent {
     builder: _buildField,
   );
 
+  Component wrapInput(Component input) => input;
+
   Component _buildField(String fieldId) {
     final bool hasError = props.error != null;
     final bool hasAffixes = props.prefix != null || props.suffix != null;
@@ -181,7 +183,7 @@ abstract class TextInputRenderBase extends StatelessComponent {
         styles: dom.Styles(
           raw: <String, String>{if (props.fullWidth) 'width': '100%'},
         ),
-        <Component>[inputElement],
+        <Component>[wrapInput(inputElement)],
       );
     }
 
@@ -252,7 +254,7 @@ abstract class TextInputRenderBase extends StatelessComponent {
             ],
           )
         else
-          inputElement,
+          wrapInput(inputElement),
         if (props.error != null)
           dom.span(
             id: descriptionId,

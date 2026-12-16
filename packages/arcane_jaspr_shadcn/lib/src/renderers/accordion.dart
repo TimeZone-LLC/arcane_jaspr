@@ -2,6 +2,7 @@ import 'package:jaspr/jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
 
 import 'package:arcane_jaspr/component/view/icon.dart';
+import 'package:arcane_jaspr/core/dom_value.dart';
 import 'package:arcane_jaspr/core/props/accordion_props.dart';
 
 /// ShadCN Accordion renderer.
@@ -43,6 +44,7 @@ class ShadcnAccordion extends StatelessComponent {
         for (int i = 0; i < props.items.length; i++)
           _buildItem(
             props.items[i],
+            i,
             props.openItems.contains(i),
             isLast: i == props.items.length - 1,
           ),
@@ -52,13 +54,23 @@ class ShadcnAccordion extends StatelessComponent {
 
   Component _buildItem(
     AccordionItemProps item,
-    bool defaultOpen, {
+    int index,
+    bool open, {
     required bool isLast,
   }) {
+    final void Function(int index, bool open)? onToggle = props.onToggle;
     return Component.element(
       tag: 'details',
       classes: 'arcane-accordion-item',
-      attributes: <String, String>{if (defaultOpen) 'open': ''},
+      attributes: <String, String>{if (open) 'open': ''},
+      events: onToggle == null
+          ? null
+          : <String, EventCallback>{
+              'toggle': (Object event) {
+                final bool now = domEventCurrentTargetOpen(event);
+                if (now != open) onToggle(index, now);
+              },
+            },
       // A square row, so the divider is not an edge accent on a rounded box.
       styles: dom.Styles(
         raw: <String, String>{

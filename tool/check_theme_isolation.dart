@@ -1,6 +1,7 @@
 import 'dart:io';
 
 const Map<String, String> _themePackages = <String, String>{
+  'ascii': 'packages/arcane_jaspr_ascii',
   'shadcn': 'packages/arcane_jaspr_shadcn',
   'neon': 'packages/arcane_jaspr_neon',
   'neubrutalism': 'packages/arcane_jaspr_neubrutalism',

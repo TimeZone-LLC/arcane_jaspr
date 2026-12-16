@@ -26,6 +26,8 @@ dev_dependencies:
     path: packages/arcane_jaspr_neon
   arcane_jaspr_neubrutalism:
     path: packages/arcane_jaspr_neubrutalism
+  arcane_jaspr_ascii:
+    path: packages/arcane_jaspr_ascii
   arcane_jaspr_win95:
     path: packages/arcane_jaspr_win95
 

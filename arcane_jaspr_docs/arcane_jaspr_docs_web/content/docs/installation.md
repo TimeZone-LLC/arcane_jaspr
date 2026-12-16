@@ -40,7 +40,8 @@ dart pub global activate jaspr_cli
 ```yaml
 dependencies:
   arcane_jaspr: ^6.0.0
-  arcane_jaspr_ascii: ^1.0.0
+  arcane_jaspr_ascii: ^2.0.0
+  arcane_jaspr_minimalism: ^1.0.0
   arcane_jaspr_neon: ^6.0.0
   arcane_jaspr_neubrutalism: ^6.0.0
   arcane_jaspr_shadcn: ^6.0.0
