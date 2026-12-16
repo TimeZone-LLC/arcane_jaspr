@@ -30,6 +30,7 @@ jobs:
             analyze_paths: bin lib test tool
           - package: packages/arcane_jaspr_shadcn
           - package: packages/arcane_jaspr_ascii
+          - package: packages/arcane_jaspr_minimalism
           - package: packages/arcane_jaspr_neon
           - package: packages/arcane_jaspr_neubrutalism
           - package: packages/arcane_jaspr_win95
@@ -87,7 +88,7 @@ jobs:
           fi
 
       - name: Browser tests
-        if: matrix.package == '.' || matrix.package == 'packages/arcane_jaspr_ascii'
+        if: matrix.package == '.' || matrix.package == 'packages/arcane_jaspr_minimalism'
         working-directory: ${{ matrix.package }}
         env:
           CHROME_EXECUTABLE: google-chrome

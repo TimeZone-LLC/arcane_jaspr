@@ -41,6 +41,7 @@ analysis_benchmark.json
 .packages
 pubspec_overrides.yaml
 !packages/arcane_jaspr_ascii/pubspec_overrides.yaml
+!packages/arcane_jaspr_minimalism/pubspec_overrides.yaml
 !packages/arcane_jaspr_kb/pubspec_overrides.yaml
 !packages/arcane_jaspr_neon/pubspec_overrides.yaml
 !packages/arcane_jaspr_neubrutalism/pubspec_overrides.yaml

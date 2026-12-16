@@ -14,3 +14,11 @@ class NeubrutalismKnowledgeBaseRenderers extends DefaultKnowledgeBaseRenderers {
   bool showTopBarBranding(KnowledgeBaseRenderData data) =>
       data.showNavigationBar && data.useTopPosition;
 }
+
+class NeuComicKnowledgeBaseRenderers extends DefaultKnowledgeBaseRenderers {
+  const NeuComicKnowledgeBaseRenderers()
+    : super(id: 'neucomic', prefix: 'neucomic');
+  @override
+  bool showTopBarBranding(KnowledgeBaseRenderData data) =>
+      data.showNavigationBar && data.useTopPosition;
+}

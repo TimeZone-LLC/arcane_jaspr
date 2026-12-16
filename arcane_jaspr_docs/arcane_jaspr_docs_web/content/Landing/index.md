@@ -35,7 +35,7 @@ hidden: true
         </div>
         <div class="kb-landing-terminal-row">
           <span class="kb-landing-terminal-label">Theme</span>
-          <span class="kb-landing-terminal-value">Ascii, Shadcn, Neon, Neubrutalism, and Windows 95 share one component API.</span>
+          <span class="kb-landing-terminal-value">Ascii, Minimalism, Shadcn, Neon, NeuComic, Neubrutalism, and Windows 95 share one component API.</span>
         </div>
       </div>
     </div>

@@ -10,17 +10,25 @@ See [Flutter authoring](doc/flutter_authoring.md) for supported conventions and
 
 ```yaml
 dependencies:
-  arcane_jaspr: ^6.0.0
-  arcane_jaspr_ascii: ^1.0.0
-  arcane_jaspr_shadcn: ^6.0.0
-  arcane_jaspr_neon: ^6.0.0
-  arcane_jaspr_neubrutalism: ^6.0.0
-  arcane_jaspr_win95: ^6.0.0
+  arcane_jaspr: ^6.1.0
+  arcane_jaspr_ascii: ^2.0.0
+  arcane_jaspr_minimalism: ^1.0.0
+  arcane_jaspr_shadcn: ^6.1.0
+  arcane_jaspr_neon: ^6.1.0
+  arcane_jaspr_neubrutalism: ^6.1.0
+  arcane_jaspr_win95: ^6.1.0
 ```
 
 `arcane_jaspr` is the core package. Add one or more renderer packages
-(`arcane_jaspr_ascii`, `arcane_jaspr_shadcn`, `arcane_jaspr_neon`, `arcane_jaspr_neubrutalism`, `arcane_jaspr_win95`) for the
+(`arcane_jaspr_ascii`, `arcane_jaspr_minimalism`, `arcane_jaspr_shadcn`, `arcane_jaspr_neon`, `arcane_jaspr_neubrutalism`, `arcane_jaspr_win95`) for the
 themes you want; pick a stylesheet from one of them at runtime.
+
+## Ascii and Minimalism
+
+The documentation opens in Ascii. Visit `/ascii` for the character illustration lab
+and `/minimalism` for the original paper and ink showcase. To keep the previous
+design, move imports to `arcane_jaspr_minimalism` and use `MinimalismStylesheet`.
+The header also offers NeuComic, the comic variant of Neubrutalism.
 
 ## Demo
 

@@ -39,6 +39,9 @@ abstract class ButtonRenderBase extends StatelessComponent {
   Map<String, String> decorationStyles(ArcaneDecoration? decoration) =>
       const <String, String>{};
 
+  /// Non-interactive decoration inside the native surface.
+  Component? get ornament => null;
+
   @override
   Component build(BuildContext context) {
     final bool isDisabled = props.disabled || props.loading;
@@ -61,7 +64,7 @@ abstract class ButtonRenderBase extends StatelessComponent {
       ],
     );
 
-    final List<Component> children = <Component>[];
+    final List<Component> children = <Component>[?ornament];
 
     if (props.loading) {
       children.add(

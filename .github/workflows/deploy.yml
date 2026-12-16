@@ -82,6 +82,8 @@ jobs:
             npm --prefix tool/browser_policy run audit
           ARCANE_DOCS_URL=http://127.0.0.1:41737/arcane_jaspr \
             npm --prefix tool/browser_policy run test:layout
+          ARCANE_DOCS_URL=http://127.0.0.1:41737/arcane_jaspr \
+            npm --prefix tool/browser_policy run test:ascii
 
       - name: Record documentation revisions
         run: |

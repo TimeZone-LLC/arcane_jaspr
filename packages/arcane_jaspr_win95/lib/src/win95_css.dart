@@ -3033,7 +3033,7 @@ class Win95Css {
 #arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day.arcane-calendar-day-range-start,
 #arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day.arcane-calendar-day-range-end,
 #arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day[data-selected="true"],
-#arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day[aria-selected="true"],
+#arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day[aria-pressed="true"],
 #arcane-root.arcane-theme-win95 .arcane-calendar--win95 .arcane-calendar-day[data-state="selected"] {
   background: var(--w95-selection) !important;
   color: var(--w95-selection-text) !important;

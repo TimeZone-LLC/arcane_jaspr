@@ -1,9 +1,9 @@
 name: arcane_jaspr
 description: "A Jaspr web framework port of the Arcane UI component library. Build beautiful web applications with Dart using familiar Arcane patterns."
-version: 6.0.0
+version: 6.1.0
 homepage: https://timezone-llc.github.io/arcane_jaspr/
 documentation: https://timezone-llc.github.io/arcane_jaspr/
-repository: https://github.com/ArcaneArts/arcane_jaspr
+repository: https://github.com/TimeZone-LLC/arcane_jaspr
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -25,6 +25,8 @@ dev_dependencies:
     path: packages/arcane_jaspr_neon
   arcane_jaspr_neubrutalism:
     path: packages/arcane_jaspr_neubrutalism
+  arcane_jaspr_ascii:
+    path: packages/arcane_jaspr_ascii
   arcane_jaspr_win95:
     path: packages/arcane_jaspr_win95
 

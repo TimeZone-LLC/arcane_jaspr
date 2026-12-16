@@ -19,6 +19,15 @@ function sliderClampValue(root, value) {
   return v;
 }
 
+function sliderSetAccessibleValue(root, thumb, value) {
+  thumb.setAttribute('aria-valuenow', String(value));
+  if (!root.hasAttribute('data-arcane-slider-decimals')) return;
+  const digits = Number(root.getAttribute('data-arcane-slider-decimals'));
+  const prefix = root.getAttribute('data-arcane-slider-prefix') || '';
+  const suffix = root.getAttribute('data-arcane-slider-suffix') || '';
+  thumb.setAttribute('aria-valuetext', prefix + value.toFixed(digits) + suffix);
+}
+
 function sliderApplyValue(root, value, opts) {
   opts = opts || {};
   const sliderId = root.getAttribute('data-arcane-slider');
@@ -53,12 +62,12 @@ function sliderApplyValue(root, value, opts) {
     const thumbLo = root.querySelector('[data-arcane-slider-thumb="lo"]');
     if (thumbLo) {
       thumbLo.style.left = loPct + '%';
-      thumbLo.setAttribute('aria-valuenow', String(lo));
+      sliderSetAccessibleValue(root, thumbLo, lo);
     }
     const thumbHi = root.querySelector('[data-arcane-slider-thumb="hi"]');
     if (thumbHi) {
       thumbHi.style.left = hiPct + '%';
-      thumbHi.setAttribute('aria-valuenow', String(hi));
+      sliderSetAccessibleValue(root, thumbHi, hi);
     }
     fireEvent(root, 'arcane:slider-change', {
       sliderId: sliderId, lo: lo, hi: hi
@@ -72,7 +81,7 @@ function sliderApplyValue(root, value, opts) {
     const thumb = root.querySelector('[data-arcane-slider-thumb]');
     if (thumb) {
       thumb.style.left = pct + '%';
-      thumb.setAttribute('aria-valuenow', String(clamped));
+      sliderSetAccessibleValue(root, thumb, clamped);
     }
     fireEvent(root, 'arcane:slider-change', {
       sliderId: sliderId, value: clamped

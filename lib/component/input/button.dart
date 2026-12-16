@@ -249,27 +249,26 @@ class Button extends StatelessWidget {
   }) : variant = ButtonVariant.info;
 
   @override
-  Widget build(BuildContext context) {
-    return context.renderers.button(
-      ButtonProps(
-        label: label,
-        icon: icon,
-        iconPosition: iconPosition,
-        onPressed: onPressed,
-        action: action,
-        variant: variant,
-        size: size,
-        disabled: disabled,
-        loading: loading,
-        fullWidth: fullWidth,
-        truncate: truncate,
-        id: id,
-        attributes: attributes,
-        href: href,
-        type: type,
-        styles: styles,
-        decoration: decoration,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => context.renderers.button(props);
+
+  /// Preserve the button's settings when another renderer supplies semantics.
+  ButtonProps get props => ButtonProps(
+    label: label,
+    icon: icon,
+    iconPosition: iconPosition,
+    onPressed: onPressed,
+    action: action,
+    variant: variant,
+    size: size,
+    disabled: disabled,
+    loading: loading,
+    fullWidth: fullWidth,
+    truncate: truncate,
+    id: id,
+    attributes: attributes,
+    href: href,
+    type: type,
+    styles: styles,
+    decoration: decoration,
+  );
 }

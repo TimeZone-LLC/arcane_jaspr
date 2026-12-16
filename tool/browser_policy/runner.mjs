@@ -372,13 +372,13 @@ async function selectTheme(page, stylesheet, mode) {
   await page.waitForFunction(({ stylesheet, mode }) => {
     const root = document.getElementById('arcane-root');
     const enabledStyles = [...document.querySelectorAll(
-      'style[data-kb-stylesheet-id]',
+      'style[data-kb-stylesheet-id], link[data-kb-stylesheet-id]',
     )].filter((style) => style.media === 'all');
     return localStorage.getItem('arcane-stylesheet-id') === stylesheet &&
       root?.classList.contains(`kb-style-${stylesheet}`) &&
       enabledStyles.length === 2 &&
       enabledStyles.every((style) =>
-        style.getAttribute('data-kb-stylesheet-id') === stylesheet
+        style.sheet && style.getAttribute('data-kb-stylesheet-id') === stylesheet
       );
   }, { stylesheet, mode });
   const currentMode = await page.evaluate(() =>
@@ -434,6 +434,9 @@ async function findVisibleText(page, text) {
 }
 
 async function runInteraction(failures, page, viewport, interaction) {
+  // Adjacent pages often place the trigger at the exact same point. Start
+  // outside it so the new page receives a real pointer entry after hydration.
+  if (interaction.action === 'hover') await page.mouse.move(0, 0);
   await page.goto(`${baseUrl}${interaction.route}`, { waitUntil: 'networkidle' });
   await waitForClient(page);
   await selectTheme(page, 'neon', 'dark');
@@ -468,7 +471,7 @@ async function runInteraction(failures, page, viewport, interaction) {
     });
     return;
   }
-  await page.waitForTimeout(interaction.action === 'hover' ? 400 : 400);
+  await page.waitForTimeout(400);
 
   const expectedPresent = interaction.expectedValue
     ? await trigger.inputValue() === interaction.expectedValue

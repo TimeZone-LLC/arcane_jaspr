@@ -28,3 +28,12 @@ class DemoStyleListenerRegistration {
     callback();
   }
 }
+
+Future<bool> copyDemoCode(String code) async {
+  try {
+    await web.window.navigator.clipboard.writeText(code).toDart;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}

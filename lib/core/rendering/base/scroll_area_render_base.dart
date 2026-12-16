@@ -47,6 +47,7 @@ abstract class ScrollAreaRenderBase extends StatelessComponent {
     final String scrollClassName = '$cssPrefix-scroll-area-${props.instanceId}';
 
     return dom.div(
+      attributes: const {'tabindex': '0'},
       classes: '$cssPrefix-scroll-area $scrollClassName ${props.className ?? ""}',
       styles: dom.Styles(
         raw: <String, String>{
@@ -106,6 +107,7 @@ abstract class VirtualScrollRenderBase<T> extends StatelessComponent {
     final double totalHeight = items.length * itemHeight;
 
     return dom.div(
+      attributes: const {'tabindex': '0'},
       classes: '$cssPrefix-virtual-scroll',
       styles: dom.Styles(
         raw: <String, String>{

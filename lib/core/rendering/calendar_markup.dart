@@ -237,7 +237,7 @@ Component _dayButton(
       'type': 'button',
       'data-arcane-value': value,
       'aria-label': 'Select ${date.month}/${date.day}/${date.year}',
-      if (selected) 'aria-selected': 'true',
+      if (selected || rangeStart || rangeEnd) 'aria-pressed': 'true',
       if (selected) 'data-state': 'selected',
       if (selected) 'data-selected': 'true',
       if (today) 'data-today': 'true',

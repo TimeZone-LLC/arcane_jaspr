@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-12T19:31:19.851238Z",
-  "itemCount": 80,
+  "generated": "2026-12-16T07:04:38.947253Z",
+  "itemCount": 81,
   "items": [
     {
       "title": "Arcane Jaspr",
@@ -37,9 +37,10 @@
       "section": "Landing",
       "keywords": [
         "arcane",
-        "lexicon"
+        "lexicon",
+        "neucomic"
       ],
-      "content": "Arcane Lexicon Arcane Jaspr documentation. Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages. Explore Ascii Browse Components Author Write Markdown once. Render Lexicon owns nav, search, TOC, demos, and routing. Theme Ascii, Shadcn, Neon, Neubrutalism, and Windows 95 share one component API. Build from widgets Use the Flutter-shaped Arcane Jaspr surface for layout, state, forms, and interactive documentation examples. Read the "
+      "content": "Arcane Lexicon Arcane Jaspr documentation. Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages. Explore Ascii Browse Components Author Write Markdown once. Render Lexicon owns nav, search, TOC, demos, and routing. Theme Ascii, Minimalism, Shadcn, Neon, NeuComic, Neubrutalism, and Windows 95 share one component API. Build from widgets Use the Flutter-shaped Arcane Jaspr surface for layout, state, forms, and interactive documentati"
     },
     {
       "title": "ArcaneAccordion",
@@ -514,43 +515,25 @@
     },
     {
       "title": "Ascii",
-      "description": "Paper, ink, fine datum lines, and smooth orbital and text motion.",
+      "description": "Explore interactive character art, convert images to text and try Ascii controls.",
       "url": "/arcane_jaspr/ascii",
       "section": "",
       "keywords": [
-        ".\n\n",
-        "and",
-        "arcane",
         "arcaneapp",
-        "arcaneslotcounter",
-        "artcraft",
         "ascii",
-        "asciidatum",
-        "asciiorbit",
-        "asciireveal",
+        "asciiheading",
+        "asciimotion",
+        "asciinebula",
         "asciistylesheet",
         "asciitext",
-        "asciitextmotion",
-        "component",
-        "componentsize",
-        "controls",
-        "datum",
-        "ink",
+        "braille",
         "installation",
-        "javascript",
-        "knowledgebaseapp",
-        "lexicon",
-        "lines",
-        "motion",
-        "orbit",
-        "paper",
-        "reduced",
-        "reveal",
-        "selection",
-        "siteconfig",
-        "text"
+        "make",
+        "plot",
+        "reading",
+        "scene"
       ],
-      "content": "Installation Ascii is a renderer package for Arcane Jaspr. Add the core and theme packages to a Jaspr project using local checkout paths: Import the theme and pass to the application root. Existing Arcane buttons, forms, tables, menus, dialogs, and layouts use the theme automatically. Paper and ink Warm neutral surfaces and fine rules keep content prominent. Headings and reading text use proportional type; controls, annotations, and numeric readouts retain the monospace character. The visual and"
+      "content": "06 Reading a Braille plot Each Braille character stores eight dots in two columns and four rows. A plot just 30 characters wide can show 60 horizontal samples. The chart above joins the points in order and lists the exact readings below the line. | Character | Left column | Right column | | --- | --- | --- | | ⡇ | Four dots | Empty | | ⢸ | Empty | Four dots | | ⣿ | Four dots | Four dots | > Keep the source values beside a plot. Readers can compare exact numbers and screen readers can skip the ar"
     },
     {
       "title": "Authoring like Flutter",
@@ -1604,6 +1587,46 @@
       "content": "Introduction Arcane Jaspr gives Jaspr a Flutter-shaped app surface without forcing you back into raw HTML or raw Jaspr APIs. Primary Import This is the normal app path. It includes the Flutter-shaped base types, Arcane widgets, renderers, stylesheets, and theming utilities. Advanced Imports Use only when you intentionally want low-level HTML wrappers. Use only when you intentionally want raw Jaspr or DOM access. Same UI in Plain Jaspr Plain Jaspr is still a strong fit when you want direct DOM co"
     },
     {
+      "title": "Minimalism",
+      "description": "Paper, ink, fine datum lines, and smooth orbital and text motion.",
+      "url": "/arcane_jaspr/minimalism",
+      "section": "",
+      "keywords": [
+        ".\n\n",
+        "and",
+        "arcane",
+        "arcaneapp",
+        "arcaneslotcounter",
+        "artcraft",
+        "component",
+        "componentsize",
+        "controls",
+        "datum",
+        "ink",
+        "installation",
+        "javascript",
+        "knowledgebaseapp",
+        "lexicon",
+        "lines",
+        "minimalism",
+        "minimalismdatum",
+        "minimalismorbit",
+        "minimalismreveal",
+        "minimalismstylesheet",
+        "minimalismtext",
+        "minimalismtextmotion",
+        "motion",
+        "orbit",
+        "paper",
+        "reduced",
+        "reveal",
+        "selection",
+        "siteconfig",
+        "text"
+      ],
+      "content": "Installation Minimalism is a renderer package for Arcane Jaspr. Add the core and theme packages to a Jaspr project using local checkout paths: Import the theme and pass to the application root. Existing Arcane buttons, forms, tables, menus, dialogs, and layouts use the theme automatically. Paper and ink Warm neutral surfaces and fine rules keep content prominent. Headings and reading text use proportional type; controls, annotations, and numeric readouts retain the monospace character. The visua"
+    },
+    {
       "title": "Quick Start",
       "description": "Add Arcane Jaspr to a Jaspr project or scaffold a project with Oracular",
       "url": "/arcane_jaspr/docs/installation",
@@ -1645,7 +1668,7 @@
         "with",
         "wrap"
       ],
-      "content": "Installation There are two supported starting points: scaffold a project with Oracular or add Arcane Jaspr to an existing Jaspr app. Option 1: Scaffold with Oracular The repo-owned templates already target the Flutter-first Arcane Jaspr surface. Option 2: Add Arcane Jaspr to an Existing Jaspr App Prerequisites - Dart SDK - Jaspr CLI Add the Package Use the Primary Import Only add these if you intentionally need them: Wrap the App Root Run the App Build Static Output"
+      "content": "Installation There are two supported starting points: scaffold a project with Oracular or add Arcane Jaspr to an existing Jaspr app. Option 1: Scaffold with Oracular The repo-owned templates already target the Flutter-first Arcane Jaspr surface. Option 2: Add Arcane Jaspr to an Existing Jaspr App Prerequisites - Dart 3.13.7 for the docs build (the library supports Dart 3.10 and later) - Jaspr CLI Add the Package Use the Primary Import Only add these if you intentionally need them: Wrap the App R"
     },
     {
       "title": "Spacing",
@@ -1867,6 +1890,7 @@
         "custom",
         "javascript",
         "layoutrenderers",
+        "minimalismstylesheet",
         "mode",
         "myapp",
         "mylayouts",
@@ -1876,6 +1900,8 @@
         "neubrutalism",
         "neubrutalismstylesheet",
         "neubrutalismtheme",
+        "neubrutalismvariant",
+        "neucomic",
         "red",
         "renderers",
         "shadcnstylesheet",

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:arcane_jaspr/arcane_jaspr.dart';
+import 'package:arcane_jaspr_minimalism/arcane_jaspr_minimalism.dart';
 import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
 import 'package:arcane_jaspr_neon/arcane_jaspr_neon.dart';
 import 'package:arcane_jaspr_neubrutalism/arcane_jaspr_neubrutalism.dart';
@@ -58,13 +61,18 @@ class InteractiveDemoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      InteractiveDemo(componentType: componentType);
+      InteractiveDemo(componentType: componentType, expandCode: false);
 }
 
 class InteractiveDemo extends StatefulWidget {
   final String componentType;
 
-  const InteractiveDemo({required this.componentType, super.key});
+  final bool expandCode;
+  const InteractiveDemo({
+    required this.componentType,
+    this.expandCode = true,
+    super.key,
+  });
 
   @override
   State<InteractiveDemo> createState() => _InteractiveDemoState();
@@ -76,7 +84,7 @@ class _InteractiveDemoState extends State<InteractiveDemo> {
   final Map<String, double> _doubleValues = <String, double>{};
   final Map<String, int> _intValues = <String, int>{};
   DemoStyleListenerDisposer? _styleListenerDisposer;
-
+  late bool _expanded = widget.expandCode;
   @override
   void initState() {
     super.initState();
@@ -117,12 +125,19 @@ class _InteractiveDemoState extends State<InteractiveDemo> {
       neubrutalismStylesheets: clientNeubrutalismStylesheets,
       win95Stylesheets: clientWin95Stylesheets,
       asciiStylesheet: const AsciiStylesheet(),
+      minimalismStylesheet: const MinimalismStylesheet(),
       fallbackStylesheet: selectedClientStylesheet,
     );
     Brightness brightness = resolveDemoBrightness(
       parentTheme?.brightness ?? Brightness.dark,
     );
 
+    final ascii = stylesheet is AsciiStylesheet;
+    final sample = dom.div(
+      <Widget>[preview],
+      classes: 'arcane-demo-preview-scope',
+      attributes: {if (ascii) 'data-ascii-demo': widget.componentType},
+    );
     return ArcaneThemeProvider(
       stylesheet: stylesheet,
       brightness: brightness,
@@ -142,21 +157,52 @@ class _InteractiveDemoState extends State<InteractiveDemo> {
         dom.div(const <Widget>[
           Text('Preview + Code'),
         ], classes: 'arcane-demo-section-title'),
-        dom.div(<Widget>[preview], classes: 'arcane-demo-preview-scope'),
-        dom.div(const <Widget>[
-          Text('Code'),
+        if (ascii)
+          AsciiFrame(classes: 'ascii-preview', child: sample)
+        else
+          sample,
+        if ((_stringValues['action-result'] ?? '').isNotEmpty)
+          dom.div(
+            classes: 'arcane-demo-feedback',
+            attributes: const {'role': 'status'},
+            [Text(_stringValues['action-result']!)],
+          ),
+        dom.div(<Widget>[
+          if (ascii)
+            Button.ghost(
+              label: _expanded ? 'Hide code' : 'View code',
+              attributes: {'aria-expanded': '$_expanded'},
+              onPressed: () => setState(() => _expanded = !_expanded),
+            )
+          else
+            const Text('Code'),
+          if (ascii)
+            DemoCopyButton(
+              exampleCode,
+              onCopyFailed: () => setState(() => _expanded = true),
+            ),
         ], classes: 'arcane-demo-code-label'),
         dom.pre(
           <jaspr.Component>[
             dom.code(
               <jaspr.Component>[jaspr.Component.text(exampleCode)],
               classes: 'language-dart',
+              // CSS-generated line numbers stay out of selected and copied code.
+              attributes: ascii
+                  ? {
+                      'data-lines': List.generate(
+                        '\n'.allMatches(exampleCode.trimRight()).length + 1,
+                        (i) => (i + 1).toString().padLeft(2, '0'),
+                      ).join('\n'),
+                    }
+                  : null,
               styles: const dom.Styles(
                 raw: <String, String>{'display': 'block'},
               ),
             ),
           ],
           classes: 'arcane-demo-code',
+          attributes: {if (ascii && !_expanded) 'hidden': ''},
           styles: const dom.Styles(
             raw: <String, String>{
               'margin': '0',
@@ -190,6 +236,77 @@ class _InteractiveDemoState extends State<InteractiveDemo> {
       attributes: const <String, String>{'role': 'status'},
     );
   }
+}
+
+class DemoCopyButton extends StatefulWidget {
+  final String value, label;
+  final void Function()? onCopyFailed;
+  final String Function()? capture;
+  const DemoCopyButton(
+    this.value, {
+    this.label = 'Copy',
+    this.onCopyFailed,
+    this.capture,
+    super.key,
+  });
+
+  @override
+  State<DemoCopyButton> createState() => _DemoCopyButtonState();
+}
+
+class _DemoCopyButtonState extends State<DemoCopyButton> {
+  Timer? _timer;
+  String? _feedback;
+  bool _pending = false;
+
+  @override
+  void didUpdateWidget(covariant DemoCopyButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value) {
+      _timer?.cancel();
+      _pending = false;
+      _feedback = null;
+    }
+  }
+
+  Future<void> _copy() async {
+    final value = widget.value;
+    setState(() => _pending = true);
+    final copied = await copyDemoCode(widget.capture?.call() ?? value);
+    if (!mounted || widget.value != value) return;
+    _timer?.cancel();
+    _pending = false;
+    if (!copied) widget.onCopyFailed?.call();
+    setState(() => _feedback = copied ? 'Copied' : 'Select text to copy');
+    _timer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _feedback = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Button.secondary(
+    label: _feedback ?? widget.label,
+    onPressed: _copy,
+    disabled: widget.value.isEmpty && widget.capture == null,
+    loading: _pending,
+    icon: _feedback == 'Copied'
+        ? ArcaneIcon.check(size: IconSize.sm)
+        : ArcaneIcon.copy(size: IconSize.sm),
+    attributes: {
+      'aria-live': 'polite',
+      'data-copy-state': _feedback == 'Copied'
+          ? 'success'
+          : _pending
+          ? 'loading'
+          : 'idle',
+    },
+  );
 }
 
 const String _previewScopeCss = '''

@@ -1,5 +1,9 @@
 # Changelog
 
+## [6.1.0] - 2026-12-16
+
+- Added Ascii documentation controls and the NeuComic renderer option.
+
 ## [6.0.0] - 2026-10-15
 
 ### Fixed

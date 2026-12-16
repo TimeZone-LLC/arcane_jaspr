@@ -1,6 +1,6 @@
 ---
 title: Ascii
-description: Paper, ink, fine datum lines, and smooth orbital and text motion.
+description: Explore interactive character art, convert images to text and try Ascii controls.
 layout: kb
 landing: true
 component: ascii-showcase
@@ -8,9 +8,21 @@ pageNav: false
 order: 0
 ---
 
-## Installation
+## 06   Reading a Braille plot
 
-Ascii is a renderer package for Arcane Jaspr. Add the core and theme packages to a Jaspr project using local checkout paths:
+Each Braille character stores eight dots in two columns and four rows. A plot just 30 characters wide can show 60 horizontal samples. The chart above joins the points in order and lists the exact readings below the line.
+
+| Character | Left column | Right column |
+| --- | --- | --- |
+| ⡇ | Four dots | Empty |
+| ⢸ | Empty | Four dots |
+| ⣿ | Four dots | Four dots |
+
+> Keep the source values beside a plot. Readers can compare exact numbers and screen readers can skip the artwork.
+
+## 07   Installation
+
+Add the theme and core from the same checkout.
 
 ```yaml
 dependencies:
@@ -18,15 +30,10 @@ dependencies:
     path: ../arcane_jaspr
   arcane_jaspr_ascii:
     path: ../arcane_jaspr/packages/arcane_jaspr_ascii
-
 dependency_overrides:
   arcane_jaspr:
     path: ../arcane_jaspr
-  arcane_jaspr_shadcn:
-    path: ../arcane_jaspr/packages/arcane_jaspr_shadcn
 ```
-
-Import the theme and pass `AsciiStylesheet` to the application root. Existing Arcane buttons, forms, tables, menus, dialogs, and layouts use the theme automatically.
 
 ```dart
 import 'package:arcane_jaspr/arcane_jaspr.dart';
@@ -34,128 +41,27 @@ import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
 
 ArcaneApp(
   stylesheet: const AsciiStylesheet(),
-  brightness: Brightness.light,
-  home: const Column(
-    children: <Widget>[
-      AsciiDatum(label: 'PROJECT', value: 'READY'),
-      AsciiText('A precise place to begin.'),
-      Text('Build with the existing Arcane component API.'),
-    ],
+  brightness: Brightness.dark,
+  home: const AsciiNebula(
+    child: Column(children: [
+      AsciiHeading('ARCANE'),
+      AsciiText('Welcome to the observatory.'),
+      Button(label: 'Explore', href: '/docs'),
+    ]),
   ),
 )
 ```
 
-## Paper and ink
+## 08   Make a scene
 
-Warm neutral surfaces and fine rules keep content prominent. Headings and reading text use proportional type; controls, annotations, and numeric readouts retain the monospace character. The visual and motion reference is [ArtCraft](https://getartcraft.com/).
+Choose one of 15 backgrounds from the menu above. In **Living illustrations**, try **ocean** with **ripple** or **cybercity** with **disperse**. Move the pointer across the scene and let the characters settle. The speed, density, character set and pointer settings also apply to the header.
 
-`Brightness.light` uses the paper palette. `Brightness.dark` uses the ink palette. Keep the selected brightness in application state and rebuild `ArcaneApp` when a toggle changes it. Theme selection does not require separate component trees or custom control implementations.
+**Copy frame** saves the visible characters as plain text. **Copy Dart** gives you the field and stylesheet for your chosen settings. Use the palette menu beside the theme name to try Phosphor green, Amber CRT, Ultraviolet, Monochrome or Deep ocean in either brightness.
 
-```dart
-ArcaneApp(
-  stylesheet: const AsciiStylesheet(),
-  brightness: darkMode ? Brightness.dark : Brightness.light,
-  home: Button.secondary(
-    label: darkMode ? 'Use paper' : 'Use ink',
-    onPressed: () => setState(() => darkMode = !darkMode),
-  ),
-)
-```
+In **The alphabet**, enter up to ten letters or digits and choose **Copy art**. Paste into a monospaced editor to keep the seven rows aligned. Use `asciiBanner('HELLO', ink: '#@')` to create lettering in Dart.
 
-## Orbit and reveal
+The image converter reads files in your browser. Choose a shading set, adjust the column count and try **Invert** for a dark subject on a light background. **Copy image** copies plain text without the colors.
 
-`AsciiOrbit` creates a slow moving composition of hairline rings and orbiting children. It accepts `children`, `duration` (120 seconds by default), `animated`, and `classes`. Empty children produce decorative marks. Use it for a deliberate focal point, with a pause control beside the composition.
+Set `AsciiMotion.intensity = .5` for gentler movement or `AsciiMotion.enabled = false` to pause across visits. The browser’s reduced-motion preference takes priority.
 
-```dart
-const AsciiOrbit(
-  children: <Widget>[Text('Aa'), Text('01'), Text('+ / :')],
-)
-```
-
-`AsciiReveal` introduces its child once it enters the viewport. Its defaults are a 700-millisecond duration and no delay. Small delays let related items arrive in sequence.
-
-```dart
-const AsciiReveal(
-  delay: Duration(milliseconds: 120),
-  child: Text('A measured entrance.'),
-)
-```
-
-Both components accept `animated: false` and a `key`. Change the key to replay a reveal. Orbit pauses while offscreen, while the tab is hidden, and during interaction. Reduced motion reveals content immediately. Server-rendered content remains visible without JavaScript.
-
-## Text motion
-
-`AsciiText` supports a character decode, a typewriter reveal, or static text. Choose a short duration for interface labels and a longer one for a page introduction. Keep long reading passages as ordinary `Text`.
-
-```dart
-const AsciiText(
-  'Connection established.',
-  motion: AsciiTextMotion.decode,
-  duration: Duration(milliseconds: 900),
-)
-
-const AsciiText(
-  'Waiting for the next command.',
-  motion: AsciiTextMotion.typewriter,
-  duration: Duration(milliseconds: 1400),
-  delay: Duration(milliseconds: 150),
-  cursor: true,
-)
-```
-
-| Property | Default | Purpose |
-| --- | --- | --- |
-| `motion` | `AsciiTextMotion.decode` | `decode`, `typewriter`, or `none` |
-| `duration` | `900 ms` | Reveal duration |
-| `delay` | `Duration.zero` | Time before the reveal begins |
-| `cursor` | `false` | Show the terminal cursor |
-| `classes` | `null` | Add a CSS class to the text specimen |
-
-## Datum lines
-
-`AsciiDatum` places a label and optional value on a ruled line. Use it for section markers, metadata, status summaries, and measurements. Its line draws into place when animated.
-
-```dart
-const AsciiDatum(label: 'RENDERER', value: 'ASCII')
-const AsciiDatum(label: 'SECTION 03 / INPUTS')
-const AsciiDatum(label: 'STATUS', value: 'READY', animated: false)
-```
-
-## Component motion
-
-The stylesheet applies its motion language to the shared Arcane component families. Controls respond to hover, focus, selection, and press; disclosure and overlay surfaces enter when opened; progress and loading components retain their state-specific motion. The component lab above contains every live demo in the documentation registry, with the same state and event handling used by other themes.
-
-Use [the component catalog](/docs/components-catalog) for the full public surface and the component pages for properties and examples. Pick Ascii in the header to view any component page with this theme.
-
-## Selection controls
-
-Checkboxes use a drawn check that scales with `ComponentSize.sm`, `md`, or `lg`. Menu and combobox selection marks use the same geometry without depending on an icon font. Radio choices retain a circular indicator, while switches use a square thumb whose position communicates the current state.
-
-Use a control's `label` for visible text and `description` for supporting text where available. A switch placed beside an existing label can use `ariaLabel` without rendering a second copy. Disabled controls remain visibly distinct and do not receive keyboard focus.
-
-The checkbox and switch examples in the component lab include all three sizes, checked and unchecked states, and disabled choices. The dropdown and context-menu examples include selectable and disabled items.
-
-## Reduced motion
-
-Ascii respects `prefers-reduced-motion: reduce`: text appears immediately and decorative movement stops. Use `AsciiTextMotion.none` and `AsciiDatum(animated: false)` when a particular element should always remain still. The specimen pause control above demonstrates these static forms without changing your system preference.
-
-To suppress CSS motion within a region, set `data-ascii-motion="off"` on its container. Timer-driven components such as `ArcaneSlotCounter` follow the system reduced-motion preference and page visibility; use their own controls to pause them. Keep important content in the document even when an animation has not run, and do not rely on motion to communicate success or failure.
-
-## Arcane Lexicon
-
-Pass the same stylesheet to a documentation site. Ascii includes the document typography, navigation, search, and datum styling; no separate knowledge-base renderer is required.
-
-```dart
-import 'package:arcane_jaspr_ascii/arcane_jaspr_ascii.dart';
-import 'package:arcane_lexicon/arcane_lexicon.dart';
-
-await KnowledgeBaseApp.create(
-  config: const SiteConfig(
-    name: 'Project documentation',
-    contentDirectory: 'content',
-    themeToggleEnabled: true,
-    defaultTheme: KBThemeMode.light,
-  ),
-  stylesheet: const AsciiStylesheet(),
-)
-```
+[Read the docs](/docs) · [Explore Minimalism](/minimalism) · [Component catalog](/docs/components-catalog)

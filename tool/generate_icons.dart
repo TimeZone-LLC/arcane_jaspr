@@ -382,6 +382,19 @@ sealed class ArcaneGlyph extends StatelessWidget {
   /// The same glyph drawn at [size], for wrappers that draw every icon in a
   /// control at one size.
   ArcaneGlyph sized(IconSize size);
+
+  Widget? _substitute(BuildContext context, String identifier, IconSize size) {
+    final String? text = context.stylesheetOrNull?.iconText(identifier);
+    if (text == null) return null;
+    return dom.span(
+      classes: 'arcane-icon-text',
+      attributes: const <String, String>{'aria-hidden': 'true'},
+      styles: dom.Styles(raw: <String, String>{
+        'font-size': '\${size.pixels.toStringAsFixed(0)}px',
+      }),
+      <Widget>[Component.text(text)],
+    );
+  }
 }
 
 /// Base component for font-based icons.
@@ -401,6 +414,8 @@ final class _LucideIcon extends ArcaneGlyph {
 
   @override
   Widget build(BuildContext context) {
+    final Widget? replacement = _substitute(context, codepoint, size);
+    if (replacement != null) return replacement;
     final double px = size.pixels;
     return dom.i(
       attributes: const <String, String>{'aria-hidden': 'true'},
@@ -425,12 +440,14 @@ final class _LucideIcon extends ArcaneGlyph {
 /// Custom SVG-based icon component for brand icons.
 /// Uses inline SVG paths for icons not available in the Lucide font.
 final class _CustomSvgIcon extends ArcaneGlyph {
+  final String identifier;
   final String viewBox;
   final List<String> paths;
   final List<String>? pathFills;
   final IconSize size;
 
   const _CustomSvgIcon({
+    this.identifier = 'custom',
     required this.viewBox,
     required this.paths,
     this.pathFills,
@@ -439,6 +456,7 @@ final class _CustomSvgIcon extends ArcaneGlyph {
 
   @override
   ArcaneGlyph sized(IconSize size) => _CustomSvgIcon(
+        identifier: identifier,
         viewBox: viewBox,
         paths: paths,
         pathFills: pathFills,
@@ -447,6 +465,8 @@ final class _CustomSvgIcon extends ArcaneGlyph {
 
   @override
   Widget build(BuildContext context) {
+    final Widget? replacement = _substitute(context, identifier, size);
+    if (replacement != null) return replacement;
     final String px = size.pixels.toStringAsFixed(0);
     return Component.element(
       tag: 'svg',
@@ -587,7 +607,7 @@ class ArcaneIcon {
     buffer.writeln('''
   /// $displayName brand icon (SVG-based)
   static ArcaneGlyph $methodName({IconSize size = IconSize.md}) =>
-      _CustomSvgIcon(viewBox: '$viewBox', paths: <String>[$pathsLiteral], size: size);
+      _CustomSvgIcon(identifier: '$methodName', viewBox: '$viewBox', paths: <String>[$pathsLiteral], size: size);
 ''');
   }
 

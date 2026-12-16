@@ -3,6 +3,7 @@ import 'package:jaspr/dom.dart' as dom;
 
 import 'package:arcane_jaspr/component/view/icon.dart';
 import 'package:arcane_jaspr/core/decoration/arcane_decoration.dart';
+import 'package:arcane_jaspr/core/dom_value.dart';
 import 'package:arcane_jaspr/core/rendering/base/style_layering.dart';
 import 'package:arcane_jaspr/core/props/accordion_props.dart';
 
@@ -70,20 +71,30 @@ abstract class AccordionRenderBase extends StatelessComponent {
       ),
       <Component>[
         for (int i = 0; i < props.items.length; i++)
-          _buildItem(props.items[i], props.openItems.contains(i)),
+          _buildItem(props.items[i], i, props.openItems.contains(i)),
       ],
     );
   }
 
-  Component _buildItem(AccordionItemProps item, bool defaultOpen) {
+  Component _buildItem(AccordionItemProps item, int index, bool open) {
     final String accentColor =
         item.accentColor ?? props.defaultAccentColor ?? accentColorFallback;
     final bool showCategory =
         props.variant == AccordionVariant.faq && item.category != null;
 
+    final void Function(int index, bool open)? onToggle = props.onToggle;
+
     return Component.element(
       tag: 'details',
-      attributes: <String, String>{if (defaultOpen) 'open': ''},
+      attributes: <String, String>{if (open) 'open': ''},
+      events: onToggle == null
+          ? null
+          : <String, EventCallback>{
+              'toggle': (Object event) {
+                final bool now = domEventCurrentTargetOpen(event);
+                if (now != open) onToggle(index, now);
+              },
+            },
       styles: dom.Styles(raw: detailsStyles()),
       children: <Component>[
         // Summary (clickable header)

@@ -238,8 +238,8 @@ ArcaneBox(
   ),
   children: [
     Button.primary(label: 'Clicked \$count', onPressed: increment),
-    Button.secondary(label: 'Secondary', onPressed: () {}),
-    Button.outline(label: 'Outline', onPressed: () {}),
+    Button.secondary(label: 'Secondary', onPressed: selectSecondary),
+    Button.outline(label: 'Outline', onPressed: selectOutline),
   ],
 )''',
     previewBuilder: _buildButtonDemo,
@@ -572,7 +572,7 @@ ArcaneInputGroup(
       value: search,
       onChanged: setSearch,
     ),
-    Button.primary(label: 'Go', onPressed: () {}),
+    Button.primary(label: 'Go', onPressed: runSearch),
   ],
 )''',
     previewBuilder: _buildInputGroupDemo,
@@ -1448,10 +1448,20 @@ Widget _buildButtonDemo(DemoStateController state) {
     _demoRow(
       Button.primary(
         label: 'Clicked $count',
-        onPressed: () => state.setInt('button-count', count + 1),
+        onPressed: () {
+          state.setInt('button-count', count + 1);
+          state.setString('action-result', '');
+        },
       ),
-      Button.secondary(label: 'Secondary', onPressed: () {}),
-      Button.outline(label: 'Outline', onPressed: () {}),
+      Button.secondary(
+        label: 'Secondary',
+        onPressed: () =>
+            state.setString('action-result', 'Secondary selected.'),
+      ),
+      Button.outline(
+        label: 'Outline',
+        onPressed: () => state.setString('action-result', 'Outline selected.'),
+      ),
     ),
   );
 }
@@ -1870,10 +1880,22 @@ Widget _buildDropdownMenuDemo(DemoStateController state) {
 }
 
 Widget _buildEmptyDemo(DemoStateController state) {
+  final created = state.boolValue('item-created');
   return _surface(
-    ArcaneEmptyState.noResults(
-      action: Button.primary(label: 'Create item', onPressed: () {}),
-    ),
+    created
+        ? _demoColumn(
+            const Text('Item created.'),
+            Button.secondary(
+              label: 'Remove item',
+              onPressed: () => state.setBool('item-created', false),
+            ),
+          )
+        : ArcaneEmptyState.noResults(
+            action: Button.primary(
+              label: 'Create item',
+              onPressed: () => state.setBool('item-created', true),
+            ),
+          ),
   );
 }
 
@@ -1944,7 +1966,22 @@ Widget _buildInputGroupDemo(DemoStateController state) {
           value: search,
           onChanged: (value) => state.setString('input-group-search', value),
         ),
-        Button.primary(label: 'Go', onPressed: () {}),
+        Button.primary(
+          label: 'Go',
+          disabled: search.trim().isEmpty,
+          onPressed: () {
+            final query = search.trim().toLowerCase();
+            final matches = demoRegistry.keys
+                .where((key) => key.contains(query))
+                .toList();
+            state.setString(
+              'action-result',
+              matches.isEmpty
+                  ? 'No matching components. Try “button”.'
+                  : '${matches.length} found · ${matches.take(4).join(', ')}${matches.length > 4 ? '…' : ''}',
+            );
+          },
+        ),
       ],
     ),
   );
@@ -2383,7 +2420,11 @@ Widget _buildStylingDemo(DemoStateController state) {
           'Swap stylesheet, palette, or theme without changing this widget.',
         ),
         _demoRow(
-          Button.primary(label: 'Primary action', onPressed: () {}),
+          Button.primary(
+            label: 'Primary action',
+            onPressed: () =>
+                state.setString('action-result', 'Primary action selected.'),
+          ),
           Button.secondary(
             label: elevated ? 'Flatten' : 'Raise',
             onPressed: () =>
@@ -2421,8 +2462,16 @@ Widget _buildTokensDemo(DemoStateController state) {
           const ArcaneStatusBadge.warning('Warning'),
         ),
         _demoRow(
-          Button.primary(label: 'Confirm', onPressed: () {}),
-          Button.secondary(label: 'Cancel', onPressed: () {}),
+          Button.primary(
+            label: 'Confirm',
+            onPressed: () =>
+                state.setString('action-result', 'Confirm selected.'),
+          ),
+          Button.secondary(
+            label: 'Cancel',
+            onPressed: () =>
+                state.setString('action-result', 'Cancel selected.'),
+          ),
         ),
       ],
     ),
@@ -2451,8 +2500,16 @@ Widget _buildThemingDemo(DemoStateController state) {
           'Buttons, badges, and surfaces inherit the active renderer.',
         ),
         _demoRow(
-          Button.primary(label: 'Primary', onPressed: () {}),
-          Button.secondary(label: 'Secondary', onPressed: () {}),
+          Button.primary(
+            label: 'Primary',
+            onPressed: () =>
+                state.setString('action-result', 'Primary selected.'),
+          ),
+          Button.secondary(
+            label: 'Secondary',
+            onPressed: () =>
+                state.setString('action-result', 'Secondary selected.'),
+          ),
         ),
       ],
     ),
@@ -2478,8 +2535,15 @@ Widget _buildAliasesDemo(DemoStateController state) {
         const Text.heading3('Widget aliases'),
         const Text.body('Compose layout with the same surface primitives.'),
         _demoRow(
-          Button.primary(label: 'Save', onPressed: () {}),
-          Button.secondary(label: 'Cancel', onPressed: () {}),
+          Button.primary(
+            label: 'Save',
+            onPressed: () => state.setString('action-result', 'Save selected.'),
+          ),
+          Button.secondary(
+            label: 'Cancel',
+            onPressed: () =>
+                state.setString('action-result', 'Cancel selected.'),
+          ),
         ),
       ],
     ),
@@ -2585,9 +2649,21 @@ Widget _buildSpacingDemo(DemoStateController state) {
         borderRadius: Radius.md,
       ),
       children: [
-        Button.primary(label: 'First action', onPressed: () {}),
-        Button.secondary(label: 'Second action', onPressed: () {}),
-        Button.ghost(label: 'Quiet action', onPressed: () {}),
+        Button.primary(
+          label: 'First action',
+          onPressed: () =>
+              state.setString('action-result', 'First action selected.'),
+        ),
+        Button.secondary(
+          label: 'Second action',
+          onPressed: () =>
+              state.setString('action-result', 'Second action selected.'),
+        ),
+        Button.ghost(
+          label: 'Quiet action',
+          onPressed: () =>
+              state.setString('action-result', 'Quiet action selected.'),
+        ),
       ],
     ),
     minHeight: '300px',
@@ -2796,7 +2872,7 @@ Widget _buildScrollRailDemo(DemoStateController state) => _surface(
         child: Text('Section ${state.intValue('rail-section', initial: 1)}'),
       ),
     ),
-  ], classes: 'ascii-showcase-scroll-rail'),
+  ], classes: 'minimalism-showcase-scroll-rail'),
 );
 
 Widget _buildPromoDemo(DemoStateController state) => _surface(
@@ -2962,13 +3038,18 @@ Widget _buildGalleryDemo(DemoStateController state) => _surface(
         minColumnWidth: 130,
         draggableTiles: true,
         tiles: <ArcaneGalleryTile>[
-          for (String title in const <String>['Aa', '01', '+/'])
+          for (final (title, caption) in const [
+            ('Aa', 'Letters'),
+            ('01', 'Numerals'),
+            ('+/', 'Symbols'),
+          ])
             ArcaneGalleryTile(
-              title: 'Type study $title',
+              title: caption,
+              attributes: {'aria-label': '$title $caption'},
               dragId: title,
               media: const ArcaneGalleryMedia(aspectRatio: 1),
-              mediaChild: Center(child: Text.heading(title)),
-              footer: Text('Study $title'),
+              // Preserve the word boundary when the tile text is copied.
+              mediaChild: Center(child: Text.heading('$title ')),
               onTap: () => state.setString('gallery-choice', title),
             ),
         ],

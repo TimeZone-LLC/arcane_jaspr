@@ -8,10 +8,13 @@ environment:
 
 dependencies:
   web: ^1.1.1
+  crypto: ^3.0.0
   jaspr: ^0.23.5
   jaspr_content: ^0.5.4
   arcane_jaspr:
     path: ../../
+  arcane_jaspr_minimalism:
+    path: ../../packages/arcane_jaspr_minimalism
   arcane_jaspr_ascii:
     path: ../../packages/arcane_jaspr_ascii
   arcane_jaspr_shadcn:

@@ -15,6 +15,8 @@ import 'package:arcane_neon_web/components/ascii_showcase.dart'
     as _ascii_showcase;
 import 'package:arcane_neon_web/components/interactive_demo.dart'
     as _interactive_demo;
+import 'package:arcane_neon_web/components/minimalism_showcase.dart'
+    as _minimalism_showcase;
 import 'package:jaspr_content/components/_internal/tab_bar.dart' as _tab_bar;
 import 'package:jaspr_content/components/tabs.dart' as _tabs;
 
@@ -44,6 +46,10 @@ ServerOptions get defaultServerOptions => ServerOptions(
         ClientTarget<_interactive_demo.InteractiveDemoPage>(
           'interactive_demo',
           params: __interactive_demoInteractiveDemoPage,
+        ),
+    _minimalism_showcase.MinimalismShowcase:
+        ClientTarget<_minimalism_showcase.MinimalismShowcase>(
+          'minimalism_showcase',
         ),
     _tab_bar.TabBar: ClientTarget<_tab_bar.TabBar>(
       'jaspr_content:tab_bar',

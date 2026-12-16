@@ -30,6 +30,8 @@ abstract class BreadcrumbsRenderBase extends StatelessComponent {
   /// Color applied to the current (last) item.
   String get accentColor;
 
+  Component? get homeIcon => null;
+
   /// Builds the separator span for the resolved [separator] glyph.
   Component separatorSpan(String separator);
 
@@ -78,36 +80,42 @@ abstract class BreadcrumbsRenderBase extends StatelessComponent {
 
     final List<Component> children = <Component>[
       if (index == 0 && props.showHomeIcon)
-        const Component.element(
-          tag: 'svg',
-          attributes: <String, String>{
-            'width': '14',
-            'height': '14',
-            'viewBox': '0 0 24 24',
-            'fill': 'none',
-            'stroke': 'currentColor',
-            'stroke-width': '2',
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round',
-            'aria-hidden': 'true',
-          },
-          styles: dom.Styles(raw: <String, String>{'margin-right': '0.4rem'}),
-          children: <Component>[
-            Component.element(
-              tag: 'path',
-              attributes: <String, String>{'d': 'M3 12l9-9 9 9'},
-              children: <Component>[],
-            ),
-            Component.element(
-              tag: 'path',
-              attributes: <String, String>{'d': 'M5 10v10h14V10'},
-              children: <Component>[],
-            ),
-          ],
-        )
+        homeIcon ??
+            const Component.element(
+              tag: 'svg',
+              attributes: <String, String>{
+                'width': '14',
+                'height': '14',
+                'viewBox': '0 0 24 24',
+                'fill': 'none',
+                'stroke': 'currentColor',
+                'stroke-width': '2',
+                'stroke-linecap': 'round',
+                'stroke-linejoin': 'round',
+                'aria-hidden': 'true',
+              },
+              styles: dom.Styles(
+                raw: <String, String>{'margin-right': '0.4rem'},
+              ),
+              children: <Component>[
+                Component.element(
+                  tag: 'path',
+                  attributes: <String, String>{'d': 'M3 12l9-9 9 9'},
+                  children: <Component>[],
+                ),
+                Component.element(
+                  tag: 'path',
+                  attributes: <String, String>{'d': 'M5 10v10h14V10'},
+                  children: <Component>[],
+                ),
+              ],
+            )
       else if (item.icon != null) ...<Component>[
         item.icon!,
-        const dom.span(styles: dom.Styles(raw: <String, String>{'width': '0.375rem'}), <Component>[]),
+        const dom.span(
+          styles: dom.Styles(raw: <String, String>{'width': '0.375rem'}),
+          <Component>[],
+        ),
       ],
       Component.text(item.label),
     ];

@@ -41,7 +41,10 @@ enum AccordionVariant {
 class AccordionProps {
   final List<AccordionItemProps> items;
   final Set<int> openItems;
-  final void Function(int index)? onToggle;
+
+  /// Called from each item's `toggle` event with the state the user left it
+  /// in, so the owner can render `open` to match on its next build.
+  final void Function(int index, bool open)? onToggle;
   final bool allowMultiple;
   final bool bordered;
 
@@ -72,7 +75,7 @@ class AccordionProps {
   AccordionProps copyWith({
     List<AccordionItemProps>? items,
     Set<int>? openItems,
-    void Function(int index)? onToggle,
+    void Function(int index, bool open)? onToggle,
     bool? allowMultiple,
     bool? bordered,
     AccordionVariant? variant,

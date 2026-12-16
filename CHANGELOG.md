@@ -5,22 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## x.x.x
+## [6.1.0] - 2026-12-16
 
 ### Added
 
+- Ascii now has independent character renderers, Braille charts and a seeded nebula in the `/ascii` showcase. The previous theme and its animations moved to `arcane_jaspr_minimalism` and `/minimalism`.
+- The documentation theme switcher includes NeuComic.
 - Gallery renderers can opt into proportionate comic-strip rows with measured captions and natural-ratio mobile panels.
 - Gallery renderers choose typed caption placement, with measured caption and footer space available to aspect-aware packing.
-- Ascii orbit and viewport reveal components, with live pausable examples in the documentation workbench.
+- Minimalism orbit and viewport reveal components, with live pausable examples in the documentation workbench.
 - Toggle switches accept an `ariaLabel` for controls labeled by their surrounding application row.
 - Field wrappers accept a `fieldId` to associate their visible label with the input in every stylesheet.
-- Ascii control previews cover all sizes, wrapped labels, disabled states, and menu checkbox and radio states.
+- Minimalism control previews cover all sizes, wrapped labels, disabled states, and menu checkbox and radio states.
 
 ### Changed
 
-- Ascii uses neutral paper and ink, proportional reading type, monospace annotations, and smooth control transitions inspired by ArtCraft.
+- Minimalism uses neutral paper and ink, proportional reading type, monospace annotations, and smooth control transitions inspired by ArtCraft.
 
 ### Fixed
+
+- Slider thumb descriptions include configured units and respect explicit accessible values. Menus, scroll areas and calendars expose their keyboard and selection states.
 
 - Closing surfaces preserve focus moved to another control or a newly opened surface before dismissal finishes.
 - Dialog focus traps skip links inside collapsed disclosures while keeping their summaries keyboard accessible.
@@ -46,13 +50,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pagination shows every page in short ranges and keeps decorative ellipses out of the accessibility tree across the shared renderers.
 - Grid galleries reserve square artwork areas before media loads, including custom canvas content, without collapsing beneath Win95 title bars.
 - Native selects use the active renderer, keeping their control and label geometry aligned with neighboring fields.
-- Form labels, control text, and touch sizing stay consistent across Ascii fields; input groups shrink within narrow layouts.
+- Form labels, control text, and touch sizing stay consistent across Minimalism fields; input groups shrink within narrow layouts.
 - Command palettes keep search fields, focus rings, result labels, and keyboard hints inside narrow dialogs.
 - Motion workbench actions stay together below aligned specimen and duration fields.
 - Anchored popovers use one centering offset and retain custom transforms when positioned by the interaction runtime.
 - Calendar days, pagination controls, and FlexiCards fit narrow panels without clipping their content or actions.
 - Comboboxes retain their surface identity while filtering and open once per click, including after Escape or outside dismissal.
-- Ascii selection marks, visible radio focus, touch targets, circular progress captions, and narrow toast layouts remain usable across brightness and accessibility modes.
+- Minimalism selection marks, visible radio focus, touch targets, circular progress captions, and narrow toast layouts remain usable across brightness and accessibility modes.
 - Decorative menu, select, and toast indicators stay out of accessible names.
 - Tooltips open on keyboard focus, dismiss with Escape or blur, preserve trigger focus, and cancel delayed opens when removed.
 

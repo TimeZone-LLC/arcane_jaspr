@@ -104,6 +104,7 @@ abstract class MenubarRenderBase extends StatelessComponent {
             'aria-haspopup': 'menu',
             'aria-controls': surfaceId,
             'aria-expanded': '$isOpen',
+            if (menuAccessKey(index) case final String key) 'accesskey': key,
             'data-arcane-menubar-trigger': '',
             ...anchorAttrs(anchorId),
             ...interactionAttrs(ArcaneInteraction.toggleMenu(surfaceId)),
@@ -132,9 +133,9 @@ abstract class MenubarRenderBase extends StatelessComponent {
           },
           events: <String, EventCallback>{
             'arcane:open': (event) {
-                if (event.target == event.currentTarget) {
+              if (event.target == event.currentTarget) {
                 props.onMenuChange?.call(index);
-                }
+              }
             },
             'arcane:close': (event) {
               if (event.target == event.currentTarget &&
