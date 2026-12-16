@@ -1503,3 +1503,9 @@ html.light #arcane-root[class*="neon-"],
   width: 100%;
   max-width: 100%;
 }
+
+/* Preserve fractional character widths in scaled ASCII artwork on Linux. */
+#arcane-root.arcane-theme-ascii .ascii-showcase,
+#arcane-root.arcane-theme-ascii .ascii-showcase :is(button, input, select) {
+  text-rendering: geometricPrecision;
+}

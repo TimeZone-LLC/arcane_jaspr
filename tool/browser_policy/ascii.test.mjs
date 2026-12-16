@@ -172,7 +172,12 @@ try {
   await entry.fill('HELLO12345');
   for (const option of await family.locator('option').allTextContents()) {
     await family.selectOption({label:option});
-    assert.ok(await art.evaluate(el=>el.scrollWidth<=el.clientWidth+1),option);
+    const label = 'HELLO12345 in ' + option;
+    await alphabet.getByRole('img',{name:label,exact:true}).waitFor();
+    const {scrollWidth,clientWidth} = await art.evaluate(el => ({
+      scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+    }));
+    assert.ok(scrollWidth <= clientWidth + 1, `${label}: ${scrollWidth}px in ${clientWidth}px`);
   }
   await family.selectOption('Braille');
   await alphabet.getByRole('button',{name:'violet'}).click();

@@ -661,7 +661,7 @@ try {
     });
   }
 
-  for (const viewport of viewports) {
+  await Promise.all(viewports.map(async viewport => {
     const page = await browser.newPage({ viewport });
     page.on('pageerror', (error) => {
       failures.push({
@@ -705,7 +705,7 @@ try {
     await runMutationSelfTests(failures, page, viewport.name);
     await page.close();
     console.log(`Completed ${viewport.name} route and interaction coverage.`);
-  }
+  }));
 } finally {
   await browser.close();
 }
