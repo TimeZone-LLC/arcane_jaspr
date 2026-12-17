@@ -23,6 +23,11 @@ void main() {
               'rel': 'stylesheet',
               'href': 'fonts/local/preview.css',
             },
+          )
+        else
+          const Component.element(
+            tag: 'link',
+            attributes: {'rel': 'stylesheet', 'href': 'fonts/fallback.css'},
           ),
         const Component.element(
           tag: 'link',

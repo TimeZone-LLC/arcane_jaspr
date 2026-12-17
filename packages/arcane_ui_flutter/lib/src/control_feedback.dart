@@ -147,14 +147,14 @@ class _ControlPressState extends State<ControlPress> {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: held,
     builder: (context, value, child) =>
-        _pressEffect(widget.theme.surfaceStyle, value, child!),
+        pressEffect(widget.theme.surfaceStyle, value, child!),
     child: widget.builder(states),
   );
 }
 
 // CSS brightness multiplies RGB and preserves alpha. Keep the child mounted
 // across pointer changes and avoid allocating an image layer while idle.
-Widget _pressEffect(a.SurfaceStyle style, bool held, Widget child) {
+Widget pressEffect(a.SurfaceStyle style, bool held, Widget child) {
   switch (style) {
     case a.SurfaceStyle.plain:
       return ImageFiltered(
@@ -176,6 +176,14 @@ Widget _pressEffect(a.SurfaceStyle style, bool held, Widget child) {
   }
 }
 
+Color focusInk(a.Palette colors, Color base) => Color(
+  a.contrastRatio(colors.focusRing, base.toARGB32()) >= 3
+      ? colors.focusRing
+      : a.contrastRatio(colors.ink, base.toARGB32()) >= 3
+      ? colors.ink
+      : colors.onAccent,
+);
+
 /// Paint inside the control so a scroll viewport cannot clip its focus ring.
 /// Transform the content only. Its pointer target stays fixed while held.
 ButtonLayerBuilder buttonFeedback(
@@ -196,13 +204,7 @@ ButtonLayerBuilder buttonFeedback(
   final base = fill == null
       ? Color(colors.fill(variant))
       : Color.alphaBlend(fill, Color(colors.surface));
-  final ring = Color(
-    a.contrastRatio(colors.focusRing, base.toARGB32()) >= 3
-        ? colors.focusRing
-        : a.contrastRatio(colors.ink, base.toARGB32()) >= 3
-        ? colors.ink
-        : colors.onAccent,
-  );
+  final ring = focusInk(colors, base);
   final edge = radius ?? theme.radius;
   final motion =
       !theme.reducedMotion && !MediaQuery.disableAnimationsOf(context);
@@ -233,7 +235,7 @@ ButtonLayerBuilder buttonFeedback(
         : null,
     child: child,
   );
-  return field || outerEffect ? control : _pressEffect(style, held, control);
+  return field || outerEffect ? control : pressEffect(style, held, control);
 };
 
 class _ControlFill extends CustomPainter {

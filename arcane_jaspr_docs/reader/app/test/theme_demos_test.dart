@@ -4,13 +4,16 @@ import 'package:test/test.dart';
 
 StateBinding _mount(StatefulWidget widget) {
   final context = BuildContext(
-    (_) => null,
+    (type) => type == Theme
+        ? const Theme(data: ArcaneTheme.minimalism, child: SizedBox())
+        : null,
     services: PlatformServices(),
     confirm: (_, _) async => false,
     notify: (_) {},
   );
   final binding = StateBinding(widget, context, (apply) => apply());
   addTearDown(binding.dispose);
+  binding.state.didChangeDependencies();
   return binding;
 }
 

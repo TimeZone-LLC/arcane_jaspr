@@ -1,0 +1,149 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/box.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+a.ArcaneTheme themeFor(a.ButtonStyleId style, {bool reduced = false}) =>
+    a.ArcaneTheme(
+      'Stylesheet',
+      columns: const a.Adaptive(compact: 1),
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      controls: a.ControlConfig(buttonStyle: style),
+      reducedMotion: reduced,
+    );
+
+Widget app(a.ArcaneTheme theme, a.Widget button) => ArcaneApp(
+  services: a.PlatformServices(),
+  child: a.Theme(
+    data: theme,
+    child: a.Center(child: button),
+  ),
+);
+
+void main() {
+  for (final style in a.ButtonStyleId.values) {
+    testWidgets('${style.name} draws its face within a stationary target', (
+      tester,
+    ) async {
+      final theme = themeFor(style);
+      final face = theme.buttonFace(a.ButtonVariant.primary, a.ButtonSize.md)!;
+      var taps = 0;
+      await tester.pumpWidget(
+        app(theme, a.Button.primary(label: 'Press', onPressed: () => taps++)),
+      );
+      await tester.pumpAndSettle();
+      final button = find.byType(FilledButton);
+      final text = find.text(face.uppercase ? 'PRESS' : 'Press');
+      final surface = find.descendant(
+        of: button,
+        matching: find.byType(AnimatedContainer),
+      );
+      final target = tester.getRect(button);
+      final bounds = tester.getRect(surface);
+      final label = tester.getRect(text);
+      final font = DefaultTextStyle.of(tester.element(text)).style;
+      expect(target.height, greaterThanOrEqualTo(theme.targetSize));
+      expect(bounds.height, closeTo(face.height, .01));
+      expect(font.fontFamily, face.font);
+      expect(font.fontSize, face.size);
+      expect(font.letterSpacing, face.tracking);
+      expect(
+        tester.getSemantics(button),
+        isSemantics(label: 'Press', hasTapAction: true),
+      );
+      if (face.terminal) expect(find.text('→'), findsOneWidget);
+
+      BoxDecoration decoration() =>
+          tester.widget<AnimatedContainer>(surface).decoration!
+              as BoxDecoration;
+      expect(decoration().color, Color(face.fill));
+      Offset? shadow() => tester
+          .widgetList<CustomPaint>(
+            find.descendant(of: button, matching: find.byType(CustomPaint)),
+          )
+          .map((w) => w.painter)
+          .whereType<OuterCardShadow>()
+          .firstOrNull
+          ?.shadow
+          .offset;
+      if (face.shadcn) expect(shadow(), const Offset(0, 1));
+      if (face.shadowOffset > 0) {
+        expect(shadow(), Offset(face.shadowOffset, face.shadowOffset));
+      }
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(target.center);
+      await tester.pumpAndSettle();
+      expect(decoration().color, Color(face.hoverFill));
+      if (face.terminal) expect(find.text('»'), findsOneWidget);
+      if (face.brutal) expect(shadow(), const Offset(8, 8));
+      await mouse.down(target.center);
+      await tester.pumpAndSettle();
+      final delta = face.brutal
+          ? const Offset(2, 2)
+          : face.comic
+          ? const Offset(3, 3)
+          : Offset.zero;
+      expect(tester.getRect(surface), bounds.shift(delta));
+      expect(tester.getRect(text), label.shift(delta));
+      expect(tester.getRect(button), target);
+      if (face.shadowOffset > 0) expect(shadow(), isNull);
+      if (face.terminal) expect(find.text('✓'), findsOneWidget);
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(Focus.of(tester.element(text)).hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(taps, 2);
+    });
+  }
+
+  testWidgets(
+    'reduced motion, disabled and truncated labels keep their behavior',
+    (tester) async {
+      final theme = themeFor(a.ButtonStyleId.neucomic, reduced: true);
+      var taps = 0;
+      await tester.pumpWidget(
+        app(
+          theme,
+          a.Column(
+            children: [
+              a.Button(label: 'Move', onPressed: () => taps++),
+              a.Button(
+                label: 'Locked',
+                disabled: true,
+                onPressed: () => taps++,
+              ),
+              a.Button(
+                label: 'Shorten',
+                truncate: true,
+                onPressed: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final rect = tester.getRect(find.text('MOVE'));
+      final gesture = await tester.startGesture(rect.center);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('MOVE')), rect);
+      await gesture.up();
+      await tester.tap(find.text('LOCKED'));
+      expect(
+        tester.widget<Text>(find.text('Shorten')).overflow,
+        TextOverflow.ellipsis,
+      );
+      expect(taps, 1);
+    },
+  );
+}

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -51,11 +52,9 @@ class _Scene extends State<NativeScene>
   @override
   void onTick(Duration now) {
     if (!moving) return;
-    // Keep input at full cadence, sample decorative motion at 20 Hz on slow frames.
     final elapsed = now - (last ?? Duration.zero);
     if (_cache.sampling.compact) {
-      // Reserve one display interval for the next vsync.
-      deferSample(const Duration(milliseconds: 34));
+      deferSample(_cache.sampling.delay(View.of(context).display.refreshRate));
     }
     last = now;
     if (!mounted) return;
@@ -93,6 +92,7 @@ class _Scene extends State<NativeScene>
             onPointerMove: (e) => pointer.value = e.localPosition,
             onPointerUp: (_) => pointer.value = null,
             child: CustomPaint(
+              willChange: moving,
               size: Size(double.infinity, config.height),
               painter: _Painter(
                 config,
@@ -117,6 +117,17 @@ class _SceneSampling extends a.AsciiSampling {
   int _sample = 0;
   int _headroom = 0;
   bool _lighter = false;
+  int _overload = 0;
+
+  // Wake between display frames so the requested vsync lands near 30 Hz.
+  // Only fall back to 20 Hz when even the smaller grid is over budget.
+  // Pointer input repaints independently and never waits for this timer.
+  Duration delay(double refreshRate) {
+    final hz = refreshRate > 0 ? refreshRate : 60.0;
+    final rate = _overload >= 3 ? 20 : 30;
+    final frames = (hz / rate).round().clamp(1, 12);
+    return Duration(microseconds: ((frames - .5) * 1000000 / hz).round());
+  }
 
   double get scale => compact ? 1.75 : (_lighter ? 1.5 : 1);
 
@@ -125,6 +136,10 @@ class _SceneSampling extends a.AsciiSampling {
     final build = frame.buildDuration.inMicroseconds;
     final span = frame.totalSpan.inMicroseconds;
     final fast = raster < 8000 && build < 6000 && span < 16000;
+    if (compact) {
+      final overloaded = raster > 28000 || build > 28000 || span > 45000;
+      _overload = (_overload + (overloaded ? 1 : -1)).clamp(0, 12);
+    }
     record(slow: raster > 12000 || build > 12000 || span > 33000, fast: fast);
     if (_lighter) {
       _headroom = fast ? _headroom + 1 : 0;
@@ -147,6 +162,7 @@ class _SceneSampling extends a.AsciiSampling {
     _misses.clear();
     _sample = 0;
     _headroom = 0;
+    _overload = 0;
     _lighter = false;
   }
 }
@@ -160,10 +176,9 @@ class _GlyphCache {
   double deltaMs = 0;
   final _tiles = <int, int>{};
   static const _stride = 32;
-  static const _maxCells = 160 * 56;
-  final _positions = Float32List(4 * _maxCells);
-  final _sources = Float32List(4 * _maxCells);
-  final _inks = Int32List(_maxCells);
+  final _codes = <int>[];
+  late Float32List _positions, _sources;
+  var _inks = Int32List(0);
   static final _software =
       Platform.isLinux &&
       Platform.environment['ARCANE_LINUX_RENDERER'] == 'software';
@@ -174,6 +189,11 @@ class _GlyphCache {
   final _glyph = _painter();
   late final double width = _glyph.width;
   late final double height = _glyph.height;
+
+  int _append(int code) {
+    _codes.add(code);
+    return _codes.length - 1;
+  }
 
   static TextPainter _painter() => TextPainter(
     text: const TextSpan(text: 'M', style: _style),
@@ -216,6 +236,13 @@ class _GlyphCache {
         _colors[i] = config.palette.ink(i);
       }
     }
+    // Allocate for the actual viewport and reuse storage across frames.
+    final cells = grid!.width * grid!.height;
+    if (cells > _inks.length) {
+      _positions = Float32List(4 * cells);
+      _sources = Float32List(4 * cells);
+      _inks = Int32List(cells);
+    }
     final previous = _tiles.length;
     // On software Linux, cache the glyphs at the active display size. At
     // 1x each texel then maps directly to a pixel, even in a lighter grid.
@@ -233,7 +260,7 @@ class _GlyphCache {
     final factor = scale / atlasScale;
     var count = 0;
     void drawCell(int x, int y, int code, int ink) {
-      final tile = _tiles[code] ??= _tiles.length;
+      final tile = _tiles[code] ??= _append(code);
       final index = count * 4;
       final left = (tile % _stride) * cellWidth;
       final top = (tile ~/ _stride) * cellHeight;
@@ -266,14 +293,23 @@ class _GlyphCache {
         previous != _tiles.length ||
         _atlasScale != atlasScale) {
       final recorder = ui.PictureRecorder();
-      final surface = Canvas(recorder)..scale(atlasScale);
-      // Capture the reference metrics before changing the layout painter.
-      for (final entry in _tiles.entries) {
-        final index = entry.value;
+      final surface = Canvas(recorder);
+      // Braille scenes discover new dot combinations for many frames.
+      // Copy old texels 1:1 instead of shaping every known glyph again.
+      final reuse = _atlas != null && _atlasScale == atlasScale;
+      if (reuse) {
+        surface.drawImage(
+          _atlas!,
+          Offset.zero,
+          Paint()..filterQuality = FilterQuality.none,
+        );
+      }
+      surface.scale(atlasScale);
+      for (var index = reuse ? previous : 0; index < _codes.length; index++) {
         final dx = ((index % _stride) * cellWidth + gutter) / atlasScale;
         final dy = ((index ~/ _stride) * cellHeight + gutter) / atlasScale;
         _glyph.text = TextSpan(
-          text: String.fromCharCode(entry.key),
+          text: String.fromCharCode(_codes[index]),
           style: _style,
         );
         _glyph.layout();
@@ -283,13 +319,14 @@ class _GlyphCache {
         surface.restore();
       }
       final picture = recorder.endRecording();
-      _atlas?.dispose();
+      final old = _atlas;
       _atlas = picture.toImageSync(
         cellWidth * _stride,
         cellHeight * (_tiles.length / _stride).ceil(),
       );
       _atlasScale = atlasScale;
       picture.dispose();
+      old?.dispose();
     }
     canvas.drawRawAtlas(
       _atlas!,
@@ -383,12 +420,35 @@ class _Painter extends CustomPainter {
   }
 }
 
-class NativeArt extends StatelessWidget {
+class NativeArt extends StatefulWidget {
   final a.AsciiArt art;
   final a.ArcaneTheme theme;
   const NativeArt(this.art, this.theme, {super.key});
   @override
-  Widget build(BuildContext context) {
+  State<NativeArt> createState() => _ArtState();
+}
+
+class _ArtState extends State<NativeArt> {
+  Widget? _picture;
+
+  @override
+  void didUpdateWidget(NativeArt oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = oldWidget.art;
+    final art = widget.art;
+    // Converters can return equivalent pictures on every slider update.
+    // Retain the laid-out text even when the accessibility label changes.
+    if (art.picture == null ||
+        old.palette != art.palette ||
+        old.heading != art.heading ||
+        old.clip != art.clip ||
+        !listEquals(old.picture?.runs, art.picture?.runs)) {
+      _picture = null;
+    }
+  }
+
+  Widget _content(a.AsciiArt art) {
+    final theme = widget.theme;
     final style = TextStyle(
       fontFamily: 'monospace',
       fontSize: art.heading ? 14 : 12,
@@ -414,16 +474,26 @@ class NativeArt extends StatelessWidget {
       softWrap: false,
       overflow: TextOverflow.clip,
     );
-    final content = art.clip
+    return art.clip
         ? text
         : FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: text,
           );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final art = widget.art;
     final colored = art.picture == null
-        ? content
-        : ColoredBox(color: Color(art.palette.background), child: content);
+        ? _content(art)
+        : _picture ??= RepaintBoundary(
+            child: ColoredBox(
+              color: Color(art.palette.background),
+              child: _content(art),
+            ),
+          );
     if (art.label == null) return ExcludeSemantics(child: colored);
     return Semantics(
       label: art.label,

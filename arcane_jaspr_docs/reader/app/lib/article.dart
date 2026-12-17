@@ -411,6 +411,8 @@ class _ArticleState extends State<Article> {
         return _Code(
           node.textContent.trimRight(),
           tag?.replaceFirst('language-', '') ?? '',
+          lexicon: widget.page.id.startsWith('lexicon'),
+          compact: widget.viewportWidth < 1024,
         );
       case 'table':
         return table(children);

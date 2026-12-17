@@ -63,6 +63,67 @@ Map<String, String> _interactionStyle(a.ArcaneTheme theme) {
   };
 }
 
+Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
+  final dark = theme.colors.roles!.isDark;
+  final high = dark ? '#8e8e8e' : '#fff';
+  final low = dark ? '#1c1c1c' : '#808080';
+  final mid = dark ? '#646464' : '#dfdfdf';
+  String shadow(double offset) {
+    if (f.classic) {
+      return 'inset -1px -1px #000,inset 1px 1px $high,'
+          'inset -2px -2px $low,inset 2px 2px $mid';
+    }
+    if (f.shadcn) return '0 1px 2px rgb(0 0 0 / 5%)';
+    if (offset == 0) return 'none';
+    return '${offset}px ${offset}px ${_color(f.shadowColor)}';
+  }
+
+  return {
+    'display': 'inline-flex',
+    'position': 'relative',
+    'align-items': 'center',
+    'justify-content': 'center',
+    'min-height': _px(f.height),
+    'padding': '0 ${_px(f.paddingX)}',
+    'gap': f.terminal
+        ? '.7ch'
+        : f.classic
+        ? '6.4px'
+        : '8px',
+    'font-family': '${_family(f.font)}, sans-serif',
+    'font-size': '${f.size / 16}rem',
+    'font-weight': f.weight.toString(),
+    'line-height': '${f.lineHeight / f.size}',
+    'letter-spacing': f.tracking == 0 ? 'normal' : _px(f.tracking),
+    'text-transform': f.uppercase ? 'uppercase' : 'none',
+    'overflow-wrap': 'anywhere',
+    'background': _color(f.fill),
+    'color': _color(f.ink),
+    'border-radius': _px(f.radius),
+    'border': f.borderWidth == 0
+        ? 'none'
+        : '${_px(f.borderWidth)} solid ${_color(f.border)}',
+    '--button-hover-fill': _color(f.hoverFill),
+    '--button-hover-edge': _color(f.hoverBorder),
+    '--button-hover-ink': _color(f.hoverInk),
+    '--button-held-ink': _color(f.heldInk),
+    '--control-rest': shadow(f.shadowOffset),
+    '--control-hover': shadow(f.hoverShadowOffset),
+    '--control-pressed': f.classic
+        ? 'inset -1px -1px $high,inset 1px 1px #000,inset -2px -2px $mid,inset 2px 2px $low'
+        : shadow(0),
+    if (f.shadcn) '--control-pressed-opacity': '1',
+    if (f.comic && f.shadowOffset == 0) ...{
+      '--control-lift': 'none',
+      '--control-push': 'none',
+    },
+    if (f.terminal) ...{
+      '--ascii-secondary': _color(f.hoverInk),
+      '--ascii-held': _color(f.heldInk),
+    },
+  };
+}
+
 // On mobile Chromium :active can start after touch release. Mirror only the
 // physical hold, leaving activation and scrolling under the browser's control.
 // Touch implicitly captures the pointer, including when a child icon is hit.
@@ -94,7 +155,7 @@ const _actions =
     '.arcane-ui :is(button,[role=button],summary,[data-arcane-control])';
 const _enabled =
     '$_actions:not(:disabled,[aria-disabled=true],[aria-busy=true])';
-const _interactionCss =
+final _interactionCss =
     '''
 $_actions{
   -webkit-tap-highlight-color:transparent;
@@ -126,6 +187,51 @@ $_enabled:is(:active,[data-arcane-held]){
   @media (hover:hover){$_enabled:hover{translate:var(--control-lift)}}
   $_enabled:is(:active,[data-arcane-held]){translate:var(--control-push)}
 }
+/* Keep the visual face compact. The transparent area remains tappable. */
+.arcane-ui [data-button-style]:not([data-ascii-label])::before{
+  content:"";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);
+  height:max(100%,var(--target))
+}
+@media (hover:hover){
+  $_enabled[data-button-style]:hover{
+    background-color:var(--button-hover-fill)!important;
+    border-color:var(--button-hover-edge)!important;
+    color:var(--button-hover-ink)!important
+  }
+}
+$_enabled[data-button-style]:is(:active,[data-arcane-held]){
+  color:var(--button-held-ink)!important;
+  background-color:var(--button-hover-fill)!important;
+  border-color:var(--button-hover-edge)!important
+}
+.arcane-ui [data-ascii-frame]{
+  --tl:"+";--tr:"+";--bl:"+";--br:"+";--across:"${'┄' * 160}";--down:"${'│' * 24}";
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  font:400 16px/1 ArcaneMono,monospace;direction:ltr;text-align:left;white-space:pre
+}
+.arcane-ui [data-arcane-control=outline]>[data-ascii-frame]{
+  --tl:"╭";--tr:"╮";--bl:"╰";--br:"╯";--across:"${'─' * 160}";color:var(--ascii-secondary)
+}
+$_enabled:is(:hover,:active,[data-arcane-held],[aria-pressed=true])>[data-ascii-frame]{
+  --tl:"╔";--tr:"╗";--bl:"╚";--br:"╝";--across:"${'═' * 160}";--down:"${'║' * 24}";color:inherit
+}
+.arcane-ui [data-ascii-frame]>span{position:absolute;display:block;overflow:hidden}
+.arcane-ui [data-edge=top],.arcane-ui [data-edge=bottom]{left:0;right:0;height:1em}
+.arcane-ui [data-edge=top]{top:0}
+.arcane-ui [data-edge=bottom]{bottom:0}
+.arcane-ui [data-edge=top]::before,.arcane-ui [data-edge=bottom]::before{display:block;margin-right:1ch;overflow:hidden}
+.arcane-ui [data-edge=top]::before{content:var(--tl) var(--across)}
+.arcane-ui [data-edge=bottom]::before{content:var(--bl) var(--across)}
+.arcane-ui [data-edge=top]::after,.arcane-ui [data-edge=bottom]::after{position:absolute;right:0;top:0}
+.arcane-ui [data-edge=top]::after{content:var(--tr)}
+.arcane-ui [data-edge=bottom]::after{content:var(--br)}
+.arcane-ui [data-edge=left],.arcane-ui [data-edge=right]{top:1em;bottom:1em;width:1ch;white-space:normal;word-break:break-all}
+.arcane-ui [data-edge=left]{left:0}
+.arcane-ui [data-edge=right]{right:0}
+.arcane-ui [data-edge=left]::before,.arcane-ui [data-edge=right]::before{content:var(--down)}
+.arcane-ui [data-ascii-label][data-arcane-control=primary]:disabled::after{content:"×" / ""}
+$_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visible,[aria-pressed=true])::before,
+$_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visible,[aria-pressed=true])::after{color:var(--accent)}
 /* Text ornaments mirror the Ascii stylesheet and stay out of the label. */
 .arcane-ui [data-ascii-label][data-arcane-control=primary]::after{content:"→" / ""}
 .arcane-ui [data-ascii-label][data-arcane-control=secondary]::before{content:"[" / "";color:var(--ascii-secondary)}

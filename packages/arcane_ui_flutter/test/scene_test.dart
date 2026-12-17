@@ -77,6 +77,7 @@ void main() {
     Future<Uint8List> sample(
       a.AsciiPalette palette, {
       bool fresh = false,
+      int seed = 451,
     }) async {
       await tester.pumpWidget(
         f.RepaintBoundary(
@@ -91,6 +92,7 @@ void main() {
                   controller: controller,
                   speed: 0,
                   height: 120,
+                  seed: seed,
                   palette: palette,
                 ),
               ),
@@ -124,7 +126,68 @@ void main() {
     expect(switched, isNot(orderedEquals(first)));
     final fresh = await sample(a.AsciiPalette.amberLight, fresh: true);
     expect(switched, orderedEquals(fresh));
+
+    // Changing the seed discovers new glyphs. Extending the atlas must
+    // preserve existing texels even when prior textures are disposed.
+    final grown = await sample(a.AsciiPalette.amberLight, seed: 104);
+    expect(grown, isNot(orderedEquals(fresh)));
+    final rebuilt = await sample(
+      a.AsciiPalette.amberLight,
+      seed: 104,
+      fresh: true,
+    );
+    expect(grown, orderedEquals(rebuilt));
   });
+
+  testWidgets(
+    'equivalent ASCII images retain their rich text across rebuilds',
+    (tester) async {
+      final source = a.AsciiRaster(
+        2,
+        1,
+        Uint8List.fromList([255, 255, 255, 255, 32, 32, 32, 255]),
+      );
+      final services = a.PlatformServices();
+      Future<f.Text> sample(
+        String label, {
+        bool invert = false,
+        a.AsciiPalette palette = a.AsciiPalette.deepSpace,
+      }) async {
+        await tester.pumpWidget(
+          ArcaneApp(
+            services: services,
+            child: a.AsciiImage(
+              source.convert(columns: 2, invert: invert),
+              label: label,
+              palette: palette,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+        return tester.widget<f.Text>(
+          find.byWidgetPredicate((w) => w is f.Text && w.textSpan != null),
+        );
+      }
+
+      final first = await sample('Initial');
+      expect(await sample('Renamed'), same(first));
+      final switched = await sample(
+        'Orange',
+        palette: a.AsciiPalette.amberLight,
+      );
+      expect(switched, isNot(same(first)));
+      final inverted = await sample(
+        'Inverted',
+        invert: true,
+        palette: a.AsciiPalette.amberLight,
+      );
+      expect(
+        inverted.textSpan!.toPlainText(),
+        isNot(switched.textSpan!.toPlainText()),
+      );
+    },
+  );
 
   testWidgets(
     'clipped text starts revealing on entry and leaves no active ticker',
@@ -216,7 +279,9 @@ void main() {
   testWidgets('slow scenes sleep between paints and recover full resolution', (
     tester,
   ) async {
-    final controller = a.AsciiFieldController();
+    final controller = _PaintCount();
+    tester.view.display.refreshRate = 60;
+    addTearDown(tester.view.display.resetRefreshRate);
     var frame = 100;
     void report(int count, {required bool slow, int queueUs = 0}) {
       final cost = slow ? 18000 : 2500;
@@ -276,6 +341,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 17));
     expect(rows(), lessThan(lighter));
     expect(tester.binding.hasScheduledFrame, isFalse);
+    final compactPaints = controller.paints;
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(controller.paints, compactPaints);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(controller.paints, compactPaints + 1);
+    report(4, slow: true, queueUs: 35000);
+    await tester.pump(const Duration(milliseconds: 33));
+    final overloadedPaints = controller.paints;
+    await tester.pump(const Duration(milliseconds: 33));
+    expect(controller.paints, overloadedPaints);
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(controller.paints, overloadedPaints + 1);
     final resting = controller.capture();
     final finger = await tester.startGesture(const f.Offset(360, 120));
     await tester.pump();

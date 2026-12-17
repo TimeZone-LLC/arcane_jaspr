@@ -1,0 +1,95 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final style in a.ButtonStyleId.values) {
+    testWidgets(
+      '${style.name} choices retain native activation and semantics',
+      (tester) async {
+        final log = <String>[];
+        final theme = a.ArcaneTheme(
+          style.name,
+          columns: a.ArcaneTheme.grid,
+          colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+          controls: a.ControlConfig(buttonStyle: style),
+        );
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: theme,
+              child: a.SizedBox(
+                width: 280,
+                child: a.Collection(
+                  children: [
+                    a.ArcaneCheckbox(
+                      checked: true,
+                      label: 'Sync',
+                      onChanged: (v) => log.add('sync $v'),
+                    ),
+                    a.ArcaneCheckbox(
+                      checked: false,
+                      disabled: true,
+                      label: 'Locked',
+                      onChanged: (_) => log.add('disabled'),
+                    ),
+                    a.ArcaneToggleSwitch(
+                      value: false,
+                      label: 'Public',
+                      labelLeft: true,
+                      onChanged: (v) => log.add('public $v'),
+                    ),
+                    a.ArcaneRadioGroup(
+                      value: 'one',
+                      options: const [
+                        a.RadioOption(value: 'one', label: 'One'),
+                        a.RadioOption(value: 'two', label: 'Two'),
+                      ],
+                      onChanged: (v) => log.add(v),
+                    ),
+                    a.ArcaneCheckbox(
+                      checked: false,
+                      ariaLabel: 'Select row',
+                      onChanged: (v) => log.add('row $v'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        if (style == a.ButtonStyleId.ascii) {
+          for (final glyph in ['[×]', '[ ]', '(●)────', '(●)', '( )']) {
+            expect(find.text(glyph), findsWidgets);
+            expect(find.bySemanticsLabel(glyph), findsNothing);
+          }
+        }
+        expect(
+          tester.getSemantics(find.text('Sync')),
+          isSemantics(
+            label: 'Sync',
+            hasCheckedState: true,
+            isChecked: true,
+            isEnabled: true,
+          ),
+        );
+        expect(
+          tester.getSemantics(find.text('Public')),
+          isSemantics(label: 'Public', hasToggledState: true, isToggled: false),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Locked'));
+        await tester.tap(find.text('Public'));
+        await tester.tap(find.text('Two'));
+        await tester.tap(find.byType(Checkbox).last);
+        await tester.pumpAndSettle();
+        expect(log, ['sync false', 'public true', 'two', 'row true']);
+      },
+    );
+  }
+}

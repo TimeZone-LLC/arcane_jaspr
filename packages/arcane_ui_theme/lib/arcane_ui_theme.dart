@@ -4,6 +4,8 @@ import 'package:arcane_ui_theme/src/palette.dart';
 
 export 'package:arcane_ui_theme/src/palette.dart';
 
+part 'src/button_face.dart';
+
 enum Brightness { light, dark }
 
 enum ThemeMode {
@@ -97,8 +99,10 @@ class MotionConfig {
 /// Logical dimensions. Hosts also honor the theme's minimum hit area and
 /// reserve extra room for text scaling, wrapping and validation messages.
 class ControlConfig {
+  final ButtonStyleId? buttonStyle;
   final double heightSm, heightMd, heightLg, paddingX, fontSize, labelGap;
   const ControlConfig({
+    this.buttonStyle,
     this.heightSm = 32,
     this.heightMd = 40,
     this.heightLg = 48,

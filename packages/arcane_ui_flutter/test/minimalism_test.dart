@@ -109,6 +109,58 @@ void main() {
       expect(opacity(), 1);
     },
   );
+  testWidgets('orbit and reveal retain their content between frames', (
+    tester,
+  ) async {
+    var orbitBuilds = 0, revealBuilds = 0, taps = 0;
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: a.PlatformServices(),
+        child: a.Column(
+          children: [
+            a.SizedBox(
+              width: 320,
+              height: 320,
+              child: a.MinimalismOrbit(
+                duration: const Duration(seconds: 2),
+                children: [
+                  a.Builder(
+                    builder: (_) {
+                      orbitBuilds++;
+                      return a.Button(label: 'Go', onPressed: () => taps++);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            a.MinimalismReveal(
+              child: a.Builder(
+                builder: (_) {
+                  revealBuilds++;
+                  return const a.Text('Ready');
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    final builds = (orbitBuilds, revealBuilds);
+    final button = find.text('Go');
+    final initial = tester.getCenter(button);
+    final label = tester.getCenter(find.text('Ready'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect((orbitBuilds, revealBuilds), builds);
+    // After 500ms the button has travelled a quarter turn, radius 320 * .32.
+    final distance = (tester.getCenter(button) - initial).distance;
+    expect(distance, closeTo(144.815, .01));
+    expect(tester.getCenter(find.text('Ready')).dy, lessThan(label.dy));
+    await tester.tap(button);
+    expect(taps, 1);
+  });
   testWidgets(
     'orbit freezes on mouse and keyboard focus and resumes without a time jump',
     (tester) async {

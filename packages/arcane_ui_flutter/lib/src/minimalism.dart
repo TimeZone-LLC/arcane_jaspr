@@ -16,7 +16,8 @@ class NativeMinimalism extends StatefulWidget {
 
 class _MinimalismState extends State<NativeMinimalism>
     with SingleTickerProviderStateMixin, VisibleAnimation<NativeMinimalism> {
-  Duration elapsed = Duration.zero;
+  final clock = ValueNotifier(Duration.zero);
+  Duration get elapsed => clock.value;
   bool focused = false, hovered = false, finished = false;
   late List<a.MinimalismLetter> letters;
   static const draw = Duration(milliseconds: 700);
@@ -39,7 +40,7 @@ class _MinimalismState extends State<NativeMinimalism>
           text.motion != old.motion ||
           text.cursor != old.cursor) {
         letters = text.letters;
-        elapsed = Duration.zero;
+        clock.value = Duration.zero;
         last = null;
         finished = false;
       }
@@ -47,10 +48,41 @@ class _MinimalismState extends State<NativeMinimalism>
   }
 
   @override
+  void dispose() {
+    clock.dispose();
+    super.dispose();
+  }
+
+  @override
   void onTick(Duration now) {
     final delta = now - (last ?? now);
     last = now;
-    if (moving && delta > Duration.zero) setState(() => elapsed += delta);
+    if (!moving || delta <= Duration.zero) return;
+    final previous = elapsed;
+    clock.value += delta;
+    switch (widget.content) {
+      case a.MinimalismOrbit():
+        // Flow listens to the clock directly and only updates paint transforms.
+        return;
+      case a.MinimalismDatum():
+        if (elapsed < draw) return;
+      case final a.MinimalismReveal reveal:
+        if (elapsed < reveal.start + reveal.span) return;
+      case final a.MinimalismText text:
+        final start = text.delay.isNegative ? Duration.zero : text.delay;
+        if (elapsed < start) return;
+        final end = start + text.duration;
+        // The completed line is static between cursor blinks. Keep the
+        // original clock, but skip reconstructing spans on identical frames.
+        if (text.cursor &&
+            previous >= end &&
+            elapsed < end + cursorSpan &&
+            (previous - end).inMilliseconds ~/ 300 ==
+                (elapsed - end).inMilliseconds ~/ 300) {
+          return;
+        }
+    }
+    setState(() {});
   }
 
   @override
@@ -78,23 +110,30 @@ class _MinimalismState extends State<NativeMinimalism>
       case a.MinimalismReveal():
         if (w.duration <= Duration.zero || focused) finished = true;
         moving = enabled && !finished;
-        final progress = finished
-            ? 1.0
-            : const Cubic(.22, 1, .36, 1).transform(
-                ((elapsed - w.start).inMicroseconds / w.span.inMicroseconds)
-                    .clamp(0.0, 1.0),
-              );
         return watchVisibility(
           Focus(
             canRequestFocus: false,
             onFocusChange: (value) => setState(() => focused = value),
-            child: Transform.translate(
-              offset: Offset(0, 12 * (1 - progress)),
-              child: Opacity(
-                opacity: progress,
-                alwaysIncludeSemantics: true,
-                child: widget.render(w.child),
-              ),
+            child: ValueListenableBuilder(
+              valueListenable: clock,
+              child: widget.render(w.child),
+              builder: (context, time, child) {
+                final progress = finished
+                    ? 1.0
+                    : const Cubic(.22, 1, .36, 1).transform(
+                        ((time - w.start).inMicroseconds /
+                                w.span.inMicroseconds)
+                            .clamp(0.0, 1.0),
+                      );
+                return Transform.translate(
+                  offset: Offset(0, 12 * (1 - progress)),
+                  child: Opacity(
+                    opacity: progress,
+                    alwaysIncludeSemantics: true,
+                    child: child,
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -121,11 +160,6 @@ class _MinimalismState extends State<NativeMinimalism>
     final mark = ExcludeSemantics(
       child: Text('+', style: TextStyle(color: Color(colors.ink))),
     );
-    final progress = finished
-        ? 1.0
-        : Curves.easeOut.transform(
-            elapsed.inMicroseconds / draw.inMicroseconds,
-          );
     return DefaultTextStyle(
       style: TextStyle(
         fontFamily: 'monospace',
@@ -143,10 +177,18 @@ class _MinimalismState extends State<NativeMinimalism>
             child: Text(line.label.toUpperCase(), semanticsLabel: line.label),
           ),
           Expanded(
-            child: Transform.scale(
-              scaleX: progress,
-              alignment: AlignmentDirectional.centerStart,
+            child: ValueListenableBuilder(
+              valueListenable: clock,
               child: Container(height: 1, color: Color(colors.muted)),
+              builder: (context, time, child) => Transform.scale(
+                scaleX: finished
+                    ? 1
+                    : Curves.easeOut.transform(
+                        time.inMicroseconds / draw.inMicroseconds,
+                      ),
+                alignment: AlignmentDirectional.centerStart,
+                child: child,
+              ),
             ),
           ),
           if (line.value != null)
@@ -253,12 +295,12 @@ class _MinimalismState extends State<NativeMinimalism>
               ),
             ),
           const Center(child: mark),
-          CustomMultiChildLayout(
-            delegate: _Tracks(orbit, elapsed),
+          Flow.unwrapped(
+            clipBehavior: Clip.none,
+            delegate: _Tracks(orbit, clock),
             children: [
               for (var i = 0; i < orbit.count; i++)
-                LayoutId(
-                  id: i,
+                RepaintBoundary(
                   key: orbit.children.isEmpty || orbit.children[i].key == null
                       ? null
                       : ValueKey(orbit.children[i].key),
@@ -274,39 +316,44 @@ class _MinimalismState extends State<NativeMinimalism>
   }
 }
 
-/// Position instead of rotating the children so focus, hit testing and glyphs
-/// stay upright at every phase.
-class _Tracks extends MultiChildLayoutDelegate {
+/// Translate the retained child layers so glyphs stay upright. Flow applies
+/// the same transform to hit tests and keeps layout independent of the clock.
+class _Tracks extends FlowDelegate {
   final a.MinimalismOrbit orbit;
-  final Duration elapsed;
-  _Tracks(this.orbit, this.elapsed);
+  final ValueNotifier<Duration> clock;
+  _Tracks(this.orbit, this.clock) : super(repaint: clock);
 
   @override
-  void performLayout(Size size) {
-    for (var i = 0; i < orbit.count; i++) {
-      final child = layoutChild(
-        i,
-        BoxConstraints(
-          maxWidth: math.min(160, size.width * .28),
-          maxHeight: size.height * .35,
-        ),
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: math.min(160, constraints.maxWidth * .28),
+        maxHeight: constraints.maxHeight * .35,
       );
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    final size = context.size;
+    final elapsed = clock.value.inMicroseconds;
+    for (var i = 0; i < context.childCount; i++) {
+      final child = context.getChildSize(i)!;
       final angle =
           orbit.phase(i) * math.pi / 180 +
-          2 * math.pi * elapsed.inMicroseconds / orbit.period(i).inMicroseconds;
+          2 * math.pi * elapsed / orbit.period(i).inMicroseconds;
       final radius = size.width * (.5 - orbit.inset(i) / 100);
-      positionChild(
+      context.paintChild(
         i,
-        size.center(Offset.zero) +
-            Offset(math.sin(angle), -math.cos(angle)) * radius -
-            child.center(Offset.zero),
+        transform: Matrix4.translationValues(
+          (size.width - child.width) / 2 + math.sin(angle) * radius,
+          (size.height - child.height) / 2 - math.cos(angle) * radius,
+          0,
+        ),
       );
     }
   }
 
   @override
-  bool shouldRelayout(_Tracks old) =>
-      elapsed != old.elapsed ||
+  bool shouldRepaint(_Tracks old) =>
+      clock != old.clock ||
       orbit.duration != old.orbit.duration ||
       orbit.count != old.orbit.count;
 }

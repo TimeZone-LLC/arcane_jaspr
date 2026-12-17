@@ -27,7 +27,22 @@ async function measure(page, reference) {
     const nav = reference
       ? [...root.querySelectorAll('a.sidebar-link')].find(n => n.innerText.trim()==='Overview')
       : root.querySelector('[aria-label="Overview"]')
-    return {heading, overview:rect(nav)}
+    const overview = rect(nav)
+    if (reference) {
+      // The reader replaces three top-level demo links with one Home row.
+      // Measure the removed rows in each stylesheet at this viewport.
+      const links = [...root.querySelectorAll('a.sidebar-link')]
+      const top = title => rect(links.find(n => n.innerText.trim() === title))[1]
+      overview[1] -= top('Styling') - top('Ascii')
+    } else {
+      const entries = [...root.querySelectorAll('[aria-label="Documentation navigation"] a')]
+      const first = entries[0]
+      if (first?.getAttribute('aria-label') !== 'Home' ||
+          entries.some(el => ['Ascii','Minimalism'].includes(el.getAttribute('aria-label')))) {
+        throw Error('Expected a single Home page above the documentation')
+      }
+    }
+    return {heading, overview}
   },reference)
 }
 async function run() {

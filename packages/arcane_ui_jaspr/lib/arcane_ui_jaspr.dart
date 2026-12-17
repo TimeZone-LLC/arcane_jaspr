@@ -19,6 +19,7 @@ part 'src/resizable.dart';
 part 'src/screens.dart';
 part 'src/gestures.dart';
 part 'src/interactions.dart';
+part 'src/choices.dart';
 part 'src/floating.dart';
 part 'src/gallery.dart';
 part 'src/flexi_cards.dart';
@@ -439,9 +440,10 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
       _el(
         'style',
         children: [
-          const h.Component.text(
+          h.Component.text(
             _css +
                 _interactionCss +
+                _choiceCss +
                 _screenCss +
                 _dataTableCss +
                 _minimalismCss,
@@ -490,17 +492,17 @@ const _css = """
 .arcane-ui input[type=checkbox],.arcane-ui input[type=radio]{width:20px;margin:0}
 .arcane-ui .check input{flex:none;min-height:0;cursor:inherit;padding:0}
 .arcane-ui .check:has(input:disabled){cursor:default}
-.arcane-ui .check input[role=switch]{appearance:none;display:flex;align-items:center;border-radius:999px;padding:2px;border:2px solid var(--muted)}
-.arcane-ui .check input[role=switch]::before{content:"";height:100%;aspect-ratio:1;background:var(--muted);border-radius:50%}
-.arcane-ui .check input[role=switch]:checked{background:var(--active);border-color:var(--active);justify-content:flex-end}
-.arcane-ui .check input[role=switch]:checked::before{background:var(--mark)}
+.arcane-ui .check input[role=switch]:not([data-choice]){appearance:none;display:flex;align-items:center;border-radius:999px;padding:2px;border:2px solid var(--muted)}
+.arcane-ui .check input[role=switch]:not([data-choice])::before{content:"";height:100%;aspect-ratio:1;background:var(--muted);border-radius:50%}
+.arcane-ui .check input[role=switch]:not([data-choice]):checked{background:var(--active);border-color:var(--active);justify-content:flex-end}
+.arcane-ui .check input[role=switch]:not([data-choice]):checked::before{background:var(--mark)}
 @media (forced-colors:none){
 .arcane-ui .arcane-progress{appearance:none;border:none;background:var(--progress-track);color:var(--progress-ink)}
 .arcane-ui .arcane-progress::-webkit-progress-bar{background:var(--progress-track)}
 .arcane-ui .arcane-progress::-webkit-progress-value{background:var(--progress-ink)}
 .arcane-ui .arcane-progress::-moz-progress-bar{background:var(--progress-ink)}
 }
-@media (forced-colors:active){.arcane-ui .check input[role=switch]{appearance:auto}}
+@media (forced-colors:active){.arcane-ui .check input[role=switch]:not([data-choice]){appearance:auto}}
 .arcane-ui .scroll-area{scrollbar-color:var(--thumb) var(--track);scrollbar-width:var(--scroll-width)}
 .arcane-ui .scroll-area::-webkit-scrollbar{width:var(--bar-size);height:var(--bar-size)}
 .arcane-ui .scroll-area::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:var(--bar-size)}
@@ -1933,6 +1935,7 @@ h.Component _primitive(
   if (w is a.Checkbox) {
     final scope = a.ArcaneFieldScope.forControl(c, w);
     final isSwitch = w is a.ToggleSwitch;
+    final skin = _choiceSkin(t);
     final labelFirst = isSwitch && w.labelLeft;
     final ink = w.color.ink(p);
     final size = w.indicatorSize;
@@ -1952,6 +1955,7 @@ h.Component _primitive(
           ...control.attributes,
           'type': 'checkbox',
           if (isSwitch) 'role': 'switch',
+          if (skin != null) 'data-choice': skin.name,
           if (w.ariaLabel != null) 'aria-label': w.ariaLabel!,
           if (w.group != null) 'name': w.group!,
           if (w.itemValue != null) 'value': w.itemValue!,
@@ -1961,8 +1965,12 @@ h.Component _primitive(
           if (change == null) 'disabled': '',
         },
         css: {
-          'width': _px(size * (isSwitch ? 2 : 1)),
-          'height': _px(size + (isSwitch ? 4 : 0)),
+          if (skin != null)
+            ..._choiceStyle(t, w.size, w.color)
+          else ...{
+            'width': _px(size * (isSwitch ? 2 : 1)),
+            'height': _px(size + (isSwitch ? 4 : 0)),
+          },
           'accent-color': _color(ink),
           if (isSwitch) ...{
             '--active': _color(ink),
@@ -2907,6 +2915,7 @@ class _RadioGroupState extends h.State<_RadioGroup> {
   h.Component build(h.BuildContext context) {
     final group = component.group;
     final c = _context(context, component.host);
+    final skin = _choiceSkin(c.theme);
     final palette = c.theme.colors;
     final scope = a.ArcaneFieldScope.forControl(c, group);
     final id = group.id ?? scope?.controlId;
@@ -2969,15 +2978,19 @@ class _RadioGroupState extends h.State<_RadioGroup> {
                     'input',
                     css: {
                       'accent-color': _color(group.ink(palette)),
-                      'width': switch (group.size) {
-                        a.ComponentSize.sm => '14px',
-                        a.ComponentSize.md => '16px',
-                        a.ComponentSize.lg => '20px',
-                      },
+                      if (skin != null)
+                        ..._choiceStyle(c.theme, group.size, group.color)
+                      else
+                        'width': switch (group.size) {
+                          a.ComponentSize.sm => '14px',
+                          a.ComponentSize.md => '16px',
+                          a.ComponentSize.lg => '20px',
+                        },
                       'flex-shrink': '0',
                     },
                     attrs: {
                       'type': 'radio',
+                      if (skin != null) 'data-choice': skin.name,
                       'name': group.name ?? group.id ?? fallback,
                       'value': '${option.value}',
                       'id': ?option.id,
@@ -3151,6 +3164,9 @@ h.Component _button(
   const text = h.Component.text;
 
   final icon = w.loading ? null : w.icon;
+  final face = icon == null && w.label != null && !w.loading && !w.truncate
+      ? t.buttonFace(w.variant, w.size)
+      : null;
   final terminal =
       t.surfaceStyle == a.SurfaceStyle.terminal &&
       p.roles != null &&
@@ -3174,6 +3190,7 @@ h.Component _button(
         'href': location.toString(),
       'data-arcane-control': w.variant.name,
       if (terminal) 'data-ascii-label': '',
+      if (face != null) 'data-button-style': face.style.name,
       ...attributes,
       if (location == null &&
           (disabled || !w.enabled || (managed && formAction == null)))
@@ -3186,7 +3203,10 @@ h.Component _button(
       },
       if (w is a.PageButton && w.current) 'aria-current': 'page',
       if (w.pressed != null) 'aria-pressed': '${w.pressed}',
-      if (terminal || icon != null || w.semanticLabel != null)
+      if (terminal ||
+          face?.uppercase == true ||
+          icon != null ||
+          w.semanticLabel != null)
         'aria-label': w.accessibleName!,
     },
     css: {
@@ -3220,7 +3240,9 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
-      if (terminal) ...{
+      if (face != null)
+        ..._buttonFace(face, t)
+      else if (terminal) ...{
         'min-height': w.variant == a.ButtonVariant.primary ? '52px' : '44px',
         'padding': w.variant == a.ButtonVariant.primary
             ? '.95rem 2.4ch'
@@ -3276,6 +3298,15 @@ h.Component _button(
         },
     },
     children: [
+      if (face?.terminal == true && w.variant != a.ButtonVariant.secondary)
+        _el(
+          'span',
+          attrs: {'aria-hidden': 'true', 'data-ascii-frame': ''},
+          children: [
+            for (final side in ['top', 'bottom', 'left', 'right'])
+              _el('span', attrs: {'data-edge': side}),
+          ],
+        ),
       if (icon != null && w.iconPosition == a.ButtonIconPosition.leading)
         render(icon),
       if (icon != null &&

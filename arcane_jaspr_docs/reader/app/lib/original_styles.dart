@@ -71,6 +71,7 @@ class OriginalStyle {
       bodySize: c.bodySize,
       headingSize: c.titleSize,
       controls: ControlConfig(
+        buttonStyle: ButtonStyleId.values.byName(id),
         heightSm: c.heightSm,
         heightMd: c.heightMd,
         heightLg: c.heightLg,

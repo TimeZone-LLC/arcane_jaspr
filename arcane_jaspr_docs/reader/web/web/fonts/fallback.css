@@ -1,0 +1,14 @@
+/* Fallbacks for the original site names when local preview faces are absent. */
+@font-face {
+  font-family: 'Akzidenz-GroteskPro';
+  src: url('Inter-400-700.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'ITCAvantGardeStd';
+  src: url('SpaceGrotesk-400-700.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}

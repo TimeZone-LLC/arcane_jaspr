@@ -137,12 +137,59 @@ const _snippets = <String, String>{
     ArcaneChartPoint(label: 'Wed', value: 5),
   ],
 );''',
-  'checkbox': r'''Widget checkboxExample(bool checked, ValueChanged<bool> check) =>
-    ArcaneCheckbox(
-      label: 'Include comments',
-      checked: checked,
-      onChanged: check,
-    );''',
+  'checkbox': r'''Widget checkboxExample(
+  Set<ComponentSize> selected,
+  ValueChanged<Set<ComponentSize>> change,
+) {
+  void toggle(ComponentSize size, bool enabled) {
+    final next = {...selected};
+    if (enabled) {
+      next.add(size);
+    } else {
+      next.remove(size);
+    }
+    change(next);
+  }
+
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        ArcaneCheckbox(
+          checked: selected.contains(ComponentSize.sm),
+          size: ComponentSize.sm,
+          label: 'Compact control',
+          onChanged: (v) => toggle(ComponentSize.sm, v),
+        ),
+        ArcaneCheckbox(
+          checked: selected.contains(ComponentSize.md),
+          label: 'Enable notifications',
+          description: 'Receive updates when a background task completes.',
+          onChanged: (v) => toggle(ComponentSize.md, v),
+        ),
+        ArcaneCheckbox(
+          checked: selected.contains(ComponentSize.lg),
+          size: ComponentSize.lg,
+          label: 'Include detailed activity in the weekly report',
+          onChanged: (v) => toggle(ComponentSize.lg, v),
+        ),
+        const ArcaneCheckbox(
+          checked: false,
+          label: 'Unavailable option',
+          disabled: true,
+        ),
+        const ArcaneCheckbox(
+          checked: true,
+          label: 'Required option',
+          disabled: true,
+        ),
+      ],
+    ),
+  );
+}''',
   'collapsible': r'''Widget collapsibleExample() => const ArcaneDisclosure(
   summary: Text('File details'),
   child: Text('Markdown · 14 KB'),
@@ -408,13 +455,21 @@ const _snippets = <String, String>{
     ),
   ],
 );''',
-  'radio-group': r'''Widget radioGroupExample(String interval, ValueChanged<String> change) =>
+  'radio-group': r'''Widget radioGroupExample(String plan, ValueChanged<String> change) =>
     ArcaneRadioGroup<String>(
-      label: 'Email digest',
-      value: interval,
-      options: [
-        for (final name in ['Daily', 'Weekly', 'Never'])
-          RadioOption(value: name, label: name),
+      value: plan,
+      options: const [
+        RadioOption(
+          value: 'starter',
+          label: 'Starter',
+          description: 'One workspace for a small project.',
+        ),
+        RadioOption(
+          value: 'pro',
+          label: 'Pro',
+          description: 'Shared workspaces and scheduled reports for your team.',
+        ),
+        RadioOption(value: 'enterprise', label: 'Enterprise', disabled: true),
       ],
       onChanged: change,
     );''',
@@ -521,12 +576,58 @@ const _snippets = <String, String>{
   ],
 );''',
   'spinner': r'''Widget spinnerExample() => const ArcaneSpinner(label: 'Syncing notes');''',
-  'switch': r'''Widget switchExample(bool enabled, ValueChanged<bool> change) =>
-    ArcaneToggleSwitch(
-      label: 'Save offline',
-      value: enabled,
-      onChanged: change,
-    );''',
+  'switch': r'''Widget switchExample(
+  Set<ComponentSize> selected,
+  ValueChanged<Set<ComponentSize>> change,
+) {
+  void toggle(ComponentSize size, bool enabled) {
+    final next = {...selected};
+    if (enabled) {
+      next.add(size);
+    } else {
+      next.remove(size);
+    }
+    change(next);
+  }
+
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        ArcaneToggleSwitch(
+          value: selected.contains(ComponentSize.sm),
+          size: ComponentSize.sm,
+          label: 'Compact control',
+          onChanged: (v) => toggle(ComponentSize.sm, v),
+        ),
+        ArcaneToggleSwitch(
+          value: selected.contains(ComponentSize.md),
+          label: 'Enable sync',
+          onChanged: (v) => toggle(ComponentSize.md, v),
+        ),
+        ArcaneToggleSwitch(
+          value: selected.contains(ComponentSize.lg),
+          size: ComponentSize.lg,
+          label: 'Automatically synchronize changes across workspaces',
+          onChanged: (v) => toggle(ComponentSize.lg, v),
+        ),
+        const ArcaneToggleSwitch(
+          value: false,
+          label: 'Unavailable option',
+          disabled: true,
+        ),
+        const ArcaneToggleSwitch(
+          value: true,
+          label: 'Required option',
+          disabled: true,
+        ),
+      ],
+    ),
+  );
+}''',
   'table': r'''Widget tableExample() => const StaticTable(
   label: 'Trip schedule',
   headers: ['City', 'Days'],

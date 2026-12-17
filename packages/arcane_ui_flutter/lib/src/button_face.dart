@@ -1,0 +1,332 @@
+import 'dart:math' as math;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:flutter/material.dart';
+
+import 'box.dart';
+import 'control_feedback.dart';
+import 'panel.dart';
+
+/// Paint the entire face inside Material's stationary tap and focus target.
+/// Padded targets let even a 30px Win95 face receive taps over 48px.
+Widget styledButton(
+  BuildContext context,
+  a.Button button,
+  a.ArcaneTheme theme,
+  a.ButtonFace face,
+  FocusNode? focusNode,
+  VoidCallback? action,
+) {
+  final reduced =
+      theme.reducedMotion || MediaQuery.disableAnimationsOf(context);
+  final target = theme.targetSize;
+  final height = target > kMinInteractiveDimension
+      ? math.max(face.height, target)
+      : face.height;
+  final radius = BorderRadius.circular(face.radius);
+  return FilledButton(
+    focusNode: focusNode,
+    onPressed: action,
+    style: FilledButton.styleFrom(
+      elevation: 0,
+      enableFeedback: false,
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: Colors.transparent,
+      backgroundColor: Colors.transparent,
+      disabledBackgroundColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      tapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      minimumSize: Size(target, height),
+      padding: EdgeInsets.symmetric(horizontal: face.paddingX),
+      animationDuration: reduced ? Duration.zero : theme.motionDuration,
+      textStyle: TextStyle(
+        fontFamily: face.font,
+        fontSize: face.size,
+        height: face.lineHeight / face.size,
+        letterSpacing: face.tracking,
+        fontWeight: FontWeight.values[(face.weight ~/ 100 - 1).clamp(0, 8)],
+      ),
+      foregroundBuilder: (context, states, child) {
+        final disabled = states.contains(WidgetState.disabled);
+        final held = !disabled && states.contains(WidgetState.pressed);
+        final hover =
+            !disabled &&
+            (states.contains(WidgetState.hovered) || button.pressed == true);
+        final ink = Color(
+          disabled && face.terminal
+              ? theme.colors.muted
+              : held
+              ? face.heldInk
+              : hover
+              ? face.hoverInk
+              : face.ink,
+        );
+        final secondary = button.variant == a.ButtonVariant.secondary;
+        Widget glyph(String text) => ExcludeSemantics(
+          child: Text(
+            text,
+            style: secondary && !disabled
+                ? TextStyle(
+                    color: Color(
+                      hover || states.contains(WidgetState.focused)
+                          ? theme.colors.accent
+                          : face.hoverInk,
+                    ),
+                  )
+                : null,
+          ),
+        );
+        return DefaultTextStyle.merge(
+          style: TextStyle(color: ink),
+          child: !face.terminal || button.variant == a.ButtonVariant.outline
+              ? child!
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: face.size * .4215,
+                  children: [
+                    if (secondary) glyph('['),
+                    Flexible(child: child!),
+                    glyph(
+                      secondary
+                          ? ']'
+                          : disabled
+                          ? '×'
+                          : held
+                          ? '✓'
+                          : hover
+                          ? '»'
+                          : '→',
+                    ),
+                  ],
+                ),
+        );
+      },
+      backgroundBuilder: (context, states, child) {
+        final disabled = states.contains(WidgetState.disabled);
+        final held = !disabled && states.contains(WidgetState.pressed);
+        final hover =
+            !disabled &&
+            (states.contains(WidgetState.hovered) || button.pressed == true);
+        final active = hover || held;
+        final fill = Color(active ? face.hoverFill : face.fill);
+        final border = Color(active ? face.hoverBorder : face.border);
+        final timing = held ? theme.transitions.fast : theme.transitions.base;
+        final duration = reduced ? Duration.zero : timing.duration;
+        final curve = motionCurve(timing.easing);
+        final offset = held
+            ? 0.0
+            : hover && !reduced
+            ? face.hoverShadowOffset
+            : face.shadowOffset;
+        final shadow = face.shadcn
+            ? const BoxShadow(
+                color: Color(0x0d000000),
+                offset: Offset(0, 1),
+                blurRadius: 2,
+              )
+            : offset > 0
+            ? BoxShadow(
+                color: Color(face.shadowColor),
+                offset: Offset(offset, offset),
+              )
+            : null;
+        final focus = !disabled && states.contains(WidgetState.focused);
+        Widget result = CustomPaint(
+          painter: shadow == null ? null : OuterCardShadow(radius, shadow),
+          foregroundPainter: face.classic
+              ? _Bevel(theme.colors.roles!.isDark, held, face.borderWidth)
+              : face.terminal && button.variant != a.ButtonVariant.secondary
+              ? _TerminalFrame(
+                  face.font,
+                  Color(
+                    disabled
+                        ? theme.colors.muted
+                        : held
+                        ? face.heldInk
+                        : hover || button.variant == a.ButtonVariant.outline
+                        ? face.hoverInk
+                        : face.ink,
+                  ),
+                  button.variant == a.ButtonVariant.primary,
+                  hover,
+                  disabled,
+                )
+              : null,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: curve,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: radius,
+              border: face.borderWidth > 0
+                  ? Border.all(width: face.borderWidth, color: border)
+                  : null,
+            ),
+            child: child,
+          ),
+        );
+        if (focus) {
+          final base = Color.alphaBlend(fill, Color(theme.colors.background));
+          result = DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(width: 3, color: focusInk(theme.colors, base)),
+            ),
+            child: result,
+          );
+        }
+        if (disabled) {
+          return Opacity(opacity: face.terminal ? 1 : .5, child: result);
+        }
+        if ((face.brutal || face.comic) && face.shadowOffset > 0 && !reduced) {
+          final delta = held
+              ? (face.comic ? const Offset(3, 3) : const Offset(2, 2))
+              : hover
+              ? (face.comic ? const Offset(0, -1) : const Offset(-2, -2))
+              : Offset.zero;
+          return TweenAnimationBuilder<Offset>(
+            tween: Tween(end: delta),
+            duration: duration,
+            curve: curve,
+            builder: (_, value, child) => Transform.translate(
+              offset: value,
+              transformHitTests: false,
+              child: child,
+            ),
+            child: result,
+          );
+        }
+        return switch (face.style) {
+          a.ButtonStyleId.minimalism => pressEffect(
+            a.SurfaceStyle.plain,
+            held,
+            result,
+          ),
+          a.ButtonStyleId.neon => pressEffect(
+            a.SurfaceStyle.glow,
+            held,
+            result,
+          ),
+          _ => result,
+        };
+      },
+    ),
+    child: Text(
+      face.uppercase ? button.label!.toUpperCase() : button.label!,
+      semanticsLabel: button.accessibleName,
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
+class _Bevel extends CustomPainter {
+  const _Bevel(this.dark, this.held, this.inset);
+  final bool dark, held;
+  final double inset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void band(double depth, Color light, Color shade) {
+      final top = BorderSide(color: held ? shade : light);
+      final bottom = BorderSide(color: held ? light : shade);
+      Border(
+        left: top,
+        top: top,
+        right: bottom,
+        bottom: bottom,
+      ).paint(canvas, (Offset.zero & size).deflate(inset + depth));
+    }
+
+    band(0, dark ? const Color(0xff8e8e8e) : Colors.white, Colors.black);
+    band(
+      1,
+      Color(dark ? 0xff646464 : 0xffdfdfdf),
+      Color(dark ? 0xff1c1c1c : 0xff808080),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Bevel old) =>
+      dark != old.dark || held != old.held || inset != old.inset;
+}
+
+class _TerminalFrame extends CustomPainter {
+  const _TerminalFrame(
+    this.font,
+    this.ink,
+    this.primary,
+    this.hover,
+    this.disabled,
+  );
+  final String font;
+  final Color ink;
+  final bool primary, hover, disabled;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final corners = hover
+        ? '╔╗╚╝'
+        : primary
+        ? '++++'
+        : '╭╮╰╯';
+    final across = hover
+        ? '═'
+        : disabled || primary
+        ? '┄'
+        : '─';
+    final down = hover
+        ? '║'
+        : disabled
+        ? '┊'
+        : '│';
+    final pen = TextPainter(textDirection: TextDirection.ltr);
+    final style = TextStyle(
+      color: ink,
+      fontFamily: font,
+      fontSize: 16,
+      height: 1,
+    );
+    void layout(String text) {
+      pen.text = TextSpan(text: text, style: style);
+      pen.layout();
+    }
+
+    layout(across);
+    final width = pen.width;
+    if (width > 0 && size.width >= width * 2 && size.height >= 32) {
+      final right = size.width - width;
+      final bottom = size.height - 16;
+      final run = across * (right / width).ceil();
+      canvas.save();
+      canvas.clipRect(Rect.fromLTWH(0, 0, right, size.height));
+      layout(corners[0] + run);
+      pen.paint(canvas, Offset.zero);
+      layout(corners[2] + run);
+      pen.paint(canvas, Offset(0, bottom));
+      canvas.restore();
+      layout(corners[1]);
+      pen.paint(canvas, Offset(right, 0));
+      layout(corners[3]);
+      pen.paint(canvas, Offset(right, bottom));
+      canvas.save();
+      canvas.clipRect(Rect.fromLTRB(0, 16, size.width, bottom));
+      layout(down);
+      for (var y = 16.0; y < bottom; y += 16) {
+        pen.paint(canvas, Offset(0, y));
+        pen.paint(canvas, Offset(right, y));
+      }
+      canvas.restore();
+    }
+    pen.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_TerminalFrame old) =>
+      font != old.font ||
+      ink != old.ink ||
+      primary != old.primary ||
+      hover != old.hover ||
+      disabled != old.disabled;
+}

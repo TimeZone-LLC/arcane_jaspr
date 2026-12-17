@@ -280,7 +280,9 @@ class OriginalStyle {
       radius: c.radius,
       radii: RadiusConfig(xs:c.radiusXs,sm:c.radiusSm,md:c.radiusMd),
       bodySize:c.bodySize, headingSize:c.titleSize,
-      controls: ControlConfig(heightSm:c.heightSm,heightMd:c.heightMd,heightLg:c.heightLg,
+      controls: ControlConfig(
+        buttonStyle: ButtonStyleId.values.byName(id),
+        heightSm:c.heightSm,heightMd:c.heightMd,heightLg:c.heightLg,
         paddingX:c.paddingX,fontSize:c.controlSize,labelGap:c.labelGap),
       motion:motion, duration:motion.base.duration, easing:motion.base.easing,
       elevation:base.elevation,

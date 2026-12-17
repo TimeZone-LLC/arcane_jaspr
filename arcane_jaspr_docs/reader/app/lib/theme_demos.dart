@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
+import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 
 Widget? themeDemo(String pageId) => switch (pageId) {
@@ -75,21 +76,38 @@ Button _copy(State owner, String name, String Function() text) =>
       },
     );
 
+// Local light/dark experiments persist while interacting with the demo.
+// Changing the reader appearance takes precedence without resetting the scene.
+abstract class _ShowcaseState<T extends StatefulWidget> extends State<T> {
+  Brightness? _readerBrightness;
+  late bool dark;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = context.brightness;
+    if (brightness != _readerBrightness) {
+      _readerBrightness = brightness;
+      dark = brightness == Brightness.dark;
+    }
+  }
+}
+
 class _MinimalismShowcase extends StatefulWidget {
   const _MinimalismShowcase();
   @override
   State<_MinimalismShowcase> createState() => _MinimalismState();
 }
 
-class _MinimalismState extends State<_MinimalismShowcase> {
-  bool dark = false;
+class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
   bool motion = true;
   int replay = 0;
 
   @override
   Widget build(BuildContext context) {
     final animate = motion && !context.theme.reducedMotion;
-    return _surface(context, ArcaneTheme.minimalism, dark, [
+    final style = originalStyles.firstWhere((s) => s.id == 'minimalism');
+    return _surface(context, style.themeFor(dark), dark, [
       MinimalismDatum(
         label: 'ORBIT',
         value: dark ? 'INK' : 'PAPER',
@@ -172,13 +190,27 @@ class _AsciiShowcase extends StatefulWidget {
   State<_AsciiShowcase> createState() => _AsciiState();
 }
 
-class _AsciiState extends State<_AsciiShowcase> {
+class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
   final scene = AsciiFieldController();
   AsciiEffect effect = AsciiEffect.ocean;
   AsciiInteraction pointer = AsciiInteraction.ripple;
   AsciiGlyphs glyphs = AsciiGlyphs.original;
   AsciiScheme scheme = AsciiScheme.deepOcean;
-  bool dark = true, motion = true;
+  bool motion = true;
+  String? _readerStyle;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final name = context.theme.name;
+    if (name == _readerStyle) return;
+    _readerStyle = name;
+    final style = originalStyles
+        .where((s) => s.id == 'ascii' && s.theme.name == name)
+        .firstOrNull;
+    if (style != null) scheme = AsciiScheme.values.byName(style.palette);
+  }
+
   double density = 100, speed = 100;
   String word = 'ARCANE';
   bool latency = false;
@@ -235,7 +267,10 @@ class _AsciiState extends State<_AsciiShowcase> {
     final readings = latency
         ? const [41, 43, 38, 62, 49, 52, 42]
         : const [618, 825, 410, 994, 720, 830, 910];
-    return _surface(context, scheme.theme, dark, [
+    final style = originalStyles.firstWhere(
+      (s) => s.id == 'ascii' && s.palette == scheme.name,
+    );
+    return _surface(context, style.themeFor(dark), dark, [
       const Text('01   The alphabet', heading: true),
       AsciiArt(banner, label: word, heading: true),
       _row([

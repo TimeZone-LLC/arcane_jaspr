@@ -8,7 +8,7 @@ List<String> _under(String path) => [
     if (id.startsWith('$path/')) id,
 ];
 final _jasprGroups = [
-  _group('Pages', ['jaspr/ascii', 'jaspr/minimalism', 'jaspr/styling']),
+  _group('Pages', ['jaspr']),
   _group('Documentation', [
     'jaspr/docs/components-catalog',
     'jaspr/docs/installation',
@@ -264,7 +264,7 @@ extension _Navigation on _Layout {
   }) {
     final title = result
         ? entry.title
-        : entry.id == 'lexicon'
+        : entry.id == 'lexicon' || entry.id == 'jaspr'
         ? 'Home'
         : (entry.id == _start || entry.isIndex && lexicon)
         ? 'Overview'
@@ -298,7 +298,6 @@ extension _Navigation on _Layout {
         ? 2.0
         : 8.0;
     final links = <Widget>[
-      if (mobile) ...toolbarLinks(),
       if (!toolbarSearch) ...[
         Padding(padding: const EdgeInsets.all(12), child: searchField()),
       ],
@@ -314,7 +313,7 @@ extension _Navigation on _Layout {
           ),
         ),
       ],
-      if (mobile || filtering) ...[
+      if (filtering) ...[
         navItem(
           'Arcane $other',
           () => state.open(_pages[lexicon ? _start : 'lexicon']!),
@@ -360,12 +359,19 @@ extension _Navigation on _Layout {
                 ),
           ],
       const SizedBox(height: 16),
-      if (!mobile && !filtering) ...[
+      if (!filtering) ...[
         navItem(
           'Arcane $other',
           () => state.open(_pages[lexicon ? _start : 'lexicon']!),
         ),
         navItem('Saved pages', state.toggleSaved),
+        if (mobile && ascii && !toolbarPickers)
+          github(
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: text('GitHub', color: css.link),
+            ),
+          ),
       ],
       navItem(
         state.saved.contains(state.page.id)
@@ -684,8 +690,13 @@ extension _Navigation on _Layout {
         if (node.tag == 'h2') node.textContent,
     ];
     final sequence = [
-      if (!lexicon) _pages['jaspr']!,
-      for (final group in _groups(lexicon)) ...group.pages,
+      for (final group in _groups(lexicon)) ...[
+        ...group.pages,
+        // Keep the standalone demos in reading order and search, outside Pages.
+        if (!lexicon && group.name == 'Pages')
+          for (final id in ['jaspr/ascii', 'jaspr/minimalism', 'jaspr/styling'])
+            _pages[id]!,
+      ],
     ];
     final index = sequence.indexOf(page);
     final inline = ascii && !showToc && titles.isNotEmpty;

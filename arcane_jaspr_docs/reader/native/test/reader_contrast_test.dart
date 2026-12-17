@@ -159,7 +159,9 @@ void main() {
             Color.alphaBlend(Color(css.active), Color(css.sidebar)).toARGB32(),
           );
           checkRow(tester, pixels, 'Installation', css.navInk, css.sidebar);
-          final origin = tester.getTopLeft(find.text('Home').first);
+          // The sidebar and the breadcrumb now both link to Home.
+          expect(find.text('Home'), findsNWidgets(2));
+          final origin = tester.getTopLeft(find.text('Home').last);
           final target = s.id == 'win95'
               ? const Offset(273, 73)
               : s.id == 'ascii'

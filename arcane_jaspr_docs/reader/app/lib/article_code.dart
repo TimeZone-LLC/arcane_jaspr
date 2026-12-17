@@ -13,7 +13,13 @@ List<String>? _codeFallback(OriginalChrome style) =>
 
 class _Code extends StatefulWidget {
   final String source, language;
-  const _Code(this.source, this.language);
+  final bool lexicon, compact;
+  const _Code(
+    this.source,
+    this.language, {
+    required this.lexicon,
+    required this.compact,
+  });
   @override
   State<_Code> createState() => _CodeState();
 }
@@ -21,6 +27,8 @@ class _Code extends StatefulWidget {
 class _CodeState extends State<_Code> {
   Timer? timeout;
   String? status;
+  bool hovering = false, tooltipOpen = false;
+
   Future<void> copy() async {
     final response = await context.services.call(Operation.copy, widget.source);
     if (!mounted) return;
@@ -94,68 +102,100 @@ class _CodeState extends State<_Code> {
     final s = originalChrome(context.theme);
     final ascii = s.id == 'ascii';
     final brutal = s.id == 'neubrutalism';
+    final inRule = ascii && widget.lexicon;
+    final outlined = widget.lexicon && !ascii;
+    final revealOnHover = !widget.lexicon && !widget.compact;
+    final visible = !revealOnHover || hovering || tooltipOpen || status != null;
     final button = Card(
-      variant: CardVariant.ghost,
+      variant: outlined ? CardVariant.outlined : CardVariant.ghost,
       ariaLabel: 'Copy code',
       onTap: copy,
-      border: false,
-      padding: const EdgeInsets.all(10),
-      child: Icon.catalogue(
-        status == 'Copied'
-            ? ArcaneIcon.check
-            : status == null
-            ? ArcaneIcon.copy
-            : ArcaneIcon.x,
-        tint: Color(s.codeInk),
-        size: IconSize.sm,
-      ),
-    );
-    final panel = Container(
-      decoration: BoxDecoration(
-        color: Color(s.codeBackground),
-        border: s.codeBorderWidth > 0
-            ? Border.all(color: Color(s.codeBorder), width: s.codeBorderWidth)
-            : null,
-        borderRadius: s.codeRadius >= 8
-            ? Radius.md
-            : s.codeRadius > 0
-            ? Radius.xs
-            : Radius.none,
-        boxShadow: brutal
-            ? [BoxShadow(color: Color(s.codeBorder), offsetX: 5, offsetY: 5)]
-            : null,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: s.codePaddingTop,
-                bottom: s.codePaddingTop,
-                left: s.codePadding,
+      border: outlined,
+      borderRadius: s.radiusXs,
+      borderColor: Color(s.codeBorder),
+      backgroundColor: outlined ? Color(s.codeBackground) : null,
+      padding: inRule ? EdgeInsets.zero : EdgeInsets.all(outlined ? 11 : 10),
+      child: inRule
+          ? Text(
+              '[ ${status ?? 'Copy'} ]',
+              selectable: false,
+              style: TextStyle(
+                fontFamily: s.codeFont,
+                fontSize: 16,
+                height: 1,
+                color: Color(s.link),
               ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                // A block container keeps the surrounding body's font metrics
-                // out of the code line box, particularly with 24px Win95 text.
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [highlighted(s)],
-                ),
+            )
+          : Icon.catalogue(
+              status == 'Copied'
+                  ? ArcaneIcon.check
+                  : status == null
+                  ? ArcaneIcon.copy
+                  : ArcaneIcon.x,
+              tint: visible ? Color(s.tokens.mutedForeground) : const Color(0),
+              size: IconSize.sm,
+            ),
+    );
+    final content = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: s.codePaddingTop,
+              bottom: s.codePaddingTop,
+              left: s.codePadding,
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [highlighted(s)],
               ),
             ),
           ),
+        ),
+        if (!inRule)
           Padding(
             padding: const EdgeInsets.only(right: 8, top: 8),
-            child: button,
+            // Keep the copy control focusable even before pointer entry.
+            child: ArcaneHoverCard(
+              trigger: button,
+              textContent: status ?? 'Copy code',
+              showArrow: false,
+              closeOnPress: true,
+              onOpenChange: (open) => setState(() => tooltipOpen = open),
+            ),
           ),
-        ],
-      ),
+      ],
     );
-    if (!ascii) return panel;
-    Widget rule(String left, String right) {
+    final panel = brutal
+        ? Container(
+            decoration: BoxDecoration(
+              color: Color(s.codeBackground),
+              border: Border.all(
+                color: Color(s.codeBorder),
+                width: s.codeBorderWidth,
+              ),
+              boxShadow: [
+                BoxShadow(color: Color(s.codeBorder), offsetX: 5, offsetY: 5),
+              ],
+            ),
+            child: content,
+          )
+        : Card(
+            variant: CardVariant.flat,
+            backgroundColor: Color(s.codeBackground),
+            border: s.codeBorderWidth > 0,
+            borderColor: Color(s.codeBorder),
+            borderRadius: s.codeRadius,
+            padding: EdgeInsets.zero,
+            fillWidth: true,
+            child: content,
+          );
+
+    Widget rule({required bool top}) {
       final ink = TextStyle(
         fontFamily: s.bodyFont,
         color: Color(s.link).withAlpha(145),
@@ -167,18 +207,28 @@ class _CodeState extends State<_Code> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(left, style: ink, selectable: false),
+            Text(top ? '╭─\u00a0' : '╰', style: ink, selectable: false),
             Expanded(child: Container(height: 1, color: ink.color)),
-            Text(right, style: ink, selectable: false),
+            if (inRule && top) ...[
+              button,
+              Container(width: 12, height: 1, color: ink.color),
+            ],
           ],
         ),
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [rule('╭─\u00a0', '─╮'), panel, rule('╰', '╯')],
+    final block = ascii
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [rule(top: true), panel, rule(top: false)],
+          )
+        : panel;
+    if (!revealOnHover) return block;
+    return OnHover(
+      action: (value) => setState(() => hovering = value),
+      child: block,
     );
   }
 }

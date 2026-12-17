@@ -144,28 +144,35 @@ extension _Toolbar on _Layout {
     return click(
       palette ? 'Palette' : 'Reader theme',
       control(
-        Row(
-          children: [
-            Expanded(
-              child: text(
-                label,
-                color: color,
-                size: classic
-                    ? 16.5
-                    : ascii
-                    ? 14.4
-                    : 13,
-                height: classic ? 1 : 1.25,
-                weight: brutal
-                    ? 800
-                    : ascii || classic
-                    ? 400
-                    : 500,
-                family: minimal ? css.codeFont : null,
+        SizedBox(
+          width: double.infinity,
+          child: Row(
+            children: [
+              Expanded(
+                child: text(
+                  label,
+                  color: color,
+                  size: classic
+                      ? 16.5
+                      : ascii
+                      ? 14.4
+                      : 13,
+                  height: classic ? 1 : 1.25,
+                  weight: brutal
+                      ? 800
+                      : ascii || classic
+                      ? 400
+                      : 500,
+                  family: minimal ? css.codeFont : null,
+                ),
               ),
-            ),
-            icon(ArcaneIcon.chevronDown, ink: color),
-          ],
+              Icon.catalogue(
+                ArcaneIcon.chevronDown,
+                size: classic || ascii ? IconSize.xs : IconSize.sm,
+                tint: Color(color),
+              ),
+            ],
+          ),
         ),
         width: compact ? null : pickerWidth(palette),
         padding: ascii
@@ -217,7 +224,7 @@ extension _Toolbar on _Layout {
         ),
       ),
     );
-    return classic ? bevel(box) : box;
+    return CommandRegion(child: classic ? bevel(box) : box);
   }
 
   Widget searchField() {
@@ -256,7 +263,7 @@ extension _Toolbar on _Layout {
             height: classic ? 16 : 22,
             child: Center(
               child: ascii
-                  ? text('>_', color: css.tokens.mutedForeground, size: 16)
+                  ? text('>_', color: css.link, size: 16, height: 1)
                   : icon(
                       ArcaneIcon.search,
                       ink: classic ? css.searchInk : css.tokens.mutedForeground,
@@ -294,32 +301,87 @@ extension _Toolbar on _Layout {
     child: child,
   );
 
-  List<Widget> toolbarLinks() => [
-    for (final item in siteLinks.entries)
-      navItem(
-        item.key,
-        () => state.open(_pages[item.value]!),
-        id: item.value,
-        active: item.value == state.page.id,
-      ),
-    if (ascii && !toolbarPickers)
-      github(
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: text('GitHub', color: css.link),
-        ),
-      ),
-  ];
+  // Draw the original four-point mark with the same footprint on platforms
+  // whose monospace fallback has no sparkle glyph.
+  Widget spark() => SizedBox(
+    width: 15,
+    height: 15,
+    child: Stack(
+      children: [
+        for (final (w, h) in const [
+          (1.0, 15.0),
+          (3.0, 9.0),
+          (5.0, 5.0),
+          (9.0, 3.0),
+          (15.0, 1.0),
+        ])
+          Positioned(
+            left: (15 - w) / 2,
+            top: (15 - h) / 2,
+            width: w,
+            height: h,
+            child: Container(
+              width: double.infinity,
+              height: double.infinity,
+              color: Color(css.link),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget classicFlag() => SizedBox(
+    width: 16,
+    height: 16,
+    child: Stack(
+      children: [
+        for (final (x, y, w, ink) in [
+          (2.0, 2.0, 5.0, 0xffff0000),
+          (8.0, 2.0, 6.0, 0xff00a800),
+          (2.0, 8.0, 5.0, night ? 0xff4a6cff : 0xff0000ff),
+          (8.0, 8.0, 6.0, 0xffffff00),
+        ])
+          Positioned(
+            left: x,
+            top: y,
+            width: w,
+            height: 5,
+            child: Container(
+              width: double.infinity,
+              height: double.infinity,
+              color: Color(ink),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  double get brandWidth =>
+      (classic
+          ? (night ? 154.0 : 144.0)
+          : comic
+          ? 170.0
+          : brutal
+          ? (lexicon ? 192.0 : 180.0)
+          : ascii
+          ? (lexicon ? 161.0 : 150.0)
+          : lexicon
+          ? 106.0
+          : 94.0) *
+      scale;
 
   Widget brandLabel(bool narrow) {
     final brand = lexicon ? 'Example Docs' : 'ArcaneJaspr';
     final home = lexicon ? 'lexicon' : 'jaspr';
     final ink = brutal ? css.activeInk : css.topbarInk;
     final logo = Row(
-      spacing: classic ? 5 : 8,
+      spacing: classic || ascii && scaled <= 448 ? 5 : 8,
+      mainAxisAlignment: narrow
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
       children: [
         if (ascii)
-          text('·', color: css.link, size: 24, height: 1)
+          spark()
         else if (brutal)
           SizedBox(
             width: 26,
@@ -328,8 +390,8 @@ extension _Toolbar on _Layout {
             ),
           )
         else if (classic)
-          icon(ArcaneIcon.appWindow, ink: css.link),
-        if (!narrow || (!classic && !brutal))
+          classicFlag(),
+        if (!narrow || standard)
           Expanded(
             child: text(
               ascii ? brand.toUpperCase() : brand,
@@ -352,9 +414,7 @@ extension _Toolbar on _Layout {
                   ? 400
                   : brutal
                   ? 900
-                  : classic
-                  ? 700
-                  : 600,
+                  : 700,
               color: ink,
             ),
           ),
@@ -366,23 +426,10 @@ extension _Toolbar on _Layout {
         alignment: Alignment.centerLeft,
         child: brutal || classic
             ? control(
-                logo,
-                width: narrow
-                    ? 44
-                    : (classic
-                              ? 144.0
-                              : comic
-                              ? 165.0
-                              : lexicon
-                              ? 185.0
-                              : 173.0) *
-                          scale,
+                SizedBox(width: double.infinity, child: logo),
+                width: narrow ? 44 : brandWidth,
                 active: brutal,
-                padding: classic
-                    ? 3
-                    : narrow
-                    ? 3
-                    : 8,
+                padding: classic || narrow ? 3 : 8,
               )
             : logo,
       ),
@@ -391,33 +438,43 @@ extension _Toolbar on _Layout {
     );
   }
 
-  Widget siteNavigation() {
-    final gap = classic || ascii
-        ? 2.0
-        : brutal
-        ? 8.8
-        : neon
-        ? 12.0
-        : 20.0;
-    // Bound each link to the source's measured text and padding. Platform
-    // fallback fonts can be wider while the bundled typeface is loading.
-    final widths = switch (css.id) {
-      'ascii' => const [55, 46, 97, 72, 63],
-      'win95' => const [50, 52, 104, 61, 70],
-      'neucomic' => const [61, 61, 113, 74, 75],
-      'neubrutalism' => const [65, 66, 117, 78, 79],
-      _ => const [34, 36, 87, 47, 48],
+  double get navGap => classic || ascii
+      ? 2
+      : brutal
+      ? 8.8
+      : neon
+      ? 12
+      : 20;
+
+  // Use the measured link widths for both rendering and space allocation.
+  // This keeps the bar stable while the bundled fonts load.
+  Map<String, double> get linkWidths {
+    final (art, docs, components, styling, git) = switch (css.id) {
+      'ascii' => (55, 46, 97, 72, 63),
+      'win95' => (50, 52, 104, 61, 70),
+      'neucomic' => (61, 61, 113, 74, 75),
+      'neubrutalism' => (65, 66, 117, 78, 79),
+      _ => (34, 36, 87, 47, 48),
     };
+    return {
+      if (!lexicon) 'Ascii': art * scale,
+      'Docs': docs * scale,
+      if (!lexicon) 'Components': components * scale,
+      if (!lexicon) 'Styling': styling * scale,
+      if (lexicon) 'GitHub': git * scale,
+    };
+  }
+
+  Widget siteNavigation(Map<String, double> widths) {
     Widget item(String name, String? id) {
-      final index = const [
-        'Ascii',
-        'Docs',
-        'Components',
-        'Styling',
-        'GitHub',
-      ].indexOf(name);
       final active = id == state.page.id;
-      final ink = active ? (ascii ? accent : css.activeInk) : quiet;
+      final ink = active
+          ? (ascii
+                ? accent
+                : neon
+                ? css.link
+                : css.activeInk)
+          : quiet;
       final child = control(
         text(
           name,
@@ -430,19 +487,36 @@ extension _Toolbar on _Layout {
               ? (active ? 700 : 400)
               : (active ? 600 : 500),
           color: ink,
-          underline: active && !classic && !brutal && !neon,
+          underline: active && ascii,
         ),
-        width: widths[index] * scale,
+        width: widths[name],
         active: active,
         nav: true,
       );
-      return id == null
-          ? github(child)
-          : click(name, child, () => state.open(_pages[id]!), id: id);
+      if (id == null) return github(child);
+      final link = active && standard
+          ? Stack(
+              children: [
+                child,
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 2,
+                  child: Container(
+                    width: double.infinity,
+                    height: double.infinity,
+                    color: Color(neon ? css.tokens.primary : ink),
+                  ),
+                ),
+              ],
+            )
+          : child;
+      return click(name, link, () => state.open(_pages[id]!), id: id);
     }
 
     return Row(
-      spacing: gap,
+      spacing: navGap,
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final e in siteLinks.entries) item(e.key, e.value),
@@ -454,7 +528,9 @@ extension _Toolbar on _Layout {
   Widget toolbar() {
     final browse = state.current.browse;
     final compact = scaled < 600;
-    final gap = classic
+    final gap = ascii && scaled <= 448
+        ? 0.0
+        : classic
         ? 3.0
         : brutal
         ? 8.8
@@ -494,33 +570,32 @@ extension _Toolbar on _Layout {
     final pickWidth = toolbarPickers
         ? pickerWidth(false) + (palette ? pickerWidth(true) + pickGap : 0)
         : 0.0;
-    // Keep the original breakpoints, but reserve a readable brand and search
-    // before showing the inline navigation. Narrow layouts use the drawer.
-    final room =
-        width -
-        2 * (outer + pad) -
-        pickWidth -
-        2 * button -
-        (ascii && !lexicon ? 44 : 0) -
-        (brutal
-                ? 195
-                : classic || ascii
-                ? 165
-                : 115) *
-            scale -
-        6 * gap;
+    // Reserve the exact width of the links and controls before shortening
+    // search. On narrow screens the flag or initial still links to home.
+    final widths = linkWidths;
     final navWidth =
-        (lexicon
-            ? (brutal ? 155.0 : 112.0)
-            : brutal
-            ? 360.0
-            : ascii || classic
-            ? 280.0
-            : 255.0) *
-        scale;
-    final nav = scaled > (ascii ? 1120 : 1024) && room > navWidth + 150;
+        widths.values.reduce((a, b) => a + b) + navGap * (widths.length - 1);
+    final showGithub = (!ascii || toolbarPickers) && scaled >= 260;
+    final buttonCount = 1 + (showGithub ? 1 : 0) + (desktop ? 0 : 1);
+    final space =
+        width -
+        2 * (outer + (classic ? 9 : pad)) -
+        pickWidth -
+        buttonCount * button -
+        (ascii && !lexicon ? 44 : 0) -
+        (buttonCount + (toolbarPickers ? 1 : 0) + (toolbarSearch ? 1 : 0)) *
+            gap;
+    final nav =
+        scaled > (ascii ? 1152 : 1024) &&
+        space - navWidth - gap >= (brutal ? 44 : brandWidth) + 124;
+    final room = space - (nav ? navWidth + gap : 0);
+    final narrow =
+        !standard &&
+        room < brandWidth + (toolbarSearch ? 130 : 0) &&
+        !(ascii && scaled <= 448 && room >= 128 * scale);
+    final searchSpace = math.max(0.0, room - (narrow ? 44 : brandWidth));
     final desired = ascii
-        ? math.min(352.0, scaled * .33)
+        ? (nav && scaled <= 1280 ? 323.0 : math.min(352.0, scaled * .33))
         : brutal
         ? css.searchWidth
         : scaled <= 1024
@@ -528,10 +603,16 @@ extension _Toolbar on _Layout {
         : scaled <= 1280
         ? 320.0
         : 400.0;
-    final searchWidth = math.max(
-      100.0,
-      math.min(desired, room - (nav ? navWidth : 0)),
-    );
+    final searchWidth = math.min(desired, searchSpace);
+    final searchGap = nav
+        ? brutal
+              ? 180.0
+              : neon
+              ? 12.0
+              : standard
+              ? 4.0
+              : 0.0
+        : 0.0;
     final row = Row(
       spacing: gap,
       children: [
@@ -541,28 +622,24 @@ extension _Toolbar on _Layout {
             control(
               ascii
                   ? text(browse ? '[×]' : '[≡]', color: css.link, size: 16)
-                  : icon(browse ? ArcaneIcon.x : ArcaneIcon.menu, ink: quiet),
+                  : icon(
+                      browse ? ArcaneIcon.x : ArcaneIcon.panelLeft,
+                      ink: quiet,
+                    ),
               width: button,
             ),
             state.toggleBrowse,
           ),
-        Expanded(child: brandLabel(scaled < (brutal ? 390 : 335))),
+        Expanded(child: brandLabel(narrow)),
         if (toolbarSearch)
           SizedBox(
-            width:
-                searchWidth +
-                (brutal && nav
-                    ? math.min(
-                        180.0,
-                        math.max(0.0, room - navWidth - searchWidth),
-                      )
-                    : 0),
+            width: math.min(searchSpace, searchWidth + searchGap),
             child: Container(
               alignment: Alignment.centerLeft,
               child: SizedBox(width: searchWidth, child: searchField()),
             ),
           ),
-        if (nav) siteNavigation(),
+        if (nav) siteNavigation(widths),
         if (toolbarPickers)
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -597,7 +674,7 @@ extension _Toolbar on _Layout {
             ),
           ],
         ),
-        if ((!ascii || toolbarPickers) && scaled >= 260)
+        if (showGithub)
           github(
             control(
               ascii

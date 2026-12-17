@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
 
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
+import 'package:arcane_ui_flutter/src/button_face.dart';
+import 'package:arcane_ui_flutter/src/choice_face.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
@@ -1329,45 +1331,67 @@ h.Widget _primitive(
               .firstOrNull
               ?.$1;
     final framed = w.variant != a.RadioGroupVariant.standard;
-    final tiles = <h.Widget>[
-      for (final (index, option) in w.options.indexed)
-        FieldFeedback(
-          key: h.ValueKey(option.value),
-          theme: t,
-          enabled: !groupDisabled && w.enabledAt(index),
-          child: h.RadioListTile<int>(
-            overlayColor: noOverlay,
-            value: index,
-            focusNode: scope != null && index == focusIndex
-                ? FieldTarget.of(context)
-                : null,
-            enabled: !groupDisabled && w.enabledAt(index),
-            activeColor: h.Color(w.ink(p)),
-            radioScaleFactor: switch (w.size) {
-              a.ComponentSize.sm => .875,
-              a.ComponentSize.md => 1,
-              a.ComponentSize.lg => 1.25,
-            },
-            title: h.Text(option.label),
-            subtitle: option.description == null
-                ? null
-                : h.Text(option.description!),
-            secondary: option.icon == null ? null : render(option.icon!),
-            contentPadding: h.EdgeInsets.symmetric(
-              horizontal: framed ? 10 : 0,
-              vertical: w.variant == a.RadioGroupVariant.cards ? 6 : 0,
-            ),
-            shape: framed
-                ? h.RoundedRectangleBorder(
-                    borderRadius: radius,
-                    side: h.BorderSide(
-                      color: h.Color(index == selected ? p.ink : p.muted),
-                    ),
-                  )
-                : null,
-          ),
+    final face = ChoiceFace.resolve(t, ChoiceKind.radio, w.size, w.color);
+    h.Widget radioTile(int index) {
+      final option = w.options[index];
+      final enabled = !groupDisabled && w.enabledAt(index);
+      final tile = h.RadioListTile<int>(
+        overlayColor: noOverlay,
+        value: index,
+        focusNode: scope != null && index == focusIndex
+            ? FieldTarget.of(context)
+            : null,
+        enabled: enabled,
+        activeColor: face == null ? h.Color(w.ink(p)) : h.Colors.transparent,
+        fillColor: face == null ? null : noOverlay,
+        radioSide: face == null ? null : h.BorderSide.none,
+        radioBackgroundColor: face == null ? null : noOverlay,
+        minLeadingWidth: face?.slot,
+        horizontalTitleGap: face?.gap,
+        minTileHeight: face == null ? null : 48,
+        titleAlignment: face == null ? null : h.ListTileTitleAlignment.center,
+        radioScaleFactor: switch (w.size) {
+          a.ComponentSize.sm => .875,
+          a.ComponentSize.md => 1,
+          a.ComponentSize.lg => 1.25,
+        },
+        title: h.Text(option.label, style: face?.label(enabled)),
+        subtitle: option.description == null
+            ? null
+            : h.Text(
+                option.description!,
+                style: face?.label(enabled, description: true),
+              ),
+        secondary: option.icon == null ? null : render(option.icon!),
+        contentPadding: h.EdgeInsets.symmetric(
+          horizontal: framed ? 10 : 0,
+          vertical: w.variant == a.RadioGroupVariant.cards ? 6 : 0,
         ),
-    ];
+        shape: framed
+            ? h.RoundedRectangleBorder(
+                borderRadius: radius,
+                side: h.BorderSide(
+                  color: h.Color(index == selected ? p.ink : p.muted),
+                ),
+              )
+            : null,
+      );
+      return FieldFeedback(
+        key: h.ValueKey(option.value),
+        theme: t,
+        enabled: enabled,
+        child:
+            face?.decorate(
+              tile,
+              selected: selected == index,
+              enabled: enabled,
+              inset: framed ? 10 : 0,
+            ) ??
+            tile,
+      );
+    }
+
+    final tiles = List<h.Widget>.generate(w.options.length, radioTile);
     final radio = h.RadioGroup<int>(
       groupValue: selected,
       onChanged: w.select,
@@ -1686,6 +1710,12 @@ h.Widget _primitive(
     final change = groupDisabled || scope?.disabled == true
         ? null
         : w.onChanged;
+    final face = ChoiceFace.resolve(
+      t,
+      w is a.ToggleSwitch ? ChoiceKind.toggle : ChoiceKind.checkbox,
+      w.size,
+      w.color,
+    );
     final color = w.color.ink(p);
     final active = h.Color(color);
     final mark = h.Color(
@@ -1693,8 +1723,17 @@ h.Widget _primitive(
     );
     final title = w.label.isEmpty
         ? null
-        : h.Text(w.label, semanticsLabel: w.ariaLabel);
-    final subtitle = w.description == null ? null : h.Text(w.description!);
+        : h.Text(
+            w.label,
+            semanticsLabel: w.ariaLabel,
+            style: face?.label(change != null),
+          );
+    final subtitle = w.description == null
+        ? null
+        : h.Text(
+            w.description!,
+            style: face?.label(change != null, description: true),
+          );
     final compact = title == null && subtitle == null;
     final dense = w.size == a.ComponentSize.sm;
     final h.Widget control;
@@ -1709,14 +1748,25 @@ h.Widget _primitive(
             )
           : h.SwitchListTile(
               overlayColor: noOverlay,
+              contentPadding: face == null ? null : h.EdgeInsets.zero,
+              thumbColor: face == null ? null : noOverlay,
+              trackColor: face == null ? null : noOverlay,
+              trackOutlineColor: face == null ? null : noOverlay,
+              minLeadingWidth: face?.slot,
+              horizontalTitleGap: face?.gap,
+              minTileHeight: face == null
+                  ? null
+                  : face.slot > 72
+                  ? 60
+                  : 48,
               value: w.value,
               title: title,
               dense: dense,
               visualDensity: w.size == a.ComponentSize.lg
                   ? const h.VisualDensity(vertical: 2)
                   : null,
-              activeTrackColor: active,
-              activeThumbColor: mark,
+              activeTrackColor: face == null ? active : null,
+              activeThumbColor: face == null ? mark : null,
               controlAffinity: w.labelLeft
                   ? h.ListTileControlAffinity.trailing
                   : h.ListTileControlAffinity.leading,
@@ -1739,12 +1789,21 @@ h.Widget _primitive(
             )
           : h.CheckboxListTile(
               overlayColor: noOverlay,
+              contentPadding: face == null ? null : h.EdgeInsets.zero,
+              fillColor: face == null ? null : noOverlay,
+              side: face == null ? null : h.BorderSide.none,
+              minLeadingWidth: face?.slot,
+              horizontalTitleGap: face?.gap,
+              minTileHeight: face == null ? null : 48,
+              titleAlignment: face == null
+                  ? null
+                  : h.ListTileTitleAlignment.center,
               value: w.value,
               title: title,
               subtitle: subtitle,
               dense: dense,
-              activeColor: active,
-              checkColor: mark,
+              activeColor: face == null ? active : h.Colors.transparent,
+              checkColor: face == null ? mark : h.Colors.transparent,
               checkboxScaleFactor: w.indicatorSize / 20,
               controlAffinity: h.ListTileControlAffinity.leading,
               onChanged: toggle,
@@ -1754,7 +1813,19 @@ h.Widget _primitive(
       scope,
       h.Semantics(
         label: title == null ? w.ariaLabel : null,
-        child: FieldFeedback(theme: t, enabled: change != null, child: control),
+        child: FieldFeedback(
+          theme: t,
+          enabled: change != null,
+          child:
+              face?.decorate(
+                control,
+                selected: w.value,
+                enabled: change != null,
+                compact: compact,
+                trailing: w is a.ToggleSwitch && w.labelLeft,
+              ) ??
+              control,
+        ),
       ),
       identifier: w.id,
       required: false,
@@ -2128,6 +2199,37 @@ h.Widget _button(
   h.FocusNode? focusNode,
   a.VoidCallback? action,
 }) {
+  final face = w.label != null && !w.truncate && w.icon == null && !w.loading
+      ? t.buttonFace(w.variant, w.size)
+      : null;
+  final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
+  final button = face == null
+      ? _defaultButton(context, w, t, render, focusNode, press)
+      : styledButton(context, w, t, face, focusNode, press);
+  final control = w is a.ChoiceTrigger
+      ? h.MergeSemantics(
+          child: h.Semantics(expanded: w.expanded, child: button),
+        )
+      : w is a.PageButton && w.current
+      ? h.Semantics(selected: true, child: button)
+      : w.pressed == null
+      ? button
+      : h.MergeSemantics(
+          child: h.Semantics(toggled: w.pressed, child: button),
+        );
+  return w.fullWidth
+      ? h.SizedBox(width: double.infinity, child: control)
+      : control;
+}
+
+h.Widget _defaultButton(
+  h.BuildContext context,
+  a.Button w,
+  a.ArcaneTheme t,
+  h.Widget Function(a.Widget) render,
+  h.FocusNode? focusNode,
+  a.VoidCallback? action,
+) {
   final radius = h.BorderRadius.circular(t.radius);
   final p = t.colors;
 
@@ -2170,12 +2272,12 @@ h.Widget _button(
     maxLines: w.truncate ? 1 : null,
     overflow: w.truncate ? h.TextOverflow.ellipsis : null,
   );
-  final button = ControlPress(
+  return ControlPress(
     theme: t,
     builder: (states) => h.FilledButton(
       statesController: states,
       focusNode: focusNode,
-      onPressed: !groupDisabled && w.enabled ? action ?? w.onPressed : null,
+      onPressed: action,
       style: h.FilledButton.styleFrom(
         splashFactory: h.NoSplash.splashFactory,
         overlayColor: h.Colors.transparent,
@@ -2300,20 +2402,6 @@ h.Widget _button(
             ),
     ),
   );
-  final control = w is a.ChoiceTrigger
-      ? h.MergeSemantics(
-          child: h.Semantics(expanded: w.expanded, child: button),
-        )
-      : w is a.PageButton && w.current
-      ? h.Semantics(selected: true, child: button)
-      : w.pressed == null
-      ? button
-      : h.MergeSemantics(
-          child: h.Semantics(toggled: w.pressed, child: button),
-        );
-  return w.fullWidth
-      ? h.SizedBox(width: double.infinity, child: control)
-      : control;
 }
 
 h.Widget _grid(
