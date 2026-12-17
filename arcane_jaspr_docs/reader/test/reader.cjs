@@ -109,6 +109,26 @@ async function run() {
     }
     assert.match(await reader.innerText(), /Ascii/)
     await title('Introduction')
+    await page.setViewportSize({width:375,height:800})
+    await role('button','Browse docs').waitFor()
+    await page.evaluate(()=>document.fonts.ready)
+    const code = page.locator('code').filter({hasText:'package:arcane_jaspr/arcane_jaspr.dart'}).first()
+    await code.waitFor()
+    const importLine = await code.evaluate(node => {
+      const line = node.parentElement
+      let pane = line
+      while (pane && getComputedStyle(pane).overflowX !== 'auto') pane = pane.parentElement
+      return {
+        height:line.getBoundingClientRect().height,
+        lineHeight:parseFloat(getComputedStyle(line).lineHeight),
+        scrollable:pane && pane.scrollWidth > pane.clientWidth,
+        fits:document.documentElement.scrollWidth <= innerWidth + 1
+      }
+    })
+    assert.ok(importLine.height <= importLine.lineHeight + 1 && importLine.scrollable && importLine.fits,
+      'The import should scroll on one line within the phone viewport')
+    await page.setViewportSize({width:1280,height:820})
+    await reader.waitFor()
     const failures = []
     for (const mode of ['light','dark']) {
       if (mode === 'dark') await click('Dark mode')
@@ -202,6 +222,33 @@ async function run() {
     await title('Installation')
     await page.goBack()
     await title('Rich Markdown Blocks')
+    await page.goto(base+'#/jaspr/docs/components/field')
+    const email = page.locator('#demo-field-email')
+    await email.waitFor()
+    for (const width of [320,1280]) {
+      await page.setViewportSize({width,height:820})
+      await role('button',width < 992 ? 'Browse docs' : 'Reader theme').waitFor()
+      const rect = await email.boundingBox()
+      assert.ok(rect.width > 90 && rect.x >= 0 && rect.x + rect.width <= width + 1, 'email field at '+width)
+    }
+    await email.fill('invalid')
+    await article.getByText('Enter an address with an @.',{exact:true}).waitFor()
+    await email.fill('reader@example.org')
+    await article.getByText('Enter an address with an @.',{exact:true}).waitFor({state:'hidden'})
+    await page.goto(base+'#/lexicon/features/ascii-motion')
+    await title('Minimalism Motion')
+    await choose('Minimalism')
+    const replay = article.getByRole('button',{name:'Replay entrance',exact:true})
+    await replay.click()
+    const orbit = article.locator('.au-orbit')
+    await orbit.waitFor()
+    const bounds = await orbit.boundingBox()
+    assert.ok(bounds.width >= 250 && Math.abs(bounds.height - bounds.width) <= 1,
+      'The centered Minimalism orbit should fill its square')
+    await article.getByRole('button',{name:'Pause motion',exact:true}).click()
+    assert.ok(await replay.isDisabled())
+    await article.getByRole('button',{name:'Resume motion',exact:true}).click()
+    assert.ok(await replay.isEnabled())
     assert.deepEqual(errors,[])
     console.log('Reader passed desktop contrast, navigation, live themes, saved pages, reload, resizing and Lexicon links.')
   } finally {

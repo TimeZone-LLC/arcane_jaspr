@@ -1986,6 +1986,64 @@ void main() {
     },
   );
 
+  testClient('scroll targets reveal only within their own document', (
+    tester,
+  ) async {
+    final first = ScrollTargetController();
+    final second = ScrollTargetController();
+    final scroll = web.document.scrollingElement!;
+    final previous = scroll.scrollTop;
+    addTearDown(() => scroll.scrollTop = previous);
+
+    Widget section(ScrollTargetController controller, String label) =>
+        ScrollTargets(
+          controller: controller,
+          child: ScrollTarget(
+            id: 'overview',
+            child: Card(ariaLabel: label, child: Text(label)),
+          ),
+        );
+
+    tester.pumpComponent(
+      ArcaneApp(
+        services: memoryServices(),
+        child: Column(
+          children: [
+            section(first, 'First overview'),
+            const SizedBox(height: 3000),
+            section(second, 'Second overview'),
+            const SizedBox(height: 3000),
+          ],
+        ),
+      ),
+    );
+    await pumpEventQueue();
+    scroll.scrollTop = 0;
+    final top = web.document.querySelector('[aria-label="First overview"]')!;
+    final bottom = web.document.querySelector(
+      '[aria-label="Second overview"]',
+    )!;
+    expect(
+      bottom.getBoundingClientRect().top,
+      greaterThan(web.window.innerHeight),
+    );
+
+    second.reveal('missing');
+    expect(scroll.scrollTop, 0);
+    second.reveal('overview');
+    await pumpEventQueue();
+    expect(bottom.getBoundingClientRect().top, closeTo(0, 1));
+    expect(top.getBoundingClientRect().bottom, lessThan(0));
+
+    first.reveal('overview');
+    await pumpEventQueue();
+    expect(top.getBoundingClientRect().top, closeTo(0, 1));
+    expect(
+      bottom.getBoundingClientRect().top,
+      greaterThan(web.window.innerHeight),
+    );
+  });
+
   testClient(
     'virtual lists retain the DOM node and report only actual offset changes',
     (tester) async {

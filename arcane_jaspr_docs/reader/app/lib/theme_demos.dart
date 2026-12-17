@@ -9,6 +9,7 @@ import 'package:arcane_ui/arcane_ui.dart';
 Widget? themeDemo(String pageId) => switch (pageId) {
   'jaspr/ascii' => const _AsciiShowcase(),
   'jaspr/minimalism' => const _MinimalismShowcase(),
+  'lexicon/features/ascii-motion' => const _LexiconMotion(),
   _ => null,
 };
 
@@ -478,6 +479,92 @@ class _ImageStudyState extends State<_ImageStudy> {
           ),
           _copy(this, 'image', () => picture.text),
         ]),
+      ],
+    );
+  }
+}
+
+// Lexicon exposes this specimen only with the Minimalism stylesheet active.
+class _LexiconMotion extends StatefulWidget {
+  const _LexiconMotion();
+  @override
+  State<_LexiconMotion> createState() => _LexiconMotionState();
+}
+
+class _LexiconMotionState extends State<_LexiconMotion> {
+  bool paused = false;
+  int replay = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.theme;
+    if (originalChrome(theme).id != 'minimalism') {
+      return const Text(
+        'Select Minimalism in the stylesheet menu to view this example.',
+      );
+    }
+    final moving = !paused && !theme.reducedMotion;
+    return Collection(
+      children: [
+        Collection(
+          key: Key('entrance-$replay'),
+          children: [
+            MinimalismDatum(
+              label: 'Motion specimen',
+              value: 'Minimalism',
+              animated: moving,
+            ),
+            MinimalismReveal(
+              animated: moving,
+              child: const Text(
+                'Space for the words.',
+                style: TextStyle(
+                  fontSize: 40,
+                  height: 1.02,
+                  letterSpacing: -2.2,
+                ),
+              ),
+            ),
+            MinimalismReveal(
+              animated: moving,
+              delay: const Duration(milliseconds: 100),
+              child: const Text(
+                'Open space, fine lines, and a quiet orbit. Labels resolve once; the page stays readable.',
+                muted: true,
+              ),
+            ),
+            MinimalismText(
+              'Paper / ink / motion',
+              motion: moving
+                  ? MinimalismTextMotion.decode
+                  : MinimalismTextMotion.none,
+              duration: const Duration(milliseconds: 850),
+            ),
+            Center(
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: MinimalismOrbit(animated: moving),
+              ),
+            ),
+          ],
+        ),
+        _row([
+          Button.ghost(
+            label: moving ? 'Pause motion' : 'Resume motion',
+            disabled: theme.reducedMotion,
+            onPressed: () => setState(() => paused = !paused),
+          ),
+          Button.ghost(
+            label: 'Replay entrance',
+            disabled: !moving,
+            onPressed: () => setState(() => replay++),
+          ),
+          Text(moving ? 'Motion enabled' : 'Motion paused'),
+        ]),
+        const Text(
+          'Your system’s reduced-motion preference takes priority.',
+          muted: true,
+        ),
       ],
     );
   }

@@ -499,14 +499,17 @@ class _ArticleState extends State<Article> {
     final embedded = themeDemo(page.id);
     final title =
         page.id != 'lexicon' &&
-        embedded == null &&
+        (embedded == null || page.id.startsWith('lexicon/')) &&
         !(nodes.firstOrNull is md.Element &&
             (nodes.first as md.Element).tag == 'h1');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (embedded != null) ...[embedded, const SizedBox(height: 32)],
+        if (embedded != null && !title) ...[
+          embedded,
+          const SizedBox(height: 32),
+        ],
         if (demo != null && code != null) ...[
           preview(demo!, code),
           const SizedBox(height: 24),
@@ -540,6 +543,10 @@ class _ArticleState extends State<Article> {
             Container(height: 1, color: Color(style.border)),
             const SizedBox(height: 24),
           ],
+        ],
+        if (embedded != null && title) ...[
+          embedded,
+          const SizedBox(height: 32),
         ],
         blocks(nodes),
       ],

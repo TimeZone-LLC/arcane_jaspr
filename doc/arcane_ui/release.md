@@ -205,6 +205,7 @@ The [native showcase](../../showcase/arcane_ui/native/test/showcase_test.dart), 
 | Align, ArcaneAspectRatio, AspectRatio, SizedBox, Center, Padding, Container, ArcaneBox | Check the wide and square boxes in the recovered record, auto margins and a complete rounded border. |
 | Stack, Positioned, FabSocket, Fab | Open the floating action after recovering a record. Verify its position and that one press adds one record. |
 | Carpet, ResponsiveGrid, ResizableLayout | Reduce the available width to 320, resize the divider with the keyboard and restore the previous size. No content should force a wider page. |
+| ScrollTargets | Open two documents with the same section name. Each contents link should scroll only its own document. |
 | ArcaneScrollArea, ArcaneScrollRailLayout, ArcaneScrollRail, SingleChildScrollView | Scroll the history rail independently. Reopen it and check restoration and compact stacking. |
 | ListView, ArcaneVirtualScroll | Scroll to the end of a long list, replace its data with a shorter list and check the final visible record and scroll position. |
 | Text, RichText, Markdown, ArcaneKbd, ArcaneSeparator | Check inline styles and headings, escaped markup, key combinations and wrapping captions at enlarged text sizes. |
@@ -247,6 +248,7 @@ Run the [Flutter adapter tests](../../packages/arcane_ui_flutter/test/), [native
 
 | Widget | Action and expected result |
 |---|---|
+| ScrollTarget | Jump to an offscreen heading. Rename or remove it and confirm that the old link leaves the scroll position unchanged. |
 | ArcaneAccordion, ArcaneDisclosure | Expand a section, change its contents and check the parent selection and editor state. |
 | ArcaneAlert | Dismiss an alert and keep the accepted value. |
 | ArcaneAuthProvider | Change accounts and check that the route guard reevaluates access. |

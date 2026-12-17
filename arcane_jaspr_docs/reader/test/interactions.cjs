@@ -31,6 +31,9 @@ async function state(control) {
     for (const animation of el.getAnimations()) animation.finish()
     const s = getComputedStyle(el)
     return {
+      card: el.dataset.arcaneControl === 'card',
+      ornament: el.hasAttribute('data-ascii-label') ? getComputedStyle(el,'::after').content : null,
+      color: s.color, fill: s.backgroundColor,
       shadow: s.boxShadow, filter: s.filter, opacity: Number(s.opacity),
       edge: getComputedStyle(el,'::after').boxShadow,
       translate: s.translate, scale: s.scale, select: s.userSelect
@@ -39,10 +42,19 @@ async function state(control) {
 }
 
 const checkPressed = {
-  ascii: s => assert.match(s.shadow, /2px/),
+  ascii: s => {
+    if (s.card) return assert.match(s.shadow, /2px/)
+    assert.equal(s.shadow, 'none')
+    assert.match(s.ornament, /✓/)
+    assert.equal(s.color, 'rgb(20, 117, 69)')
+  },
   minimalism: s => assert.equal(s.filter, 'brightness(0.92)'),
   win95: s => assert.equal(s.shadow.match(/inset/g)?.length, 4),
-  shadcn: s => assert.equal(s.opacity, 0.9),
+  shadcn: s => {
+    if (s.card) return assert.equal(s.opacity, 0.9)
+    assert.equal(s.opacity, 1)
+    assert.equal(s.fill, 'rgba(9, 9, 11, 0.9)')
+  },
   neon: s => assert.equal(s.opacity, 0.88),
   neucomic: s => assert.equal(parseFloat(s.translate), 3),
   neubrutalism: s => assert.equal(parseFloat(s.translate), 2)

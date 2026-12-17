@@ -2088,6 +2088,47 @@ void main() {
     },
   );
 
+  testWidgets('document targets reveal the requested section', (tester) async {
+    final targets = ScrollTargetController();
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: memoryServices(),
+        child: ScrollTargets(
+          controller: targets,
+          child: const Center(
+            child: ArcaneScrollArea.vertical(
+              height: 160,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ScrollTarget(id: 'start', child: Text('Introduction')),
+                  SizedBox(height: 420),
+                  ScrollTarget(id: 'end', child: Text('References')),
+                  SizedBox(height: 180),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final start = find.text('Introduction');
+    final end = find.text('References');
+    final scroll = f.Scrollable.of(tester.element(start)).position;
+    expect(start.hitTestable(), findsOneWidget);
+    expect(end.hitTestable(), findsNothing);
+    targets.reveal('end');
+    await tester.pumpAndSettle();
+    expect(scroll.pixels, greaterThan(400));
+    expect(end.hitTestable(), findsOneWidget);
+    expect(start.hitTestable(), findsNothing);
+    targets.reveal('start');
+    await tester.pumpAndSettle();
+    expect(scroll.pixels, 0);
+    expect(start.hitTestable(), findsOneWidget);
+  });
+
   testWidgets(
     'both scroll axes have independent positions and retain them on rebuild',
     (tester) async {

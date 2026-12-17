@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
+import 'package:arcane_docs/theme_demos.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
@@ -63,6 +65,9 @@ void main([List<String> args = const []]) {
     );
     final field = RegExp(r'^component: (.+)$', multiLine: true);
     final keys = <String>{
+      for (final page in book.pages)
+        if (page.component != null && themeDemo(page.id) == null)
+          page.component!,
       for (final file in directory.listSync().whereType<File>())
         if (file.path.endsWith('.md'))
           for (final match in field.allMatches(file.readAsStringSync()))

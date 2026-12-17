@@ -245,6 +245,8 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "SafeArea","SafeArea","SafeArea"
 "Screen","StatelessWidget","StatelessWidget"
 "ScreenFrame","ScreenFrame","ScreenFrame"
+"ScrollTarget","StatefulWidget","StatefulWidget"
+"ScrollTargets","InheritedWidget","InheritedWidget"
 "Search","StatefulWidget","StatefulWidget"
 "Section","StatelessWidget","StatelessWidget"
 "Selector","StatelessWidget","StatelessWidget"

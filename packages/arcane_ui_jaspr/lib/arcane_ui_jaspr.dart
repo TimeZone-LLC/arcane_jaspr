@@ -964,12 +964,16 @@ h.Component _primitive(
     return id == null ? area : _ScrollMemory(id, area);
   }
   if (w is a.SingleChildScrollView) {
-    return box(w.child, {
-      if (w.scrollDirection == a.Axis.vertical)
-        'overflow-y': 'auto'
-      else
-        'overflow-x': 'auto',
-    });
+    if (w.scrollDirection == a.Axis.vertical) {
+      return box(w.child, {'overflow-y': 'auto'});
+    }
+    // Like a horizontal Flutter viewport, let the child take its natural
+    // width. Otherwise the browser wraps code before it can scroll.
+    return _el(
+      'div',
+      css: {'overflow-x': 'auto'},
+      children: [box(w.child, {'width': 'max-content', 'min-width': '100%'})],
+    );
   }
   if (w is a.ListView) return _VirtualList(w, host);
   if (w is a.ArcaneDirection) {
@@ -1228,6 +1232,7 @@ h.Component _primitive(
       },
       css: {
         if (w.fillWidth) 'width': '100%',
+        'max-width': '100%',
         'background': _color(w.background(p)),
         // Even a zero-width themed border retains its color for CSS transitions.
         'border': w.border && w.variant != a.CardVariant.ghost
@@ -1299,6 +1304,10 @@ h.Component _primitive(
       },
       css: {
         'container-type': 'inline-size',
+        // Inline containment hides the field's preferred width from a
+        // shrink-wrapped parent, such as a centered component preview.
+        'contain-intrinsic-inline-size': '32rem',
+        'max-width': '100%',
         if (grouped) ...{
           'margin': '0',
           'border': 'none',

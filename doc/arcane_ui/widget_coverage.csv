@@ -136,7 +136,7 @@ AsciiDivider,false,true,true
 AsciiField,true,true,true
 AsciiFrame,false,true,true
 AsciiHeading,false,true,true
-AsciiImage,false,true,true
+AsciiImage,true,true,true
 AsciiMotionScope,false,true,true
 AsciiNebula,false,true,true
 AsciiRadialMeter,true,true,true
@@ -245,12 +245,14 @@ Row,true,true,true
 SafeArea,true,true,true
 Screen,true,true,true
 ScreenFrame,true,true,true
+ScrollTarget,false,true,true
+ScrollTargets,false,true,true
 Search,false,true,true
 Section,false,true,true
 Selector,false,true,true
 SingleChildScrollView,true,true,true
 SizedBox,true,true,true
-Slider,false,true,true
+Slider,true,true,true
 SliderTrack,true,true,true
 SliverScreen,true,true,true
 Spacer,false,true,true
@@ -269,5 +271,5 @@ Tile,false,true,true
 ToastStack,true,true,true
 ToastSurface,true,true,true
 ToggleSwitch,true,true,true
-Tooltip,false,true,true
+Tooltip,true,true,true
 Wrap,true,true,true

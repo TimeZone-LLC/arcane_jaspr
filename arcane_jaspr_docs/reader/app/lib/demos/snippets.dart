@@ -100,18 +100,27 @@ const _snippets = <String, String>{
     if (state.result.isNotEmpty) Text(state.result),
   ],
 );''',
-  'button-group': r'''Widget buttonGroupExample(int page, ValueChanged<int> turn) => ButtonGroup(
-  children: [
-    Button.outline(
-      label: 'Back',
-      disabled: page == 1,
-      onPressed: () => turn(page - 1),
-    ),
-    Text('$page / 5'),
-    Button(label: 'Next', disabled: page == 5, onPressed: () => turn(page + 1)),
-  ],
-);''',
-  'calendar': r'''Widget calendarExample(DateTime? day, ValueChanged<DateTime?> select) =>
+  'button-group': r'''Widget buttonGroupExample(String action, ValueChanged<String> select) {
+  final actions = [
+    Button.secondary(label: 'Back', onPressed: () => select('Back')),
+    Button.primary(label: 'Continue', onPressed: () => select('Continue')),
+  ];
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text('Button group'),
+      ButtonGroup(children: actions),
+      const Gutter.medium(),
+      const Text('Toolbar'),
+      ArcaneToolbar(children: actions),
+      const Gutter.medium(),
+      const Text('Button panel'),
+      ButtonPanel(children: actions),
+      Text(action),
+    ],
+  );
+}''',
+  'calendar': r'''Widget calendarExample(DateTime day, ValueChanged<DateTime> select) =>
     ArcaneCalendar(selected: day, onSelect: select);''',
   'card': r'''Widget cardExample() => const Card(
   child: Collection(
@@ -130,11 +139,12 @@ const _snippets = <String, String>{
   ],
 );''',
   'chart': r'''Widget chartExample() => const ArcaneChart(
-  title: 'Notes per day',
+  title: 'Revenue',
   points: [
-    ArcaneChartPoint(label: 'Mon', value: 3),
-    ArcaneChartPoint(label: 'Tue', value: 7),
-    ArcaneChartPoint(label: 'Wed', value: 5),
+    ArcaneChartPoint(label: 'Jan', value: 12),
+    ArcaneChartPoint(label: 'Feb', value: 18),
+    ArcaneChartPoint(label: 'Mar', value: 16),
+    ArcaneChartPoint(label: 'Apr', value: 24),
   ],
 );''',
   'checkbox': r'''Widget checkboxExample(
@@ -248,24 +258,31 @@ const _snippets = <String, String>{
         ),
       ],
     );''',
-  'data-table': r'''Widget dataTableExample() => DataTable<String>(
-  label: 'City guides',
-  items: const ['Kyoto', 'Athens', 'Lisbon'],
-  columns: [
-    DataColumn(
-      header: 'City',
-      sortable: true,
-      compare: (a, b) => a.compareTo(b),
-      builder: (city) => Text(city),
-    ),
-    DataColumn(
-      header: 'Days',
-      builder: (city) => Text(city == 'Kyoto' ? '4' : '3'),
-    ),
-  ],
+  'data-table': r'''Widget dataTableExample() => Container(
+  constraints: const BoxConstraints(minHeight: 220),
+  child: DataTable<({String name, String role, String status})>(
+    label: 'Users',
+    items: const [
+      (name: 'Alex', role: 'Admin', status: 'Active'),
+      (name: 'Sam', role: 'Editor', status: 'Pending'),
+      (name: 'Rae', role: 'Viewer', status: 'Active'),
+    ],
+    columns: [
+      DataColumn(header: 'Name', builder: (user) => Text(user.name)),
+      DataColumn(header: 'Role', builder: (user) => Text(user.role)),
+      DataColumn(header: 'Status', builder: (user) => Text(user.status)),
+    ],
+  ),
 );''',
   'date-picker': r'''Widget datePickerExample(DateTime? date, ValueChanged<DateTime?> select) =>
-    ArcaneDatePicker(label: 'Publish date', value: date, onChanged: select);''',
+    Container(
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: ArcaneDatePicker(
+        label: 'Start date',
+        value: date,
+        onChanged: select,
+      ),
+    );''',
   'dialog': r'''Widget dialogExample(bool open, ValueChanged<bool> show) => Collection(
   children: [
     Button(label: 'View details', onPressed: () => show(true)),
@@ -301,14 +318,76 @@ const _snippets = <String, String>{
     ),
   ],
 );''',
-  'dropdown-menu': r'''Widget dropdownMenuExample(String role, ValueChanged<String> select) =>
-    ArcaneDropdownMenu(
-      trigger: Button.outline(label: role, icon: ArcaneIcon.chevronDown()),
-      items: [
-        for (final name in ['Reader', 'Editor', 'Owner'])
-          MenuItemAction(label: name, onSelect: () => select(name)),
+  'dropdown-menu': r'''Widget dropdownMenuExample(
+  ({String action, bool status, bool details, String density}) state,
+  ValueChanged<({String action, bool status, bool details, String density})>
+  update,
+) {
+  void change({String? action, bool? status, bool? details, String? density}) {
+    update((
+      action: action ?? state.action,
+      status: status ?? state.status,
+      details: details ?? state.details,
+      density: density ?? state.density,
+    ));
+  }
+
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        ArcaneDropdownMenu(
+          trigger: const Button.secondary(label: 'Open menu'),
+          items: [
+            MenuItemAction(
+              label: 'Profile',
+              onSelect: () => change(action: 'Profile selected'),
+            ),
+            MenuItemAction(
+              label: 'Billing',
+              onSelect: () => change(action: 'Billing selected'),
+            ),
+            const MenuItemSeparator(),
+            MenuItemCheckbox(
+              label: 'Show status',
+              checked: state.status,
+              onChanged: (value) => change(status: value),
+            ),
+            MenuItemCheckbox(
+              label: 'Show details',
+              checked: state.details,
+              onChanged: (value) => change(details: value),
+            ),
+            const MenuItemCheckbox(
+              label: 'Required setting',
+              checked: true,
+              disabled: true,
+            ),
+            const MenuItemSeparator(),
+            for (final density in ['Comfortable', 'Compact'])
+              MenuItemRadio(
+                label: density,
+                group: 'demo-menu-density',
+                value: density,
+                selected: density == state.density,
+                onChanged: (value) => change(density: value),
+              ),
+            const MenuItemSeparator(),
+            MenuItemAction(
+              label: 'Sign out',
+              destructive: true,
+              onSelect: () => change(action: 'Sign out selected'),
+            ),
+          ],
+        ),
+        Text(state.action),
       ],
-    );''',
+    ),
+  );
+}''',
   'empty': r'''Widget emptyExample(bool created, ValueChanged<bool> create) => created
     ? Button.outline(label: 'Remove note', onPressed: () => create(false))
     : ArcaneEmptyState(
@@ -316,20 +395,37 @@ const _snippets = <String, String>{
         description: 'Save your first idea here.',
         action: Button(label: 'New note', onPressed: () => create(true)),
       );''',
-  'field': r'''Widget fieldExample(String name, ValueChanged<String> change) =>
-    ArcaneFormField(
-      controlId: 'pen-name',
-      children: [
-        const ArcaneFieldLabel('Pen name'),
-        TextInput(
-          id: 'pen-name',
-          value: name,
-          onChanged: change,
-          fullWidth: true,
-        ),
-        const ArcaneFieldDescription('Shown below your article.'),
-      ],
-    );''',
+  'field': r'''Widget fieldExample(String email, ValueChanged<String> setEmail) {
+  final invalid = email.isNotEmpty && !email.contains('@');
+  return ArcaneFieldGroup(
+    children: [
+      ArcaneFormField(
+        controlId: 'demo-field-email',
+        orientation: FieldOrientation.responsive,
+        invalid: invalid,
+        children: [
+          const ArcaneFieldLabel('Email'),
+          ArcaneFieldContent(
+            children: [
+              TextInput(
+                id: 'demo-field-email',
+                placeholder: 'name@company.com',
+                value: email,
+                fullWidth: true,
+                onChanged: setEmail,
+              ),
+              const ArcaneFieldDescription(
+                'We only use this for account notices.',
+              ),
+              if (invalid)
+                const ArcaneFieldError('Enter an address with an @.'),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}''',
   'hover-card': r'''Widget hoverCardExample() => const ArcaneHoverCard(
   trigger: Button.outline(label: '@jules'),
   content: Text('Jules Lee · Editor'),
@@ -677,5 +773,268 @@ const _snippets = <String, String>{
     Text('A footpath leads down to the old pier.'),
     Text('Jules Lee · 6 min read', muted: true),
   ],
+);''',
+  'aliases': r'''Widget aliasesExample(String result, ValueChanged<String> change) => ArcaneBox(
+  maxWidth: 460,
+  padding: PaddingPreset.lg,
+  background: Background.backgroundSecondary,
+  border: BorderPreset.subtle,
+  borderRadius: Radius.md,
+  child: Collection(
+    gap: 8,
+    children: [
+      const Text.heading3('Widget aliases'),
+      const Text.body('Compose layout with the same surface primitives.'),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          Button.primary(
+            label: 'Save',
+            onPressed: () => change('Save selected.'),
+          ),
+          Button.secondary(
+            label: 'Cancel',
+            onPressed: () => change('Cancel selected.'),
+          ),
+        ],
+      ),
+      if (result.isNotEmpty) Text(result),
+    ],
+  ),
+);''',
+  'borders': r'''Widget bordersExample() {
+  Widget tile(
+    String label,
+    BorderPreset border,
+    Radius radius,
+    Shadow shadow,
+  ) => ArcaneBox(
+    width: 120,
+    padding: PaddingPreset.lg,
+    background: Background.surface,
+    border: border,
+    borderRadius: radius,
+    shadow: shadow,
+    child: Text.body(label, textAlign: TextAlign.center),
+  );
+  return Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      tile('Subtle', BorderPreset.subtle, Radius.sm, Shadow.none),
+      tile('Accent', BorderPreset.accentThick, Radius.md, Shadow.sm),
+      tile('Dashed', BorderPreset.dashedStandard, Radius.none, Shadow.none),
+    ],
+  );
+}''',
+  'colors': r'''Widget colorsExample() {
+  Widget tile(String label, Background background, TextColor color) =>
+      ArcaneBox(
+        width: 120,
+        padding: PaddingPreset.lg,
+        background: background,
+        border: BorderPreset.standard,
+        borderRadius: Radius.md,
+        child: Text.body(label, color: color, textAlign: TextAlign.center),
+      );
+  return Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      tile('Surface', Background.surface, TextColor.primary),
+      tile('Primary', Background.primary, TextColor.onPrimary),
+      tile('Info', Background.info, TextColor.infoForeground),
+    ],
+  );
+}''',
+  'display': r'''Widget displayExample() => const ArcaneBox(
+  maxWidth: 520,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  child: Wrap(
+    alignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      ArcaneStatusBadge.secondary('Wrap'),
+      ArcaneStatusBadge.secondary('Align'),
+      ArcaneStatusBadge.secondary('Justify'),
+      ArcaneStatusBadge.secondary('Gap'),
+    ],
+  ),
+);''',
+  'effects': r'''Widget effectsExample(bool elevated, ValueChanged<bool> change) => ArcaneBox(
+  maxWidth: 460,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  shadow: elevated ? Shadow.lg : Shadow.md,
+  children: [
+    const Text.heading3('Theme effects'),
+    const Text.body('Effects remain tied to the active stylesheet.'),
+    Button.secondary(
+      label: elevated ? 'Reduce elevation' : 'Increase elevation',
+      onPressed: () => change(!elevated),
+    ),
+  ],
+);''',
+  'spacing': r'''Widget spacingExample(String result, ValueChanged<String> change) => ArcaneBox(
+  maxWidth: 420,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  child: Collection(
+    gap: Gap.md.value,
+    children: [
+      Button.primary(
+        label: 'First action',
+        onPressed: () => change('First action selected.'),
+      ),
+      Button.secondary(
+        label: 'Second action',
+        onPressed: () => change('Second action selected.'),
+      ),
+      Button.ghost(
+        label: 'Quiet action',
+        onPressed: () => change('Quiet action selected.'),
+      ),
+      if (result.isNotEmpty) Text(result),
+    ],
+  ),
+);''',
+  'styling': r'''Widget stylingExample(
+  ({bool elevated, String result}) state,
+  ValueChanged<({bool elevated, String result})> change,
+) => ArcaneBox(
+  maxWidth: 520,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  shadow: state.elevated ? Shadow.md : Shadow.none,
+  children: [
+    const ArcaneStatusBadge.info('Live stylesheet'),
+    const Text.heading3('Renderer-owned styling'),
+    const Text.body(
+      'Swap stylesheet, palette, or theme without changing this widget.',
+    ),
+    Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Button.primary(
+          label: 'Primary action',
+          onPressed: () => change((
+            elevated: state.elevated,
+            result: 'Primary action selected.',
+          )),
+        ),
+        Button.secondary(
+          label: state.elevated ? 'Flatten' : 'Raise',
+          onPressed: () =>
+              change((elevated: !state.elevated, result: state.result)),
+        ),
+      ],
+    ),
+    if (state.result.isNotEmpty) Text(state.result),
+  ],
+);''',
+  'theming': r'''Widget themingExample(String result, ValueChanged<String> change) => ArcaneBox(
+  maxWidth: 500,
+  padding: PaddingPreset.lg,
+  background: Background.card,
+  border: BorderPreset.accent,
+  borderRadius: Radius.md,
+  shadow: Shadow.sm,
+  children: [
+    const Text.heading3('Theme-owned controls'),
+    const Text.body(
+      'Buttons, badges, and surfaces inherit the active renderer.',
+    ),
+    Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Button.primary(
+          label: 'Primary',
+          onPressed: () => change('Primary selected.'),
+        ),
+        Button.secondary(
+          label: 'Secondary',
+          onPressed: () => change('Secondary selected.'),
+        ),
+      ],
+    ),
+    if (result.isNotEmpty) Text(result),
+  ],
+);''',
+  'tokens': r'''Widget tokensExample(String result, ValueChanged<String> change) => ArcaneBox(
+  maxWidth: 520,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  children: [
+    const Text.heading3('Token-driven surface'),
+    const Text.body(
+      'The same tokens resolve through the active stylesheet and palette.',
+    ),
+    const Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        ArcaneStatusBadge.primary('Primary'),
+        ArcaneStatusBadge.success('Success'),
+        ArcaneStatusBadge.warning('Warning'),
+      ],
+    ),
+    Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Button.primary(
+          label: 'Confirm',
+          onPressed: () => change('Confirm selected.'),
+        ),
+        Button.secondary(
+          label: 'Cancel',
+          onPressed: () => change('Cancel selected.'),
+        ),
+      ],
+    ),
+    if (result.isNotEmpty) Text(result),
+  ],
+);''',
+  'typography-styles': r'''Widget typographyStylesExample() => const ArcaneBox(
+  maxWidth: 500,
+  padding: PaddingPreset.lg,
+  background: Background.surface,
+  border: BorderPreset.standard,
+  borderRadius: Radius.md,
+  child: Collection(
+    gap: 8,
+    children: [
+      Text.heading2('Heading'),
+      Text.subheading('Subheading'),
+      Text.body('Body copy adapts per stylesheet without page-specific CSS.'),
+      Text.bodySmall('Small copy and captions keep their hierarchy.'),
+    ],
+  ),
 );''',
 };

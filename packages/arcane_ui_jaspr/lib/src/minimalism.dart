@@ -210,7 +210,7 @@ const _minimalismCss = r'''
 .arcane-ui .au-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .arcane-ui .au-unit{position:relative}
 .arcane-ui .au-cursor{opacity:0}
-.arcane-ui .au-orbit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;width:100%;aspect-ratio:1;container-type:inline-size;isolation:isolate}
+.arcane-ui .au-orbit{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;width:100%;aspect-ratio:1;container-type:inline-size;contain-intrinsic-inline-size:260px;isolation:isolate}
 .arcane-ui .au-guides{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted)}
 .arcane-ui .au-guides>span{position:absolute;border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:50%}
 .arcane-ui .au-guides>span::before,.arcane-ui .au-guides>span::after{position:absolute;content:'+';top:50%;left:0;transform:translate(-50%,-50%);font: .7rem/1 monospace}

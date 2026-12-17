@@ -1,6 +1,6 @@
 # Arcane Docs reader
 
-Search Arcane Jaspr and Lexicon, save articles, and try 56 interactive component examples with matching Dart source. The shared Dart app in `app/` runs in the Jaspr web host and the Flutter native host. The [existing documentation site](../README.md) has its own build and deployment.
+Search Arcane Jaspr and Lexicon, save articles, and try 66 component and styling examples with matching Dart source. The shared Dart app in `app/` runs in the Jaspr web host and the Flutter native host. The [existing documentation site](../README.md) has its own build and deployment.
 
 ## Switch themes
 
