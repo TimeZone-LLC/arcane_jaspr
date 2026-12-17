@@ -36,3 +36,26 @@ Open `native/build/windows/x64/runner/Release/arcane_native.exe` with the defaul
 - Return the tested Git SHA, command results, images, profile and any reproducible problems. Zip the complete Release directory. Keep fixes on a separate branch and preserve the existing Arcane Jaspr API.
 
 See the [release guide](release.md) for additional behavior and accessibility checks.
+
+## Build and verify Arcane Docs
+
+Use the same checkout and PowerShell session. Pub fetches the pinned Arcane Lexicon revision automatically. The test opens the reader, searches for Button and interacts with its preview.
+
+```powershell
+Set-Location "$root/arcane_jaspr_docs/reader/app"
+dart pub get
+dart run tool/book.dart --check
+dart test
+Set-Location ../native
+flutter pub get
+flutter analyze
+flutter test
+flutter test -d windows integration_test/docs_test.dart
+Set-Location ..
+dart $cli check
+dart $cli build windows
+$release = 'native/build/windows/x64/runner/Release'
+Start-Process "$release/arcane_docs_native.exe"
+```
+
+Try Jaspr and Lexicon, follow a link, copy a snippet, change the preview theme, save a page and enable dark mode. Resize to a narrow window and reopen the app to check saved pages and appearance. Record any failures with screenshots. After closing the app, package the whole folder with `Compress-Archive -Path "$release/*" -DestinationPath Arcane-Docs-Windows.zip`.

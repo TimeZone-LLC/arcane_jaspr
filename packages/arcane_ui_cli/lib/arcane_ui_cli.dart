@@ -503,9 +503,13 @@ Future<void> checkProject() async {
   if (supported.any((target) => !targets.contains(target))) {
     throw const FormatException('Unsupported target in arcane.yaml');
   }
+  YamlMap readSpec(String dir) =>
+      loadYaml(File('$dir/pubspec.yaml').readAsStringSync()) as YamlMap;
+
+  final app = readSpec('app');
+  final appName = app['name'] as String;
   for (final dir in ['app', 'web', 'native']) {
-    final spec =
-        loadYaml(File('$dir/pubspec.yaml').readAsStringSync()) as YamlMap;
+    final spec = dir == 'app' ? app : readSpec(dir);
     final deps = (spec['dependencies'] as YamlMap).keys.cast<String>().toSet();
     final forbidden = switch (dir) {
       'app' => {
@@ -521,12 +525,14 @@ Future<void> checkProject() async {
       _ => {'jaspr', 'arcane_ui_jaspr'},
     };
     validateDependencies(dir, spec['name'] as String, deps, forbidden);
-    if (dir != 'app' &&
-        (!deps.contains('arcane_app') ||
-            !deps.contains(
-              dir == 'web' ? 'arcane_ui_jaspr' : 'arcane_ui_flutter',
-            ))) {
-      throw FormatException('Missing $dir adapter or shared application');
+    if (dir == 'app') continue;
+    final adapter = dir == 'web' ? 'arcane_ui_jaspr' : 'arcane_ui_flutter';
+    for (final requiredPackage in [appName, adapter]) {
+      if (!deps.contains(requiredPackage)) {
+        throw FormatException(
+          'Missing dependency on $requiredPackage in $dir/pubspec.yaml',
+        );
+      }
     }
   }
   validateImports('app/lib');

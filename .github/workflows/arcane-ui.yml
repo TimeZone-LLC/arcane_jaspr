@@ -136,6 +136,16 @@ jobs:
           npx playwright install --with-deps webkit
           npm run test:webkit
           node performance.cjs
+      - name: Verify the Arcane Docs book, static HTML and browser interactions
+        working-directory: arcane_jaspr_docs/reader
+        run: |
+          (cd app && dart pub get && dart run tool/book.dart --check && dart analyze && dart test)
+          (cd web && dart pub get && jaspr build && dart analyze && dart test)
+          cd test
+          npm install --ignore-scripts --no-audit --no-fund
+          CHROME_EXECUTABLE="$(which google-chrome)" npm test
+          npx playwright install --with-deps webkit
+          npm test -- --webkit
       - uses: actions/upload-artifact@v4
         with:
           name: web
@@ -167,6 +177,16 @@ jobs:
           channel: stable
       - working-directory: packages/arcane_ui_flutter
         run: flutter pub get && flutter analyze --no-fatal-infos
+      - name: Check Arcane Docs navigation and compact article layouts
+        if: matrix.target == 'linux'
+        working-directory: arcane_jaspr_docs/reader/native
+        run: flutter pub get && flutter analyze && flutter test
+      - name: Build the Arcane Docs macOS release and verify its signature
+        if: matrix.target == 'macos'
+        working-directory: arcane_jaspr_docs/reader/native
+        run: |
+          flutter build macos --release
+          codesign --verify --strict --deep "build/macos/Build/Products/Release/Arcane Docs.app"
       - name: Verify desktop widgets, contrast, layout and theme images
         if: matrix.target == 'linux' || matrix.target == 'macos' || matrix.target == 'windows'
         working-directory: packages/arcane_ui_flutter

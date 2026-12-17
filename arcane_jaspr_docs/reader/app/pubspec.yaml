@@ -1,0 +1,16 @@
+name: arcane_docs
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  arcane_lexicon_core:
+    git:
+      url: https://github.com/TimeZone-LLC/arcane_lexicon.git
+      path: packages/arcane_lexicon_core
+      ref: 8a90e08f98b50b7fda0e6023e7bc5cd44e560e44
+  arcane_ui: {path: ../../../packages/arcane_ui}
+  markdown: ^7.3.0
+dev_dependencies:
+  test: ^1.29.0
+  lints: ^6.1.0

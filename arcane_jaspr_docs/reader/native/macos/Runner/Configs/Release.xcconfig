@@ -1,0 +1,6 @@
+#include "../../Flutter/Flutter-Release.xcconfig"
+#include "Warnings.xcconfig"
+
+// Dart 3.13.7 drops Flutter's _Rect FFI class when inlining nested
+// macOS window callbacks. Keep first-level inlining for this host.
+EXTRA_GEN_SNAPSHOT_OPTIONS = --inlining-depth-threshold=1

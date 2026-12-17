@@ -1,0 +1,3 @@
+PRODUCT_NAME = Arcane Docs
+PRODUCT_BUNDLE_IDENTIFIER = dev.arcane.docs
+PRODUCT_COPYRIGHT = Copyright © 2026 dev.arcane. All rights reserved.

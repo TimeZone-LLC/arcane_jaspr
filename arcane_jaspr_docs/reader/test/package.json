@@ -1,0 +1,6 @@
+{
+  "name": "arcane-docs-checks",
+  "private": true,
+  "scripts": {"test": "node reader.cjs"},
+  "devDependencies": {"playwright": "1.66.0"}
+}
