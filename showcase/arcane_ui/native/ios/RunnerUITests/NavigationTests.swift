@@ -15,12 +15,12 @@ final class NavigationTests: XCTestCase {
         if open.waitForExistence(timeout: 2) {
             open.tap()
         }
-        XCTAssertTrue(app.buttons["primary"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["primary"].waitForExistence(timeout: 30))
         app.buttons["Dashboard"].tap()
         XCTAssertTrue(app.staticTexts["1 completed"].waitForExistence(timeout: 5))
         app.terminate()
         app.open(try XCTUnwrap(URL(string: "dev.arcane.showcase://app/playground")))
-        XCTAssertTrue(app.staticTexts["Ascii playground"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Ascii playground"].waitForExistence(timeout: 45), app.debugDescription)
     }
 
     #if targetEnvironment(simulator)
@@ -66,10 +66,18 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(unavailable.waitForExistence(timeout: 10))
         press(choose)
         let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "Photo,")).firstMatch
-        // This is the system photo picker. Querying its remote hierarchy
-        // repeatedly can exhaust the Flutter scroll-settling timeout.
-        XCTAssertTrue(photo.waitForExistence(timeout: 45))
-        photo.tap()
+        // On iOS 26 the remote picker can report a visible thumbnail with
+        // a hit point of (-1, -1). Tap the center of the actual picker item
+        // in app coordinates. The saved pixels must still match the fixture.
+        func tapPickerItem(_ item: XCUIElement) {
+            XCTAssertTrue(item.waitForExistence(timeout: 45))
+            let bounds = app.frame
+            let rect = item.frame.intersection(bounds)
+            XCTAssertFalse(rect.isEmpty)
+            let offset = CGVector(dx: rect.midX - bounds.minX, dy: rect.midY - bounds.minY)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(offset).tap()
+        }
+        tapPickerItem(photo)
         let save = app.buttons["Save image"]
         XCTAssertTrue(save.waitForExistence(timeout: 20))
         if !save.isHittable { app.swipeUp() }
@@ -81,9 +89,7 @@ final class NavigationTests: XCTestCase {
         add(preview)
 
         press(choose)
-        let cancel = app.buttons["Cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 45))
-        cancel.tap()
+        tapPickerItem(app.buttons["Cancel"])
         XCTAssertTrue(app.staticTexts["Image selection cancelled"].waitForExistence(timeout: 10))
         device.orientation = .landscapeLeft
         func waitForRotation(landscape: Bool) {

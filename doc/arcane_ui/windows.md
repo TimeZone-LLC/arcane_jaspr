@@ -2,7 +2,7 @@
 
 Use the pinned revision in the handoff. Build from source on a Windows x64 desktop with a working display. The earlier cross-compiled preview ran under Wine. It predates the latest shared library and cannot establish native Windows behavior.
 
-Install Git, Flutter 3.47.9 with its bundled Dart SDK, Visual Studio with Desktop development with C++ and a Windows SDK, and Python 3. Enable Developer Mode for plugin symlinks. Confirm that `flutter doctor -v` reports a usable Visual Studio toolchain and `flutter devices` lists Windows. Android and Xcode are unnecessary for this run.
+Install Git, Flutter 3.47.9 with its bundled Dart SDK, Visual Studio with Desktop development with C++ and a Windows SDK, and Python 3. In Visual Studio Installer, open **Individual components** and install **C++ ATL** for your MSVC build tools (x86 and x64). The secure storage plugin needs the `atlstr.h` header. Enable Developer Mode for plugin symlinks. Confirm that `flutter doctor -v` reports a usable Visual Studio toolchain and `flutter devices` lists Windows. Android and Xcode are unnecessary for this run.
 
 Run these commands in PowerShell from the repository root. Stop on a failing command and preserve its output.
 
