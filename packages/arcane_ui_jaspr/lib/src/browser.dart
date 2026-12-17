@@ -1092,3 +1092,4 @@ void syncTableCheckbox(h.BuildContext context, bool? value) {
     input.indeterminate = value == null;
   }
 }
+void reveal(h.BuildContext context) => _element(context)?.scrollIntoView();

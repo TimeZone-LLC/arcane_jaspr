@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> readButtonPage(WidgetTester tester) async {
   host.main();
   await tester.pumpAndSettle();
-  expect(find.text('Arcane Docs'), findsWidgets);
+  expect(find.text('ARCANEJASPR'), findsWidgets);
   expect(find.text('Introduction'), findsWidgets);
 
-  final menu = find.bySemanticsLabel('Browse docs');
+  final menu = find.text('[≡]');
   if (menu.evaluate().isNotEmpty) {
     await tester.tap(menu);
     await tester.pumpAndSettle();
@@ -16,8 +16,17 @@ Future<void> readButtonPage(WidgetTester tester) async {
 
   final search = find.byWidgetPredicate(
     (widget) =>
-        widget is TextField && widget.decoration?.hintText == 'Search docs',
+        widget is TextField && widget.decoration?.hintText == 'Search docs...',
     description: 'Search docs field',
+  );
+  expect(
+    search,
+    findsOneWidget,
+    reason: tester
+        .widgetList<Text>(find.byType(Text))
+        .take(25)
+        .map((t) => t.data)
+        .join("|"),
   );
   await tester.enterText(search, 'button');
   await tester.pumpAndSettle();

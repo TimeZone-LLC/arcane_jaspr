@@ -1,18 +1,23 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
 import 'package:arcane_docs/lexicon_markdown.dart';
+import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_docs/theme_demos.dart';
 import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
-/// Raw HTML is never inserted into either host. The Markdown parser supplies
-/// text and structure, and shared Arcane widgets handle navigation and input.
+part 'article_code.dart';
+
+/// Render the document tree with shared widgets. Keep its original h1 when
+/// present, including pages whose navigation title differs from their heading.
 List<md.Node> articleNodes(LexiconPage page) {
-  var body = page.body.trim().replaceFirst(RegExp(r'^# [^\n]+\n'), '');
+  var body = page.body.trim();
   if (page.component != null) {
+    // These previews use Arcane UI, so omit the site-specific Jaspr API note.
     body = body.replaceAll(
       RegExp(
         r'^The live preview and code sample above use .*$',
@@ -30,20 +35,50 @@ List<md.Node> articleNodes(LexiconPage page) {
 class Article extends StatefulWidget {
   final LexiconPage page;
   final ValueChanged<LexiconPage> open;
-  const Article({required this.page, required this.open, super.key});
+  final double viewportWidth;
+  const Article({
+    required this.page,
+    required this.open,
+    this.viewportWidth = 1440,
+    super.key,
+  });
   @override
   State<Article> createState() => _ArticleState();
 }
 
+FontWeight _weight(int weight) =>
+    FontWeight.values[(weight ~/ 100 - 1).clamp(0, 8)];
+
 class _ArticleState extends State<Article> {
-  late final nodes = articleNodes(widget.page);
-  late final demo = componentDemo(widget.page.component);
+  late List<md.Node> nodes = articleNodes(widget.page);
+  late Widget? demo = componentDemo(widget.page.component);
   ArcaneTheme? previewTheme;
+
+  @override
+  void didUpdateWidget(Article oldWidget) {
+    if (oldWidget.page != widget.page) {
+      nodes = articleNodes(widget.page);
+      demo = componentDemo(widget.page.component);
+      previewTheme = null;
+    }
+  }
+
+  OriginalChrome get style => originalChrome(context.theme);
+  bool get ascii => style.id == 'ascii';
+  bool get classic => style.id == 'win95';
+  bool get boldTheme => style.id == 'neubrutalism' || style.id == 'neucomic';
+  TextStyle get body => TextStyle(
+    fontFamily: style.bodyFont,
+    color: Color(style.body),
+    fontSize: style.bodySize,
+    height: style.bodyLineHeight / style.bodySize,
+    fontWeight: _weight(style.bodyWeight),
+  );
 
   Widget link(String title, String href) {
     final target = book.resolve(widget.page, href);
     final external = linkDestination(href)?.hasScheme == true;
-    if (target == null && !external) return Text(title);
+    if (target == null && !external) return Text(title, style: body);
     return Card(
       href: target != null ? '#/${target.id}' : href,
       onNavigate: target == null ? null : (_) => widget.open(target),
@@ -54,10 +89,14 @@ class _ArticleState extends State<Article> {
       variant: CardVariant.ghost,
       child: Text(
         title,
-        color: TextColor.accent,
-        weight: FontWeight.w600,
-        decoration: TextDecoration.underline,
         selectable: false,
+        style: body.copyWith(
+          color: Color(style.link),
+          fontWeight: boldTheme ? FontWeight.w700 : body.fontWeight,
+          decoration: boldTheme
+              ? TextDecoration.underline
+              : TextDecoration.none,
+        ),
       ),
     );
   }
@@ -71,20 +110,30 @@ class _ArticleState extends State<Article> {
   }) sync* {
     for (final n in nodes) {
       if (n is md.Text) {
-        final color = context.theme.colors.accent;
-        yield Text(
-          n.text.replaceAll('\n', ' '),
-          lineHeight: LineHeight.relaxed,
-          family: code ? FontFamily.mono : null,
-          size: code ? FontSize.sm : FontSize.base,
-          style: code
-              ? TextStyle(backgroundColor: Color(color).withAlpha(20))
-              : null,
-          color: code ? TextColor.accent : null,
-          fontStyle: italic ? FontStyle.italic : null,
-          decoration: strike ? TextDecoration.lineThrough : null,
-          weight: bold ? FontWeight.w700 : null,
-        );
+        final value = n.text.replaceAll('\n', ' ');
+        if (code) {
+          yield Text(
+            ascii ? value : '\u2009$value\u2009',
+            style: TextStyle(
+              color: Color(style.inlineInk),
+              backgroundColor: Color(style.inlineBackground),
+              fontFamily: style.codeFont,
+              fontSize: style.bodySize * .875,
+              fontWeight: boldTheme ? FontWeight.w700 : FontWeight.w500,
+              height: 1.7,
+            ),
+          );
+        } else {
+          yield Text(
+            value,
+            style: body.copyWith(
+              fontStyle: italic ? FontStyle.italic : null,
+              decoration: strike ? TextDecoration.lineThrough : null,
+              fontWeight: bold ? FontWeight.w700 : null,
+              color: bold ? Color(style.heading) : null,
+            ),
+          );
+        }
       } else if (n is md.Element) {
         if (n.tag == 'a') {
           yield link(n.textContent, n.attributes['href'] ?? '');
@@ -107,70 +156,239 @@ class _ArticleState extends State<Article> {
     }
   }
 
-  Widget prose(List<md.Node> children, {bool bold = false}) => RichText(
-    style: const TextStyle(height: 1.62),
-    children: spans(children, bold: bold).toList(),
-  );
+  Widget prose(List<md.Node> children, {bool bold = false}) {
+    if (!bold && children.length == 1 && children.first is md.Text) {
+      return Text(
+        children.first.textContent.replaceAll('\n', ' '),
+        role: TextRole.paragraph,
+        style: body,
+      );
+    }
+    return RichText(
+      style: body,
+      children: spans(children, bold: bold).toList(),
+    );
+  }
 
-  Widget table(List<md.Node> children) {
-    final rows = children
-        .whereType<md.Element>()
-        .expand((n) => n.children ?? <md.Node>[])
-        .whereType<md.Element>()
-        .toList();
-    if (rows.isEmpty) return const SizedBox.shrink();
-    final count = rows.first.children?.length ?? 1;
-    final p = context.theme.colors;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: SizedBox(
-        width: (count * 215.0).clamp(330.0, 1200.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget heading(String title, int level, {bool generated = false}) {
+    final width = widget.viewportWidth;
+    final size = switch (level) {
+      1 when ascii => (width * .027).clamp(25.6, 41.6),
+      1 when generated => 30.0,
+      1 when boldTheme => (width * .07).clamp(40.0, 72.0),
+      1 => style.titleSize,
+      2 when boldTheme => (width * .04).clamp(32.0, 56.0),
+      2 => style.h2Size,
+      _ => style.h3Size,
+    };
+    final (font, weight, height, spacing, role) = switch (level) {
+      1 => (
+        style.headingFont,
+        style.titleWeight,
+        generated && !ascii ? 1.15 : style.titleLineHeight / style.titleSize,
+        style.titleSpacing * size / style.titleSize,
+        TextRole.title,
+      ),
+      2 => (
+        style.h2Font,
+        style.h2Weight,
+        style.h2LineHeight / style.h2Size,
+        style.h2Spacing * size / style.h2Size,
+        TextRole.section,
+      ),
+      _ => (
+        style.h3Font,
+        style.h3Weight,
+        style.h3LineHeight / style.h3Size,
+        style.h3Spacing,
+        level == 3 ? TextRole.subsection : TextRole.minorHeading,
+      ),
+    };
+    final label = Text(
+      title,
+      role: role,
+      heading: true,
+      transform: level == 1 && style.titleUppercase
+          ? TextTransform.uppercase
+          : null,
+      style: TextStyle(
+        fontFamily: font,
+        fontWeight: _weight(weight),
+        fontSize: size,
+        letterSpacing: spacing,
+        height: height,
+        color: Color(style.heading),
+      ),
+    );
+    if (level == 1) return label;
+    if (level == 2 && !ascii) {
+      // Source headings are inline blocks. Size the rule from the actual
+      // wrapped title so a font change never leaves a full-column underline.
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Stack(
           children: [
-            for (final (i, row) in rows.indexed)
-              Container(
-                color: Color(i.isEven ? p.surface : p.background),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 14,
-                ),
-                child: Row(
-                  spacing: 14,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final cell
-                        in (row.children ?? <md.Node>[])
-                            .whereType<md.Element>())
-                      Expanded(
-                        child: prose(
-                          cell.children ?? [],
-                          bold: cell.tag == 'th',
-                        ),
-                      ),
-                  ],
+            Padding(
+              padding: EdgeInsets.only(bottom: 8 + style.h2BorderWidth),
+              child: label,
+            ),
+            if (style.h2BorderWidth > 0)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: style.h2BorderWidth,
+                child: Container(
+                  height: style.h2BorderWidth,
+                  color: Color(style.h2Border),
                 ),
               ),
           ],
+        ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ascii)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                '${'#' * level} ',
+                style: TextStyle(
+                  fontFamily: font,
+                  fontSize: size * .7,
+                  color: Color(style.keyword),
+                ),
+              ),
+              Expanded(child: label),
+            ],
+          )
+        else
+          label,
+        if (level == 2) ...[
+          const SizedBox(height: 8),
+          Container(height: style.h2BorderWidth, color: Color(style.h2Border)),
+        ],
+      ],
+    );
+  }
+
+  Widget table(List<md.Node> children) {
+    final rows = [
+      for (final group in children.whereType<md.Element>())
+        for (final row
+            in (group.children ?? <md.Node>[]).whereType<md.Element>())
+          (row.children ?? <md.Node>[]).whereType<md.Element>().toList(),
+    ];
+    if (rows.isEmpty || rows.first.isEmpty) return const SizedBox.shrink();
+    final count = rows.first.length;
+    final widths = [
+      for (var i = 0; i < count; i++)
+        rows
+            .where((r) => r.length > i)
+            .map((r) => r[i].textContent.length)
+            .fold<int>(12, math.max)
+            .clamp(12, 48),
+    ];
+    return LayoutBuilder(
+      builder: (_, bounds) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: math.max(
+            bounds.maxWidth.isFinite ? bounds.maxWidth : 0.0,
+            count * 140.0,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, row) in rows.indexed) ...[
+                Container(
+                  color: i == 0 && !ascii ? Color(style.codeBackground) : null,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final (j, cell) in row.take(count).indexed)
+                        Expanded(
+                          flex: widths[j],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 9.6,
+                              horizontal: 12,
+                            ),
+                            child: prose(
+                              cell.children ?? [],
+                              bold: cell.tag == 'th',
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  height: i == 0 && boldTheme ? 3 : 1,
+                  color: Color(style.border),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget blocks(List<md.Node> nodes) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 15,
-    children: [for (final n in nodes) block(n)],
-  );
+  // Adjacent block margins collapse. A section heading followed by a code
+  // block, for instance, leaves the larger of the two margins between them.
+  Widget blocks(List<md.Node> nodes) {
+    final children = <Widget>[];
+    double after = 0;
+    String? previousTag;
+    for (final node in nodes) {
+      final tag = node is md.Element ? node.tag : '';
+      final (before, bottom) = switch (tag) {
+        'h1' => (0.0, boldTheme ? 24.0 : 16.0),
+        'h2' => (
+          boldTheme
+              ? 68.0
+              : classic
+              ? 51.0
+              : 32.0,
+          classic ? 18.0 : 12.0,
+        ),
+        'h3' || 'h4' || 'h5' || 'h6' => (24.0, 8.0),
+        'pre' when ascii => (40.0, 40.0),
+        'pre' || 'table' || 'hr' || 'blockquote' => (24.0, 24.0),
+        _ => (0.0, 16.0),
+      };
+      if (children.isNotEmpty) {
+        final extra = boldTheme && previousTag == 'h2' ? 16.0 : 0.0;
+        children.add(SizedBox(height: math.max(after, before) + extra));
+      }
+      final content = block(node);
+      children.add(
+        tag == 'h2'
+            ? ScrollTarget(id: node.textContent, child: content)
+            : content,
+      );
+      after = bottom;
+      previousTag = tag;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
 
   Widget block(md.Node node) {
-    if (node is! md.Element) return Text(node.textContent);
+    if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
       case 'hr':
-        return const ArcaneSeparator();
+        return Container(height: 1, color: Color(style.border));
       case 'pre':
         final tag = children
             .whereType<md.Element>()
@@ -178,7 +396,7 @@ class _ArticleState extends State<Article> {
             ?.attributes['class'];
         return _Code(
           node.textContent.trimRight(),
-          tag?.replaceFirst('language-', '') ?? 'Code',
+          tag?.replaceFirst('language-', '') ?? '',
         );
       case 'table':
         return table(children);
@@ -188,38 +406,46 @@ class _ArticleState extends State<Article> {
       case 'h4':
       case 'h5':
       case 'h6':
-        final large = node.tag == 'h1' || node.tag == 'h2';
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(
-            node.textContent,
-            role: large ? TextRole.section : TextRole.subsection,
-            size: large ? FontSize.xl2 : FontSize.lg,
-            weight: FontWeight.w700,
-            lineHeight: LineHeight.snug,
-            letterSpacing: LetterSpacing.tight,
-          ),
-        );
+        return heading(node.textContent, int.parse(node.tag[1]));
       case 'blockquote':
-        return Card(fillWidth: true, border: false, child: blocks(children));
+        return Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+              child: blocks(children),
+            ),
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: 4,
+              child: Container(color: Color(style.border)),
+            ),
+          ],
+        );
       case 'ul':
       case 'ol':
         final start = int.tryParse(node.attributes['start'] ?? '') ?? 1;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
+          spacing: 4,
           children: [
             for (final (index, item)
                 in children.whereType<md.Element>().indexed)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
                 children: [
-                  Text(
-                    node.tag == 'ul' ? '•' : '${start + index}.',
-                    color: TextColor.accent,
-                    lineHeight: LineHeight.relaxed,
+                  SizedBox(
+                    width: style.bodySize * (node.tag == 'ol' ? 1.85 : 1.25),
+                    child: Text(
+                      node.tag == 'ul'
+                          ? (ascii ? '+' : '•')
+                          : '${start + index}.',
+                      style: body.copyWith(
+                        color: Color(ascii ? style.link : style.body),
+                      ),
+                    ),
                   ),
                   Expanded(child: block(item)),
                 ],
@@ -235,7 +461,7 @@ class _ArticleState extends State<Article> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
+            spacing: 8,
             children: [
               if (first > 0) prose(children.take(first).toList()),
               blocks(children.sublist(first)),
@@ -244,7 +470,9 @@ class _ArticleState extends State<Article> {
         }
         return prose(children);
       default:
-        return children.isEmpty ? Text(node.textContent) : prose(children);
+        return children.isEmpty
+            ? Text(node.textContent, style: body)
+            : prose(children);
     }
   }
 
@@ -253,18 +481,16 @@ class _ArticleState extends State<Article> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
+      spacing: 12,
       children: [
         Wrap(
-          spacing: 18,
+          spacing: 16,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text(
-              'Live preview',
-              role: TextRole.section,
-              weight: FontWeight.w700,
-              size: FontSize.lg,
+            Text(
+              'Component: ${widget.page.component}',
+              style: body.copyWith(fontSize: 14),
             ),
             SizedBox(
               width: 186,
@@ -277,8 +503,8 @@ class _ArticleState extends State<Article> {
                     label: 'Use reader theme',
                     value: 'reader',
                   ),
-                  for (final t in ArcaneTheme.presets)
-                    ArcaneSelectOption(label: t.name, value: t.name),
+                  for (final theme in ArcaneTheme.presets)
+                    ArcaneSelectOption(label: theme.name, value: theme.name),
                 ],
                 onChanged: (name) => setState(
                   () => previewTheme = ArcaneTheme.presets
@@ -295,163 +521,81 @@ class _ArticleState extends State<Article> {
           highContrast: appearance?.highContrast ?? false,
           reduceMotion: appearance?.reduceMotion ?? false,
           child: Builder(
-            builder: (c) => Card(
+            builder: (inner) => Card(
               fillWidth: true,
-              padding: const EdgeInsets.all(18),
-              backgroundColor: Color(c.theme.colors.background),
-              borderRadius: c.theme.radius,
-              borderColor: Color(c.theme.colors.ink).withAlpha(50),
-              child: sample,
-            ),
-          ),
-        ),
-        _Code(code, 'Arcane UI · Dart'),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final code = componentCode(widget.page.component);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      spacing: 16,
-      children: [
-        ?themeDemo(widget.page.id),
-        if (demo != null && code != null) ...[
-          if (nodes.isNotEmpty) block(nodes.first),
-          preview(demo!, code),
-          ...nodes.skip(1).map(block),
-        ] else
-          ...nodes.map(block),
-      ],
-    );
-  }
-}
-
-class _Code extends StatefulWidget {
-  final String source, language;
-  const _Code(this.source, this.language);
-  @override
-  State<_Code> createState() => _CodeState();
-}
-
-class _CodeState extends State<_Code> {
-  Timer? timeout;
-  String? status;
-  Future<void> copy() async {
-    final response = await context.services.call(Operation.copy, widget.source);
-    if (!mounted) return;
-    setState(() => status = response.ok ? 'Copied' : 'Copy failed');
-    timeout?.cancel();
-    timeout = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => status = null);
-    });
-  }
-
-  @override
-  void dispose() {
-    timeout?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.theme;
-    final p = theme.colors;
-    final branded = theme.name == 'Arcane Docs' && p != Palette.contrast;
-    final classic = theme.surfaceStyle == SurfaceStyle.classic;
-    final ink = Color(branded ? 0xffe3e1f5 : p.ink);
-    final label = classic ? Color(p.onAccent) : ink;
-    return Card(
-      variant: CardVariant.flat,
-      backgroundColor: Color(branded ? 0xff1d1c2d : p.surface),
-      fillWidth: true,
-      border: !branded,
-      padding: EdgeInsets.zero,
-      clipContent: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            color: classic ? Color(p.accent) : null,
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: 10,
-              children: [
-                Icon.catalogue(
-                  ArcaneIcon.codeXml,
-                  tint: Color(
-                    branded
-                        ? 0xffbdaaff
-                        : classic
-                        ? p.onAccent
-                        : p.textInk(p.accent),
-                  ),
-                  size: IconSize.sm,
-                ),
-                Expanded(
-                  child: Text(
-                    widget.language,
-                    style: TextStyle(color: label),
-                    size: FontSize.sm,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-                Card(
-                  variant: CardVariant.ghost,
-                  ariaLabel: 'Copy code',
-                  onTap: copy,
-                  border: false,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 13,
-                    horizontal: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 7,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Icon.catalogue(
-                        status == 'Copied' ? ArcaneIcon.check : ArcaneIcon.copy,
-                        tint: label,
-                        size: IconSize.sm,
-                      ),
-                      Text(
-                        status ?? 'Copy',
-                        style: TextStyle(color: label),
-                        size: FontSize.sm,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            height: 1,
-            color: Color(branded ? 0xff39364a : theme.borderColor),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Text(
-                widget.source,
-                role: TextRole.code,
-                family: FontFamily.mono,
-                size: FontSize.sm,
-                lineHeight: LineHeight.relaxed,
-                whiteSpace: WhiteSpace.pre,
-                style: TextStyle(color: ink),
+              variant: CardVariant.flat,
+              padding: const EdgeInsets.all(20),
+              backgroundColor: Color(inner.theme.colors.surface),
+              borderRadius: inner.theme.radius,
+              borderColor: Color(inner.theme.borderColor),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 138),
+                alignment: Alignment.center,
+                child: sample,
               ),
             ),
           ),
+        ),
+        ArcaneDisclosure.minimal(
+          summary: Text('View code', style: body),
+          showTreeLines: false,
+          child: _Code(code, 'dart'),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final page = widget.page;
+    final code = componentCode(page.component);
+    final embedded = themeDemo(page.id);
+    final title =
+        page.id != 'lexicon' &&
+        embedded == null &&
+        !(nodes.firstOrNull is md.Element &&
+            (nodes.first as md.Element).tag == 'h1');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (embedded != null) ...[embedded, const SizedBox(height: 32)],
+        if (demo != null && code != null) ...[
+          preview(demo!, code),
+          const SizedBox(height: 24),
         ],
-      ),
+        if (title) ...[
+          heading(page.title, 1, generated: true),
+          const SizedBox(height: 24),
+          if (page.description.isNotEmpty) ...[
+            Text(
+              page.description,
+              style: body.copyWith(fontSize: 18, height: 1.6),
+            ),
+            const SizedBox(height: 32),
+          ],
+          if (page.id.startsWith('lexicon/')) ...[
+            Row(
+              spacing: 8,
+              children: [
+                Icon.catalogue(
+                  ArcaneIcon.clock,
+                  size: IconSize.sm,
+                  tint: Color(style.body),
+                ),
+                Text(
+                  calculateReadingTime(page.body).text,
+                  style: body.copyWith(fontSize: 14),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(height: 1, color: Color(style.border)),
+            const SizedBox(height: 24),
+          ],
+        ],
+        blocks(nodes),
+      ],
     );
   }
 }

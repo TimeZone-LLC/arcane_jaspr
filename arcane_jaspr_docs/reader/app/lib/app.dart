@@ -1,70 +1,18 @@
-import 'dart:convert';
+import 'dart:convert' show jsonDecode, jsonEncode;
 import 'dart:math' as math;
 
 import 'package:arcane_docs/article.dart';
 import 'package:arcane_docs/book.dart';
-import 'package:arcane_docs/layers.dart';
-import 'package:arcane_docs/reader_art.dart';
+import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:markdown/markdown.dart' as md;
 
-const _theme = ArcaneTheme(
-  'Arcane Docs',
-  columns: ArcaneTheme.grid,
-  fonts: FontConfig.system(),
-  radius: 9,
-  colors: Palette(
-    0xffffffff,
-    0xfff7f7fb,
-    0xff1b1928,
-    0xff625f74,
-    0xff6142cf,
-    0xffffffff,
-  ),
-  darkColors: Palette(
-    0xff13131c,
-    0xff1c1c29,
-    0xfff3f2ff,
-    0xffb8b6cd,
-    0xffb59cff,
-    0xff151124,
-  ),
-);
-const _themes = [_theme, ...ArcaneTheme.presets];
+part 'navigation.dart';
+part 'toolbar.dart';
+
 final _pages = {for (final page in book.pages) page.id: page};
 const _start = 'jaspr/docs';
-
-String _section(LexiconPage page) {
-  if (page.id.startsWith('lexicon')) {
-    return page.id == 'lexicon' ? 'Overview' : page.section;
-  }
-  if (page.id.contains('/components/')) {
-    return 'Components';
-  }
-  if (page.id.contains('/styles/')) return 'Styles';
-  if (page.id.contains('/concepts/')) return 'Concepts';
-  if (page.id.startsWith('jaspr/guides/')) return 'Guides';
-  if (['jaspr/ascii', 'jaspr/minimalism', 'jaspr/styling'].contains(page.id)) {
-    return 'Themes';
-  }
-  return 'Get started';
-}
-
-final _jaspr = [
-  for (final id in [
-    _start,
-    'jaspr/docs/installation',
-    'jaspr/docs/quick-start',
-    'jaspr/docs/why-jaspr',
-    'jaspr/docs/components-catalog',
-    'jaspr',
-  ])
-    _pages[id]!,
-  for (final group in ['Concepts', 'Components', 'Styles', 'Themes', 'Guides'])
-    for (final p in book.pages)
-      if (p.id.startsWith('jaspr/') && _section(p) == group) p,
-];
-final _lexicon = book.pages.where((p) => p.id.startsWith('lexicon')).toList();
 
 class DocsApp extends StatefulWidget {
   const DocsApp({super.key});
@@ -79,14 +27,25 @@ class _DocsState extends State<DocsApp> {
   _Route current = (id: _start, browse: false);
   LexiconPage get page => _pages[current.id]!;
   bool get lexicon => current.id.startsWith('lexicon');
-  List<LexiconPage> get collection => lexicon ? _lexicon : _jaspr;
   final saved = <String>{};
   String query = '';
   bool showSaved = false;
   bool? dark;
-  ArcaneTheme readerTheme = _theme;
+  final selections = <String, OriginalStyle>{};
+  List<OriginalStyle> get styles => lexicon ? lexiconStyles : originalStyles;
+  OriginalStyle get style => selections[styles.first.site] ?? styles.first;
+  final collapsed = <String>{
+    'Components',
+    'Style Reference',
+    'Guides',
+    'Basics',
+    'Reference',
+  };
+  final targets = ScrollTargetController();
   bool edited = false;
-  final collapsed = <String>{'Components', 'Styles'};
+  bool contentsOpen = false;
+  String? selectedHeading;
+  bool? paletteMenu;
   Future<void> pending = Future.value();
 
   @override
@@ -106,8 +65,17 @@ class _DocsState extends State<DocsApp> {
       if (data is! Map) return;
       setState(() {
         if (data['dark'] is bool) dark = data['dark'] as bool;
-        readerTheme =
-            _themes.where((t) => t.name == data['theme']).firstOrNull ?? _theme;
+        for (final options in [originalStyles, lexiconStyles]) {
+          final site = options.first.site;
+          final key = data[site] ?? data['theme'];
+          for (final option in options) {
+            if (option.theme.name == key ||
+                (key is String && key.toLowerCase() == option.id)) {
+              selections[site] = option;
+              break;
+            }
+          }
+        }
         if (data['saved'] case final List items) {
           saved.addAll(items.whereType<String>().where(_pages.containsKey));
         }
@@ -126,7 +94,7 @@ class _DocsState extends State<DocsApp> {
     final value = jsonEncode({
       'saved': saved.toList(),
       'dark': dark,
-      'theme': readerTheme.name,
+      for (final entry in selections.entries) entry.key: entry.value.theme.name,
     });
     pending = pending.then((_) async {
       final result = await services.call(Operation.write, (
@@ -137,6 +105,15 @@ class _DocsState extends State<DocsApp> {
         context.notify('Changes will last for this session.');
       }
     });
+  }
+
+  void revealPage() {
+    for (final group in _groups(lexicon)) {
+      if (group.pages.contains(page)) {
+        collapsed.remove(group.name);
+        if (group.parent != null) collapsed.remove(group.parent);
+      }
+    }
   }
 
   @override
@@ -161,15 +138,20 @@ class _DocsState extends State<DocsApp> {
       onChanged: (r) => setState(() {
         final changed = r.id != current.id;
         current = r;
+        paletteMenu = null;
+        if (changed) {
+          selectedHeading = null;
+          contentsOpen = false;
+        }
         if (changed || !r.browse) {
           query = '';
           showSaved = false;
-          collapsed.remove(_section(page));
+          revealPage();
         }
       }),
     );
     current = router!.current;
-    collapsed.remove(_section(page));
+    revealPage();
   }
 
   @override
@@ -185,555 +167,239 @@ class _DocsState extends State<DocsApp> {
     ), replace: current.browse || current.id == target.id);
   }
 
-  Widget action(String name, IconData icon, VoidCallback tap, {bool? active}) =>
-      Button(
-        icon: icon(),
-        semanticLabel: name,
-        variant: ButtonVariant.ghost,
-        size: ButtonSize.iconMd,
-        pressed: active,
-        onPressed: tap,
-      );
+  void toggleBrowse() => router?.go((
+    id: current.id,
+    browse: !current.browse,
+  ), replace: current.browse);
 
-  Widget libraryTab(String name, bool selected, String id, Palette p) => Card(
-    href: '#/$id',
-    onNavigate: (_) => open(_pages[id]!),
-    ariaLabel: name,
-    border: false,
-    variant: CardVariant.ghost,
-    backgroundColor: selected ? Color(p.accent) : null,
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    child: Text(
-      name,
-      selectable: false,
-      size: FontSize.sm,
-      weight: FontWeight.w600,
-      color: selected ? TextColor.onPrimary : TextColor.primary,
-    ),
-  );
+  void choose(OriginalStyle value) => persist(() {
+    selections[value.site] = value;
+    paletteMenu = null;
+  });
 
-  Widget themePicker() => ArcaneSelect(
-    ariaLabel: 'Reader theme',
-    value: readerTheme.name,
-    fullWidth: true,
-    options: [
-      for (final t in _themes) ArcaneSelectOption(label: t.name, value: t.name),
-    ],
-    onChanged: (name) => persist(() {
-      readerTheme = _themes.firstWhere((t) => t.name == name);
-    }),
-  );
+  void toggleMenu(bool palettes) => setState(() {
+    paletteMenu = paletteMenu == palettes ? null : palettes;
+  });
 
-  Widget header(bool wide, bool night, Palette p, bool tiny) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 8),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      spacing: wide ? 12 : 2,
-      children: [
-        if (!wide)
-          action(
-            current.browse ? 'Close navigation' : 'Browse docs',
-            current.browse ? ArcaneIcon.x : ArcaneIcon.menu,
-            () => router?.go((
-              id: current.id,
-              browse: !current.browse,
-            ), replace: current.browse),
-          ),
-        if (wide)
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Color(p.accent),
-              borderRadius: Radius.md,
-            ),
-            child: Icon.catalogue(ArcaneIcon.bookOpen, tint: Color(p.onAccent)),
-          ),
-        Expanded(
-          child: Text(
-            'Arcane Docs',
-            size: tiny ? FontSize.sm : FontSize.lg,
-            maxLines: 1,
-            weight: FontWeight.bold,
-            letterSpacing: LetterSpacing.tight,
-          ),
-        ),
-        if (wide) ...[
-          libraryTab('Jaspr', !lexicon, _start, p),
-          libraryTab('Lexicon', lexicon, 'lexicon', p),
-          const SizedBox(width: 6),
-          ArcaneIcon.palette(),
-          SizedBox(width: 178, child: themePicker()),
-        ],
-        action(
-          night ? 'Light mode' : 'Dark mode',
-          night ? ArcaneIcon.sun : ArcaneIcon.moon,
-          () => persist(() => dark = !night),
-        ),
-        action(
-          saved.contains(page.id) ? 'Unsave this article' : 'Save this article',
-          saved.contains(page.id)
-              ? ArcaneIcon.bookmarkCheck
-              : ArcaneIcon.bookmark,
-          () => persist(() {
-            if (!saved.remove(page.id)) saved.add(page.id);
-          }),
-          active: saved.contains(page.id),
-        ),
-      ],
-    ),
-  );
+  void toggleGroup(String group) => setState(() {
+    if (!collapsed.remove(group)) collapsed.add(group);
+  });
 
-  Widget entry(LexiconPage item, Palette p, {bool subtitle = false}) {
-    final active = item == page;
-    return Card(
-      key: Key(item.id),
-      fillWidth: true,
-      href: '#/${item.id}',
-      onNavigate: (_) => open(item),
-      ariaLabel: item.title,
-      border: false,
-      variant: CardVariant.ghost,
-      backgroundColor: active ? Color(p.accent) : null,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 3,
-        children: [
-          Text(
-            item.title,
-            size: FontSize.sm,
-            lineHeight: LineHeight.normal,
-            selectable: false,
-            color: active ? TextColor.onPrimary : TextColor.primary,
-            weight: active ? FontWeight.w700 : FontWeight.w500,
-          ),
-          if (subtitle)
-            Text(
-              '${item.id.startsWith("lexicon") ? "Lexicon" : "Jaspr"}  /  ${_section(item)}',
-              color: active ? TextColor.onPrimary : TextColor.muted,
-              size: FontSize.xs,
-            ),
-        ],
-      ),
-    );
+  void selectHeading(String title) {
+    targets.reveal(title);
+    setState(() => selectedHeading = title);
   }
 
-  Widget sidebar(double height, bool wide, Palette p) {
-    final groups = <String, List<LexiconPage>>{};
-    for (final item in collection) {
-      (groups[_section(item)] ??= []).add(item);
-    }
-    final filtering = query.trim().isNotEmpty || showSaved;
-    final results = filtering
-        ? book
-              .search(query)
-              .where((item) => !showSaved || saved.contains(item.id))
-              .toList()
-        : <LexiconPage>[];
-    return Container(
-      color: Color(p.surface),
-      child: ArcaneScrollArea(
-        label: 'Documentation navigation',
-        height: height,
-        scrollbarSize: 5,
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!wide) ...[
-              Wrap(
-                spacing: 4,
-                children: [
-                  libraryTab('Jaspr', !lexicon, _start, p),
-                  libraryTab('Lexicon', lexicon, 'lexicon', p),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                spacing: 12,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  ArcaneIcon.palette(),
-                  Expanded(child: themePicker()),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            TextInput(
-              value: query,
-              id: 'docs-search',
-              name: 'Search docs',
-              placeholder: 'Search docs',
-              prefix: SizedBox(
-                width: 28,
-                height: 36,
-                child: Center(child: ArcaneIcon.search(size: IconSize.sm)),
-              ),
-              fullWidth: true,
-              suffix: query.isEmpty
-                  ? null
-                  : action(
-                      'Clear search',
-                      ArcaneIcon.x,
-                      () => setState(() => query = ''),
-                    ),
-              onChanged: (v) => setState(() => query = v),
-              onSubmitted: (_) {
-                if (results.isNotEmpty) open(results.first);
-              },
-            ),
-            const SizedBox(height: 10),
-            Card(
-              fillWidth: true,
-              ariaLabel: 'Saved pages',
-              pressed: showSaved,
-              onTap: () => setState(() => showSaved = !showSaved),
-              variant: CardVariant.ghost,
-              backgroundColor: showSaved ? Color(p.accent) : null,
-              border: false,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Row(
-                spacing: 10,
-                children: [
-                  Icon.catalogue(
-                    ArcaneIcon.bookmark,
-                    size: IconSize.sm,
-                    tint: Color(showSaved ? p.onAccent : p.ink),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Saved',
-                      color: showSaved
-                          ? TextColor.onPrimary
-                          : TextColor.primary,
-                      size: FontSize.sm,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    '${saved.length}',
-                    size: FontSize.sm,
-                    color: showSaved ? TextColor.onPrimary : TextColor.muted,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(height: 1, color: Color(p.ink).withAlpha(26)),
-            if (filtering) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 16,
-                ),
-                child: Text(
-                  results.isEmpty
-                      ? (query.isEmpty
-                            ? 'Use the bookmark icon to save a page.'
-                            : 'No pages found')
-                      : '${results.length} ${results.length == 1 ? "page" : "pages"}',
-                  muted: true,
-                  size: FontSize.sm,
-                ),
-              ),
-              for (final result in results) entry(result, p, subtitle: true),
-            ] else
-              for (final group in groups.entries) ...[
-                const SizedBox(height: 12),
-                Card(
-                  fillWidth: true,
-                  border: false,
-                  variant: CardVariant.ghost,
-                  ariaLabel: group.key,
-                  onTap: () => setState(() {
-                    if (!collapsed.remove(group.key)) collapsed.add(group.key);
-                  }),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          group.key,
-                          weight: FontWeight.bold,
-                          size: FontSize.sm,
-                        ),
-                      ),
-                      Icon.catalogue(
-                        collapsed.contains(group.key)
-                            ? ArcaneIcon.chevronRight
-                            : ArcaneIcon.chevronDown,
-                        size: IconSize.sm,
-                        tint: Color(p.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (!collapsed.contains(group.key))
-                  for (final item in group.value) entry(item, p),
-              ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget hero(bool art, bool compact, ArcaneTheme theme) {
-    final p = theme.colors;
-    final branded = readerTheme == _theme && p != Palette.contrast;
-    final classic = theme.surfaceStyle == SurfaceStyle.classic;
-    final ink = classic ? p.onAccent : p.ink;
-    return Card(
-      variant: CardVariant.flat,
-      border: !branded,
-      fillWidth: true,
-      borderRadius: branded ? 16 : theme.radius,
-      backgroundColor: Color(
-        branded
-            ? 0xff19162f
-            : classic
-            ? p.accent
-            : p.surface,
-      ),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 21 : 32,
-        vertical: art && branded ? 8 : 24,
-      ),
-      child: Row(
-        spacing: 12,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              spacing: 12,
-              children: [
-                Text(
-                  lexicon ? 'ARCANE LEXICON' : 'ARCANE JASPR',
-                  size: FontSize.xs,
-                  letterSpacing: LetterSpacing.wider,
-                  weight: FontWeight.w700,
-                  style: TextStyle(
-                    color: Color(
-                      branded
-                          ? 0xffc3b4ff
-                          : classic
-                          ? ink
-                          : p.textInk(p.accent),
-                    ),
-                  ),
-                ),
-                Text(
-                  page.title,
-                  role: TextRole.title,
-                  heading: true,
-                  size: compact ? FontSize.xl3 : FontSize.xl4,
-                  style: TextStyle(color: Color(branded ? 0xffffffff : ink)),
-                  letterSpacing: LetterSpacing.tight,
-                  lineHeight: LineHeight.tight,
-                ),
-                Text(
-                  lexicon
-                      ? 'Turn Markdown files into a searchable documentation site.'
-                      : 'Build web interfaces with Dart widgets that render as HTML.',
-                  size: FontSize.base,
-                  style: TextStyle(
-                    color: Color(
-                      branded
-                          ? 0xffddd9f2
-                          : classic
-                          ? ink
-                          : p.muted,
-                    ),
-                  ),
-                  lineHeight: LineHeight.normal,
-                ),
-              ],
-            ),
-          ),
-          if (art)
-            if (branded)
-              Image.memory(layers, alt: '', height: 192, width: 260)
-            else
-              readerArt(theme),
-        ],
-      ),
-    );
-  }
-
-  Widget article(double height, double width, double scale, ArcaneTheme theme) {
-    final compact = width < 590 * scale;
-    final intro = page.id == _start || page.id == 'lexicon';
-    final index = collection.indexOf(page);
-    final padding = width < 500 ? 17.0 : 36.0;
-    return ArcaneScrollArea(
-      key: Key(page.id),
-      height: height,
-      label: 'Article',
-      scrollbarSize: 6,
-      child: Center(
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(maxWidth: 900),
-          padding: EdgeInsets.fromLTRB(padding, compact ? 20 : 32, padding, 52),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 20,
-            children: [
-              if (intro) ...[
-                hero(width >= 720 * scale, compact, theme),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    Button(
-                      label: lexicon ? 'Installation' : 'Quick Start',
-                      icon: ArcaneIcon.rocket(size: IconSize.sm),
-                      onPressed: () => open(
-                        _pages[lexicon
-                            ? 'lexicon/guide/basics/installation'
-                            : 'jaspr/docs/quick-start']!,
-                      ),
-                    ),
-                    Button.outline(
-                      label: lexicon ? 'Features' : 'Components',
-                      icon: ArcaneIcon.boxes(size: IconSize.sm),
-                      onPressed: () => open(
-                        _pages[lexicon
-                            ? 'lexicon/features'
-                            : 'jaspr/docs/components-catalog']!,
-                      ),
-                    ),
-                  ],
-                ),
-              ] else ...[
-                Wrap(
-                  spacing: 9,
-                  children: [
-                    Text(
-                      lexicon ? 'Lexicon' : 'Jaspr',
-                      size: FontSize.sm,
-                      color: TextColor.accent,
-                      weight: FontWeight.w600,
-                    ),
-                    ArcaneIcon.chevronRight(size: IconSize.sm),
-                    Text(_section(page), size: FontSize.sm, muted: true),
-                  ],
-                ),
-                Text(
-                  page.title,
-                  role: TextRole.title,
-                  heading: true,
-                  size: compact ? FontSize.xl3 : FontSize.xl4,
-                  lineHeight: LineHeight.tight,
-                  letterSpacing: LetterSpacing.tight,
-                ),
-              ],
-              Article(key: Key(page.id), page: page, open: open),
-              const SizedBox(height: 6),
-              Container(
-                height: 1,
-                color: Color(theme.colors.ink).withAlpha(32),
-              ),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  if (index > 0)
-                    Button.outline(
-                      label: collection[index - 1].title,
-                      icon: ArcaneIcon.arrowLeft(size: IconSize.sm),
-                      onPressed: () => open(collection[index - 1]),
-                    ),
-                  if (index + 1 < collection.length)
-                    Button.outline(
-                      label: collection[index + 1].title,
-                      icon: ArcaneIcon.arrowRight(size: IconSize.sm),
-                      iconPosition: ButtonIconPosition.trailing,
-                      onPressed: () => open(collection[index + 1]),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void toggleContents() => setState(() => contentsOpen = !contentsOpen);
+  void search(String text) => setState(() {
+    query = text;
+    showSaved = false;
+  });
+  void toggleSaved() => setState(() {
+    query = '';
+    showSaved = !showSaved;
+  });
+  void bookmark() => persist(() {
+    if (!saved.remove(page.id)) saved.add(page.id);
+  });
 
   @override
   Widget build(BuildContext context) {
     final appearance = context.systemAppearance;
-    final night = dark ?? appearance.brightness == Brightness.dark;
+    final night = dark ?? (lexicon || appearance.brightness == Brightness.dark);
     return ArcaneThemeProvider(
-      theme: readerTheme,
+      theme: style.themeFor(night),
       brightness: night ? Brightness.dark : Brightness.light,
       highContrast: appearance.highContrast,
       reduceMotion: appearance.reduceMotion,
       child: SafeArea(
         child: LayoutBuilder(
-          builder: (c, b) {
-            final wide = b.maxWidth >= 820 * b.textScale;
-            final panel = wide
-                ? math.min(314.0, 264 * b.textScale)
-                : b.maxWidth;
-            final top = math.max(wide ? 76.0 : 62.0, 44 * b.textScale + 16);
-            final height = math.max(80.0, b.maxHeight - top - 1);
-            final p = c.theme.colors;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: top,
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: header(
-                      wide,
-                      night,
-                      p,
-                      b.maxWidth < 340 * b.textScale,
-                    ),
-                  ),
-                ),
-                Container(height: 1, color: Color(p.ink).withAlpha(26)),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(width: panel, child: sidebar(height, true, p)),
-                      Container(
-                        width: 1,
-                        height: height,
-                        color: Color(p.ink).withAlpha(24),
-                      ),
-                      Expanded(
-                        child: article(
-                          height,
-                          b.maxWidth - panel - 1,
-                          b.textScale,
-                          c.theme,
-                        ),
-                      ),
-                    ],
-                  )
-                else if (current.browse)
-                  sidebar(height, false, p)
-                else
-                  article(height, b.maxWidth, b.textScale, c.theme),
-              ],
-            );
-          },
+          builder: (c, b) =>
+              _Layout(this, night ? style.dark : style.light, b, night).build(),
         ),
+      ),
+    );
+  }
+}
+
+class _Layout {
+  final _DocsState state;
+  final OriginalChrome css;
+  final BoxConstraints bounds;
+  final bool night;
+  _Layout(this.state, this.css, this.bounds, this.night);
+  bool get ascii => css.id == 'ascii';
+  bool get classic => css.id == 'win95';
+  bool get neon => css.id == 'neon';
+  bool get comic => css.id == 'neucomic';
+  bool get brutal => comic || css.id == 'neubrutalism';
+  bool get lexicon => state.lexicon;
+  double get width => bounds.maxWidth;
+  double get scaled => width / bounds.textScale;
+  bool get desktop => scaled >= 992;
+  bool get toolbarSearch => desktop && (!ascii || scaled >= 1100);
+  bool get toolbarPickers => scaled >= 740;
+  bool get showToc =>
+      scaled >=
+      (ascii
+          ? 1100
+          : brutal
+          ? 1360
+          : 1200);
+  double get stroke => brutal ? (comic ? 1 : 3) : 1;
+  int get line => ascii
+      ? css.link
+      : brutal
+      ? css.heading
+      : css.border;
+  int get accent => ascii ? css.tokens.secondaryForeground : css.link;
+  double get inset => classic ? 8 : 0;
+  double get panel => desktop ? css.sidebarWidth + (classic ? 3 : 0) : 0;
+  double get top => math.max(
+    classic ? (desktop ? 58 : 40) : css.topbarHeight,
+    32 * bounds.textScale + 6,
+  );
+  double get height => math.max(1, bounds.maxHeight - top - inset);
+  double get outer => ascii ? math.max(0, (width - 1728) / 2) : 0;
+  double get available => math.max(1, width - 2 * (outer + inset) - panel);
+  double get tocWidth =>
+      showToc || (desktop && (brutal || classic) && scaled >= 1100)
+      ? css.tocWidth + (classic ? 3 : 0)
+      : 0;
+  double get padX => classic
+      ? 16
+      : !desktop
+      ? (ascii
+            ? (width * .03).clamp(13.5, 24)
+            : brutal
+            ? 16
+            : 20)
+      : ascii
+      ? (width * .022).clamp(24, 40)
+      : (width * .04).clamp(24, 56);
+  double get padY => classic
+      ? 12
+      : ascii
+      ? 32
+      : !desktop
+      ? (brutal ? 22 : 20)
+      : brutal
+      ? math.min(72, width * .05)
+      : math.min(48, width * .03);
+  double get gap => !showToc || classic || brutal
+      ? 0
+      : ascii
+      ? (width * .022).clamp(24, 40)
+      : (width * .03).clamp(20, 48);
+
+  Widget text(
+    String data, {
+    int? color,
+    double? size,
+    int? weight,
+    String? family,
+    bool wrap = false,
+    bool underline = false,
+    double height = 1.35,
+  }) => Text(
+    data,
+    selectable: false,
+    maxLines: wrap ? null : 1,
+    style: TextStyle(
+      fontSize: size ?? css.navSize,
+      fontFamily: family ?? css.bodyFont,
+      fontWeight:
+          FontWeight.values[((weight ?? css.navWeight) ~/ 100 - 1).clamp(0, 8)],
+      height: height,
+      color: Color(color ?? css.navInk),
+      overflow: wrap ? null : TextOverflow.ellipsis,
+      decoration: underline ? TextDecoration.underline : TextDecoration.none,
+    ),
+  );
+
+  Widget click(
+    String label,
+    Widget child,
+    VoidCallback action, {
+    String? id,
+    double radius = 0,
+  }) => Card(
+    variant: CardVariant.ghost,
+    ariaLabel: label,
+    padding: EdgeInsets.zero,
+    borderRadius: radius,
+    border: false,
+    href: id == null ? null : '#/$id',
+    onNavigate: id == null ? null : (_) => action(),
+    onTap: id == null ? action : null,
+    child: child,
+  );
+
+  Widget rule({bool vertical = false, double? length}) {
+    if (!ascii) {
+      return Container(
+        width: vertical ? stroke : null,
+        height: vertical ? length : stroke,
+        color: Color(line),
+      );
+    }
+    final count = ((length ?? width) / 4).floor();
+    final dots = [
+      for (var i = 0; i < count; i++)
+        Container(
+          width: vertical ? 1 : 3,
+          height: vertical ? 3 : 1,
+          color: Color(line).withAlpha(145),
+        ),
+    ];
+    return vertical
+        ? Column(spacing: 1, children: dots)
+        : Row(spacing: 1, children: dots);
+  }
+
+  Widget build() {
+    final browsing = !desktop && state.current.browse;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        toolbar(),
+        if (browsing)
+          sidebar(height, true)
+        else
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (desktop)
+                  SizedBox(width: panel, child: sidebar(height, false)),
+                Expanded(child: reader()),
+              ],
+            ),
+          ),
+      ],
+    );
+    return Container(
+      color: Color(css.background),
+      padding: EdgeInsets.symmetric(horizontal: outer),
+      child: Stack(
+        children: [
+          content,
+          if (state.paletteMenu != null) ...[
+            Positioned.fill(
+              child: OnGesture.press(
+                action: () => state.toggleMenu(state.paletteMenu!),
+                child: Container(color: const Color(0x01000000)),
+              ),
+            ),
+            Positioned(
+              top: top,
+              right: toolbarPickers ? (state.paletteMenu! ? 85 : 195) : 12,
+              width: math.min(220, width - 24),
+              child: menu(),
+            ),
+          ],
+        ],
       ),
     );
   }

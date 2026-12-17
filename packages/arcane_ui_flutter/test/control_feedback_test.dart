@@ -1,0 +1,140 @@
+import 'dart:ui' show ImageByteFormat, PointerDeviceKind;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final theme in a.ArcaneTheme.presets) {
+    testWidgets(
+      '${theme.name} controls paint hover, hold and focus without ink',
+      (tester) async {
+        const key = Key('controls');
+        final log = <String>[];
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(280, 220);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: ArcaneApp(
+              child: a.Theme(
+                data: theme,
+                child: a.Column(
+                  children: [
+                    a.Button(label: 'Press', onPressed: () => log.add('Press')),
+                    a.Card(
+                      onTap: () => log.add('Card'),
+                      child: const a.Text('Card'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final boundary = tester.renderObject<RenderRepaintBoundary>(
+          find.byKey(key),
+        );
+        Future<Uint8List> pixels() async {
+          await tester.pumpAndSettle();
+          return (await tester.runAsync(() async {
+            final image = await boundary.toImage();
+            try {
+              final bytes = await image.toByteData(
+                format: ImageByteFormat.rawRgba,
+              );
+              return Uint8List.sublistView(bytes!);
+            } finally {
+              image.dispose();
+            }
+          }))!;
+        }
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(260, 210));
+        for (final label in ['Press', 'Card']) {
+          final control = find
+              .ancestor(of: find.text(label), matching: find.byType(InkWell))
+              .first;
+          final ink = tester.widget<InkWell>(control);
+          expect(ink.splashFactory, NoSplash.splashFactory);
+          expect(
+            ink.overlayColor!.resolve({WidgetState.pressed}),
+            Colors.transparent,
+          );
+          final bounds = tester.getRect(control);
+          final idle = await pixels();
+          await mouse.moveTo(bounds.center);
+          final hover = await pixels();
+          expect(listEquals(hover, idle), isFalse, reason: '$label hover');
+          await mouse.down(bounds.center);
+          await tester.pump(const Duration(milliseconds: 150));
+          final held = await pixels();
+          expect(listEquals(held, hover), isFalse, reason: '$label press');
+          await tester.pump(const Duration(seconds: 1));
+          expect(
+            listEquals(await pixels(), held),
+            isTrue,
+            reason: '$label hold',
+          );
+          expect(tester.getRect(control), bounds);
+          expect(log, isEmpty);
+          await mouse.up();
+          await tester.pumpAndSettle();
+          expect(log.removeLast(), label);
+          await mouse.moveTo(const Offset(260, 210));
+          await tester.pumpAndSettle();
+        }
+        await mouse.removePointer();
+        final rest = await pixels();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        expect(
+          listEquals(await pixels(), rest),
+          isFalse,
+          reason: 'keyboard focus',
+        );
+      },
+    );
+  }
+
+  testWidgets(
+    'holding a tooltip button keeps its tap and explicit holds still fire',
+    (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Column(
+            children: [
+              a.Tooltip(
+                message: 'Extra information',
+                child: a.Button(label: 'Open', onPressed: () => log.add('tap')),
+              ),
+              a.OnGesture.longPress(
+                action: () => log.add('hold'),
+                child: const a.Text('Hold'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final touch = await tester.startGesture(
+        tester.getCenter(find.text('Open')),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Extra information'), findsNothing);
+      expect(log, isEmpty);
+      await touch.up();
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Hold'));
+      expect(log, ['tap', 'hold']);
+    },
+  );
+}

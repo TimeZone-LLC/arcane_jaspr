@@ -1,6 +1,6 @@
 {
   "name": "arcane-docs-checks",
   "private": true,
-  "scripts": {"test": "node reader.cjs"},
+  "scripts": {"test": "node reader.cjs", "test:interactions": "node interactions.cjs"},
   "devDependencies": {"playwright": "1.66.0"}
 }

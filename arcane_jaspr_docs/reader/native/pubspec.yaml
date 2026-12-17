@@ -17,3 +17,54 @@ dev_dependencies:
   lints: ^6.1.0
 flutter:
   uses-material-design: true
+  assets:
+    - fonts/NOTICES.txt
+    - fonts/local/
+  fonts:
+    - family: ArcaneCells
+      fonts:
+        - asset: fonts/ArcaneCells-400.ttf
+    - family: ArcaneMono
+      fonts:
+        - asset: fonts/ArcaneMono-400.ttf
+    - family: Bangers
+      fonts:
+        - asset: fonts/Bangers-400.ttf
+    - family: Hack
+      fonts:
+        - asset: fonts/Hack-Italic.ttf
+          style: italic
+        - asset: fonts/Hack-BoldItalic.ttf
+          weight: 700
+          style: italic
+        - asset: fonts/Hack-Regular.ttf
+        - asset: fonts/Hack-Bold.ttf
+          weight: 700
+    - family: Inter
+      fonts:
+        - asset: fonts/Inter-400.ttf
+        - asset: fonts/Inter-500.ttf
+          weight: 500
+        - asset: fonts/Inter-600.ttf
+          weight: 600
+        - asset: fonts/Inter-700.ttf
+          weight: 700
+    - family: Pixelated MS Sans Serif
+      fonts:
+        - asset: fonts/PixelatedMSSansSerif-400.ttf
+        - asset: fonts/PixelatedMSSansSerif-700.ttf
+          weight: 700
+    - family: Space Grotesk
+      fonts:
+        - asset: fonts/SpaceGrotesk-400.ttf
+        - asset: fonts/SpaceGrotesk-500.ttf
+          weight: 500
+        - asset: fonts/SpaceGrotesk-600.ttf
+          weight: 600
+        - asset: fonts/SpaceGrotesk-700.ttf
+          weight: 700
+    - family: Space Mono
+      fonts:
+        - asset: fonts/SpaceMono-400.ttf
+        - asset: fonts/SpaceMono-700.ttf
+          weight: 700

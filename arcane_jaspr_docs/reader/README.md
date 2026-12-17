@@ -4,7 +4,9 @@ Search Arcane Jaspr and Lexicon, save articles, and try 56 interactive component
 
 ## Switch themes
 
-Use the **Reader theme** menu beside the palette icon. On narrow screens, open **Browse docs** first. Choose ShadCN, Ascii, Minimalism, Neon, Neubrutalism, NeuComic, Win95 or Knowledge base. Choose **Arcane Docs** to restore the original appearance. Both collections share this setting. The reader saves the theme and light or dark mode on the current device.
+The reader starts in Ascii. The header offers a stylesheet and a palette. On phones, open the navigation menu first. The reader stores the selected variant separately for each collection. Mode and saved pages are shared on the device. The bottom of the navigation tree has the collection switcher and saved pages. Searching covers both collections.
+
+The style registry in `app/lib/original_styles.dart` comes from the computed CSS of the original sites. Jaspr has 33 variants across seven families. Lexicon has 21 variants across five. The font notices and optional local font setup are in [native/fonts](native/fonts/local/README.md).
 
 Component examples follow the reader by default. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
 
@@ -67,8 +69,23 @@ npm test
 npm test -- --webkit
 ```
 
-The browser suite checks text contrast on the rendered sidebar, tabs, introduction and code panel across all eight presets in light and dark modes. Run `npm test -- --screenshots` to save the desktop captures under `web/build/reader-themes/`. Flutter tests sample navigation pixels and save native captures under `native/build/reader-themes/`.
+Run `npm run test:interactions` to check press, hold, release, cancellation, keyboard and disabled states in the shared web adapter. Flutter button and field tests live in `packages/arcane_ui_flutter/test`. The reader’s Flutter tests check the sidebar colors and breadcrumb position against the source sites at 1160 px and save captures under `native/build/reader-themes/`.
+
+## Package both websites and the reader
+
+Keep the two website checkouts side by side as `arcane_jaspr` and `arcane_lexicon`. Build the shared web host as above, then run the following from the directory containing the two repositories.
+
+```sh
+(cd arcane_jaspr/arcane_jaspr_docs/arcane_jaspr_docs_web && dart pub get && dart pub global run jaspr_cli:jaspr build --dart-define=BASE_URL=/arcane_jaspr)
+(cd arcane_lexicon/example && dart pub get && dart pub global run jaspr_cli:jaspr build --dart-define=BASE_URL=/arcane_lexicon)
+node arcane_lexicon/tool/extract_theme_css.mjs arcane_lexicon/example/build/jaspr
+python3 arcane_jaspr/arcane_jaspr_docs/reader/tool/package_web.py arcane_jaspr arcane_lexicon Web.zip
+```
+
+Serve the extracted archive at the origin root with directory index support. The root opens `/arcane_jaspr/docs/`. The Lexicon site is at `/arcane_lexicon/` and the shared web reader is at `/reader/`. Old hash links continue to open in the reader.
+
+For visual comparison, serve the original sites at the same paths on a separate origin. The comparison used Jaspr `a463bb4d` and Lexicon `a141a13e`. From `reader/test/`, run `node static_fidelity.cjs REFERENCE_ORIGIN SIBLING_CHECKOUTS_DIRECTORY`. This compares Chromium pixels for the two websites. It does not test Flutter rendering. Run `node extract_original.cjs REFERENCE_ORIGIN` to regenerate the reader’s style registry when deliberately updating the reference.
 
 ## Reader limits
 
-The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. The Ascii image converter uses a bundled sample landscape. Use the [website](../README.md) to convert a local image file. Saved pages and appearance preferences stay on the current device or browser.
+Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. The Ascii image converter uses a bundled sample landscape. Use the [website](../README.md) to convert a local image file. Saved pages and appearance preferences stay on the current device or browser.

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:arcane_docs_web/main.server.options.dart';
 import 'package:arcane_docs_web/screen.dart';
 import 'package:jaspr/server.dart';
@@ -5,19 +7,30 @@ import 'package:jaspr/server.dart';
 void main() {
   Jaspr.initializeApp(options: defaultServerOptions);
   runApp(
-    const Document(
+    Document(
       title: 'Arcane Docs · Jaspr & Lexicon',
       lang: 'en',
       head: [
-        Component.element(
+        const Component.element(
+          tag: 'link',
+          attributes: {'rel': 'stylesheet', 'href': 'fonts/faces.css'},
+        ),
+        if (File('web/fonts/local/preview.css').existsSync())
+          const Component.element(
+            tag: 'link',
+            attributes: {'rel': 'stylesheet', 'href': 'fonts/local/preview.css'},
+          ),
+        const Component.element(
           tag: 'link',
           attributes: {'rel': 'icon', 'href': 'icon.png'},
         ),
-        Component.element(
+        const Component.element(
           tag: 'style',
           children: [
             Component.text('''
 body{margin:0}
+.arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
+.arcane-ui code{white-space:pre!important}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
 .arcane-ui a:hover{text-decoration:underline!important;text-underline-offset:.18em}
@@ -31,7 +44,7 @@ body{margin:0}
       meta: {
         'description': 'Read Arcane Jaspr and Lexicon guides, search the component library and try live Dart examples.',
       },
-      body: Component.element(tag: 'main', children: [Screen()]),
+      body: const Component.element(tag: 'main', children: [Screen()]),
     ),
   );
 }

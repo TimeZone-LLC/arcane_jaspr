@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -143,6 +144,9 @@ class _NativeMenuState extends State<NativeMenu> {
     final limit = widthLimit;
     final size = width?.clamp(0.0, limit);
     return MenuStyle(
+      elevation: theme.controls == null
+          ? null
+          : WidgetStatePropertyAll(theme.elevation),
       alignment: !root
           ? null
           : switch (widget.menu.alignment) {
@@ -205,6 +209,14 @@ class _NativeMenuState extends State<NativeMenu> {
     final colors = theme.colors;
     final destructive = item is a.MenuItemAction && item.destructive;
     final buttonStyle = ButtonStyle(
+      overlayColor: noOverlay,
+      splashFactory: NoSplash.splashFactory,
+      backgroundBuilder: buttonFeedback(theme, a.ButtonVariant.ghost),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(theme.radius),
+        ),
+      ),
       minimumSize: WidgetStatePropertyAll(Size.square(theme.targetSize)),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => Color(
@@ -512,6 +524,9 @@ class _NativeNavDropdownState extends State<NativeNavDropdown> {
       childFocusNode: trigger,
       crossAxisUnconstrained: false,
       style: MenuStyle(
+        elevation: theme.controls == null
+            ? null
+            : WidgetStatePropertyAll(theme.elevation),
         alignment: w.alignRight ? Alignment.bottomRight : Alignment.bottomLeft,
         backgroundColor: WidgetStatePropertyAll(Color(theme.colors.surface)),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),

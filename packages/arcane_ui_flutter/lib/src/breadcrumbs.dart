@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 
 Widget breadcrumbs(
@@ -61,7 +62,8 @@ Widget breadcrumbs(
             button: action != null && entry.destination == null,
             child: action == null
                 ? content
-                : InkWell(
+                : SurfaceAction(
+                    theme: theme,
                     onTap: action,
                     child: ConstrainedBox(
                       constraints: BoxConstraints(

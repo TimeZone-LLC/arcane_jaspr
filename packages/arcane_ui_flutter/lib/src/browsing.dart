@@ -1,7 +1,7 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
-import 'package:arcane_ui_flutter/src/button_focus.dart';
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
@@ -82,11 +82,12 @@ class _Tabs extends State<NativeTabBar> {
             focusNode: nodes[i],
             onPressed: press,
             style: OutlinedButton.styleFrom(
+              overlayColor: Colors.transparent,
               minimumSize: Size(
                 widget.theme.targetSize,
                 widget.theme.targetSize,
               ),
-              backgroundBuilder: buttonFocus(
+              backgroundBuilder: buttonFeedback(
                 widget.theme,
                 variant,
                 borderWidth: 1,

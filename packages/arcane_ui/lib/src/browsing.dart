@@ -254,3 +254,62 @@ class ArcaneVirtualScroll<T> extends StatelessWidget {
     itemBuilder: (context, index) => itemBuilder(context, items[index], index),
   );
 }
+
+/// Provides document-local navigation without a global key or DOM IDs.
+class ScrollTargets extends InheritedWidget {
+  final ScrollTargetController controller;
+  const ScrollTargets({
+    required this.controller,
+    required super.child,
+    super.key,
+  });
+  @override
+  bool updateShouldNotify(ScrollTargets oldWidget) =>
+      controller != oldWidget.controller;
+}
+
+class ScrollTargetController {
+  final _targets = <String, Set<VoidCallback>>{};
+  void reveal(String id) => _targets[id]?.firstOrNull?.call();
+}
+
+class ScrollTarget extends StatefulWidget {
+  final String id;
+  final Widget child;
+  const ScrollTarget({required this.id, required this.child, super.key});
+
+  @override
+  State<ScrollTarget> createState() => _TargetState();
+}
+
+class _TargetState extends State<ScrollTarget> {
+  ScrollTargetController? controller;
+  String? id;
+  void reveal() => context.reveal?.call();
+  void detach() {
+    final targets = controller?._targets[id];
+    if (targets == null) return;
+    targets.remove(reveal);
+    if (targets.isEmpty) controller!._targets.remove(id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final next = context
+        .dependOnInheritedWidgetOfExactType<ScrollTargets>()
+        ?.controller;
+    if (next != controller || id != widget.id) {
+      detach();
+      controller = next;
+      id = widget.id;
+      if (next != null) (next._targets[widget.id] ??= {}).add(reveal);
+    }
+    return widget.child;
+  }
+
+  @override
+  void dispose() {
+    detach();
+    super.dispose();
+  }
+}

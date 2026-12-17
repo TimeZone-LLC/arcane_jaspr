@@ -18,6 +18,7 @@ part 'src/tables.dart';
 part 'src/resizable.dart';
 part 'src/screens.dart';
 part 'src/gestures.dart';
+part 'src/interactions.dart';
 part 'src/floating.dart';
 part 'src/gallery.dart';
 part 'src/flexi_cards.dart';
@@ -164,6 +165,7 @@ a.BuildContext _context(h.BuildContext c, _Host host) => a.BuildContext(
     final scope = h.InheritedModel.inheritFrom<_Scope>(c, aspect: type);
     return scope?.value.runtimeType == type ? scope?.value : null;
   },
+  reveal: () => browser.reveal(c),
   isServer: !h.kIsWeb,
   readAppearance: () =>
       c.dependOnInheritedComponentOfExactType<_Appearance>()?.value ??
@@ -403,7 +405,9 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
   return _el(
     'div',
     classes: 'arcane-ui',
+    events: _touchEvents,
     css: {
+      ..._interactionStyle(t),
       '--ink': _color(p.ink),
       '--surface': _color(p.surface),
       '--accent': _color(p.accent),
@@ -436,7 +440,11 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
         'style',
         children: [
           const h.Component.text(
-            _css + _screenCss + _dataTableCss + _minimalismCss,
+            _css +
+                _interactionCss +
+                _screenCss +
+                _dataTableCss +
+                _minimalismCss,
           ),
         ],
       ),
@@ -464,18 +472,15 @@ const _css = """
 .arcane-ui button,.arcane-ui input,.arcane-ui select,.arcane-ui textarea{font:inherit;min-height:var(--target);max-width:100%;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:var(--radius);padding:8px 14px;accent-color:var(--accent)}
 .arcane-ui select{white-space:normal}
 .arcane-ui input::placeholder,.arcane-ui textarea::placeholder{color:var(--muted);opacity:1}
-.arcane-ui button{cursor:pointer;font-weight:600;transition:filter var(--motion) var(--easing)}
-.arcane-ui button:hover{filter:brightness(.9)}
+.arcane-ui button{cursor:pointer;font-weight:600;appearance:none}
 @media (prefers-reduced-motion:no-preference){
-.arcane-ui [data-control-motion]{transition:filter var(--transition),scale var(--transition)}
-.arcane-ui [data-control-motion]:not(:disabled):active{scale:.98;transition:filter var(--transition-fast),scale var(--transition-fast)}
 .arcane-ui dialog[open][data-panel-motion]{animation:arcane-panel-in var(--panel-motion)}
 .arcane-ui dialog[open][data-panel-motion]::backdrop{animation:arcane-backdrop-in var(--panel-motion)}
 }
 @keyframes arcane-panel-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
 @keyframes arcane-backdrop-in{from{opacity:0}to{opacity:1}}
 .arcane-ui button:disabled{cursor:default;opacity:.6}
-.arcane-ui :focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.arcane-ui :focus-visible{outline:var(--control-focus);outline-offset:var(--control-focus-offset)}
 .arcane-ui .field-layout{display:grid;gap:var(--control-label-gap,8px);align-items:start}
 .arcane-ui [data-orientation=horizontal]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),48%) minmax(0,1fr)}
 @container (min-width:28rem){.arcane-ui [data-orientation=responsive]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),48%) minmax(0,1fr)}}
@@ -627,7 +632,11 @@ h.Component _primitive(
           _el(
             'div',
             key: item.key == null ? null : h.ValueKey(item.key),
-            css: {'grid-area': '1/1'},
+            // A positioned layer must not consume pointer events outside
+            // its own box when placed over an interactive sibling.
+            css: item is a.Positioned
+                ? {'display': 'contents'}
+                : {'grid-area': '1/1'},
             children: [render(item)],
           ),
       ],
@@ -1206,6 +1215,7 @@ h.Component _primitive(
           : 'button',
       attrs: {
         if (w.onTap != null) 'type': 'button',
+        if (interactive) 'data-arcane-control': 'card',
         if (w.pressed != null) 'aria-pressed': '${w.pressed}',
         'aria-label': ?w.ariaLabel,
         if (destination != null) 'href': destination.toString(),
@@ -1233,7 +1243,7 @@ h.Component _primitive(
         },
         'padding': _insets(w.padding ?? a.EdgeInsets.all(t.gap * 1.5)),
         if (w.castsShadow && t.elevation > 0)
-          'box-shadow':
+          (interactive ? '--card-shadow' : 'box-shadow'):
               '0 0 ${t.shadowBlur}px ${t.shadowSpread}px ${_color(t.shadowColor)}',
       },
       events: {
@@ -1815,6 +1825,13 @@ h.Component _primitive(
           if (w is a.OtpField) 'letter-spacing': '.25em',
           if (w.fullWidth) 'width': '100%',
           ..._controlStyle(t, w.size.buttonSize),
+          if (w.borderless) ...{
+            'border': 'none',
+            'padding': '0',
+            'background': 'transparent',
+            'min-height': '0',
+            'height': 'auto',
+          },
           if (multiline) ...{
             if (w.minWidth != null)
               'min-width': 'min(100%, ${_px(w.minWidth!)})',
@@ -3142,7 +3159,7 @@ h.Component _button(
         'type': w.type.value
       else
         'href': location.toString(),
-      if (t.motion != null && !t.reducedMotion) 'data-control-motion': '',
+      'data-arcane-control': w.variant.name,
       ...attributes,
       if (location == null &&
           (disabled || !w.enabled || (managed && formAction == null)))

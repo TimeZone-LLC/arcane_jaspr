@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
+import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:arcane_ui_flutter/src/menu.dart' show ActionContent;
 import 'package:flutter/material.dart';
 
@@ -180,10 +182,15 @@ Widget nativeDataTable(
       Widget checkbox(String label, bool? value, a.VoidCallback? toggle) {
         return Semantics(
           label: label,
-          child: Checkbox(
-            value: value,
-            tristate: value == null,
-            onChanged: disabled || toggle == null ? null : (_) => toggle(),
+          child: FieldFeedback(
+            theme: theme,
+            enabled: !disabled && toggle != null,
+            child: Checkbox(
+              overlayColor: noOverlay,
+              value: value,
+              tristate: value == null,
+              onChanged: disabled || toggle == null ? null : (_) => toggle(),
+            ),
           ),
         );
       }

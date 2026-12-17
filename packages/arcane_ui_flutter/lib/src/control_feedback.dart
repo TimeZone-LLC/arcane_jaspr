@@ -1,0 +1,291 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:flutter/material.dart';
+
+const noOverlay = WidgetStatePropertyAll(Colors.transparent);
+
+/// Arcane renders interaction states itself. Keep Material's hit testing,
+/// shortcut bindings and semantics without painting a second set of effects.
+ThemeData controlTheme(ThemeData data, a.ArcaneTheme theme) {
+  final style = ButtonStyle(
+    splashFactory: NoSplash.splashFactory,
+    overlayColor: noOverlay,
+    elevation: const WidgetStatePropertyAll(0),
+    backgroundBuilder: buttonFeedback(theme, a.ButtonVariant.ghost),
+  );
+  return data.copyWith(
+    splashFactory: NoSplash.splashFactory,
+    splashColor: Colors.transparent,
+    hoverColor: Colors.transparent,
+    focusColor: Colors.transparent,
+    highlightColor: Colors.transparent,
+    tooltipTheme: const TooltipThemeData(
+      triggerMode: TooltipTriggerMode.manual,
+    ),
+    checkboxTheme: data.checkboxTheme.copyWith(
+      overlayColor: noOverlay,
+      splashRadius: 0,
+    ),
+    radioTheme: data.radioTheme.copyWith(
+      overlayColor: noOverlay,
+      splashRadius: 0,
+    ),
+    switchTheme: data.switchTheme.copyWith(
+      overlayColor: noOverlay,
+      splashRadius: 0,
+    ),
+    sliderTheme: data.sliderTheme.copyWith(overlayColor: Colors.transparent),
+    menuButtonTheme: MenuButtonThemeData(style: style),
+    iconButtonTheme: IconButtonThemeData(style: style),
+    filledButtonTheme: FilledButtonThemeData(style: style),
+    textButtonTheme: TextButtonThemeData(style: style),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: style),
+  );
+}
+
+/// An InkWell still arbitrates double taps, cancellation, scrolling and
+/// intentional long presses. Only rebuild the decoration when states change.
+class SurfaceAction extends StatefulWidget {
+  const SurfaceAction({
+    required this.theme,
+    required this.child,
+    this.onTap,
+    this.onDoubleTap,
+    this.onSecondaryTap,
+    this.onLongPress,
+    this.excludeFromSemantics = false,
+    this.borderRadius,
+    this.fill,
+    super.key,
+  });
+
+  final a.ArcaneTheme theme;
+  final Widget child;
+  final VoidCallback? onTap, onDoubleTap, onSecondaryTap, onLongPress;
+  final bool excludeFromSemantics;
+  final BorderRadius? borderRadius;
+  final Color? fill;
+
+  @override
+  State<SurfaceAction> createState() => _SurfaceActionState();
+}
+
+class _SurfaceActionState extends State<SurfaceAction> {
+  final states = WidgetStatesController();
+
+  @override
+  void dispose() {
+    states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    statesController: states,
+    splashFactory: NoSplash.splashFactory,
+    overlayColor: noOverlay,
+    excludeFromSemantics: widget.excludeFromSemantics,
+    onTap: widget.onTap,
+    onDoubleTap: widget.onDoubleTap,
+    onSecondaryTap: widget.onSecondaryTap,
+    onLongPress: widget.onLongPress,
+    borderRadius: widget.borderRadius,
+    child: ValueListenableBuilder(
+      valueListenable: states,
+      builder: buttonFeedback(
+        widget.theme,
+        a.ButtonVariant.ghost,
+        fill: widget.fill,
+        radius: widget.borderRadius?.topLeft.x,
+      ),
+      child: widget.child,
+    ),
+  );
+}
+
+/// Paint inside the control so a scroll viewport cannot clip its focus ring.
+/// Transform the content only. Its pointer target stays fixed while held.
+ButtonLayerBuilder buttonFeedback(
+  a.ArcaneTheme theme,
+  a.ButtonVariant variant, {
+  double borderWidth = 0,
+  Color? fill,
+  double? radius,
+  bool field = false,
+}) => (context, states, child) {
+  final enabled = !states.contains(WidgetState.disabled);
+  final held = enabled && states.contains(WidgetState.pressed);
+  final hover = enabled && states.contains(WidgetState.hovered);
+  final focused = enabled && states.contains(WidgetState.focused);
+  final style = theme.surfaceStyle;
+  final colors = theme.colors;
+  final base = fill == null
+      ? Color(colors.fill(variant))
+      : Color.alphaBlend(fill, Color(colors.surface));
+  final ring = Color(
+    a.contrastRatio(colors.focusRing, base.toARGB32()) >= 3
+        ? colors.focusRing
+        : a.contrastRatio(colors.ink, base.toARGB32()) >= 3
+        ? colors.ink
+        : colors.onAccent,
+  );
+  final edge = radius ?? theme.radius;
+  final motion =
+      !theme.reducedMotion && !MediaQuery.disableAnimationsOf(context);
+  final interactive = held || hover;
+  if (style == a.SurfaceStyle.bold && motion && !field) {
+    final comic = theme.name.toLowerCase().contains('neucomic');
+    final offset = held
+        ? (comic ? const Offset(3, 3) : const Offset(2, 2))
+        : hover
+        ? (comic ? const Offset(0, -1) : const Offset(-2, -2))
+        : Offset.zero;
+    child = Transform.translate(
+      offset: offset,
+      transformHitTests: false,
+      child: child,
+    );
+  }
+  if (style == a.SurfaceStyle.glow && !field) {
+    child = Opacity(opacity: held ? .88 : 1, child: child);
+  }
+  return CustomPaint(
+    painter: interactive ? _ControlFill(theme, base, edge, held) : null,
+    foregroundPainter: interactive || focused
+        ? _ControlEdge(theme, ring, edge, borderWidth, held, hover, focused)
+        : null,
+    child: child,
+  );
+};
+
+class _ControlFill extends CustomPainter {
+  const _ControlFill(this.theme, this.base, this.radius, this.held);
+
+  final a.ArcaneTheme theme;
+  final Color base;
+  final double radius;
+  final bool held;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = theme.colors;
+    final color = switch (theme.surfaceStyle) {
+      a.SurfaceStyle.classic || a.SurfaceStyle.terminal => null,
+      a.SurfaceStyle.plain when held => Color.lerp(base, Colors.black, .08),
+      a.SurfaceStyle.glow => Color.lerp(base, Color(p.accent), .12),
+      a.SurfaceStyle.bold => Color.lerp(base, Color(p.ink), held ? .14 : .05),
+      _ => Color.lerp(
+        base,
+        Color(base == Color(p.surface) ? p.ink : p.background),
+        held ? .16 : .10,
+      ),
+    };
+    if (color != null) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
+        Paint()..color = color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ControlFill old) =>
+      theme != old.theme ||
+      base != old.base ||
+      radius != old.radius ||
+      held != old.held;
+}
+
+class _ControlEdge extends CustomPainter {
+  const _ControlEdge(
+    this.theme,
+    this.ring,
+    this.radius,
+    this.inset,
+    this.held,
+    this.hover,
+    this.focused,
+  );
+
+  final a.ArcaneTheme theme;
+  final Color ring;
+  final double radius, inset;
+  final bool held, hover, focused;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(radius),
+    ).scaleRadii();
+    final paint = Paint();
+    void stroke(Color color, double width, double gap) {
+      final outer = shape.deflate(gap);
+      if (outer.isEmpty) return;
+      final inner = outer.deflate(width);
+      paint.color = color;
+      if (inner.isEmpty) {
+        canvas.drawRRect(outer, paint);
+      } else {
+        canvas.drawDRRect(outer, inner, paint);
+      }
+    }
+
+    final p = theme.colors;
+    if (held || hover) {
+      switch (theme.surfaceStyle) {
+        case a.SurfaceStyle.classic:
+          final face = rect.deflate(inset + 1);
+          paint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2;
+          paint.color = held ? Colors.black : Colors.white;
+          canvas.drawPath(
+            Path()
+              ..moveTo(face.left, face.bottom)
+              ..lineTo(face.left, face.top)
+              ..lineTo(face.right, face.top),
+            paint,
+          );
+          paint.color = held ? Colors.white : Colors.black;
+          canvas.drawPath(
+            Path()
+              ..moveTo(face.right, face.top)
+              ..lineTo(face.right, face.bottom)
+              ..lineTo(face.left, face.bottom),
+            paint,
+          );
+          paint.style = PaintingStyle.fill;
+        case a.SurfaceStyle.terminal:
+          stroke(
+            Color(
+              held
+                  ? p.roles?.success ?? p.accent
+                  : p.roles?.accentForeground ?? p.ink,
+            ),
+            held ? 2 : 1,
+            inset,
+          );
+        case a.SurfaceStyle.glow:
+          stroke(Color(p.accent), held ? 2 : 1, inset);
+        case a.SurfaceStyle.bold:
+          stroke(ring, held ? 2 : 1, inset);
+        case a.SurfaceStyle.plain:
+        case a.SurfaceStyle.paper:
+        case a.SurfaceStyle.outlined:
+          stroke(held ? ring : Color(p.muted), held ? 2 : 1, inset);
+      }
+    }
+    if (focused) stroke(ring, 3, inset + 1);
+  }
+
+  @override
+  bool shouldRepaint(_ControlEdge old) =>
+      theme != old.theme ||
+      ring != old.ring ||
+      radius != old.radius ||
+      inset != old.inset ||
+      held != old.held ||
+      hover != old.hover ||
+      focused != old.focused;
+}

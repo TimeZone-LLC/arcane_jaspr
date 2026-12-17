@@ -167,9 +167,13 @@ class BuildContext {
   final bool isServer;
   final Future<bool> Function(String title, String message) confirm;
   final void Function(String message) notify;
+
+  /// Scroll the nearest enclosing viewport to this mounted element.
+  final VoidCallback? reveal;
   const BuildContext(
     this._depend, {
     this.isServer = false,
+    this.reveal,
     required this.services,
     required this.confirm,
     required this.notify,

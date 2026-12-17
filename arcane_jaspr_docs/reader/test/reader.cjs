@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
     return res.writeHead(404).end()
   }
-  const types = {'.js':'text/javascript', '.woff2':'font/woff2', '.png':'image/png'}
+  const types = {'.js':'text/javascript','.css':'text/css','.ttf':'font/ttf', '.woff2':'font/woff2', '.png':'image/png'}
   res.setHeader('Content-Type', types[path.extname(file)] || 'text/html')
   fs.createReadStream(file).pipe(res)
 })
@@ -42,11 +42,6 @@ function inspectTheme(theme) {
     return 0.2126*r + 0.7152*g + 0.0722*b
   }
   const hex = rgb => '#' + rgb.map(c => Math.round(c).toString(16).padStart(2,'0')).join('')
-  const picker = document.querySelector('[aria-label="Reader theme"]')
-  const token = name => style(picker).getPropertyValue(name).trim().slice(0,7).toLowerCase()
-  const accent = token('--accent')
-  const surface = token('--surface')
-
   function inspectText(container, name, expectedFill) {
     const nodes = document.createTreeWalker(container,NodeFilter.SHOW_TEXT)
     let labels = 0
@@ -71,25 +66,17 @@ function inspectTheme(theme) {
   }
 
   const sidebar = document.querySelector('[aria-label="Documentation navigation"]')
-  const tabs = document.querySelectorAll('a[aria-label="Jaspr"],a[aria-label="Lexicon"]')
-  if (tabs.length !== 2 || !sidebar.querySelector('a[aria-label="Introduction"]')) {
-    failures.push('Missing desktop header or active sidebar entry')
-  }
-  for (const item of [...tabs,...sidebar.querySelectorAll('a,button')]) {
-    const name = item.getAttribute('aria-label')
-    const selected = name === 'Jaspr' || name === 'Introduction'
-    if (style(item).boxShadow !== 'none' || style(item).textShadow !== 'none') {
-      failures.push(name+' has a shadow')
-    }
-    inspectText(item,name,selected ? accent : hex(background(item.parentElement)))
-  }
   const heading = document.querySelector('h1')
-  const panel = theme === 'Win95' ? accent : surface
-  inspectText(heading.parentElement,'Hero',panel)
-  const code = document.querySelector('code')
-  inspectText(code,'Code',surface)
-  const copy = document.querySelector('[aria-label="Copy code"]')
-  inspectText(copy.parentElement,'Code toolbar',panel)
+  const box = heading.getBoundingClientRect()
+  const article = document.querySelector('[aria-label="Article"]')
+  const bounds = article.getBoundingClientRect()
+  if (box.right > bounds.right + 1 || box.left < bounds.left) failures.push('heading outside article')
+  const left = theme === 'Windows 95' ? 267 : theme === 'Ascii' ? 308 : 331
+  if (Math.abs(box.left-left) > 4) failures.push('expected heading at '+left+', found '+box.left)
+  for (const label of ['Overview','Installation','Quick Start']) {
+    inspectText(sidebar.querySelector('a[aria-label="'+label+'"]'),label)
+  }
+  inspectText(heading,'Title')
   return failures
 }
 
@@ -106,28 +93,27 @@ async function run() {
     const title = name => page.locator('h1').filter({hasText:name}).waitFor()
     const base = 'http://127.0.0.1:'+server.address().port+'/'
     await page.goto(base, {waitUntil:'networkidle'})
-    const reader = role('combobox','Reader theme')
+    page.setDefaultTimeout(6000)
+    const reader = role('button','Reader theme')
     const preview = role('combobox','Preview theme')
-    const accent = locator => locator.evaluate(el =>
-      getComputedStyle(el).getPropertyValue('--accent').trim())
-    const choose = async (picker, label) => {
-      await picker.selectOption({label})
-      await page.evaluate(() => new Promise(resolve =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    const presets = ['Ascii','Minimalism','Windows 95','Shadcn','Neon','NeuComic','NeuBrutalism']
+    const choose = async theme => {
+      await reader.click()
+      const menu = role('region','Stylesheets')
+      await menu.getByRole('button',{name:theme,exact:true}).click()
+      await menu.waitFor({state:'hidden'})
+      assert.ok((await reader.innerText()).includes(theme))
+      await page.mouse.move(0,0)
+      await page.evaluate(()=>document.fonts.ready)
+      await page.waitForTimeout(180)
     }
-    const presets = ['ShadCN','Ascii','Minimalism','Neon','Neubrutalism',
-      'NeuComic','Win95','Knowledge base']
-    assert.equal(await reader.inputValue(), 'Arcane Docs')
+    assert.match(await reader.innerText(), /Ascii/)
     await title('Introduction')
     const failures = []
     for (const mode of ['light','dark']) {
-      if (mode === 'dark') {
-        await click('Dark mode')
-        await role('button','Light mode').waitFor()
-      }
-      await page.mouse.move(0,0)
+      if (mode === 'dark') await click('Dark mode')
       for (const theme of presets) {
-        await choose(reader,theme)
+        await choose(theme)
         const issues = await page.evaluate(inspectTheme,theme)
         failures.push(...issues.map(issue => theme+' '+mode+' '+issue))
         if (process.argv.includes('--screenshots')) {
@@ -136,59 +122,54 @@ async function run() {
         }
       }
     }
-    assert.deepEqual(failures,[], 'Desktop theme regressions\n'+failures.join('\n'))
+    assert.deepEqual(failures,[])
     await click('Light mode')
-    await choose(reader,'Arcane Docs')
-    await role('link','Lexicon').click()
-    await title('Arcane Lexicon')
-    await click('Installation')
+    await choose('Ascii')
+    await click('Palette')
+    const palettes = role('region','Palettes').getByRole('button')
+    assert.equal(await palettes.count(),6)
+    await palettes.last().click()
+    await role('button','Arcane Lexicon').click()
+    const article = role('region','Article')
+    await article.getByText('Arcane Lexicon',{exact:true}).first().waitFor()
+    await click('Basics')
+    const nav = role('region','Documentation navigation')
+    await nav.getByRole('link',{name:'Installation',exact:true}).click()
     await title('Installation')
     assert.equal(page.url(),base+'#/lexicon/guide/basics/installation')
     await page.goBack()
-    await title('Arcane Lexicon')
-    const search = page.getByPlaceholder('Search docs')
+    await article.getByText('Arcane Lexicon',{exact:true}).first().waitFor()
+    const search = page.getByPlaceholder('Search docs...')
     await search.fill('button')
-    await role('link','Button').click()
+    await nav.getByRole('link',{name:'Button',exact:true}).click()
     await title('Button')
-    const accents = new Set()
-    for (const theme of presets) {
-      await choose(reader,theme)
-      const color = await accent(reader)
-      accents.add(color)
-      assert.equal(await accent(role('button','Bookmark page')),color,theme)
-    }
-    assert.equal(accents.size,presets.length)
     await click('Bookmark page')
-    await choose(preview,'Neon')
-    assert.notEqual(await accent(reader),await accent(role('button','Remove bookmark')))
+    await preview.selectOption({label:'Neon'})
     await role('button','Remove bookmark').waitFor()
-    await click('Save this article')
+    await nav.getByRole('button',{name:'Save this article'}).click()
     await click('Dark mode')
     await role('button','Light mode').waitFor()
     await page.reload({waitUntil:'networkidle'})
     await title('Button')
-    await role('button','Unsave this article').waitFor()
+    await nav.getByRole('button',{name:'Unsave this article'}).waitFor()
     await role('button','Light mode').waitFor()
-    assert.equal(await reader.inputValue(),'Knowledge base')
     await click('Saved pages')
-    await role('link','Button').waitFor()
-    await click('Unsave this article')
-    await page.getByText('Use the bookmark icon to save a page.').waitFor()
-    await click('Saved pages')
+    await nav.getByRole('link',{name:'Button',exact:true}).waitFor()
+    await nav.getByRole('button',{name:'Unsave this article'}).click()
+    await nav.getByText('No pages found').waitFor()
+    await click('All pages')
     for (const width of [1440,1024,768,375,320]) {
       await page.setViewportSize({width,height:780})
-      if (width<820) await role('button','Browse docs').waitFor()
+      if (width<992) await role('button','Browse docs').waitFor()
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
-      const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)
-      assert.ok(fits, 'page overflow at '+width)
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1), 'page overflow at '+width)
     }
     await click('Browse docs')
-    await choose(reader,'Arcane Docs')
-    assert.equal(await reader.inputValue(),'Arcane Docs')
+    await choose('Ascii')
     await search.fill('rich markdown blocks')
-    await role('link','Rich Markdown Blocks').click()
+    await nav.getByRole('link',{name:'Rich Markdown Blocks'}).click()
     await title('Rich Markdown Blocks')
-    await page.getByRole('region',{name:'Article'}).getByRole('link',{name:'Installation',exact:true}).first().click()
+    await article.getByRole('link',{name:'Installation',exact:true}).first().click()
     await title('Installation')
     await page.goBack()
     await title('Rich Markdown Blocks')

@@ -1116,6 +1116,8 @@ enum TextInputType { text, email, password, number, tel, url, search }
 enum TextAreaResize { none, vertical, horizontal, both }
 
 class TextInput extends Widget {
+  /// Use a custom field surface while retaining the editor and focus outline.
+  final bool borderless;
   final TextInputType type;
   final ComponentSize size;
   final Widget? prefix, suffix;
@@ -1124,6 +1126,7 @@ class TextInput extends Widget {
   final VoidCallback? onFocus, onBlur;
   final bool disabled, required, readOnly, fullWidth, autofocus;
   const TextInput({
+    this.borderless = false,
     this.autofocus = false,
     this.type = TextInputType.text,
     this.size = ComponentSize.md,

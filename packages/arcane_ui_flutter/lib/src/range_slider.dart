@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsValidationResult;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart' show FieldTarget;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -152,6 +153,7 @@ class _NativeRangeSliderState extends State<NativeRangeSlider> {
             ExcludeFocus(
               child: ExcludeSemantics(
                 child: RangeSlider(
+                  overlayColor: noOverlay,
                   values: RangeValues(low, high),
                   min: slider.min,
                   max: slider.max,

@@ -90,3 +90,4 @@ VoidCallback observeGallery(
 void syncTableCheckbox(h.BuildContext context, bool? value) {}
 
 double? setVirtualOffset(h.BuildContext context, double offset) => null;
+void reveal(h.BuildContext context) {}

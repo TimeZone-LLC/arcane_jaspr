@@ -2,7 +2,8 @@ import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:arcane_docs/app.dart';
-import 'package:arcane_docs/layers.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_docs_native/reader_fonts.dart';
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,7 @@ Future<void> loadFonts() async {
     ('sans-serif', 'SFNS'),
     ('monospace', 'SFNSMono'),
     ('serif', 'NewYork'),
+    ('Courier New', 'Supplemental/Courier New'),
   ]) {
     final loader = FontLoader(family);
     final native = File('/System/Library/Fonts/$face.ttf');
@@ -37,7 +39,12 @@ Future<void> loadFonts() async {
     await loader.load();
   }
   for (final (family, asset) in [
-    ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
+    ('ArcaneMono', 'fonts/ArcaneMono-400.ttf'),
+    ('ArcaneCells', 'fonts/ArcaneCells-400.ttf'),
+    ('Hack', 'fonts/Hack-Regular.ttf'),
+    ('Bangers', 'fonts/Bangers-400.ttf'),
+    ('Space Grotesk', 'fonts/SpaceGrotesk-700.ttf'),
+    ('Pixelated MS Sans Serif', 'fonts/PixelatedMSSansSerif-400.ttf'),
     (
       'packages/arcane_ui_flutter/ArcaneLucide',
       'packages/arcane_ui_flutter/lib/fonts/lucide.ttf',
@@ -49,7 +56,7 @@ Future<void> loadFonts() async {
 }
 
 const _screen = Key('reader');
-const _scale = 2;
+const _scale = 1;
 
 Future<ByteData> capture(WidgetTester tester, [String? name]) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -74,146 +81,97 @@ Future<ByteData> capture(WidgetTester tester, [String? name]) async {
 void checkRow(
   WidgetTester tester,
   ByteData pixels,
-  String label, {
-  required bool selected,
-  required ColorScheme scheme,
-}) {
+  String label,
+  int ink,
+  int fill,
+) {
   final text = find.text(label).first;
-  final glyphs = tester.getRect(text);
   final row = tester.getRect(
     find.ancestor(of: text, matching: find.byType(InkWell)).first,
   );
   final stride = tester.getSize(find.byKey(_screen)).width.round() * _scale;
-  int rgb(int x, int y) => pixels.getUint32(4 * (y * stride + x)) >> 8;
-  int sample(double x) =>
-      rgb((x * _scale).round(), (row.center.dy * _scale).round());
-  final background = sample(row.left + 7);
-  final fg = selected
-      ? scheme.onPrimary
-      : tester.widget<Text>(text).style!.color!;
-  if (selected) {
-    expect(
-      background,
-      scheme.primary.toARGB32() & 0xffffff,
-      reason: '$label selection',
-    );
-  } else {
-    final base = label == 'Lexicon'
-        ? sample(row.left - 6)
-        : scheme.surface.toARGB32() & 0xffffff;
-    expect(background, base, reason: '$label background');
-    // A transparent row with elevation can paint shadow through its center
-    // or beyond either edge, even when its configured color is correct.
-    for (final x in [row.left - 2, row.right - 7, row.right + 2]) {
-      expect(sample(x), background, reason: '$label shadow at $x');
-    }
-  }
-  // Count fully covered glyph pixels, ignoring antialiased edges.
-  final ink = fg.toARGB32() & 0xffffff;
-  var solid = 0;
-  for (int y = (glyphs.top * _scale).ceil(); y < glyphs.bottom * _scale; y++) {
-    for (
-      int x = (glyphs.left * _scale).ceil();
-      x < glyphs.right * _scale;
-      x++
-    ) {
-      if (rgb(x, y) == ink) solid++;
-    }
-  }
-  expect(solid, greaterThan(8), reason: '$label text');
+  final x = (row.right - 12).toInt(), y = row.center.dy.toInt();
+  final background = pixels.getUint32(4 * (y * stride + x)) >> 8;
+  expect(background, fill & 0xffffff, reason: label);
+  expect(tester.widget<Text>(text).style!.color, Color(ink), reason: label);
   expect(
-    a.contrastRatio(0xff000000 | ink, 0xff000000 | background),
+    a.contrastRatio(ink, 0xff000000 | background),
     greaterThanOrEqualTo(4.5),
-    reason: '$label contrast',
+    reason: label,
   );
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(loadFonts);
-  for (final name in [
-    'Arcane Docs',
-    for (final t in a.ArcaneTheme.presets) t.name,
-  ]) {
-    testWidgets('$name sidebar and tabs stay legible in both modes', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(1200, 820);
-      addTearDown(tester.view.reset);
-      if (name == 'Arcane Docs') {
-        // Decode the bundled illustration before advancing the fake frame clock.
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.runAsync(
-          () => precacheImage(
-            MemoryImage(layers),
-            tester.element(find.byType(SizedBox)),
+  setUpAll(() async {
+    await loadFonts();
+    await loadReaderFonts();
+  });
+  final families = <String, OriginalStyle>{};
+  for (final s in originalStyles) {
+    families.putIfAbsent(s.id, () => s);
+  }
+  for (final s in families.values) {
+    testWidgets(
+      '${s.name} renders the source navigation palette and geometry',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(1160, 760);
+        addTearDown(tester.view.reset);
+        final services = a.PlatformServices()
+          ..register(
+            a.Operation.read,
+            (_) => a.Result.success('{"Jaspr":"${s.theme.name}","dark":false}'),
+          )
+          ..register(
+            a.Operation.write,
+            (_) => const a.Result<void>.success(null),
+          );
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: _screen,
+            child: ArcaneApp(services: services, child: const DocsApp()),
           ),
         );
-      }
-      final services = a.PlatformServices()
-        ..register(a.Operation.read, (_) => const a.Result.success(null))
-        ..register(
-          a.Operation.write,
-          (_) => const a.Result<void>.success(null),
-        );
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: _screen,
-          child: ArcaneApp(services: services, child: const DocsApp()),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final picker = find.byType(DropdownButton<String>);
-      if (name != 'Arcane Docs') {
-        await tester.tap(picker);
         await tester.pumpAndSettle();
-        final item = find.text(name).last;
-        await tester.ensureVisible(item);
-        await tester.pumpAndSettle();
-        await tester.tap(item);
-        await tester.pumpAndSettle();
-      }
-      expect(tester.widget<DropdownButton<String>>(picker).value, name);
-      for (final mode in ['light', 'dark']) {
-        if (mode == 'dark') {
-          await tester.tap(find.bySemanticsLabel('Dark mode'));
-          await tester.pumpAndSettle();
-          expect(find.bySemanticsLabel('Light mode'), findsOneWidget);
-        }
-        expect(tester.takeException(), isNull);
-        final scheme = Theme.of(tester.element(picker)).colorScheme;
-        final slug = name.toLowerCase().replaceAll(' ', '-');
-        final pixels = await capture(tester, '$slug-$mode');
-        for (final label in [
-          'Introduction',
-          'Jaspr',
-          'Lexicon',
-          'Installation',
-          'Saved',
-        ]) {
+        for (final dark in [false, true]) {
+          final css = dark ? s.dark : s.light;
+          if (dark) {
+            await tester.tap(
+              find
+                  .byWidgetPredicate(
+                    (w) => w is Semantics && w.properties.label == 'Dark mode',
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(tester.takeException(), isNull);
+          final pixels = await capture(
+            tester,
+            '${s.id}-${dark ? "dark" : "light"}',
+          );
           checkRow(
             tester,
             pixels,
-            label,
-            selected: label == 'Introduction' || label == 'Jaspr',
-            scheme: scheme,
+            'Overview',
+            css.activeInk,
+            Color.alphaBlend(Color(css.active), Color(css.sidebar)).toARGB32(),
           );
+          checkRow(tester, pixels, 'Installation', css.navInk, css.sidebar);
+          final origin = tester.getTopLeft(find.text('Home').first);
+          final target = s.id == 'win95'
+              ? const Offset(273, 73)
+              : s.id == 'ascii'
+              ? const Offset(306, 88)
+              : s.id.startsWith('neu')
+              ? const Offset(326, 128)
+              : const Offset(326, 92);
+          expect(origin.dx, closeTo(target.dx, 3));
+          expect(origin.dy, closeTo(target.dy, 3));
         }
-        if (name == 'Win95' || name == 'Neubrutalism') {
-          await tester.tap(find.text('Saved'));
-          await tester.pumpAndSettle();
-          checkRow(
-            tester,
-            await capture(tester),
-            'Saved',
-            selected: true,
-            scheme: scheme,
-          );
-          await tester.tap(find.text('Saved'));
-          await tester.pumpAndSettle();
-        }
-      }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   }
 }

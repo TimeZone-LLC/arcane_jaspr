@@ -1,0 +1,119 @@
+const assert = require('node:assert/strict')
+const {execFileSync} = require('node:child_process')
+const path = require('node:path')
+const {chromium, webkit} = require('playwright')
+
+const fs = require('node:fs')
+const os = require('node:os')
+
+function compileFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arcane-press-'))
+  const file = path.join(dir, 'interaction.js')
+  try {
+    execFileSync('dart', ['compile','js','-O1','test/interaction_fixture.dart','-o',file], {
+      cwd: path.resolve(__dirname, '../web'), stdio: 'inherit'
+    })
+    return fs.readFileSync(file,'utf8')
+  } finally {
+    fs.rmSync(dir, {recursive:true,force:true})
+  }
+}
+const content = compileFixture()
+
+async function load(page) {
+  await page.setContent('<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><body></body>')
+  await page.addScriptTag({content})
+  await page.waitForSelector('#ascii', {timeout:5000})
+}
+
+async function state(control) {
+  return control.evaluate(el => {
+    for (const animation of el.getAnimations()) animation.finish()
+    const s = getComputedStyle(el)
+    return {
+      shadow: s.boxShadow, filter: s.filter, opacity: Number(s.opacity),
+      translate: s.translate, scale: s.scale, select: s.userSelect
+    }
+  })
+}
+
+const checkPressed = {
+  ascii: s => assert.match(s.shadow, /2px/),
+  minimalism: s => assert.equal(s.filter, 'brightness(0.92)'),
+  win95: s => assert.equal(s.shadow.match(/inset/g)?.length, 4),
+  shadcn: s => assert.equal(s.opacity, 0.9),
+  neon: s => assert.equal(s.opacity, 0.88),
+  neucomic: s => assert.equal(parseFloat(s.translate), 3),
+  neubrutalism: s => assert.equal(parseFloat(s.translate), 2)
+}
+
+async function pointer(browser) {
+  const page = await browser.newPage()
+  await load(page)
+  for (const [id, check] of Object.entries(checkPressed)) {
+    for (const selector of ['#'+id, '[aria-label="'+id+'-card"]', '#'+id+'-disabled']) {
+      const control = page.locator(selector)
+      await control.scrollIntoViewIfNeeded()
+      const rest = await state(control)
+      const {x,y,width,height} = await control.boundingBox()
+      await page.mouse.move(x+width/2, y+height/2)
+      await page.mouse.down()
+      const held = await state(control)
+      assert.equal(held.scale, 'none', selector)
+      if (selector.endsWith('-disabled')) {
+        assert.deepEqual(held, rest, selector)
+      } else {
+        check(held)
+        assert.notDeepEqual(held, rest, selector)
+      }
+      await page.mouse.up()
+      await page.mouse.move(0,0)
+      assert.deepEqual(await state(control), rest, selector+' release')
+    }
+  }
+  const bold = page.locator('#neubrutalism')
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await bold.focus()
+  await page.keyboard.down('Space')
+  const held = await state(bold)
+  assert.equal(held.translate, 'none')
+  assert.equal(held.shadow, 'none')
+  await page.keyboard.up('Space')
+  assert.notEqual((await state(bold)).shadow, 'none')
+}
+
+async function touch(browser) {
+  const page = await browser.newPage({hasTouch:true, isMobile:true})
+  await load(page)
+  const session = await page.context().newCDPSession(page)
+  const control = page.locator('#ascii')
+  await control.scrollIntoViewIfNeeded()
+  const rest = await state(control)
+  const {x,y,width,height} = await control.boundingBox()
+  await session.send('Input.dispatchTouchEvent', {
+    type:'touchStart', touchPoints:[{x:x+width/2, y:y+height/2}]
+  })
+  await page.waitForTimeout(600)
+  const held = await state(control)
+  checkPressed.ascii(held)
+  assert.equal(held.select, 'none')
+  await session.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]})
+  await page.waitForFunction(() => !document.querySelector('button:active'))
+  assert.deepEqual(await state(control), rest)
+}
+
+async function run(engine) {
+  const browser = await engine.launch(engine === chromium
+    ? {executablePath: process.env.CHROME_EXECUTABLE} : {})
+  try {
+    await pointer(browser)
+    if (engine === chromium) await touch(browser)
+    console.log(engine.name()+' press and release passed')
+  } finally {
+    await browser.close()
+  }
+}
+Promise.all([run(chromium),run(webkit)]).catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})

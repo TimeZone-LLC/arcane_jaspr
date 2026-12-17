@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
 
-import 'package:arcane_ui_flutter/src/button_focus.dart';
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
@@ -26,6 +26,7 @@ import 'package:arcane_ui_flutter/src/toast.dart';
 import 'package:arcane_ui_flutter/src/browsing.dart';
 import 'package:arcane_ui_flutter/src/breadcrumbs.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart';
+import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:flutter/material.dart' as h;
 import 'package:flutter/services.dart'
     show
@@ -217,6 +218,7 @@ class _AppState extends h.State<_Root>
   @override
   h.Widget build(h.BuildContext context) => h.MaterialApp(
     navigatorKey: navigator,
+    theme: controlTheme(h.ThemeData(), a.ArcaneTheme.shadcn),
     builder: WindowInsets.capture,
     onNavigationNotification: (notification) {
       _hostCanPop = notification.canHandlePop;
@@ -254,6 +256,9 @@ a.BuildContext _context(h.BuildContext c, _Host host) => a.BuildContext(
   (type) {
     final scope = h.InheritedModel.inheritFrom<_Scope>(c, aspect: type);
     return scope?.value.runtimeType == type ? scope?.value : null;
+  },
+  reveal: () {
+    if (c.mounted) h.Scrollable.ensureVisible(c);
   },
   services: host.services,
   readAppearance: () => (
@@ -389,7 +394,7 @@ h.Widget themed(a.ArcaneTheme theme, h.Widget child) {
     fontFamily: theme.font == 'sans-serif' ? null : theme.font,
   );
   return h.Theme(
-    data: data,
+    data: controlTheme(data, theme),
     child: h.Material(
       color: h.Color(p.background),
       textStyle: data.textTheme.bodyLarge?.copyWith(
@@ -416,7 +421,11 @@ h.TextStyle _textStyle(a.TextStyle s) => h.TextStyle(
       : h.Color(s.backgroundColor!.value),
   fontSize: s.fontSize,
   fontFamily: s.fontFamily == 'sans-serif' ? null : s.fontFamily,
-  fontFamilyFallback: s.fontFamilyFallback,
+  fontFamilyFallback:
+      s.fontFamilyFallback ??
+      (s.fontFamily == 'Courier New' || s.fontFamily == 'Courier'
+          ? const ['monospace']
+          : null),
   fontWeight: s.fontWeight == null
       ? null
       : h.FontWeight.values[s.fontWeight!.index],
@@ -769,7 +778,8 @@ h.Widget _primitive(
             },
           },
         },
-        child: h.InkWell(
+        child: SurfaceAction(
+          theme: t,
           excludeFromSemantics: true,
           onTap: w.type == a.GestureType.press ? action : null,
           onSecondaryTap: w.type == a.GestureType.secondaryPress
@@ -793,7 +803,8 @@ h.Widget _primitive(
     if (action == null) return render(w.child);
     return h.Semantics(
       link: true,
-      child: h.InkWell(
+      child: SurfaceAction(
+        theme: t,
         onTap: groupDisabled ? null : action,
         child: ActionContent(child: render(w.child)),
       ),
@@ -1084,7 +1095,9 @@ h.Widget _primitive(
               label: w.labelInContent ? null : w.ariaLabel,
               child: action == null
                   ? content
-                  : h.InkWell(
+                  : SurfaceAction(
+                      theme: t,
+                      fill: h.Color(w.background(p)),
                       onTap: action,
                       borderRadius: radius,
                       child: ActionContent(child: content),
@@ -1203,8 +1216,9 @@ h.Widget _primitive(
         child: h.TextButton(
           onPressed: groupDisabled ? null : w.onPressed,
           style: h.TextButton.styleFrom(
+            overlayColor: h.Colors.transparent,
             minimumSize: h.Size.square(t.targetSize),
-            backgroundBuilder: buttonFocus(
+            backgroundBuilder: buttonFeedback(
               t,
               a.ButtonVariant.ghost,
               borderWidth: w.variant == a.DisclosureVariant.bordered ? 1 : 0,
@@ -1270,36 +1284,41 @@ h.Widget _primitive(
     final framed = w.variant != a.RadioGroupVariant.standard;
     final tiles = <h.Widget>[
       for (final (index, option) in w.options.indexed)
-        h.RadioListTile<int>(
+        FieldFeedback(
           key: h.ValueKey(option.value),
-          value: index,
-          focusNode: scope != null && index == focusIndex
-              ? FieldTarget.of(context)
-              : null,
+          theme: t,
           enabled: !groupDisabled && w.enabledAt(index),
-          activeColor: h.Color(w.ink(p)),
-          radioScaleFactor: switch (w.size) {
-            a.ComponentSize.sm => .875,
-            a.ComponentSize.md => 1,
-            a.ComponentSize.lg => 1.25,
-          },
-          title: h.Text(option.label),
-          subtitle: option.description == null
-              ? null
-              : h.Text(option.description!),
-          secondary: option.icon == null ? null : render(option.icon!),
-          contentPadding: h.EdgeInsets.symmetric(
-            horizontal: framed ? 10 : 0,
-            vertical: w.variant == a.RadioGroupVariant.cards ? 6 : 0,
+          child: h.RadioListTile<int>(
+            overlayColor: noOverlay,
+            value: index,
+            focusNode: scope != null && index == focusIndex
+                ? FieldTarget.of(context)
+                : null,
+            enabled: !groupDisabled && w.enabledAt(index),
+            activeColor: h.Color(w.ink(p)),
+            radioScaleFactor: switch (w.size) {
+              a.ComponentSize.sm => .875,
+              a.ComponentSize.md => 1,
+              a.ComponentSize.lg => 1.25,
+            },
+            title: h.Text(option.label),
+            subtitle: option.description == null
+                ? null
+                : h.Text(option.description!),
+            secondary: option.icon == null ? null : render(option.icon!),
+            contentPadding: h.EdgeInsets.symmetric(
+              horizontal: framed ? 10 : 0,
+              vertical: w.variant == a.RadioGroupVariant.cards ? 6 : 0,
+            ),
+            shape: framed
+                ? h.RoundedRectangleBorder(
+                    borderRadius: radius,
+                    side: h.BorderSide(
+                      color: h.Color(index == selected ? p.ink : p.muted),
+                    ),
+                  )
+                : null,
           ),
-          shape: framed
-              ? h.RoundedRectangleBorder(
-                  borderRadius: radius,
-                  side: h.BorderSide(
-                    color: h.Color(index == selected ? p.ink : p.muted),
-                  ),
-                )
-              : null,
         ),
     ];
     final radio = h.RadioGroup<int>(
@@ -1438,19 +1457,25 @@ h.Widget _primitive(
           : SemanticsValidationResult.none,
       child: h.SliderTheme(
         data: theme,
-        child: h.Slider(
-          focusNode: scope == null ? null : FieldTarget.of(context),
-          value: slider.effectiveValue,
-          min: slider.min,
-          max: slider.max,
-          divisions: slider.divisions,
-          activeColor: color,
-          semanticFormatterCallback: (n) =>
-              slider.ariaValueText ?? slider.format(n),
-          onChanged:
-              groupDisabled || slider.disabled || slider.onChanged == null
-              ? null
-              : slider.change,
+        child: FieldFeedback(
+          theme: t,
+          enabled:
+              !groupDisabled && !slider.disabled && slider.onChanged != null,
+          child: h.Slider(
+            overlayColor: noOverlay,
+            focusNode: scope == null ? null : FieldTarget.of(context),
+            value: slider.effectiveValue,
+            min: slider.min,
+            max: slider.max,
+            divisions: slider.divisions,
+            activeColor: color,
+            semanticFormatterCallback: (n) =>
+                slider.ariaValueText ?? slider.format(n),
+            onChanged:
+                groupDisabled || slider.disabled || slider.onChanged == null
+                ? null
+                : slider.change,
+          ),
         ),
       ),
     );
@@ -1629,12 +1654,14 @@ h.Widget _primitive(
     if (w is a.ToggleSwitch) {
       control = compact
           ? h.Switch(
+              overlayColor: noOverlay,
               value: w.value,
               onChanged: change,
               activeTrackColor: active,
               activeThumbColor: mark,
             )
           : h.SwitchListTile(
+              overlayColor: noOverlay,
               value: w.value,
               title: title,
               dense: dense,
@@ -1656,6 +1683,7 @@ h.Widget _primitive(
           ? h.Transform.scale(
               scale: w.indicatorSize / 20,
               child: h.Checkbox(
+                overlayColor: noOverlay,
                 value: w.value,
                 activeColor: active,
                 checkColor: mark,
@@ -1663,6 +1691,7 @@ h.Widget _primitive(
               ),
             )
           : h.CheckboxListTile(
+              overlayColor: noOverlay,
               value: w.value,
               title: title,
               subtitle: subtitle,
@@ -1676,7 +1705,10 @@ h.Widget _primitive(
     }
     return fieldSemantics(
       scope,
-      h.Semantics(label: title == null ? w.ariaLabel : null, child: control),
+      h.Semantics(
+        label: title == null ? w.ariaLabel : null,
+        child: FieldFeedback(theme: t, enabled: change != null, child: control),
+      ),
       identifier: w.id,
       required: false,
       error: null,
@@ -1688,11 +1720,16 @@ h.Widget _primitive(
   if (w is a.Slider) {
     return h.Semantics(
       label: w.label,
-      child: h.Slider(
-        min: w.min,
-        max: w.max,
-        value: w.value,
-        onChanged: groupDisabled ? null : w.onChanged,
+      child: FieldFeedback(
+        theme: t,
+        enabled: !groupDisabled && w.onChanged != null,
+        child: h.Slider(
+          overlayColor: noOverlay,
+          min: w.min,
+          max: w.max,
+          value: w.value,
+          onChanged: groupDisabled ? null : w.onChanged,
+        ),
       ),
     );
   }
@@ -1702,47 +1739,67 @@ h.Widget _primitive(
     final scope = a.ArcaneFieldScope.forControl(c, w);
     return fieldSemantics(
       scope,
-      h.InputDecorator(
-        decoration: h.InputDecoration(
-          isDense: w.size == a.ComponentSize.sm,
-          constraints: controls == null
-              ? null
-              : h.BoxConstraints(minHeight: t.controlHeight(w.size.buttonSize)),
-          contentPadding: controls == null
-              ? null
-              : h.EdgeInsets.symmetric(
-                  horizontal: controls.paddingX,
-                  vertical: 6,
-                ),
-          labelText: w.required && label != null ? '$label *' : label,
-          errorText: w.error,
-        ),
-        isEmpty: w.selection == null && w.placeholder == null,
-        child: h.DropdownButtonHideUnderline(
-          child: h.DropdownButton<String>(
-            focusNode: scope == null ? null : FieldTarget.of(context),
-            isExpanded: w.fullWidth,
-            isDense: controls != null,
-            style: controls == null
+      FieldFeedback(
+        enabled: !groupDisabled && w.enabled && scope?.disabled != true,
+        theme: t,
+        child: h.InputDecorator(
+          decoration: h.InputDecoration(
+            border: h.OutlineInputBorder(borderRadius: radius),
+            isDense: w.size == a.ComponentSize.sm,
+            constraints: controls == null
                 ? null
-                : h.Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontSize: controls.fontSize),
-            itemHeight: w.size == a.ComponentSize.lg ? 56 : 48,
-            value: w.selection,
-            hint: w.placeholder == null ? null : h.Text(w.placeholder!),
-            items: [
-              for (final item in w.options)
-                h.DropdownMenuItem(
-                  value: item.value,
-                  enabled: !item.disabled,
-                  child: h.Text(item.label),
-                ),
-            ],
-            onChanged: !groupDisabled && w.enabled && scope?.disabled != true
-                ? (v) {
-                    if (v != null) w.select(v);
-                  }
-                : null,
+                : h.BoxConstraints(
+                    minHeight: t.controlHeight(w.size.buttonSize),
+                  ),
+            contentPadding: controls == null
+                ? null
+                : h.EdgeInsets.symmetric(
+                    horizontal: controls.paddingX,
+                    vertical: 6,
+                  ),
+            labelText: w.required && label != null ? '$label *' : label,
+            errorText: w.error,
+          ),
+          isEmpty: w.selection == null && w.placeholder == null,
+          child: h.DropdownButtonHideUnderline(
+            child: h.DropdownButton<String>(
+              dropdownColor: h.Color(p.surface),
+              borderRadius: radius,
+              elevation: t.elevation.round(),
+              focusColor: h.Colors.transparent,
+              selectedItemBuilder: (_) => [
+                for (final item in w.options)
+                  h.Align(
+                    alignment: h.AlignmentDirectional.centerStart,
+                    child: h.Text(item.label),
+                  ),
+              ],
+              focusNode: scope == null ? null : FieldTarget.of(context),
+              isExpanded: w.fullWidth,
+              isDense: controls != null,
+              style: controls == null
+                  ? null
+                  : h.Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: controls.fontSize),
+              itemHeight: w.size == a.ComponentSize.lg ? 56 : 48,
+              value: w.selection,
+              hint: w.placeholder == null ? null : h.Text(w.placeholder!),
+              items: [
+                for (final item in w.options)
+                  NativeSelectOption(
+                    theme: t,
+                    selected: item.value == w.selection,
+                    value: item.value,
+                    enabled: !item.disabled,
+                    child: h.Text(item.label),
+                  ),
+              ],
+              onChanged: !groupDisabled && w.enabled && scope?.disabled != true
+                  ? (v) {
+                      if (v != null) w.select(v);
+                    }
+                  : null,
+            ),
           ),
         ),
       ),
@@ -1895,76 +1952,100 @@ class _InputState extends h.State<_Input> {
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (focus) => focus ? w.onFocus?.call() : w.onBlur?.call(),
-      child: h.TextField(
-        controller: controller,
-        focusNode: widget.focusNode,
-        autofocus: w.autofocus,
-        autofillHints: w is a.OtpField
-            ? const [h.AutofillHints.oneTimeCode]
-            : null,
-        inputFormatters: w is a.OtpField
-            ? [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(w.length),
-              ]
-            : null,
-        style: controls == null && w is! a.OtpField
-            ? null
-            : h.TextStyle(
-                fontSize: controls?.fontSize,
-                letterSpacing: w is a.OtpField ? 4 : null,
-              ),
-        keyboardType: w is a.OtpField
-            ? h.TextInputType.number
-            : w is a.TextArea
-            ? h.TextInputType.multiline
-            : switch (w.type) {
-                a.TextInputType.email => h.TextInputType.emailAddress,
-                a.TextInputType.password => h.TextInputType.visiblePassword,
-                a.TextInputType.tel => h.TextInputType.phone,
-                a.TextInputType.url => h.TextInputType.url,
-                a.TextInputType.number =>
-                  const h.TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
-                  ),
-                _ => h.TextInputType.text,
-              },
-        textInputAction: w.type == a.TextInputType.search
-            ? h.TextInputAction.search
-            : null,
-        obscureText: w.type == a.TextInputType.password,
-        autocorrect: w.type == a.TextInputType.text,
-        enableSuggestions:
-            w is! a.OtpField && w.type != a.TextInputType.password,
-        minLines: w is a.TextArea ? w.rows : null,
-        maxLines: w is a.TextArea ? w.rows : 1,
+      child: FieldFeedback(
+        theme: widget.theme,
         enabled: !w.disabled && !widget.disabled,
-        readOnly: w.readOnly,
-        onChanged: w.onChanged == null ? null : change,
-        onSubmitted: w.onSubmitted,
-        decoration: h.InputDecoration(
-          prefixIcon: w.prefix == null ? null : widget.render(w.prefix!),
-          suffixIcon: w.suffix == null ? null : widget.render(w.suffix!),
-          isDense: w.size == a.ComponentSize.sm,
-          constraints: controls == null
-              ? null
-              : h.BoxConstraints(
-                  minHeight: widget.theme.controlHeight(w.size.buttonSize),
-                ),
-          contentPadding: controls != null
-              ? h.EdgeInsets.symmetric(
-                  horizontal: controls.paddingX,
-                  vertical: 6,
-                )
-              : w.size == a.ComponentSize.lg
-              ? const h.EdgeInsets.all(20)
+        focused: false,
+        child: h.TextField(
+          textAlignVertical: w.borderless ? h.TextAlignVertical.center : null,
+          controller: controller,
+          focusNode: widget.focusNode,
+          autofocus: w.autofocus,
+          autofillHints: w is a.OtpField
+              ? const [h.AutofillHints.oneTimeCode]
               : null,
-          labelText: w.label,
-          hintText: w.placeholder,
-          helperText: w.helperText,
-          errorText: w.error,
-          border: const h.OutlineInputBorder(),
+          inputFormatters: w is a.OtpField
+              ? [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(w.length),
+                ]
+              : null,
+          style: controls == null && w is! a.OtpField
+              ? null
+              : h.TextStyle(
+                  fontSize: controls?.fontSize,
+                  letterSpacing: w is a.OtpField ? 4 : null,
+                ),
+          keyboardType: w is a.OtpField
+              ? h.TextInputType.number
+              : w is a.TextArea
+              ? h.TextInputType.multiline
+              : switch (w.type) {
+                  a.TextInputType.email => h.TextInputType.emailAddress,
+                  a.TextInputType.password => h.TextInputType.visiblePassword,
+                  a.TextInputType.tel => h.TextInputType.phone,
+                  a.TextInputType.url => h.TextInputType.url,
+                  a.TextInputType.number =>
+                    const h.TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                  _ => h.TextInputType.text,
+                },
+          textInputAction: w.type == a.TextInputType.search
+              ? h.TextInputAction.search
+              : null,
+          obscureText: w.type == a.TextInputType.password,
+          autocorrect: w.type == a.TextInputType.text,
+          enableSuggestions:
+              w is! a.OtpField && w.type != a.TextInputType.password,
+          minLines: w is a.TextArea ? w.rows : null,
+          maxLines: w is a.TextArea ? w.rows : 1,
+          enabled: !w.disabled && !widget.disabled,
+          readOnly: w.readOnly,
+          onChanged: w.onChanged == null ? null : change,
+          onSubmitted: w.onSubmitted,
+          decoration: h.InputDecoration(
+            prefixIcon: w.prefix == null ? null : widget.render(w.prefix!),
+            suffixIcon: w.suffix == null ? null : widget.render(w.suffix!),
+            isDense: w.borderless || w.size == a.ComponentSize.sm,
+            prefixIconConstraints: w.borderless
+                ? const h.BoxConstraints()
+                : null,
+            constraints: w.borderless || controls == null
+                ? null
+                : h.BoxConstraints(
+                    minHeight: widget.theme.controlHeight(w.size.buttonSize),
+                  ),
+            contentPadding: w.borderless
+                ? h.EdgeInsets.zero
+                : controls != null
+                ? h.EdgeInsets.symmetric(
+                    horizontal: controls.paddingX,
+                    vertical: 6,
+                  )
+                : w.size == a.ComponentSize.lg
+                ? const h.EdgeInsets.all(20)
+                : null,
+            labelText: w.label,
+            hintText: w.placeholder,
+            helperText: w.helperText,
+            errorText: w.error,
+            border: w.borderless
+                ? h.InputBorder.none
+                : controls == null
+                ? const h.OutlineInputBorder()
+                : h.OutlineInputBorder(
+                    borderRadius: h.BorderRadius.circular(widget.theme.radius),
+                  ),
+            focusedBorder: h.OutlineInputBorder(
+              borderRadius: h.BorderRadius.circular(widget.theme.radius),
+              borderSide: h.BorderSide(
+                color: h.Color(widget.theme.colors.focusRing),
+                width: 2,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -2028,12 +2109,19 @@ h.Widget _button(
     focusNode: focusNode,
     onPressed: !groupDisabled && w.enabled ? action ?? w.onPressed : null,
     style: h.FilledButton.styleFrom(
+      splashFactory: h.NoSplash.splashFactory,
+      overlayColor: h.Colors.transparent,
+      elevation: 0,
       minimumSize: h.Size(t.targetSize, height),
       textStyle: t.controls == null
           ? null
           : h.Theme.of(context).textTheme.labelLarge
                 ?.copyWith(fontSize: t.controls!.fontSize),
-      foregroundBuilder: t.motion == null || reduced
+      foregroundBuilder:
+          t.motion == null ||
+              reduced ||
+              t.surfaceStyle != a.SurfaceStyle.outlined ||
+              t.name.toLowerCase().contains('shadcn')
           ? null
           : (context, states, child) {
               final pressed = states.contains(h.WidgetState.pressed);
@@ -2051,7 +2139,7 @@ h.Widget _button(
       ),
       shape: h.RoundedRectangleBorder(borderRadius: radius),
       side: side,
-      backgroundBuilder: buttonFocus(t, v, borderWidth: side?.width ?? 0),
+      backgroundBuilder: buttonFeedback(t, v, borderWidth: side?.width ?? 0),
       backgroundColor: v == a.ButtonVariant.ghost || v == a.ButtonVariant.link
           ? h.Colors.transparent
           : h.Color(p.fill(v)),
