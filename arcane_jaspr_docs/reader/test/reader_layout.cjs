@@ -45,7 +45,18 @@ async function run() {
     for (const [id,label] of Object.entries(styles)) {
       await Promise.all(pages.map(page=>page.setViewportSize(desktop)))
       await source.locator('.kb-style-slot-active [data-kb-stylesheet-select]').first().selectOption(id)
-      await source.waitForFunction(id=>document.querySelector('.kb-style-slot-active')?.dataset.kbStyleSlot===id,id)
+      await source.waitForFunction(id => {
+        const root = document.getElementById('arcane-root')
+        const palette = root.dataset.arcanePalette
+        if (root.dataset.arcaneTheme !== id ||
+            document.querySelector('.kb-style-slot-active')?.dataset.kbStyleSlot !== id) return false
+        // The active slot can change before its linked stylesheets load.
+        return ['arcane-theme-vars-', 'arcane-component-styles-'].every(prefix => {
+          const link = document.getElementById(prefix + id + '-' + palette)
+          return link?.media === 'all' && link.sheet &&
+            [...link.sheet.cssRules].every(rule => !(rule instanceof CSSImportRule) || rule.styleSheet)
+        })
+      },id)
       await app.locator('[aria-label="Reader theme"]').click()
       await app.locator('[aria-label="Stylesheets"]').getByRole('button',{name:label,exact:true}).click()
       await Promise.all(pages.map(page=>page.mouse.move(0,0)))
