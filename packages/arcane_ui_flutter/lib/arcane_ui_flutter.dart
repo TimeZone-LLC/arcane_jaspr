@@ -1335,7 +1335,7 @@ h.Widget _primitive(
     h.Widget radioTile(int index) {
       final option = w.options[index];
       final enabled = !groupDisabled && w.enabledAt(index);
-      final tile = h.RadioListTile<int>(
+      final radio = h.RadioListTile<int>(
         overlayColor: noOverlay,
         value: index,
         focusNode: scope != null && index == focusIndex
@@ -1376,6 +1376,7 @@ h.Widget _primitive(
               )
             : null,
       );
+      final tile = choiceSurface(radio);
       return FieldFeedback(
         key: h.ValueKey(option.value),
         theme: t,
@@ -1809,6 +1810,7 @@ h.Widget _primitive(
               onChanged: toggle,
             );
     }
+    final child = compact ? control : choiceSurface(control);
     return fieldSemantics(
       scope,
       h.Semantics(
@@ -1818,13 +1820,13 @@ h.Widget _primitive(
           enabled: change != null,
           child:
               face?.decorate(
-                control,
+                child,
                 selected: w.value,
                 enabled: change != null,
                 compact: compact,
                 trailing: w is a.ToggleSwitch && w.labelLeft,
               ) ??
-              control,
+              child,
         ),
       ),
       identifier: w.id,

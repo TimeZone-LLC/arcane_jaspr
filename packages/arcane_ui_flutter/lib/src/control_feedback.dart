@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 
 const noOverlay = WidgetStatePropertyAll(Colors.transparent);
 
+/// ListTile needs a local paint surface inside decorated panels. The
+/// transparent surface keeps the Arcane background and feedback visible.
+Widget choiceSurface(Widget tile) =>
+    Material(type: MaterialType.transparency, child: tile);
+
 /// Arcane renders interaction states itself. Keep Material's hit testing,
 /// shortcut bindings and semantics without painting a second set of effects.
 ThemeData controlTheme(ThemeData data, a.ArcaneTheme theme) {

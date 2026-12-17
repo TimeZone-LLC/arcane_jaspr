@@ -20,7 +20,8 @@ void main() {
           ArcaneApp(
             child: a.Theme(
               data: theme,
-              child: a.SizedBox(
+              child: a.Container(
+                color: const a.Color(0xffeeeeee),
                 width: 280,
                 child: a.Collection(
                   children: [
