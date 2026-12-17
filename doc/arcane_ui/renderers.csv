@@ -9,7 +9,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "ArcaneAuthProvider","StatefulWidget","StatefulWidget"
 "ArcaneAvatar","ArcaneAvatar","ArcaneAvatar"
 "ArcaneAvatarBadge","ArcaneAvatarBadge","ArcaneAvatarBadge"
-"ArcaneAvatarGroup","StatelessWidget","StatelessWidget"
+"ArcaneAvatarGroup","ArcaneAvatarGroup","ArcaneAvatarGroup"
 "ArcaneBoolField","StatelessWidget","StatelessWidget"
 "ArcaneBox","StatelessWidget","StatelessWidget"
 "ArcaneBreadcrumbs","StatelessWidget","StatelessWidget"

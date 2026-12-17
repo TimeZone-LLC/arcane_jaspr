@@ -272,18 +272,35 @@ class AvatarFace {
   ThemePalette? get palette => theme.colors.roles;
   bool get ascii => style == ButtonStyleId.ascii;
   bool get classic => style == ButtonStyleId.win95;
+  bool get neon => style == ButtonStyleId.neon;
+  bool get comic => style == ButtonStyleId.neucomic;
+  bool get dark => palette?.isDark == true;
+  bool get intrinsic =>
+      neon &&
+      avatar.imageUrl == null &&
+      avatar.imageBytes == null &&
+      avatar.status == null &&
+      avatar.onTap == null &&
+      avatar.shape == AvatarShape.circle;
+  int get highlight => dark ? 0xff8e8e8e : 0xffffffff;
+  int get shade => dark ? 0xff1c1c1c : 0xff808080;
+  double get shadow => style != ButtonStyleId.neubrutalism
+      ? 0
+      : dark
+      ? 1
+      : 2;
   bool get bold =>
       style == ButtonStyleId.neubrutalism || style == ButtonStyleId.neucomic;
   bool get muted =>
       style == ButtonStyleId.shadcn || style == ButtonStyleId.minimalism;
   double get diameter => avatar.diameterFor(theme);
   double get fontSize {
-    if (ascii || classic) return 16;
+    if (ascii || classic || neon) return 16;
     if (bold) return const <double>[10, 14, 16, 22, 32][avatar.size.index];
     return avatar.fallbackFontSize;
   }
 
-  int get weight => ascii || classic
+  int get weight => ascii || classic || neon
       ? 400
       : muted
       ? 500
@@ -291,12 +308,14 @@ class AvatarFace {
   int get ink => switch (palette) {
     final p? when ascii => p.accentForeground,
     final p? when muted => p.mutedForeground,
+    final p? when comic => p.primaryForeground,
     final p? when bold => p.accentForeground,
     _ => theme.colors.ink,
   };
   int get fill => switch (palette) {
     _ when ascii => 0,
     final p? when muted => p.muted,
+    final p? when comic => p.primary,
     final p? when bold => p.accent,
     final p? when classic => p.card,
     final p? when style == ButtonStyleId.neon => p.secondary,
@@ -304,10 +323,20 @@ class AvatarFace {
   };
   int get border =>
       avatar.borderColor?.value ??
-      (bold || style == ButtonStyleId.neon ? palette?.border : null) ??
+      (comic
+          ? (dark ? 0xff111315 : 0xff171717)
+          : bold
+          ? (dark ? 0xff080808 : 0xff000000)
+          : neon
+          ? palette?.border
+          : null) ??
       theme.colors.surface;
-  double get borderWidth => avatar.borderColor != null || bold
+  double get borderWidth => avatar.borderColor != null
       ? 2
+      : comic
+      ? 1
+      : bold
+      ? 3
       : ascii || muted || classic
       ? 0
       : 1;
@@ -376,6 +405,14 @@ class ArcaneAvatarGroup extends StatelessWidget {
   bool get reverse =>
       direction == AvatarGroupDirection.toLeft ||
       direction == AvatarGroupDirection.toTop;
+
+  /// Neon initials size to their text. Each host measures the active font
+  /// before applying the overlap, instead of assuming square portraits.
+  bool intrinsic(ArcaneTheme theme) =>
+      horizontal &&
+      avatars.isNotEmpty &&
+      avatars.length <= maxVisible &&
+      avatars.every((item) => AvatarFace(item, theme).intrinsic);
 
   List<ArcaneAvatar> get visible {
     final count = avatars.length - maxVisible;

@@ -287,7 +287,30 @@ class _LexiconMotionState extends State<_LexiconMotion> {
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 260),
-                child: MinimalismOrbit(animated: moving),
+                child: Stack(
+                  children: [
+                    MinimalismOrbit(animated: moving),
+                    Positioned.fill(
+                      child: Container(
+                        width: double.infinity,
+                        height: double.infinity,
+                        alignment: Alignment.center,
+                        child: Container(
+                          color: Color(theme.colors.background),
+                          padding: const EdgeInsets.all(4),
+                          child: const Text(
+                            'Minimalism',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w400,
+                              letterSpacing: -1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

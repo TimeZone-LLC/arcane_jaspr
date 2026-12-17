@@ -1,6 +1,7 @@
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
+import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 
 class StaticTable extends Widget {
   final List<String> headers;
@@ -360,4 +361,201 @@ class ArcaneSpecRow extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Read-only grids with plain text size their columns to their contents.
+/// Interactive records retain the adaptive record layout, including its
+/// sorting, sticky headers, selection and narrow-screen actions.
+class TableLayout {
+  final ArcaneTheme theme;
+  final TableFace face;
+  final String label;
+  final List<String> headers;
+  final List<List<Widget>> rows;
+  final List<TextAlign> alignments;
+  final bool data;
+  const TableLayout._(
+    this.theme,
+    this.face,
+    this.label,
+    this.headers,
+    this.rows,
+    this.alignments,
+    this.data,
+  );
+
+  static TableLayout? resolve(Widget table, ArcaneTheme theme) {
+    final data = table is DataTableView;
+    final face = TableFace.resolve(theme, data: data);
+    if (face == null || theme.colors.roles == null) return null;
+    late final TableLayout result;
+    if (table is StaticTable &&
+        !table.stickyHeader &&
+        !table.striped &&
+        table.showHeader &&
+        table.showDividers &&
+        table.headers.isNotEmpty) {
+      result = TableLayout._(
+        theme,
+        face,
+        table.label,
+        table.headers,
+        table.rows,
+        List.generate(table.columnCount, table.alignment),
+        false,
+      );
+    } else if (table is DataTableView &&
+        !table.selectable &&
+        !table.hasAction &&
+        table.showHeader &&
+        table.showDividers &&
+        table.canStack &&
+        table.headings.every((h) => h.width == null)) {
+      result = TableLayout._(
+        theme,
+        face,
+        table.label,
+        [for (final col in table.headings) col.title],
+        [for (final row in table.rows) row.cells],
+        [
+          for (final col in table.headings)
+            TextAlign.values.byName(col.align.name),
+        ],
+        true,
+      );
+    } else {
+      return null;
+    }
+    if (result.rows.isEmpty ||
+        result.rows.any(
+          (r) => r.length != result.headers.length || !r.every(_plain),
+        )) {
+      return null;
+    }
+    return result;
+  }
+
+  static bool _plain(Widget cell) =>
+      cell is Text &&
+      cell.role == TextRole.inline &&
+      cell.style == null &&
+      cell.size == null &&
+      cell.weight == null &&
+      cell.family == null &&
+      cell.color == null &&
+      cell.lineHeight == null &&
+      cell.textAlign == null &&
+      cell.fontStyle == null &&
+      cell.letterSpacing == null &&
+      cell.overflow == null &&
+      cell.decoration == null &&
+      cell.transform == null &&
+      cell.maxLines == null &&
+      cell.whiteSpace == null &&
+      cell.softWrap == null &&
+      !cell.heading &&
+      !cell.muted &&
+      cell.selectable;
+
+  ButtonStyleId get style => theme.controls!.buttonStyle!;
+  ThemePalette get colors => theme.colors.roles!;
+  bool get ascii => style == ButtonStyleId.ascii;
+  bool get classic => style == ButtonStyleId.win95;
+  bool get minimal => style == ButtonStyleId.minimalism;
+  bool get shadcn => style == ButtonStyleId.shadcn;
+  bool get neon => style == ButtonStyleId.neon;
+  bool get comic => style == ButtonStyleId.neucomic;
+  bool get brutal => style == ButtonStyleId.neubrutalism;
+  bool get expanded => minimal || shadcn;
+  bool get dark => colors.isDark;
+  double get frame => brutal
+      ? 3
+      : expanded
+      ? 1
+      : 0;
+  double get corner => shadcn ? theme.radius : 0;
+  double get shadow => brutal ? (dark ? 3 : 5) : 0;
+  int get edge => brutal
+      ? (dark ? 0xff080808 : 0xff000000)
+      : classic
+      ? (dark ? 0xff1c1c1c : 0xff808080)
+      : comic
+      ? (dark ? 0xff50545a : 0xffd2d2d2)
+      : theme.borderColor;
+  int get light => dark ? 0xff8e8e8e : 0xffffffff;
+  int get mid => dark ? 0xff646464 : 0xffdfdfdf;
+  int get background => classic
+      ? (dark ? 0xff242424 : 0xffffffff)
+      : brutal
+      ? colors.card
+      : 0;
+  int get headerFill => brutal
+      ? colors.primary
+      : classic
+      ? (dark ? 0xff3a3a3a : 0xffc0c0c0)
+      : comic
+      ? colors.card
+      : minimal
+      ? colors.muted
+      : 0;
+  int get headerInk => ascii
+      ? colors.primary
+      : brutal
+      ? colors.primaryForeground
+      : colors.foreground;
+  int get headerEdge => comic ? (dark ? 0xff111315 : 0xff171717) : edge;
+  double get headerRule => brutal
+      ? 3
+      : comic
+      ? 2
+      : expanded
+      ? 1
+      : 0;
+  double get rowRule => brutal
+      ? 2
+      : comic || expanded || classic
+      ? 1
+      : 0;
+  double get typeSize => ascii || classic || neon ? 16 : 14;
+  double get line => comic
+      ? 1.5
+      : brutal
+      ? 1.7
+      : 1.6;
+  double get tracking => minimal
+      ? .66
+      : brutal
+      ? .52
+      : 0;
+  String get headerFont => minimal ? 'Hack' : theme.font;
+  double get horizontal => expanded || classic
+      ? 8
+      : comic
+      ? 16
+      : data
+      ? 20
+      : 24;
+  double get vertical => expanded
+      ? 8
+      : classic
+      ? 2
+      : comic || data
+      ? 14
+      : 16;
+  double left(bool header, int column) =>
+      ascii && column > 0 ? 24 : right(header);
+  double right(bool header) => header && ascii
+      ? 12
+      : header && neon
+      ? 0
+      : horizontal;
+  double top(bool header) => header && ascii
+      ? 9.6
+      : header && (expanded || neon)
+      ? 0
+      : vertical;
+  double bottom(bool header) => header && ascii ? 20 : top(header);
+  String value(int row, int col) => row < 0
+      ? (minimal || brutal ? headers[col].toUpperCase() : headers[col])
+      : (rows[row][col] as Text).data;
 }

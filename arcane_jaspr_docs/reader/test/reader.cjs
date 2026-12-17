@@ -232,7 +232,7 @@ async function run() {
         await sample.waitFor()
         await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
         const box = await sample.boundingBox()
-        const minimum = width === 320 ? 200 : id === 'data-table' ? 590 : 900
+        const minimum = width === 320 ? 200 : id === 'data-table' ? 290 : 900
         assert.ok(box.width >= minimum && box.x >= 0 && box.x+box.width <= width+1,
           id+' preview at '+width+' '+JSON.stringify(box))
         if (id === 'data-table') {

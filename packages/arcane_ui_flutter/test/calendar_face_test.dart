@@ -1,0 +1,66 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final style in a.ButtonStyleId.values) {
+    testWidgets(
+      '${style.name} calendar preserves date actions and navigation',
+      (tester) async {
+        final events = <DateTime>[];
+        final theme = a.ArcaneTheme(
+          style.name,
+          columns: a.ArcaneTheme.grid,
+          colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+          controls: a.ControlConfig(buttonStyle: style),
+        );
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: theme,
+              child: a.ArcaneCalendar(
+                id: 'delivery',
+                selected: DateTime(2026, 4, 24),
+                disabledDates: (day) => day.day == 10,
+                onSelect: events.add,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsIdentifier('delivery'), findsOneWidget);
+        expect(find.text('April 2026'), findsOneWidget);
+        final buttons = find.byType(TextButton);
+        expect(buttons, findsNWidgets(45));
+        for (final button in tester.widgetList<TextButton>(buttons)) {
+          expect(button.style!.splashFactory, NoSplash.splashFactory);
+          expect(
+            button.style!.overlayColor!.resolve({WidgetState.pressed}),
+            Colors.transparent,
+          );
+        }
+        await tester.tap(find.text('10'));
+        await tester.tap(find.text('15'));
+        await tester.pumpAndSettle();
+        expect(events, [DateTime(2026, 4, 15)]);
+        await tester.tap(find.text('›'));
+        await tester.pumpAndSettle();
+        expect(find.text('May 2026'), findsOneWidget);
+        await tester.tap(find.text('‹'));
+        await tester.pumpAndSettle();
+        expect(find.text('April 2026'), findsOneWidget);
+        await tester.binding.setSurfaceSize(const Size(236, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpAndSettle();
+        for (final button in buttons.evaluate()) {
+          final box = button.renderObject! as RenderBox;
+          final left = box.localToGlobal(Offset.zero).dx;
+          expect(left, greaterThanOrEqualTo(-0.01));
+          expect(left + box.size.width, lessThanOrEqualTo(236.01));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

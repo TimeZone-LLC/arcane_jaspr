@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:jaspr/jaspr.dart' as h;
 import 'package:jaspr/dom.dart' as dom;
@@ -21,6 +22,7 @@ part 'src/screens.dart';
 part 'src/gestures.dart';
 part 'src/interactions.dart';
 part 'src/choices.dart';
+part 'src/calendar.dart';
 part 'src/toggle.dart';
 part 'src/fields.dart';
 part 'src/floating.dart';
@@ -202,6 +204,9 @@ class _Node extends h.StatelessComponent {
     final c = _context(context, host);
     if (w is a.StatefulWidget) {
       return _Mounted(host, w, key: h.ValueKey(w.runtimeType));
+    }
+    if (w is a.ArcaneAvatarGroup && w.intrinsic(c.theme)) {
+      return _initialsGroup(w, c.theme);
     }
     if (w is a.StatelessWidget) {
       return host.render(
@@ -457,6 +462,7 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
             _css +
                 _interactionCss +
                 _choiceCss +
+                _calendarCss +
                 _toggleCss +
                 _fieldCss +
                 _screenCss +
@@ -1573,6 +1579,7 @@ h.Component _primitive(
             css: {
               'font-size': _px(t.icons.size),
               'color': _color(w.chevronInk(p)),
+              'flex': 'none',
             },
             children: [text(w.expanded ? t.icons.collapse : t.icons.expand)],
           ),
@@ -3228,7 +3235,8 @@ h.Component _button(
 
   final icon = w.loading ? null : w.icon;
   final face =
-      w is! ToggleFace &&
+      w is! CalendarButton &&
+          w is! ToggleFace &&
           icon == null &&
           w.label != null &&
           !w.loading &&
@@ -3236,6 +3244,7 @@ h.Component _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final terminal =
+      w is! CalendarButton &&
       w is! ToggleFace &&
       t.surfaceStyle == a.SurfaceStyle.terminal &&
       p.roles != null &&
@@ -3258,6 +3267,10 @@ h.Component _button(
       else
         'href': location.toString(),
       'data-arcane-control': w.variant.name,
+      if (w is CalendarButton) ...{
+        'data-calendar': w.face.style.name,
+        if (w.today) 'aria-current': 'date',
+      },
       if (w is ToggleFace) ...{
         'data-toggle': w.plain ? 'plain' : w.style.name,
         if (w.grouped) 'data-grouped': '',
@@ -3314,7 +3327,9 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
-      if (w is ToggleFace)
+      if (w is CalendarButton)
+        ..._calendarButton(w)
+      else if (w is ToggleFace)
         ..._toggleFace(w)
       else if (face != null)
         ..._buttonFace(face, t)
@@ -3383,7 +3398,9 @@ h.Component _button(
           w.label != null &&
           w.iconPosition == a.ButtonIconPosition.leading)
         text(' '),
-      if (w.loading || w.label != null)
+      if (w is CalendarButton)
+        text(w.caption)
+      else if (w.loading || w.label != null)
         text(w.loading ? 'Loading…' : w.label!)
       else if (w.child != null)
         render(w.child!),

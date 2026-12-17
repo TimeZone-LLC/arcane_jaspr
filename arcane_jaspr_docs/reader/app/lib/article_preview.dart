@@ -299,8 +299,8 @@ class _PreviewState extends State<_Preview> {
     // which has no equivalent stylesheet in the Jaspr docs.
     final selected = original?.themeFor(brightness == Brightness.dark) ?? theme;
     // The original stage lets layout examples take the available width.
-    // A query container (notably the data table) has no intrinsic width
-    // and collapses if it is centered without this constraint.
+    // Text tables follow their stylesheet. Only Shadcn and Minimalism
+    // stretch the grid across the entire sample.
     final maxWidth = switch (widget.component) {
       'accordion' ||
       'alert' ||
@@ -314,20 +314,17 @@ class _PreviewState extends State<_Preview> {
       'slider' ||
       'tabs' ||
       'textarea' => double.infinity,
-      'table' => switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
-        ButtonStyleId.win95 => 132.0,
-        ButtonStyleId.ascii => 192.0,
-        ButtonStyleId.neon => 179.0,
-        ButtonStyleId.neucomic => 140.0,
-        ButtonStyleId.neubrutalism => 184.0,
-        _ => double.infinity,
-      },
-      // Keep the full grid at desktop widths and stack records on phones.
-      'data-table' =>
+      'table' || 'data-table' =>
         switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
           ButtonStyleId.minimalism || ButtonStyleId.shadcn => double.infinity,
-          _ => 600.0,
+          null => 600.0,
+          _ => null,
         },
+      // The ASCII month needs its own width before the host measures it.
+      'calendar'
+          when (selected ?? reader?.theme)?.controls?.buttonStyle ==
+              ButtonStyleId.ascii =>
+        384.0,
       'chart' => 448.0,
       'progress' || 'context-menu' || 'dropdown-menu' => 420.0,
       'date-picker' => 320.0,

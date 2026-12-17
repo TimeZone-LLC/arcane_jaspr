@@ -4,6 +4,7 @@ import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:arcane_ui_flutter/src/menu.dart' show ActionContent;
+import 'package:arcane_ui_flutter/src/selectable_text.dart';
 import 'package:flutter/material.dart';
 
 Widget nativeTable(
@@ -11,6 +12,8 @@ Widget nativeTable(
   Widget Function(a.Widget) render,
   a.ArcaneTheme theme,
 ) {
+  final text = a.TableLayout.resolve(table, theme);
+  if (text != null) return _textTable(text);
   final face = a.TableFace.resolve(theme);
   final columns = table.columnCount;
   if (columns == 0) return const SizedBox.shrink();
@@ -182,6 +185,8 @@ Widget nativeDataTable(
   a.ArcaneTheme theme, {
   required bool disabled,
 }) {
+  final text = a.TableLayout.resolve(view, theme);
+  if (text != null) return _textTable(text);
   return LayoutBuilder(
     builder: (context, box) {
       final available = box.hasBoundedWidth
@@ -357,5 +362,200 @@ Widget nativeDataTable(
         ),
       );
     },
+  );
+}
+
+/// Use the text's intrinsic widths, including the host text scaler. The
+/// scroll area owns any overflow instead of breaking words into letters.
+Widget _textTable(a.TableLayout layout) {
+  final face = layout.face;
+  final rule = Color.lerp(
+    Color(layout.colors.background),
+    Color(layout.colors.primary),
+    .56,
+  )!;
+  final edge = Color(layout.edge);
+  final light = Color(layout.light);
+  Border bevel(Color top, Color bottom) => Border(
+    top: BorderSide(color: top),
+    left: BorderSide(color: top),
+    right: BorderSide(color: bottom),
+    bottom: BorderSide(color: bottom),
+  );
+
+  Widget cell(int row, int col) {
+    final header = row < 0;
+    final style = TextStyle(
+      fontSize: header ? face.headerSize : layout.typeSize,
+      fontWeight: header
+          ? FontWeight.values[face.headerWeight ~/ 100 - 1]
+          : FontWeight.w400,
+      fontFamily: header ? layout.headerFont : layout.theme.font,
+      letterSpacing: header ? layout.tracking : 0,
+      color: Color(header ? layout.headerInk : layout.colors.foreground),
+      height: header && layout.comic ? 1.4 : layout.line,
+    );
+    final align = header && layout.neon
+        ? TextAlign.center
+        : TextAlign.values.byName(layout.alignments[col].name);
+    Widget result = Padding(
+      padding: EdgeInsets.fromLTRB(
+        layout.left(header, col),
+        layout.top(header),
+        layout.right(header),
+        layout.bottom(header),
+      ),
+      child: Semantics(
+        container: true,
+        header: header,
+        label: header ? null : layout.headers[col],
+        child: Text(
+          layout.value(row, col),
+          style: style,
+          textAlign: align,
+          softWrap: false,
+        ),
+      ),
+    );
+    if (layout.ascii) {
+      final ticks = style.copyWith(color: rule, height: 1);
+      result = Stack(
+        children: [
+          result,
+          if (col > 0)
+            Positioned(
+              top: layout.top(header),
+              left: 0,
+              child: ExcludeSemantics(
+                child: Text('│', style: style.copyWith(color: rule)),
+              ),
+            ),
+          if (header)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ExcludeSemantics(
+                child: Text(
+                  '${col == 0 ? '' : '┼'}${'─' * 120}',
+                  style: ticks,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    if (layout.classic) {
+      result = DecoratedBox(
+        decoration: BoxDecoration(
+          border: header
+              ? bevel(light, edge)
+              : Border(
+                  right: BorderSide(color: edge),
+                  bottom: BorderSide(color: edge),
+                ),
+        ),
+        child: result,
+      );
+    }
+    final gap = layout.neon ? 1.0 : 0.0;
+    return Container(
+      margin: gap > 0 ? EdgeInsets.all(gap) : null,
+      constraints: BoxConstraints(
+        minHeight: header ? face.headerHeight : face.rowHeight,
+      ),
+      alignment: switch (align) {
+        TextAlign.center => Alignment.center,
+        TextAlign.right => Alignment.centerRight,
+        TextAlign.end => AlignmentDirectional.centerEnd,
+        TextAlign.start => AlignmentDirectional.centerStart,
+        _ => Alignment.centerLeft,
+      },
+      child: result,
+    );
+  }
+
+  TableRow row(int index) {
+    final header = index < 0;
+    final width = header
+        ? layout.headerRule
+        : layout.classic || (!layout.comic && index == layout.rows.length - 1)
+        ? 0.0
+        : layout.rowRule;
+    return TableRow(
+      decoration: BoxDecoration(
+        color: header ? Color(layout.headerFill) : null,
+        border: width > 0
+            ? Border(
+                bottom: BorderSide(
+                  color: header ? Color(layout.headerEdge) : edge,
+                  width: width,
+                ),
+              )
+            : null,
+      ),
+      children: [
+        for (var col = 0; col < layout.headers.length; col++) cell(index, col),
+      ],
+    );
+  }
+
+  final grid = Table(
+    defaultColumnWidth: IntrinsicColumnWidth(flex: layout.expanded ? 1 : null),
+    defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+    children: [row(-1), for (var i = 0; i < layout.rows.length; i++) row(i)],
+  );
+  final radius = BorderRadius.circular(layout.corner);
+  Widget content = LayoutBuilder(
+    builder: (context, bounds) {
+      final fill = layout.expanded && bounds.hasBoundedWidth;
+      return SingleChildScrollView(
+        primary: false,
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: fill ? bounds.maxWidth : 0),
+          child: NativeSelectableText(grid),
+        ),
+      );
+    },
+  );
+  if (layout.corner > 0) {
+    content = ClipRRect(borderRadius: radius, child: content);
+  }
+  if (layout.classic) {
+    content = Container(
+      decoration: BoxDecoration(border: bevel(edge, light)),
+      child: Container(
+        decoration: BoxDecoration(
+          border: bevel(Colors.black, Color(layout.mid)),
+        ),
+        padding: const EdgeInsets.all(1),
+        child: content,
+      ),
+    );
+  }
+  return Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: layout.label,
+    child: Container(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        color: Color(layout.background),
+        border: layout.frame > 0
+            ? Border.all(color: edge, width: layout.frame)
+            : null,
+        boxShadow: [
+          if (layout.shadow > 0)
+            BoxShadow(
+              color: edge,
+              offset: Offset(layout.shadow, layout.shadow),
+            ),
+        ],
+      ),
+      child: content,
+    ),
   );
 }

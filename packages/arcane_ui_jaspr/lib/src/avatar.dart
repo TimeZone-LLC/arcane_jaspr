@@ -46,6 +46,34 @@ h.Component _avatarBadge(
   );
 }
 
+h.Component _initialsGroup(a.ArcaneAvatarGroup group, a.ArcaneTheme theme) =>
+    _el(
+      'div',
+      attrs: {'role': 'region', 'aria-label': 'Avatar group'},
+      css: {
+        'display': 'flex',
+        'flex-direction': group.reverse ? 'row-reverse' : 'row',
+        'width': 'max-content',
+        'max-width': '100%',
+        'overflow-x': 'auto',
+      },
+      children: [
+        for (final (i, avatar) in group.avatars.indexed)
+          _el(
+            'div',
+            css: {
+              'flex': 'none',
+              'z-index': '${group.avatars.length - i}',
+              if (i > 0)
+                (group.reverse ? 'margin-right' : 'margin-left'): _px(
+                  -group.overlap.toDouble(),
+                ),
+            },
+            children: [_avatar(avatar, theme)],
+          ),
+      ],
+    );
+
 h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
   final action = avatar.onTap;
   final badge = avatar.status;
@@ -54,6 +82,30 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
       ? avatar.imageUrl?.trim()
       : 'data:image/png;base64,${base64Encode(bytes)}';
   final style = a.AvatarFace(avatar, theme);
+  if (style.intrinsic) {
+    return _el(
+      'span',
+      attrs: {
+        'data-avatar': avatar.shape.name,
+        'role': 'img',
+        'aria-label': avatar.semantics,
+      },
+      css: {
+        'display': 'block',
+        'width': 'max-content',
+        'overflow': 'hidden',
+        'border-radius': '50%',
+        'background': _color(style.fill),
+        'border': '${_px(style.borderWidth)} solid ${_color(style.border)}',
+        'color': _color(style.ink),
+        'font-size': _px(style.fontSize),
+        'font-weight': '${style.weight}',
+        'letter-spacing': 'normal',
+        'line-height': '1.6',
+      },
+      children: [h.Component.text(avatar.fallback)],
+    );
+  }
   final dimension = _px(style.diameter);
   final radius = _px(avatar.radius(theme));
   final target = action == null
@@ -94,6 +146,10 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
           'border-radius': radius,
           'font-size': _px(style.fontSize),
           'font-weight': '${style.weight}',
+          if (style.bold) 'letter-spacing': '.04em',
+          if (style.shadow > 0)
+            'box-shadow':
+                '${_px(style.shadow)} ${_px(style.shadow)} ${_color(style.border)}',
           if (style.ascii) 'font-family': 'ArcaneMono, monospace',
           'line-height': '1',
         },
@@ -128,7 +184,8 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
               'inset': '0',
               'border-radius': 'inherit',
               if (style.classic && avatar.borderColor == null)
-                'box-shadow': 'inset 1px 1px white, inset -1px -1px black'
+                'box-shadow':
+                    'inset 1px 1px ${_color(style.highlight)}, inset -1px -1px ${_color(style.shade)}'
               else if (style.borderWidth > 0)
                 'border':
                     '${_px(style.borderWidth)} solid ${_color(style.border)}',

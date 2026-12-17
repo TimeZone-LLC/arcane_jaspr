@@ -196,6 +196,14 @@ class _Landing {
   Widget link(String label, String path, {bool? primary}) {
     final page = book.pages.firstWhere((page) => page.id == 'jaspr/$path');
     final action = primary != null;
+    if (windows && action) {
+      // Both Win95 links use the same raised face and inset press state.
+      return Button.secondary(
+        label: label,
+        href: '#/${page.id}',
+        onNavigate: (_) => open(page),
+      );
+    }
     final fill = primary == true ? colors.primary : colors.card;
     final color = ascii
         ? colors.primary

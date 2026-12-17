@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:arcane_ui_flutter/src/choice_face.dart';
+import 'package:arcane_ui_flutter/src/calendar.dart';
 import 'package:arcane_ui_flutter/src/toggle.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
@@ -40,6 +41,7 @@ import 'package:flutter/services.dart'
         FilteringTextInputFormatter,
         LengthLimitingTextInputFormatter;
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:arcane_ui_flutter/src/scene.dart';
 import 'package:arcane_ui_flutter/src/services.dart';
@@ -323,12 +325,18 @@ class _Node extends h.StatelessWidget {
     if (w is a.StatefulWidget) {
       return _Mounted(host, w, key: h.ValueKey(w.runtimeType));
     }
+    if (w is a.ArcaneAvatarGroup && w.intrinsic(c.theme)) {
+      return nativeInitialsGroup(context, w, c.theme);
+    }
     if (w is a.StatelessWidget) {
       return host.render(
-        c.guard(() => switch (w) {
-          a.ArcaneToggleButton() || a.ArcaneToggleGroup() => renderToggle(w, c),
-          _ => w.build(c),
-        }),
+        c.guard(
+          () => switch (w) {
+            a.ArcaneToggleButton() ||
+            a.ArcaneToggleGroup() => renderToggle(w, c),
+            _ => w.build(c),
+          },
+        ),
       );
     }
     if (w is a.InheritedWidget) {
@@ -2280,7 +2288,9 @@ h.Widget _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
-  final button = w is ToggleFace
+  final button = w is CalendarButton
+      ? styledCalendarButton(w, t, focusNode, press)
+      : w is ToggleFace
       ? styledToggle(w, t, render, focusNode, press)
       : face == null
       ? _defaultButton(context, w, t, render, focusNode, press)

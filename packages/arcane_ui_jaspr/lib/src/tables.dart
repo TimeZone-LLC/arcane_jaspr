@@ -1,6 +1,8 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
 h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
+  final text = a.TableLayout.resolve(table, theme);
+  if (text != null) return _textTable(text);
   final face = a.TableFace.resolve(theme);
   final columns = table.columnCount;
   if (columns == 0) return _el('div');
@@ -122,6 +124,12 @@ h.Component _keyValues(a.KeyValueTable table, _Host host) {
 }
 
 const _dataTableCss = '''
+.arcane-ui [data-text-table=ascii] :is(th,td){position:relative}
+.arcane-ui [data-text-table=ascii] :is(th,td)+:is(th,td)::before{content:"│ " / "";color:var(--rule);position:absolute;left:0}
+.arcane-ui [data-text-table=ascii] th::after{content:var(--rule-line) / "";position:absolute;bottom:0;left:0;right:0;line-height:1;color:var(--rule);overflow:hidden;white-space:pre}
+.arcane-ui [data-text-table=ascii] th+th::after{content:"┼" var(--rule-line) / ""}
+.arcane-ui [data-text-table=ascii] tbody tr:hover{color:var(--table-active)}
+.arcane-ui [data-text-table=ascii] tbody tr:hover td:first-child::before{content:"›" / "";position:absolute;left:0;color:var(--table-cursor)}
 .arcane-ui .record-label{display:none}
 @container records (max-width:599px){
   .arcane-ui table[data-stack]{display:block;min-width:0!important}
@@ -182,6 +190,8 @@ class _TableCheckboxState extends h.State<_TableCheckbox> {
 }
 
 h.Component _dataTable(a.DataTableView view, _Host host, a.ArcaneTheme theme) {
+  final text = a.TableLayout.resolve(view, theme);
+  if (text != null) return _textTable(text);
   final face = a.TableFace.resolve(theme, data: true);
   final fixed = view.headings.fold<double>(
     0,
@@ -327,6 +337,129 @@ h.Component _dataTable(a.DataTableView view, _Host host, a.ArcaneTheme theme) {
                 children: [for (var i = 0; i < view.rows.length; i++) row(i)],
               ),
             ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+h.Component _textTable(a.TableLayout layout) {
+  final edge = _color(layout.edge);
+  final light = _color(layout.light);
+  final mid = _color(layout.mid);
+  final face = layout.face;
+  final rule = '${_px(layout.headerRule)} solid ${_color(layout.headerEdge)}';
+  final divider = '${_px(layout.rowRule)} solid $edge';
+
+  h.Component row(int index) {
+    final header = index < 0;
+    return _el(
+      'tr',
+      css: {
+        if (!header &&
+            !layout.classic &&
+            layout.rowRule > 0 &&
+            (layout.comic || index < layout.rows.length - 1))
+          'border-bottom': divider,
+      },
+      children: [
+        for (var i = 0; i < layout.headers.length; i++)
+          _el(
+            header ? 'th' : 'td',
+            attrs: {if (header) 'scope': 'col'},
+            css: {
+              'text-align': header && layout.neon
+                  ? 'center'
+                  : layout.alignments[i].name,
+              'vertical-align': 'middle',
+              'padding':
+                  '${_px(layout.top(header))} ${_px(layout.right(header))} ${_px(layout.bottom(header))} ${_px(layout.left(header, i))}',
+              if (header) ...{
+                'font-family': _family(layout.headerFont),
+                'font-size': _px(face.headerSize),
+                'font-weight': '${face.headerWeight}',
+                if (layout.tracking != 0)
+                  'letter-spacing': _px(layout.tracking),
+                if (layout.comic) 'line-height': '1.4',
+                if (layout.expanded) 'height': '40px',
+                if (layout.classic) ...{
+                  'background': _color(layout.headerFill),
+                  'box-shadow': 'inset -1px -1px $edge, inset 1px 1px $light',
+                },
+              } else if (layout.classic) ...{
+                'border-right': divider,
+                'border-bottom': divider,
+              },
+            },
+            children: [h.Component.text(layout.value(index, i))],
+          ),
+      ],
+    );
+  }
+
+  return _el(
+    'div',
+    attrs: {
+      'role': 'region',
+      'tabindex': '0',
+      'aria-label': '${layout.label} scroll area',
+    },
+    css: {
+      'overflow-x': 'auto',
+      'max-width': '100%',
+      if (layout.expanded) 'width': '100%',
+      if (layout.frame > 0) 'border': '${_px(layout.frame)} solid $edge',
+      if (layout.corner > 0) 'border-radius': _px(layout.corner),
+      if (layout.background != 0) 'background': _color(layout.background),
+      if (layout.shadow > 0)
+        'box-shadow': '${_px(layout.shadow)} ${_px(layout.shadow)} $edge',
+      if (layout.classic) ...{
+        'padding': '3px',
+        'box-shadow':
+            'inset -1px -1px $light,inset 1px 1px $edge,inset -2px -2px $mid,inset 2px 2px #000',
+      },
+    },
+    children: [
+      _el(
+        'table',
+        attrs: {
+          'aria-label': layout.label,
+          'data-text-table': layout.style.name,
+        },
+        css: {
+          'width': '100%',
+          'border-collapse': layout.classic || layout.neon
+              ? 'separate'
+              : 'collapse',
+          'border-spacing': layout.neon ? '2px' : '0',
+          'font-size': _px(layout.typeSize),
+          'font-family': _family(layout.theme.font),
+          'line-height': '${layout.line}',
+          'color': _color(layout.colors.foreground),
+          'white-space': 'nowrap',
+          if (layout.ascii) ...{
+            '--rule-line': '"${'─' * 160}"',
+            '--rule':
+                'color-mix(in srgb, ${_color(layout.colors.primary)} 56%, ${_color(layout.colors.background)})',
+            '--table-active': _color(layout.colors.primary),
+            '--table-cursor': _color(layout.colors.warning),
+          },
+        },
+        children: [
+          _el(
+            'thead',
+            css: {
+              'color': _color(layout.headerInk),
+              if (layout.headerFill != 0)
+                'background': _color(layout.headerFill),
+              if (layout.headerRule > 0) 'border-bottom': rule,
+            },
+            children: [row(-1)],
+          ),
+          _el(
+            'tbody',
+            children: [for (var i = 0; i < layout.rows.length; i++) row(i)],
           ),
         ],
       ),

@@ -54,11 +54,19 @@ class _Scene extends State<NativeScene>
     if (!moving) return;
     final elapsed = now - (last ?? Duration.zero);
     if (_cache.sampling.compact) {
-      deferSample(_cache.sampling.delay(View.of(context).display.refreshRate));
+      deferSample(
+        _cache.sampling.delay(
+          View.of(context).display.refreshRate,
+          now,
+          resumed: last == null,
+        ),
+      );
     }
     last = now;
     if (!mounted) return;
-    final delta = elapsed.inMicroseconds.clamp(0, 50000) / 1000;
+    // A 20 Hz sample can easily arrive one or two refreshes late. Use
+    // the actual visible time, bounding only long stalls and suspend jumps.
+    final delta = elapsed.inMicroseconds.clamp(0, 100000) / 1000;
     _cache.deltaMs += delta;
     _frame.value += delta / 100 * widget.config.speed * widget.motion.intensity;
   }
@@ -118,15 +126,29 @@ class _SceneSampling extends a.AsciiSampling {
   int _headroom = 0;
   bool _lighter = false;
   int _overload = 0;
+  int _periodUs = 0;
+  int _dueUs = 0;
 
   // Wake between display frames so the requested vsync lands near 30 Hz.
   // Only fall back to 20 Hz when even the smaller grid is over budget.
   // Pointer input repaints independently and never waits for this timer.
-  Duration delay(double refreshRate) {
+  Duration delay(double refreshRate, Duration now, {required bool resumed}) {
     final hz = refreshRate > 0 ? refreshRate : 60.0;
     final rate = _overload >= 3 ? 20 : 30;
     final frames = (hz / rate).round().clamp(1, 12);
-    return Duration(microseconds: ((frames - .5) * 1000000 / hz).round());
+    final vsyncUs = 1000000 / hz;
+    final periodUs = (frames * vsyncUs).round();
+    final currentUs = now.inMicroseconds;
+    // Anchor the next wakeup to the intended display frame. Restarting a
+    // full timer after every delayed callback compounds missed refreshes.
+    // Skip missed periods and never issue a burst of catch-up frames.
+    if (resumed || _periodUs != periodUs || currentUs - _dueUs >= periodUs) {
+      _dueUs = currentUs;
+      _periodUs = periodUs;
+    }
+    _dueUs += periodUs;
+    final waitUs = _dueUs - currentUs - (vsyncUs / 2).round();
+    return Duration(microseconds: waitUs.clamp(periodUs ~/ 2, periodUs));
   }
 
   double get scale => compact ? 1.75 : (_lighter ? 1.5 : 1);
@@ -163,6 +185,7 @@ class _SceneSampling extends a.AsciiSampling {
     _sample = 0;
     _headroom = 0;
     _overload = 0;
+    _periodUs = 0;
     _lighter = false;
   }
 }

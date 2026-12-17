@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/fields.dart' show ArcaneFieldScope;
 import 'package:arcane_ui/src/glyph.dart';
@@ -947,15 +948,14 @@ class _CalendarState extends State<ArcaneCalendar> {
     final selection = range ? anchor : widget.selected;
     final span = range && anchor == null ? widget.selectedRange : null;
     final today = widget.showToday ? _civil(DateTime.now()) : null;
-    Widget day(int n) {
-      if (n < 1 || n > days) return const SizedBox.shrink();
-      final date = DateTime(month.year, month.month, n);
+    Button day(int n) {
+      final date = DateTime(shown.year, shown.month, n);
       final selected =
           (selection != null && _civil(selection) == _civil(date)) ||
           span?.contains(date) == true;
       final isToday = today == _civil(date);
       return Button(
-        label: '$n',
+        label: '${date.day}',
         semanticLabel: '${calendarDateLabel(date)}${isToday ? ", today" : ""}',
         pressed: selected,
         variant: selected
@@ -977,36 +977,56 @@ class _CalendarState extends State<ArcaneCalendar> {
       );
     }
 
+    final previous = navigation(owner.onPreviousMonth, () => move(-1));
+    final next = navigation(owner.onNextMonth, () => move(1));
+    final goToday = navigation(
+      owner.onGoToToday,
+      () => display(DateTime.now()),
+    );
+    final hint = !range
+        ? null
+        : anchor == null
+        ? 'Choose a start date'
+        : 'Start ${calendarDateLabel(anchor!)}. Choose an end date.';
+    final style = context.theme.controls?.buttonStyle;
+    final palette = context.theme.colors.roles;
+    if (style != null && palette != null) {
+      return ArcaneFieldScope.bind(
+        context,
+        widget,
+        ControlGroup(
+          id: widget.id,
+          label: 'Calendar',
+          child: CalendarFace(style, palette).build(
+            month: shown,
+            today: today,
+            firstDay: owner.firstDayOfWeek,
+            offset: offset,
+            weekNumbers: owner.showWeekNumbers,
+            showToday: owner.showToday,
+            previous: previous,
+            next: next,
+            goToday: goToday,
+            hint: hint,
+            day: day,
+          ),
+        ),
+      );
+    }
+
     final calendar = Collection(
       children: [
         Wrap(
           spacing: 8,
           children: [
-            Button.outline(
-              label: 'Previous',
-              onPressed: navigation(owner.onPreviousMonth, () => move(-1)),
-            ),
+            Button.outline(label: 'Previous', onPressed: previous),
             Text('${month.year} / ${month.month}'),
-            Button.outline(
-              label: 'Next',
-              onPressed: navigation(owner.onNextMonth, () => move(1)),
-            ),
+            Button.outline(label: 'Next', onPressed: next),
             if (widget.showToday)
-              Button.ghost(
-                label: 'Today',
-                onPressed: navigation(
-                  owner.onGoToToday,
-                  () => display(DateTime.now()),
-                ),
-              ),
+              Button.ghost(label: 'Today', onPressed: goToday),
           ],
         ),
-        if (range)
-          Text(
-            anchor == null
-                ? 'Choose a start date'
-                : 'Start ${calendarDateLabel(anchor!)}. Choose an end date.',
-          ),
+        if (hint != null) Text(hint),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SizedBox(
@@ -1047,7 +1067,12 @@ class _CalendarState extends State<ArcaneCalendar> {
                           ),
                         ),
                       for (int k = 0; k < 7; k++)
-                        SizedBox(width: 50, child: day(n + k)),
+                        SizedBox(
+                          width: 50,
+                          child: n + k < 1 || n + k > days
+                              ? const SizedBox.shrink()
+                              : day(n + k),
+                        ),
                     ],
                   ),
               ],

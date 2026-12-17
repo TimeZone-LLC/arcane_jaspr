@@ -100,6 +100,25 @@ async function main() {
         await button('Resume motion').click()
         assert.equal(await article.getByRole('combobox',{name:'Component',exact:true}).locator('option').count(),83)
       }
+      if (name === 'Windows 95') {
+        for (const label of ['Explore Ascii','Browse Components']) {
+          const link = article.getByRole('link',{name:label,exact:true}).first()
+          const bevel = () => link.evaluate(async el => {
+            await Promise.all(el.getAnimations().map(animation => animation.finished))
+            return getComputedStyle(el).boxShadow
+          })
+          const raised = await bevel()
+          await link.hover()
+          await page.mouse.down()
+          try {
+            assert.notEqual(await bevel(),raised,label+' needs a pressed bevel')
+          } finally {
+            await page.mouse.move(0,0)
+            await page.mouse.up()
+          }
+          assert.equal(await bevel(),raised,label+' stayed pressed')
+        }
+      }
       await checkPhone(name)
       console.log(name+' home passed')
     }
@@ -118,6 +137,7 @@ async function main() {
         await article.locator('pre[data-scene^=nebula][data-animating]').waitFor()
       } else if (name === 'Minimalism') {
         await article.locator('.au-orbit[data-animate]').waitFor()
+        await article.locator('.au-orbit').locator('../..').getByText('Minimalism',{exact:true}).waitFor()
         await button('Replay entrance').click()
       } else {
         await article.getByText('83 live examples',{exact:true}).waitFor()

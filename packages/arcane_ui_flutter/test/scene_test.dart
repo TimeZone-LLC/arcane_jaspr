@@ -276,6 +276,56 @@ void main() {
     expect(samples, [0, .1, .2]);
   });
 
+  testWidgets('a late compact frame keeps phase without a catch-up burst', (
+    tester,
+  ) async {
+    tester.view.display.refreshRate = 60;
+    addTearDown(tester.view.display.resetRefreshRate);
+
+    Future<String> sample({required bool late}) async {
+      final controller = _PaintCount();
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: a.AsciiField(controller: controller, speed: 3),
+        ),
+      );
+      await tester.pump();
+      // Simulate a sustained raster backlog, selecting the 20 Hz cadence.
+      tester.platformDispatcher.onReportTimings!([
+        for (var n = 0; n < 9; n++)
+          FrameTiming(
+            frameNumber: 100 + n,
+            vsyncStart: 0,
+            buildStart: 0,
+            buildFinish: 1000,
+            rasterStart: 1000,
+            rasterFinish: 51000,
+            rasterFinishWallTime: 51000,
+          ),
+      ]);
+      await tester.pump(const Duration(milliseconds: 17));
+      final initial = controller.paints;
+      // A frame arrives one refresh late, then the next should still land
+      // on the original deadline, after 100 ms of visible animation.
+      await tester.pump(Duration(milliseconds: late ? 67 : 50));
+      expect(controller.paints, initial + 1);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(controller.paints, initial + 1);
+      await tester.pump(Duration(milliseconds: late ? 17 : 34));
+      expect(controller.paints, initial + 2);
+      final pixels = controller.capture();
+      await tester.pumpWidget(const f.SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      return pixels;
+    }
+
+    final regular = await sample(late: false);
+    expect(regular.trim(), isNotEmpty);
+    expect(await sample(late: true), regular);
+  });
+
   testWidgets('slow scenes sleep between paints and recover full resolution', (
     tester,
   ) async {

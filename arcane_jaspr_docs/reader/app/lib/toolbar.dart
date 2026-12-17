@@ -227,6 +227,42 @@ extension _Toolbar on _Layout {
     return CommandRegion(child: classic ? bevel(box) : box);
   }
 
+  Widget searchEditor(bool focused, ValueChanged<bool> focus) => TextInput(
+    borderless: true,
+    type: TextInputType.search,
+    value: state.query,
+    id: 'docs-search',
+    name: 'Search docs',
+    placeholder: 'Search docs...',
+    fullWidth: true,
+    size: classic ? ComponentSize.sm : ComponentSize.md,
+    prefix: SizedBox(
+      width: classic
+          ? 16
+          : ascii
+          ? 30
+          : brutal
+          ? 26
+          : 23,
+      height: classic ? 16 : 22,
+      child: Center(
+        child: ascii
+            ? _AsciiGlyph.prompt(this, focused)
+            : icon(
+                ArcaneIcon.search,
+                ink: classic ? css.searchInk : css.tokens.mutedForeground,
+              ),
+      ),
+    ),
+    onFocus: () => focus(true),
+    onBlur: () => focus(false),
+    onChanged: state.search,
+    onSubmitted: (query) {
+      final match = book.search(query).firstOrNull;
+      if (match != null) state.open(match);
+    },
+  );
+
   Widget searchField() {
     final input = Container(
       height: controlHeight - (classic ? 4 : 0),
@@ -241,42 +277,7 @@ extension _Toolbar on _Layout {
             ? [BoxShadow(color: Color(line), offsetX: 3, offsetY: 3)]
             : null,
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: TextInput(
-          borderless: true,
-          type: TextInputType.search,
-          value: state.query,
-          id: 'docs-search',
-          name: 'Search docs',
-          placeholder: 'Search docs...',
-          fullWidth: true,
-          size: classic ? ComponentSize.sm : ComponentSize.md,
-          prefix: SizedBox(
-            width: classic
-                ? 16
-                : ascii
-                ? 30
-                : brutal
-                ? 26
-                : 23,
-            height: classic ? 16 : 22,
-            child: Center(
-              child: ascii
-                  ? text('>_', color: css.link, size: 16, height: 1)
-                  : icon(
-                      ArcaneIcon.search,
-                      ink: classic ? css.searchInk : css.tokens.mutedForeground,
-                    ),
-            ),
-          ),
-          onChanged: state.search,
-          onSubmitted: (query) {
-            final match = book.search(query).firstOrNull;
-            if (match != null) state.open(match);
-          },
-        ),
-      ),
+      child: SizedBox(width: double.infinity, child: _ToolbarSearch(this)),
     );
     return classic ? bevel(input, inset: true) : input;
   }
@@ -303,7 +304,7 @@ extension _Toolbar on _Layout {
 
   // Draw the original four-point mark with the same footprint on platforms
   // whose monospace fallback has no sparkle glyph.
-  Widget spark() => SizedBox(
+  Widget spark({bool hollow = false}) => SizedBox(
     width: 15,
     height: 15,
     child: Stack(
@@ -325,6 +326,14 @@ extension _Toolbar on _Layout {
               height: double.infinity,
               color: Color(css.link),
             ),
+          ),
+        if (hollow)
+          Positioned(
+            left: 6,
+            top: 6,
+            width: 3,
+            height: 3,
+            child: Container(color: Color(css.topbar)),
           ),
       ],
     ),
@@ -381,7 +390,7 @@ extension _Toolbar on _Layout {
           : MainAxisAlignment.start,
       children: [
         if (ascii)
-          spark()
+          _AsciiGlyph.brand(this)
         else if (brutal)
           SizedBox(
             width: 26,
@@ -705,6 +714,95 @@ extension _Toolbar on _Layout {
           ),
           if (!classic) rule(length: width - outer * 2),
         ],
+      ),
+    );
+  }
+}
+
+class _ToolbarSearch extends StatefulWidget {
+  const _ToolbarSearch(this.layout);
+  final _Layout layout;
+
+  @override
+  State<_ToolbarSearch> createState() => _ToolbarSearchState();
+}
+
+class _ToolbarSearchState extends State<_ToolbarSearch> {
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.layout.searchEditor(focused, (value) {
+        if (mounted && focused != value) setState(() => focused = value);
+      });
+}
+
+class _AsciiGlyph extends StatefulWidget {
+  const _AsciiGlyph.brand(this.layout) : prompt = false, active = true;
+  const _AsciiGlyph.prompt(this.layout, this.active) : prompt = true;
+  final _Layout layout;
+  final bool prompt, active;
+
+  @override
+  State<_AsciiGlyph> createState() => _AsciiGlyphState();
+}
+
+class _AsciiGlyphState extends State<_AsciiGlyph> {
+  Timer? timer;
+  int frame = 0;
+
+  void sync() {
+    if (context.isServer || context.theme.reducedMotion || !widget.active) {
+      timer?.cancel();
+      timer = null;
+      frame = 0;
+      return;
+    }
+    final interval = widget.prompt
+        ? const Duration(microseconds: 237500)
+        : const Duration(milliseconds: 500);
+    timer ??= Timer.periodic(interval, (tick) {
+      if (mounted) setState(() => frame = tick.tick);
+    });
+  }
+
+  @override
+  void didChangeDependencies() => sync();
+
+  @override
+  void didUpdateWidget(_AsciiGlyph previous) => sync();
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final layout = widget.layout;
+    if (widget.prompt) {
+      final alpha = const [255, 159, 64, 159][frame % 4];
+      return layout.text(
+        '>_',
+        color: Color(layout.css.link).withAlpha(alpha).value,
+        size: 16,
+        height: 1,
+      );
+    }
+    final step = frame % 10;
+    if (timer == null || step >= 4 && step < 8) {
+      return layout.spark(hollow: step == 5);
+    }
+    return SizedBox(
+      width: 15,
+      child: Center(
+        child: layout.text(
+          step < 2 ? '·' : '+',
+          color: layout.css.link,
+          size: 22,
+          height: 1,
+        ),
       ),
     );
   }

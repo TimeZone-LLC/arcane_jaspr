@@ -1,0 +1,58 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const labels = ['Name', 'Role', 'Status'];
+  const rows = [
+    [a.Text('Alex'), a.Text('Admin'), a.Text('Active')],
+    [a.Text('Sam'), a.Text('Editor'), a.Text('Pending')],
+    [a.Text('Rae'), a.Text('Viewer'), a.Text('Active')],
+  ];
+  final data = a.DataTable<List<a.Text>>(
+    items: rows,
+    columns: [
+      for (final (i, label) in labels.indexed)
+        a.DataColumn(header: label, builder: (values) => values[i]),
+    ],
+  );
+  for (final style in a.ButtonStyleId.values) {
+    testWidgets(
+      '${style.name} text tables preserve columns on compact screens',
+      (tester) async {
+        final theme = a.ArcaneTheme(
+          style.name,
+          columns: a.ArcaneTheme.grid,
+          colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+          controls: a.ControlConfig(buttonStyle: style),
+        );
+        for (final grid in [
+          data,
+          const a.StaticTable(headers: labels, rows: rows),
+        ]) {
+          await tester.pumpWidget(
+            ArcaneApp(
+              child: a.Theme(
+                data: theme,
+                child: a.Center(child: a.SizedBox(width: 210, child: grid)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Viewer'), findsOneWidget);
+          expect(
+            tester.getTopLeft(find.text('Alex')).dy,
+            closeTo(tester.getTopLeft(find.text('Admin')).dy, .1),
+          );
+          expect(
+            tester.getTopLeft(find.text('Pending')).dy,
+            greaterThan(tester.getTopLeft(find.text('Admin')).dy),
+          );
+          expect(tester.getSize(find.byType(Table)).width, greaterThan(160));
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+  }
+}

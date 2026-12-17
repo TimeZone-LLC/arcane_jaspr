@@ -85,11 +85,13 @@ node home.cjs --webkit http://127.0.0.1:19848/reader/
 To compare the original controls with the shared reader across seven stylesheets, serve the combined archive on port 19848. Run these checks from `reader/test/`. Each command also accepts the original site and reader URLs as its first two arguments.
 
 ```sh
-for control in button selection choice field; do
+for control in button selection choice field grid; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
 ```
+
+The grid comparison checks both tables, avatar groups and calendars. It compares example bounds, cell text, type and padding, then exercises the date selection and month controls. Set `ARCANE_GRID_CAPTURES` to a directory to save matched screenshots of each original and reader sample.
 
 Run `npm run test:interactions` to check press, hold, release, cancellation, keyboard and disabled states in the shared web adapter. Flutter button and field tests live in `packages/arcane_ui_flutter/test`. The reader’s Flutter tests check the sidebar colors and breadcrumb position against the source sites at 1160 px and save captures under `native/build/reader-themes/`.
 
