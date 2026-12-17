@@ -75,10 +75,36 @@ Widget _breadcrumbExample(int depth, ValueChanged<int> go) {
   );
 }
 
-Widget _buttonExample(bool saved, ValueChanged<bool> save) => Button(
-  label: saved ? 'Remove bookmark' : 'Bookmark page',
-  icon: saved ? ArcaneIcon.check() : ArcaneIcon.bookmark(),
-  onPressed: () => save(!saved),
+Widget _buttonExample(
+  ({int count, String result}) state,
+  ValueChanged<({int count, String result})> update,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 8,
+  children: [
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        Button.primary(
+          label: 'Clicked ${state.count}',
+          onPressed: () => update((count: state.count + 1, result: '')),
+        ),
+        Button.secondary(
+          label: 'Secondary',
+          onPressed: () =>
+              update((count: state.count, result: 'Secondary selected.')),
+        ),
+        Button.outline(
+          label: 'Outline',
+          onPressed: () =>
+              update((count: state.count, result: 'Outline selected.')),
+        ),
+      ],
+    ),
+    if (state.result.isNotEmpty) Text(state.result),
+  ],
 );
 
 Widget _buttonGroupExample(int page, ValueChanged<int> turn) => ButtonGroup(

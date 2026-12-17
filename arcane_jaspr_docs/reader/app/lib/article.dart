@@ -11,6 +11,7 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
 part 'article_code.dart';
+part 'article_preview.dart';
 
 /// Render the document tree with shared widgets. Keep its original h1 when
 /// present, including pages whose navigation title differs from their heading.
@@ -52,14 +53,12 @@ FontWeight _weight(int weight) =>
 class _ArticleState extends State<Article> {
   late List<md.Node> nodes = articleNodes(widget.page);
   late Widget? demo = componentDemo(widget.page.component);
-  ArcaneTheme? previewTheme;
 
   @override
   void didUpdateWidget(Article oldWidget) {
     if (oldWidget.page != widget.page) {
       nodes = articleNodes(widget.page);
       demo = componentDemo(widget.page.component);
-      previewTheme = null;
     }
   }
 
@@ -118,6 +117,7 @@ class _ArticleState extends State<Article> {
               color: Color(style.inlineInk),
               backgroundColor: Color(style.inlineBackground),
               fontFamily: style.codeFont,
+              fontFamilyFallback: _codeFallback(style),
               fontSize: style.bodySize * .875,
               fontWeight: boldTheme ? FontWeight.w700 : FontWeight.w500,
               height: 1.7,
@@ -129,7 +129,7 @@ class _ArticleState extends State<Article> {
             style: body.copyWith(
               fontStyle: italic ? FontStyle.italic : null,
               decoration: strike ? TextDecoration.lineThrough : null,
-              fontWeight: bold ? FontWeight.w700 : null,
+              fontWeight: bold ? FontWeight.w600 : null,
               color: bold ? Color(style.heading) : null,
             ),
           );
@@ -256,10 +256,12 @@ class _ArticleState extends State<Article> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                '${'#' * level} ',
+                '${'#' * level}\u00a0',
                 style: TextStyle(
                   fontFamily: font,
                   fontSize: size * .7,
+                  fontWeight: _weight(weight),
+                  letterSpacing: spacing,
                   color: Color(style.keyword),
                 ),
               ),
@@ -387,6 +389,18 @@ class _ArticleState extends State<Article> {
     if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
+      case 'p':
+        final paragraph = prose(children);
+        if (!ascii) return paragraph;
+        // Ascii limits paragraphs to 76 monospace columns. The surrounding
+        // headings and code frames still span the full article.
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 732.094),
+            child: paragraph,
+          ),
+        );
       case 'hr':
         return Container(height: 1, color: Color(style.border));
       case 'pre':
@@ -474,75 +488,6 @@ class _ArticleState extends State<Article> {
             ? Text(node.textContent, style: body)
             : prose(children);
     }
-  }
-
-  Widget preview(Widget sample, String code) {
-    final appearance = ArcaneThemeProvider.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              'Component: ${widget.page.component}',
-              style: body.copyWith(fontSize: 14),
-            ),
-            SizedBox(
-              width: 186,
-              child: ArcaneSelect(
-                ariaLabel: 'Preview theme',
-                value: previewTheme?.name ?? 'reader',
-                fullWidth: true,
-                options: [
-                  const ArcaneSelectOption(
-                    label: 'Use reader theme',
-                    value: 'reader',
-                  ),
-                  for (final theme in ArcaneTheme.presets)
-                    ArcaneSelectOption(label: theme.name, value: theme.name),
-                ],
-                onChanged: (name) => setState(
-                  () => previewTheme = ArcaneTheme.presets
-                      .where((t) => t.name == name)
-                      .firstOrNull,
-                ),
-              ),
-            ),
-          ],
-        ),
-        ArcaneThemeProvider(
-          theme: previewTheme ?? appearance?.theme ?? ArcaneTheme.shadcn,
-          brightness: appearance?.brightness ?? Brightness.light,
-          highContrast: appearance?.highContrast ?? false,
-          reduceMotion: appearance?.reduceMotion ?? false,
-          child: Builder(
-            builder: (inner) => Card(
-              fillWidth: true,
-              variant: CardVariant.flat,
-              padding: const EdgeInsets.all(20),
-              backgroundColor: Color(inner.theme.colors.surface),
-              borderRadius: inner.theme.radius,
-              borderColor: Color(inner.theme.borderColor),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 138),
-                alignment: Alignment.center,
-                child: sample,
-              ),
-            ),
-          ),
-        ),
-        ArcaneDisclosure.minimal(
-          summary: Text('View code', style: body),
-          showTreeLines: false,
-          child: _Code(code, 'dart'),
-        ),
-      ],
-    );
   }
 
   @override

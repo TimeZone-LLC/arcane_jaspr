@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:arcane_docs_web/main.server.options.dart';
 import 'package:arcane_docs_web/screen.dart';
 import 'package:jaspr/server.dart';
+import 'package:jaspr/dom.dart' show RawText;
 
 void main() {
   Jaspr.initializeApp(options: defaultServerOptions);
@@ -18,7 +19,10 @@ void main() {
         if (File('web/fonts/local/preview.css').existsSync())
           const Component.element(
             tag: 'link',
-            attributes: {'rel': 'stylesheet', 'href': 'fonts/local/preview.css'},
+            attributes: {
+              'rel': 'stylesheet',
+              'href': 'fonts/local/preview.css',
+            },
           ),
         const Component.element(
           tag: 'link',
@@ -27,13 +31,16 @@ void main() {
         const Component.element(
           tag: 'style',
           children: [
-            Component.text('''
-body{margin:0}
+            RawText('''
+body{margin:0;-webkit-font-smoothing:antialiased}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui code{white-space:pre!important}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
-.arcane-ui a:hover{text-decoration:underline!important;text-underline-offset:.18em}
+.arcane-ui [data-arcane-control=card]{min-height:0}
+.arcane-ui :is([aria-label="Documentation navigation"],[aria-label="Page contents"],[aria-label="Stylesheets"],[aria-label="Palettes"]){line-height:0}
+.arcane-ui [data-arcane-control=card]>span{display:block!important}
+.arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
 .arcane-ui .scroll-area{overscroll-behavior:contain}
 .arcane-ui :is(h1,h2,h3,h4,p){margin:0}
 .arcane-ui :is(button,a):focus-visible{outline-offset:-3px}

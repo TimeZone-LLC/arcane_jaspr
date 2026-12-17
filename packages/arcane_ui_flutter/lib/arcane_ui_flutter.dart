@@ -84,6 +84,9 @@ class _AppState extends h.State<_Root>
   final _data = h.RestorableString('{}');
   final _values = <String, String>{};
   late final a.PlatformServices services;
+  // The feedback builders capture the theme. Recreating these closures when
+  // only the app child changes starts a spurious AnimatedTheme transition.
+  final _fallbackTheme = controlTheme(h.ThemeData(), a.ArcaneTheme.shadcn);
   Uri? _initial;
   @override
   String? get restorationId =>
@@ -218,7 +221,7 @@ class _AppState extends h.State<_Root>
   @override
   h.Widget build(h.BuildContext context) => h.MaterialApp(
     navigatorKey: navigator,
-    theme: controlTheme(h.ThemeData(), a.ArcaneTheme.shadcn),
+    theme: _fallbackTheme,
     builder: WindowInsets.capture,
     onNavigationNotification: (notification) {
       _hostCanPop = notification.canHandlePop;
@@ -368,7 +371,60 @@ class _MountedState extends h.State<_Mounted> {
   }
 }
 
-h.Widget themed(a.ArcaneTheme theme, h.Widget child) {
+h.Widget themed(a.ArcaneTheme theme, h.Widget child) =>
+    _ThemedSurface(theme, child);
+
+class _ThemedSurface extends h.StatefulWidget {
+  const _ThemedSurface(this.theme, this.child);
+  final a.ArcaneTheme theme;
+  final h.Widget child;
+
+  @override
+  h.State<_ThemedSurface> createState() => _ThemedSurfaceState();
+}
+
+class _ThemedSurfaceState extends h.State<_ThemedSurface> {
+  late h.ThemeData data = _materialTheme(widget.theme);
+
+  // Preferences resolve to a new ArcaneTheme on each build. Keep the Material
+  // theme and its feedback callbacks stable across unrelated content edits:
+  // Flutter replaces descendant scroll positions on theme notifications.
+  static Record _inputs(a.ArcaneTheme theme) => (
+    theme.colors,
+    theme.font,
+    theme.name,
+    theme.surfaceStyle,
+    theme.radius,
+    theme.reducedMotion,
+  );
+
+  @override
+  void didUpdateWidget(_ThemedSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_inputs(widget.theme) != _inputs(oldWidget.theme)) {
+      data = _materialTheme(widget.theme);
+    }
+  }
+
+  @override
+  h.Widget build(h.BuildContext context) {
+    final theme = widget.theme;
+    final p = theme.colors;
+    return h.Theme(
+      data: data,
+      child: h.Material(
+        color: h.Color(p.background),
+        textStyle: data.textTheme.bodyLarge?.copyWith(
+          color: h.Color(p.ink),
+          fontSize: theme.bodySize,
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+h.ThemeData _materialTheme(a.ArcaneTheme theme) {
   final p = theme.colors;
   final roles = p.roles;
   final surface = h.Color(p.surface);
@@ -393,17 +449,7 @@ h.Widget themed(a.ArcaneTheme theme, h.Widget child) {
     colorScheme: scheme,
     fontFamily: theme.font == 'sans-serif' ? null : theme.font,
   );
-  return h.Theme(
-    data: controlTheme(data, theme),
-    child: h.Material(
-      color: h.Color(p.background),
-      textStyle: data.textTheme.bodyLarge?.copyWith(
-        color: h.Color(p.ink),
-        fontSize: theme.bodySize,
-      ),
-      child: child,
-    ),
-  );
+  return controlTheme(data, theme);
 }
 
 h.EdgeInsets? _insets(a.EdgeInsets? p) =>
@@ -1074,7 +1120,7 @@ h.Widget _primitive(
       child: render(w.content),
     );
     final borderWidth = w.outlineWidth(t);
-    final card = h.Material(
+    final face = h.Material(
       clipBehavior: w.clipContent ? h.Clip.antiAlias : h.Clip.none,
       color: h.Color(w.background(p)),
       shape: h.RoundedRectangleBorder(
@@ -1086,24 +1132,25 @@ h.Widget _primitive(
                 width: borderWidth,
               ),
       ),
-      child: action == null && w.ariaLabel == null
-          ? content
-          : h.Semantics(
-              link: w.destination != null,
-              button: action != null && w.destination == null,
-              toggled: w.pressed,
-              label: w.labelInContent ? null : w.ariaLabel,
-              child: action == null
-                  ? content
-                  : SurfaceAction(
-                      theme: t,
-                      fill: h.Color(w.background(p)),
-                      onTap: action,
-                      borderRadius: radius,
-                      child: ActionContent(child: content),
-                    ),
-            ),
+      child: content,
     );
+    final card = action == null && w.ariaLabel == null
+        ? face
+        : h.Semantics(
+            link: w.destination != null,
+            button: action != null && w.destination == null,
+            toggled: w.pressed,
+            label: w.labelInContent ? null : w.ariaLabel,
+            child: action == null
+                ? face
+                : SurfaceAction(
+                    theme: t,
+                    fill: h.Color(w.background(p)),
+                    onTap: action,
+                    borderRadius: radius,
+                    child: ActionContent(child: face),
+                  ),
+          );
     final surface = w.fillWidth
         ? h.LayoutBuilder(
             builder: (_, bounds) => h.SizedBox(
@@ -1763,6 +1810,7 @@ h.Widget _primitive(
           isEmpty: w.selection == null && w.placeholder == null,
           child: h.DropdownButtonHideUnderline(
             child: h.DropdownButton<String>(
+              enableFeedback: false,
               dropdownColor: h.Color(p.surface),
               borderRadius: radius,
               elevation: t.elevation.round(),
@@ -2084,15 +2132,32 @@ h.Widget _button(
   final p = t.colors;
 
   final v = w.variant;
+  final terminal =
+      t.surfaceStyle == a.SurfaceStyle.terminal &&
+      p.roles != null &&
+      w.icon == null &&
+      w.label != null &&
+      !w.loading &&
+      w.size == a.ButtonSize.md &&
+      !w.truncate &&
+      const {
+        a.ButtonVariant.primary,
+        a.ButtonVariant.secondary,
+        a.ButtonVariant.outline,
+      }.contains(v);
+  final primary = v == a.ButtonVariant.primary;
   final outline = v == a.ButtonVariant.outline;
-  final side =
-      t.surfaceStyle == a.SurfaceStyle.bold ||
-          t.surfaceStyle == a.SurfaceStyle.classic
+  final side = terminal && v != a.ButtonVariant.secondary
+      ? h.BorderSide(
+          color: h.Color(primary ? p.accent : p.roles!.secondaryForeground),
+        )
+      : t.surfaceStyle == a.SurfaceStyle.bold ||
+            t.surfaceStyle == a.SurfaceStyle.classic
       ? h.BorderSide(color: h.Color(p.ink), width: t.borderWidth)
       : outline
       ? h.BorderSide(color: h.Color(p.muted))
       : null;
-  final height = t.controlHeight(w.size);
+  final height = terminal ? (primary ? 52.0 : 44.0) : t.controlHeight(w.size);
   final reduced = t.reducedMotion || h.MediaQuery.disableAnimationsOf(context);
   final timings = t.transitions;
   final icon = w.loading ? null : w.icon;
@@ -2105,64 +2170,134 @@ h.Widget _button(
     maxLines: w.truncate ? 1 : null,
     overflow: w.truncate ? h.TextOverflow.ellipsis : null,
   );
-  final button = h.FilledButton(
-    focusNode: focusNode,
-    onPressed: !groupDisabled && w.enabled ? action ?? w.onPressed : null,
-    style: h.FilledButton.styleFrom(
-      splashFactory: h.NoSplash.splashFactory,
-      overlayColor: h.Colors.transparent,
-      elevation: 0,
-      minimumSize: h.Size(t.targetSize, height),
-      textStyle: t.controls == null
-          ? null
-          : h.Theme.of(context).textTheme.labelLarge
-                ?.copyWith(fontSize: t.controls!.fontSize),
-      foregroundBuilder:
-          t.motion == null ||
-              reduced ||
-              t.surfaceStyle != a.SurfaceStyle.outlined ||
-              t.name.toLowerCase().contains('shadcn')
-          ? null
-          : (context, states, child) {
-              final pressed = states.contains(h.WidgetState.pressed);
-              final timing = pressed ? timings.fast : timings.base;
-              return h.AnimatedScale(
-                scale: pressed ? .98 : 1,
-                duration: timing.duration,
-                curve: motionCurve(timing.easing),
-                child: child,
-              );
-            },
-      padding: h.EdgeInsets.symmetric(
-        horizontal:
-            t.controls?.paddingX ?? (w.size == a.ButtonSize.sm ? 10 : 16),
+  final button = ControlPress(
+    theme: t,
+    builder: (states) => h.FilledButton(
+      statesController: states,
+      focusNode: focusNode,
+      onPressed: !groupDisabled && w.enabled ? action ?? w.onPressed : null,
+      style: h.FilledButton.styleFrom(
+        splashFactory: h.NoSplash.splashFactory,
+        overlayColor: h.Colors.transparent,
+        elevation: 0,
+        minimumSize: h.Size(t.targetSize, height),
+        textStyle: terminal
+            ? h.TextStyle(
+                fontFamily: t.font,
+                fontSize: 16,
+                height: 1.35,
+                fontWeight: h.FontWeight.w600,
+              )
+            : t.controls == null
+            ? null
+            : h.Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontSize: t.controls!.fontSize),
+        foregroundBuilder: terminal
+            ? (context, states, child) {
+                final disabled = states.contains(h.WidgetState.disabled);
+                final pressed =
+                    !disabled && states.contains(h.WidgetState.pressed);
+                final hover =
+                    !disabled && states.contains(h.WidgetState.hovered);
+                final ink = h.Color(
+                  disabled
+                      ? p.muted
+                      : pressed
+                      ? p.roles!.success
+                      : hover
+                      ? p.roles!.secondaryForeground
+                      : v == a.ButtonVariant.secondary
+                      ? p.ink
+                      : p.accent,
+                );
+                h.Widget symbol(String glyph) => h.ExcludeSemantics(
+                  child: h.Text(
+                    glyph,
+                    style: h.TextStyle(
+                      color: !primary && !disabled
+                          ? h.Color(p.roles!.secondaryForeground)
+                          : ink,
+                    ),
+                  ),
+                );
+                return h.DefaultTextStyle.merge(
+                  style: h.TextStyle(color: ink),
+                  child: h.Row(
+                    mainAxisSize: h.MainAxisSize.min,
+                    spacing: 6.75,
+                    children: [
+                      if (v == a.ButtonVariant.secondary) symbol('['),
+                      h.Flexible(child: child!),
+                      if (v == a.ButtonVariant.secondary) symbol(']'),
+                      if (primary)
+                        symbol(
+                          disabled
+                              ? '×'
+                              : pressed
+                              ? '✓'
+                              : hover
+                              ? '»'
+                              : '→',
+                        ),
+                    ],
+                  ),
+                );
+              }
+            : t.motion == null ||
+                  reduced ||
+                  t.surfaceStyle != a.SurfaceStyle.outlined ||
+                  t.name.toLowerCase().contains('shadcn')
+            ? null
+            : (context, states, child) {
+                final pressed = states.contains(h.WidgetState.pressed);
+                final timing = pressed ? timings.fast : timings.base;
+                return h.AnimatedScale(
+                  scale: pressed ? .98 : 1,
+                  duration: timing.duration,
+                  curve: motionCurve(timing.easing),
+                  child: child,
+                );
+              },
+        padding: h.EdgeInsets.symmetric(
+          horizontal: terminal
+              ? (primary ? 23.1 : 10.4)
+              : t.controls?.paddingX ?? (w.size == a.ButtonSize.sm ? 10 : 16),
+        ),
+        shape: h.RoundedRectangleBorder(borderRadius: radius),
+        side: side,
+        backgroundBuilder: buttonFeedback(
+          t,
+          v,
+          borderWidth: side?.width ?? 0,
+          outerEffect: true,
+        ),
+        backgroundColor:
+            terminal || v == a.ButtonVariant.ghost || v == a.ButtonVariant.link
+            ? h.Colors.transparent
+            : h.Color(p.fill(v)),
+        foregroundColor: h.Color(p.foreground(v)),
+        animationDuration: h.MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : t.motionDuration,
       ),
-      shape: h.RoundedRectangleBorder(borderRadius: radius),
-      side: side,
-      backgroundBuilder: buttonFeedback(t, v, borderWidth: side?.width ?? 0),
-      backgroundColor: v == a.ButtonVariant.ghost || v == a.ButtonVariant.link
-          ? h.Colors.transparent
-          : h.Color(p.fill(v)),
-      foregroundColor: h.Color(p.foreground(v)),
-      animationDuration: h.MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : t.motionDuration,
+      child: icon == null
+          ? w.child != null && !w.loading && w.label == null
+                ? render(w.child!)
+                : label
+          : w.label == null
+          ? h.Semantics(label: w.accessibleName, child: render(icon))
+          : h.Row(
+              mainAxisSize: h.MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (w.iconPosition == a.ButtonIconPosition.leading)
+                  render(icon),
+                h.Flexible(child: label),
+                if (w.iconPosition == a.ButtonIconPosition.trailing)
+                  render(icon),
+              ],
+            ),
     ),
-    child: icon == null
-        ? w.child != null && !w.loading && w.label == null
-              ? render(w.child!)
-              : label
-        : w.label == null
-        ? h.Semantics(label: w.accessibleName, child: render(icon))
-        : h.Row(
-            mainAxisSize: h.MainAxisSize.min,
-            spacing: 8,
-            children: [
-              if (w.iconPosition == a.ButtonIconPosition.leading) render(icon),
-              h.Flexible(child: label),
-              if (w.iconPosition == a.ButtonIconPosition.trailing) render(icon),
-            ],
-          ),
   );
   final control = w is a.ChoiceTrigger
       ? h.MergeSemantics(

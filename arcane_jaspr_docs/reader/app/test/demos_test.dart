@@ -91,12 +91,26 @@ void main([List<String> args = const []]) {
     }
   });
 
-  test('bookmark state survives rebuilds and stays local to the preview', () {
+  test('button actions retain local state across preview rebuilds', () {
     final binding = _preview('button');
-    (binding.build() as Button).onPressed!();
+    List<Widget> children() => (binding.build() as Column).children;
+    List<Button> buttons() =>
+        (children().first as Wrap).children.cast<Button>();
+    buttons()[0].onPressed!();
     binding.update(componentDemo('button') as StatefulWidget);
-    expect((binding.build() as Button).label, 'Remove bookmark');
-    expect((_preview('button').build() as Button).label, 'Bookmark page');
+    expect(buttons()[0].label, 'Clicked 1');
+    buttons()[1].onPressed!();
+    expect((children().last as Text).data, 'Secondary selected.');
+    buttons()[2].onPressed!();
+    expect((children().last as Text).data, 'Outline selected.');
+    buttons()[0].onPressed!();
+    expect(buttons()[0].label, 'Clicked 2');
+    expect(children(), hasLength(1));
+    final fresh = _preview('button').build() as Column;
+    expect(
+      ((fresh.children.first as Wrap).children.first as Button).label,
+      'Clicked 0',
+    );
     expect(binding.widget.key, isNot(componentDemo('checkbox')!.key));
   });
 

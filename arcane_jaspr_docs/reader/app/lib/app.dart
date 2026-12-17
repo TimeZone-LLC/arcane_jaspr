@@ -44,6 +44,8 @@ class _DocsState extends State<DocsApp> {
   final targets = ScrollTargetController();
   bool edited = false;
   bool contentsOpen = false;
+  bool motionPaused = false;
+  void toggleMotion() => setState(() => motionPaused = !motionPaused);
   String? selectedHeading;
   bool? paletteMenu;
   Future<void> pending = Future.value();
@@ -211,7 +213,7 @@ class _DocsState extends State<DocsApp> {
       theme: style.themeFor(night),
       brightness: night ? Brightness.dark : Brightness.light,
       highContrast: appearance.highContrast,
-      reduceMotion: appearance.reduceMotion,
+      reduceMotion: appearance.reduceMotion || motionPaused,
       child: SafeArea(
         child: LayoutBuilder(
           builder: (c, b) =>
@@ -236,16 +238,17 @@ class _Layout {
   bool get lexicon => state.lexicon;
   double get width => bounds.maxWidth;
   double get scaled => width / bounds.textScale;
-  bool get desktop => scaled >= 992;
-  bool get toolbarSearch => desktop && (!ascii || scaled >= 1100);
+  bool get desktop => scaled > 900;
+  bool get toolbarSearch => desktop && (!ascii || scaled > 1024);
   bool get toolbarPickers => scaled >= 740;
   bool get showToc =>
-      scaled >=
+      scaled >
       (ascii
-          ? 1100
+          ? 1024
           : brutal
-          ? 1360
+          ? 1280
           : 1200);
+  bool get standard => !ascii && !brutal && !classic;
   double get stroke => brutal ? (comic ? 1 : 3) : 1;
   int get line => ascii
       ? css.link
@@ -256,41 +259,37 @@ class _Layout {
   double get inset => classic ? 8 : 0;
   double get panel => desktop ? css.sidebarWidth + (classic ? 3 : 0) : 0;
   double get top => math.max(
-    classic ? (desktop ? 58 : 40) : css.topbarHeight,
+    classic ? (scaled > 1024 ? 58 : 40) : css.topbarHeight,
     32 * bounds.textScale + 6,
   );
   double get height => math.max(1, bounds.maxHeight - top - inset);
   double get outer => ascii ? math.max(0, (width - 1728) / 2) : 0;
   double get available => math.max(1, width - 2 * (outer + inset) - panel);
-  double get tocWidth =>
-      showToc || (desktop && (brutal || classic) && scaled >= 1100)
-      ? css.tocWidth + (classic ? 3 : 0)
-      : 0;
   double get padX => classic
-      ? 16
-      : !desktop
-      ? (ascii
-            ? (width * .03).clamp(13.5, 24)
-            : brutal
-            ? 16
-            : 20)
+      ? 14 // The Win95 frame contributes another two pixels.
       : ascii
-      ? (width * .022).clamp(24, 40)
-      : (width * .04).clamp(24, 56);
+      ? (scaled <= 1024
+            ? (width * .03).clamp(13.6, 24)
+            : (width * .022).clamp(16, 36))
+      : !desktop
+      ? (brutal ? 16 : 20)
+      : (width * .04).clamp(brutal ? 20 : 24, 56);
   double get padY => classic
-      ? 12
+      ? 10
       : ascii
-      ? 32
+      ? (scaled <= 1024 ? 16 : 32)
       : !desktop
-      ? (brutal ? 22 : 20)
+      ? (brutal ? 21.6 : 20)
       : brutal
       ? math.min(72, width * .05)
       : math.min(48, width * .03);
-  double get gap => !showToc || classic || brutal
-      ? 0
+  double get columnGap => classic
+      ? 3
       : ascii
-      ? (width * .022).clamp(24, 40)
-      : (width * .03).clamp(20, 48);
+      ? (width * .02).clamp(16, 36)
+      : brutal
+      ? (width * .03).clamp(16, 40)
+      : (width * .03).clamp(28, 48);
 
   Widget text(
     String data, {
@@ -363,20 +362,17 @@ class _Layout {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         toolbar(),
-        if (browsing)
-          sidebar(height, true)
-        else
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: inset),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (desktop)
-                  SizedBox(width: panel, child: sidebar(height, false)),
-                Expanded(child: reader()),
-              ],
-            ),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (desktop)
+                SizedBox(width: panel, child: sidebar(height, false)),
+              Expanded(child: reader()),
+            ],
           ),
+        ),
       ],
     );
     return Container(
@@ -385,6 +381,24 @@ class _Layout {
       child: Stack(
         children: [
           content,
+          if (browsing) ...[
+            Positioned(
+              top: top,
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: OnGesture.press(
+                action: state.toggleBrowse,
+                child: Container(color: const Color(0x66000000)),
+              ),
+            ),
+            Positioned(
+              top: top,
+              left: classic ? inset : 0,
+              width: math.min(width * .92, classic ? 240.0 : 352.0),
+              child: sidebar(height, true),
+            ),
+          ],
           if (state.paletteMenu != null) ...[
             Positioned.fill(
               child: OnGesture.press(

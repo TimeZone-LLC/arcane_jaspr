@@ -54,20 +54,24 @@ extension _Navigation on _Layout {
         : css.navInk;
     final groupFill =
         heading && !pages && !ascii && !brutal && !classic && !neon && open;
-    final name = heading && !ascii && (!nested || classic) && !pages
+    final name = heading && !ascii && !nested && !pages
         ? label.toUpperCase()
         : label;
     final double indent = menu
-        ? 10.0
-        : classic
-        ? (heading ? 5 : 18)
-        : ascii
-        ? (heading ? 0 : 12)
-        : brutal
-        ? (heading ? 16 : 19)
-        : heading
         ? 10
-        : 18;
+        : classic
+        ? (heading ? 4 : 6)
+        : ascii
+        ? 0
+        : brutal
+        ? (nested
+              ? 30
+              : heading
+              ? 16
+              : 19.2)
+        : pages
+        ? 8
+        : 10;
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       spacing: ascii
@@ -104,8 +108,24 @@ extension _Navigation on _Layout {
             pages && !classic && !ascii ? 'PAGES' : name,
             color: color,
             wrap: true,
-            size: pages && !classic && !ascii ? 12 : css.navSize,
-            height: classic ? 1.1 : 1.35,
+            size: !heading || ascii
+                ? css.navSize
+                : classic
+                ? 16.5
+                : brutal
+                ? (pages ? 12.8 : 14.4)
+                : pages
+                ? 11
+                : 12,
+            height: classic
+                ? 1
+                : brutal
+                ? 1.2
+                : ascii
+                ? 1.4
+                : neon
+                ? 1.6
+                : 1.5,
             weight: active
                 ? css.activeWeight
                 : heading && !classic
@@ -124,31 +144,49 @@ extension _Navigation on _Layout {
     );
     final height = menu
         ? math.max(36.0, css.navHeight)
-        : heading
-        ? (brutal
-              ? 48.0
-              : classic
-              ? 22.0
-              : ascii
-              ? 32.0
-              : 36.0)
-        : css.navHeight;
+        : !desktop
+        ? math.max(44.0, css.navHeight)
+        : !heading
+        ? css.navHeight
+        : brutal
+        ? (pages ? 48.0 : css.navHeight)
+        : classic
+        ? (pages ? 20.0 : 18.0)
+        : ascii
+        ? 32.0
+        : pages
+        ? 27.6
+        : neon
+        ? (nested ? 27.2 : 35.2)
+        : 36.0;
     final border = active && neon || groupFill;
+    final margin = brutal
+        ? EdgeInsets.zero
+        : EdgeInsets.fromLTRB(
+            menu
+                ? 0
+                : ascii
+                ? (nested
+                      ? (heading ? 24 : 26)
+                      : heading
+                      ? 0
+                      : 10.6)
+                : classic
+                ? (nested
+                      ? (heading ? 16 : 32)
+                      : heading
+                      ? 0
+                      : 16)
+                : nested && !heading
+                ? 20
+                : !heading || nested
+                ? 16
+                : 0,
+            0,
+            0,
+            !standard || menu || nested && heading && !neon ? 0 : 4,
+          );
     final item = Container(
-      margin: EdgeInsets.fromLTRB(
-        (nested
-            ? (classic
-                  ? 16
-                  : ascii
-                  ? 24
-                  : brutal
-                  ? 0
-                  : 16)
-            : 0),
-        0,
-        0,
-        classic || brutal || ascii || menu ? 0 : 4,
-      ),
       constraints: BoxConstraints(minHeight: height),
       padding: EdgeInsets.fromLTRB(indent, 0, classic || ascii ? 2 : 10, 0),
       alignment: Alignment.centerLeft,
@@ -190,9 +228,12 @@ extension _Navigation on _Layout {
             ],
           )
         : item;
-    return pages
-        ? cell
-        : click(label, cell, tap, id: id, radius: css.navRadius);
+    return Padding(
+      padding: margin,
+      child: pages
+          ? cell
+          : click(label, cell, tap, id: id, radius: css.navRadius),
+    );
   }
 
   Widget rowWithPadding(
@@ -248,15 +289,16 @@ extension _Navigation on _Layout {
         : <LexiconPage>[];
     final other = lexicon ? 'Jaspr' : 'Lexicon';
     final left = ascii
-        ? 15.0
+        ? 16.0
         : classic
-        ? 4.0
+        ? 3.0
         : brutal
         ? 0.0
         : neon
-        ? 4.0
+        ? 2.0
         : 8.0;
     final links = <Widget>[
+      if (mobile) ...toolbarLinks(),
       if (!toolbarSearch) ...[
         Padding(padding: const EdgeInsets.all(12), child: searchField()),
       ],
@@ -293,14 +335,16 @@ extension _Navigation on _Layout {
       ] else
         for (final group in _groups(lexicon))
           if (!state.collapsed.contains(group.parent)) ...[
-            if (ascii && group.parent == null && group.name != 'Pages')
-              const SizedBox(height: 24),
-            if (!ascii &&
-                !classic &&
-                !brutal &&
-                group.parent == null &&
-                group.name != 'Pages')
-              const SizedBox(height: 10),
+            if (group.name != 'Pages' && !brutal)
+              SizedBox(
+                height: group.parent != null
+                    ? (classic ? 0 : 3)
+                    : ascii
+                    ? 24
+                    : classic
+                    ? 3
+                    : 8,
+              ),
             navItem(
               group.name,
               () => state.toggleGroup(group.name),
@@ -343,11 +387,13 @@ extension _Navigation on _Layout {
         padding: EdgeInsets.fromLTRB(
           left,
           ascii
-              ? 18
+              ? 18.4
               : brutal
               ? 0
-              : 4,
-          left,
+              : classic
+              ? 3
+              : 6,
+          ascii ? 20.6 : left,
           32,
         ),
         child: Column(
@@ -376,6 +422,7 @@ extension _Navigation on _Layout {
   Widget crumbs() {
     final page = state.page;
     final home = lexicon ? 'lexicon' : 'jaspr';
+    final lineHeight = brutal ? (comic ? 1.5 : 1.7) : 1.6;
     final path = page.id.split('/');
     final color = classic
         ? css.navInk
@@ -394,9 +441,13 @@ extension _Navigation on _Layout {
             'Home',
             text(
               'Home',
-              color: classic ? css.navInk : css.link,
+              color: ascii
+                  ? css.link
+                  : brutal
+                  ? css.body
+                  : css.tokens.mutedForeground,
               size: 14,
-              height: 1.6,
+              height: lineHeight,
               weight: brutal ? 800 : 400,
               underline: brutal,
             ),
@@ -412,12 +463,17 @@ extension _Navigation on _Layout {
                     ? '>'
                     : '›',
                 size: 14,
-                height: 1.6,
+                height: lineHeight,
                 color: css.tokens.mutedForeground,
               ),
               click(
                 parent.title,
-                text(parent.title, color: css.link, size: 14, height: 1.6),
+                text(
+                  parent.title,
+                  color: css.link,
+                  size: 14,
+                  height: lineHeight,
+                ),
                 () => state.open(parent),
                 id: parent.id,
               ),
@@ -429,13 +485,13 @@ extension _Navigation on _Layout {
                 ? '>'
                 : '›',
             size: 14,
-            height: 1.6,
+            height: lineHeight,
             color: css.tokens.mutedForeground,
           ),
           text(
             page.title,
             size: 14,
-            height: 1.6,
+            height: lineHeight,
             color: color,
             weight: ascii ? 700 : 400,
             wrap: true,
@@ -447,100 +503,178 @@ extension _Navigation on _Layout {
 
   Widget toc(List<String> titles, {bool inline = false}) {
     final open = inline ? state.contentsOpen : !state.contentsOpen;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        click(
-          'On this page',
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: brutal ? 16 : 0),
-            height: brutal ? 56 : 22,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: 8,
-              children: [
-                if (ascii)
-                  text(
-                    open ? '[−]' : '[+]',
-                    color: css.link,
-                    weight: 700,
-                    size: 14,
-                  ),
-                Flexible(
-                  flex: 3,
-                  child: text(
-                    ascii || classic || brutal
-                        ? 'On this page'
-                        : 'ON THIS PAGE',
-                    color: ascii ? accent : css.heading,
-                    weight: 700,
-                    size: ascii
-                        ? 14
-                        : brutal
-                        ? 17
-                        : 12,
-                  ),
-                ),
-                if (ascii)
-                  Expanded(
-                    child: Container(
-                      height: 1,
-                      color: Color(css.link).withAlpha(140),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          state.toggleContents,
-        ),
-        if (open) ...[
-          if (brutal) rule() else const SizedBox(height: 12),
-          for (final (index, title) in titles.indexed)
-            if (brutal)
-              navItem(title, () => state.selectHeading(title))
-            else
-              click(
-                title,
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 7,
-                    children: [
-                      if (ascii)
-                        text(
-                          title == (state.selectedHeading ?? titles.first)
-                              ? '→'
-                              : (index + 1).toString().padLeft(2, '0'),
-                          size: 13,
-                          color:
-                              title == (state.selectedHeading ?? titles.first)
-                              ? css.link
-                              : css.tokens.mutedForeground,
-                        ),
-                      Expanded(
-                        child: text(
-                          title,
-                          wrap: true,
-                          size: 13,
-                          height: 1.5,
-                          color:
-                              title == (state.selectedHeading ?? titles.first)
-                              ? css.link
-                              : ascii
-                              ? css.tokens.mutedForeground
-                              : css.navInk,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                () => state.selectHeading(title),
+    final frame = comic ? 2.0 : 4.0;
+    final headingHeight = inline
+        ? 44.0
+        : ascii
+        ? 22.32
+        : brutal
+        ? (comic ? 55.6 : 58.96)
+        : classic
+        ? 27.0
+        : neon
+        ? 19.2
+        : 18.0;
+    final heading = click(
+      'On this page',
+      Container(
+        padding: EdgeInsets.symmetric(horizontal: brutal ? 16 : 0),
+        color: brutal ? Color(css.tokens.muted) : null,
+        constraints: BoxConstraints(minHeight: headingHeight),
+        alignment: Alignment.centerLeft,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: 8,
+          children: [
+            if (ascii)
+              text(
+                open ? '[−]' : '[+]',
+                color: css.link,
+                weight: 700,
+                size: 14.4,
               ),
-        ],
-      ],
+            Flexible(
+              flex: 3,
+              child: text(
+                standard ? 'ON THIS PAGE' : 'On this page',
+                color: ascii ? accent : css.heading,
+                weight: brutal ? 900 : 700,
+                size: ascii
+                    ? 14.4
+                    : brutal
+                    ? 16.8
+                    : classic
+                    ? 15
+                    : 12,
+              ),
+            ),
+            if (ascii)
+              Expanded(
+                child: Container(
+                  height: 1,
+                  color: Color(css.link).withAlpha(140),
+                ),
+              ),
+          ],
+        ),
+      ),
+      state.toggleContents,
     );
+    Widget item(int index, String title) {
+      final selected =
+          title == (state.selectedHeading ?? (ascii ? titles.first : null));
+      final color = selected
+          ? css.link
+          : ascii
+          ? css.tokens.mutedForeground
+          : css.body;
+      final size = classic
+          ? 15.0
+          : brutal
+          ? 13.12
+          : 13.0;
+      final leading = classic
+          ? 17 / 15
+          : brutal
+          ? 1.25
+          : ascii
+          ? 1.45
+          : 1.4;
+      final double x = classic
+          ? 6
+          : brutal
+          ? 16
+          : ascii
+          ? 12
+          : 28;
+      final double y = classic
+          ? 1
+          : brutal
+          ? 11.52
+          : inline
+          ? 11
+          : 8;
+      return click(
+        title,
+        Padding(
+          padding: EdgeInsets.fromLTRB(x, y, standard ? 12 : x, y),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 6.25,
+            children: [
+              if (ascii)
+                text(
+                  selected ? '→ ' : (index + 1).toString().padLeft(2, '0'),
+                  size: size,
+                  weight: 400,
+                  height: leading,
+                  color: color,
+                ),
+              Expanded(
+                child: text(
+                  title,
+                  wrap: true,
+                  size: size,
+                  height: leading,
+                  weight: brutal ? 800 : 400,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+        () => state.selectHeading(title),
+      );
+    }
+
+    final body = Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: ascii && !inline
+            ? 6.4
+            : classic
+            ? 18
+            : neon
+            ? 16
+            : 0,
+        vertical: classic
+            ? 18
+            : neon
+            ? 16
+            : 0,
+      ),
+      decoration: BoxDecoration(
+        color: brutal
+            ? Color(css.sidebar)
+            : classic
+            ? Color(css.topbar)
+            : null,
+        border: brutal ? Border(width: frame, color: Color(line)) : null,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          heading,
+          if (open) ...[
+            if (brutal)
+              Container(height: frame, color: Color(line))
+            else if (!inline)
+              SizedBox(
+                height: ascii
+                    ? 12
+                    : classic
+                    ? 5
+                    : 16,
+              ),
+            for (final (index, title) in titles.indexed) ...[
+              if (brutal && index > 0) rule(),
+              item(index, title),
+            ],
+          ],
+        ],
+      ),
+    );
+    return classic ? bevel(body) : body;
   }
 
   Widget reader() {
@@ -555,29 +689,38 @@ extension _Navigation on _Layout {
     ];
     final index = sequence.indexOf(page);
     final inline = ascii && !showToc && titles.isNotEmpty;
-    final articleWidth = available - tocWidth - gap;
-    final padding = brutal ? math.max(padX, (articleWidth - 760) / 2) : padX;
-    final maxText = ascii || classic || brutal
+    // The two bold styles retain their grid track when the index is hidden.
+    final reserve = brutal
+        ? desktop
+        : titles.isNotEmpty && (classic ? scaled >= 1120 : showToc);
+    final gutter = standard ? math.max(0.0, (available - 1440) / 2) : 0.0;
+    final tocWidth = reserve
+        ? css.tocWidth + columnGap + (brutal || classic ? 0 : padX + gutter)
+        : 0.0;
+    final right = reserve && !classic ? 0.0 : padX + gutter;
+    final centered = brutal
+        ? math.max(0.0, (available - tocWidth - padX - right - 760) / 2)
+        : 0.0;
+    final maxText = ascii
         ? double.infinity
         : lexicon
-        ? 710.0
-        : 606.0;
+        ? 1088.0
+        : classic
+        ? 850.83
+        : 606.3125;
     final article = ArcaneScrollArea(
       key: Key(page.id),
       height: height,
       label: 'Article',
       scrollbarSize: 5,
       padding: EdgeInsets.fromLTRB(
-        padding,
+        padX + gutter + centered,
         padY,
-        brutal
-            ? padding
-            : showToc && !ascii && !classic
-            ? 0
-            : padX,
+        right + centered,
         52,
       ),
       child: Container(
+        alignment: Alignment.centerLeft,
         child: Container(
           width: double.infinity,
           constraints: BoxConstraints(maxWidth: maxText),
@@ -587,7 +730,7 @@ extension _Navigation on _Layout {
             children: [
               if (inline) ...[
                 toc(titles, inline: true),
-                const SizedBox(height: 18),
+                const SizedBox(height: 12),
               ],
               if (page.id != 'lexicon' && page.id != 'jaspr') ...[
                 crumbs(),
@@ -639,18 +782,15 @@ extension _Navigation on _Layout {
           Expanded(child: classic ? bevel(article) : article),
           if (tocWidth > 0)
             SizedBox(
-              width: tocWidth + gap,
+              width: tocWidth,
               child: showToc && titles.isNotEmpty
                   ? ArcaneScrollArea(
                       height: height,
+                      label: 'Page contents',
                       padding: EdgeInsets.fromLTRB(
-                        gap,
-                        brutal ? 0 : padY,
-                        ascii
-                            ? 16
-                            : brutal
-                            ? 0
-                            : 24,
+                        columnGap,
+                        brutal || classic ? 0 : padY,
+                        brutal || classic ? 0 : padX + gutter,
                         20,
                       ),
                       child: toc(titles),

@@ -147,6 +147,9 @@ Widget nativeAvatar(
     heightFactor: 1,
     child: interactive
         ? TextButton(
+            // The portrait already clips itself. A backgroundBuilder changes
+            // TextButton's default clip and would crop the presence badge.
+            clipBehavior: Clip.none,
             style: TextButton.styleFrom(
               minimumSize: Size.square(target),
               padding: EdgeInsets.zero,

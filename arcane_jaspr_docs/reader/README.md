@@ -8,7 +8,7 @@ The reader starts in Ascii. The header offers a stylesheet and a palette. On pho
 
 The style registry in `app/lib/original_styles.dart` comes from the computed CSS of the original sites. Jaspr has 33 variants across seven families. Lexicon has 21 variants across five. The font notices and optional local font setup are in [native/fonts](native/fonts/local/README.md).
 
-Component examples follow the reader by default. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
+Component examples follow the reader by default. In Ascii, expand **View code** to reach the preview selector. On the Button page, hold the primary button to see the selected theme’s press treatment, then release to increment the counter. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
 
 ## Refresh the book
 
@@ -89,3 +89,7 @@ For visual comparison, serve the original sites at the same paths on a separate 
 ## Reader limits
 
 Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. The Ascii image converter uses a bundled sample landscape. Use the [website](../README.md) to convert a local image file. Saved pages and appearance preferences stay on the current device or browser.
+
+### Compare reader layout with the original site
+
+From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.

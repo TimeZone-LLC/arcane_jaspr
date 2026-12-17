@@ -209,6 +209,7 @@ class _NativeMenuState extends State<NativeMenu> {
     final colors = theme.colors;
     final destructive = item is a.MenuItemAction && item.destructive;
     final buttonStyle = ButtonStyle(
+      enableFeedback: false,
       overlayColor: noOverlay,
       splashFactory: NoSplash.splashFactory,
       backgroundBuilder: buttonFeedback(theme, a.ButtonVariant.ghost),

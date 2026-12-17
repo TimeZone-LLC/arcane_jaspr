@@ -28,9 +28,18 @@ void main() {
                   children: [
                     a.Button(label: 'Press', onPressed: () => log.add('Press')),
                     a.Card(
+                      variant: a.CardVariant.ghost,
+                      padding: a.EdgeInsets.zero,
                       onTap: () => log.add('Card'),
-                      child: const a.Text('Card'),
+                      child: const a.Container(
+                        width: 112,
+                        height: 48,
+                        alignment: a.Alignment.center,
+                        color: a.Color(0xff987654),
+                        child: a.Text('Card'),
+                      ),
                     ),
+                    const a.Button(label: 'Disabled', disabled: true),
                   ],
                 ),
               ),
@@ -64,6 +73,8 @@ void main() {
               .first;
           final ink = tester.widget<InkWell>(control);
           expect(ink.splashFactory, NoSplash.splashFactory);
+          expect(ink.enableFeedback, isFalse);
+          expect(ink.onLongPress, isNull);
           expect(
             ink.overlayColor!.resolve({WidgetState.pressed}),
             Colors.transparent,
@@ -77,6 +88,28 @@ void main() {
           await tester.pump(const Duration(milliseconds: 150));
           final held = await pixels();
           expect(listEquals(held, hover), isFalse, reason: '$label press');
+          if (label == 'Card') {
+            // Sample the opaque background between the edge and text.
+            final at =
+                (bounds.center.dy.floor() * 280 + bounds.left.floor() + 12) * 4;
+            final opacity = switch (theme.surfaceStyle) {
+              a.SurfaceStyle.outlined => .9,
+              a.SurfaceStyle.glow => .88,
+              _ => null,
+            };
+            for (var channel = 0; channel < 3; channel++) {
+              final value = idle[at + channel];
+              if (theme.surfaceStyle == a.SurfaceStyle.plain) {
+                expect(held[at + channel], closeTo(value * .92, 1));
+              } else if (opacity != null) {
+                final background = idle[at + channel - 16 * 4];
+                expect(
+                  held[at + channel],
+                  closeTo(value * opacity + background * (1 - opacity), 2),
+                );
+              }
+            }
+          }
           await tester.pump(const Duration(seconds: 1));
           expect(
             listEquals(await pixels(), held),

@@ -33,9 +33,21 @@ Future<void> readButtonPage(WidgetTester tester) async {
   await tester.tap(find.text('Button').hitTestable().first);
   await tester.pumpAndSettle();
   expect(find.text('Button'), findsWidgets);
-  final bookmark = find.text('Bookmark page');
-  await tester.ensureVisible(bookmark);
-  await tester.tap(bookmark);
+  final counter = find.text('Clicked 0');
+  await tester.ensureVisible(counter);
   await tester.pumpAndSettle();
-  expect(find.text('Remove bookmark'), findsOneWidget);
+  final hold = await tester.startGesture(tester.getCenter(counter));
+  await tester.pump(const Duration(milliseconds: 800));
+  final button = find.ancestor(
+    of: counter,
+    matching: find.byType(FilledButton),
+  );
+  expect(find.descendant(of: button, matching: find.text('✓')), findsOneWidget);
+  expect(find.text('Clicked 1'), findsNothing);
+  await hold.cancel();
+  await tester.pumpAndSettle();
+  expect(find.descendant(of: button, matching: find.text('→')), findsOneWidget);
+  await tester.tap(counter);
+  await tester.pumpAndSettle();
+  expect(find.text('Clicked 1'), findsOneWidget);
 }

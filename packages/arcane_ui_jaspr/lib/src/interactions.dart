@@ -106,7 +106,13 @@ $_actions{
 .arcane-ui [data-arcane-control]:not([data-arcane-control=card],[data-arcane-control=link],[data-arcane-control=ghost]){
   box-shadow:var(--control-rest)
 }
-.arcane-ui [data-arcane-control=card]{box-shadow:var(--card-shadow,none)}
+/* A child painted edge to edge covers inset shadows on the card itself.
+   Repeat the ring above its content without intercepting pointer events. */
+.arcane-ui [data-arcane-control=card]{position:relative;box-shadow:var(--card-shadow,none)}
+.arcane-ui [data-arcane-control=card]:is(:hover,:active,[data-arcane-held])::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  border-radius:inherit;box-shadow:inherit
+}
 @media (hover:hover){
   $_enabled:hover{box-shadow:var(--control-hover)}
 }
@@ -116,10 +122,20 @@ $_enabled:is(:active,[data-arcane-held]){
   filter:var(--control-pressed-filter)
 }
 @media (prefers-reduced-motion:no-preference){
-  $_enabled{transition:filter var(--transition-fast),opacity var(--transition-fast),box-shadow var(--transition-fast)}
+  $_enabled{transition:background-color var(--transition),color var(--transition),filter var(--transition-fast),opacity var(--transition-fast),box-shadow var(--transition-fast)}
   @media (hover:hover){$_enabled:hover{translate:var(--control-lift)}}
   $_enabled:is(:active,[data-arcane-held]){translate:var(--control-push)}
 }
+/* Text ornaments mirror the Ascii stylesheet and stay out of the label. */
+.arcane-ui [data-ascii-label][data-arcane-control=primary]::after{content:"→" / ""}
+.arcane-ui [data-ascii-label][data-arcane-control=secondary]::before{content:"[" / "";color:var(--ascii-secondary)}
+.arcane-ui [data-ascii-label][data-arcane-control=secondary]::after{content:"]" / "";color:var(--ascii-secondary)}
+@media (hover:hover){
+  $_enabled[data-ascii-label]:hover{color:var(--ascii-secondary)!important}
+  $_enabled[data-ascii-label][data-arcane-control=primary]:hover::after{content:"»" / ""}
+}
+$_enabled[data-ascii-label]:is(:active,[data-arcane-held]){color:var(--ascii-held)!important}
+$_enabled[data-ascii-label][data-arcane-control=primary]:is(:active,[data-arcane-held])::after{content:"✓" / ""}
 @media (forced-colors:active){
   $_enabled:is(:active,[data-arcane-held]){outline:2px solid Highlight;outline-offset:-2px}
 }

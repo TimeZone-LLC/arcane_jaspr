@@ -32,6 +32,7 @@ async function state(control) {
     const s = getComputedStyle(el)
     return {
       shadow: s.boxShadow, filter: s.filter, opacity: Number(s.opacity),
+      edge: getComputedStyle(el,'::after').boxShadow,
       translate: s.translate, scale: s.scale, select: s.userSelect
     }
   })
@@ -86,20 +87,35 @@ async function touch(browser) {
   const page = await browser.newPage({hasTouch:true, isMobile:true})
   await load(page)
   const session = await page.context().newCDPSession(page)
-  const control = page.locator('#ascii')
-  await control.scrollIntoViewIfNeeded()
-  const rest = await state(control)
-  const {x,y,width,height} = await control.boundingBox()
-  await session.send('Input.dispatchTouchEvent', {
-    type:'touchStart', touchPoints:[{x:x+width/2, y:y+height/2}]
-  })
-  await page.waitForTimeout(600)
-  const held = await state(control)
-  checkPressed.ascii(held)
-  assert.equal(held.select, 'none')
-  await session.send('Input.dispatchTouchEvent', {type:'touchCancel', touchPoints:[]})
-  await page.waitForFunction(() => !document.querySelector('button:active'))
-  assert.deepEqual(await state(control), rest)
+  for (const [id, check] of Object.entries(checkPressed)) {
+    for (const selector of ['#'+id, '[aria-label="'+id+'-card"]']) {
+      const control = page.locator(selector)
+      await control.scrollIntoViewIfNeeded()
+      const rest = await state(control)
+      const {x,y,width,height} = await control.boundingBox()
+      for (const end of ['touchCancel','touchEnd']) {
+        const label = selector+' '+end
+        await session.send('Input.dispatchTouchEvent', {
+          type:'touchStart', touchPoints:[{x:x+width/2, y:y+height/2}]
+        })
+        await page.waitForSelector(selector+'[data-arcane-held]', {timeout:2000})
+        const held = await state(control)
+        check(held)
+        assert.equal(held.select, 'none', label)
+        if (selector.includes('-card') && held.shadow.includes('inset')) {
+          assert.equal(held.edge, held.shadow, label+' edge above opaque child')
+        }
+        // Stay down past the platform long-press threshold before cancelling.
+        if (end === 'touchCancel') {
+          await page.waitForTimeout(600)
+          assert.deepEqual(await state(control), held, label+' hold')
+        }
+        await session.send('Input.dispatchTouchEvent', {type:end, touchPoints:[]})
+        await page.waitForFunction(() => !document.querySelector('button:active,[data-arcane-held]'), null, {timeout:2000})
+        assert.deepEqual(await state(control), rest, label)
+      }
+    }
+  }
 }
 
 async function run(engine) {

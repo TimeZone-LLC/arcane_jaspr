@@ -32,7 +32,15 @@ void main() {
                       a.Card(
                         ariaLabel: '${style.id}-card',
                         onTap: () {},
-                        child: const a.Text('Card'),
+                        variant: a.CardVariant.ghost,
+                        padding: a.EdgeInsets.zero,
+                        child: const a.Container(
+                          color: a.Color(0xff987654),
+                          width: 112,
+                          height: 48,
+                          alignment: a.Alignment.center,
+                          child: a.Text('Card'),
+                        ),
                       ),
                     ],
                   ),

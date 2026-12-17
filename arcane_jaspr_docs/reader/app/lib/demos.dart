@@ -20,7 +20,7 @@ Widget? componentDemo(String? component) {
     'avatar' => _avatarExample(),
     'badge' => _badgeExample(),
     'breadcrumb' => edit(2, _breadcrumbExample),
-    'button' => edit(false, _buttonExample),
+    'button' => edit((count: 0, result: ''), _buttonExample),
     'button-group' => edit(1, _buttonGroupExample),
     'calendar' => edit<DateTime?>(null, _calendarExample),
     'card' => _cardExample(),

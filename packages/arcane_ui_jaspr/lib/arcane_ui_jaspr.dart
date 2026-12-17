@@ -3151,6 +3151,19 @@ h.Component _button(
   const text = h.Component.text;
 
   final icon = w.loading ? null : w.icon;
+  final terminal =
+      t.surfaceStyle == a.SurfaceStyle.terminal &&
+      p.roles != null &&
+      icon == null &&
+      w.label != null &&
+      !w.loading &&
+      w.size == a.ButtonSize.md &&
+      !w.truncate &&
+      const {
+        a.ButtonVariant.primary,
+        a.ButtonVariant.secondary,
+        a.ButtonVariant.outline,
+      }.contains(w.variant);
   return _el(
     location == null ? 'button' : 'a',
     attrs: {
@@ -3160,6 +3173,7 @@ h.Component _button(
       else
         'href': location.toString(),
       'data-arcane-control': w.variant.name,
+      if (terminal) 'data-ascii-label': '',
       ...attributes,
       if (location == null &&
           (disabled || !w.enabled || (managed && formAction == null)))
@@ -3172,7 +3186,7 @@ h.Component _button(
       },
       if (w is a.PageButton && w.current) 'aria-current': 'page',
       if (w.pressed != null) 'aria-pressed': '${w.pressed}',
-      if (icon != null || w.semanticLabel != null)
+      if (terminal || icon != null || w.semanticLabel != null)
         'aria-label': w.accessibleName!,
     },
     css: {
@@ -3206,6 +3220,32 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
+      if (terminal) ...{
+        'min-height': w.variant == a.ButtonVariant.primary ? '52px' : '44px',
+        'padding': w.variant == a.ButtonVariant.primary
+            ? '.95rem 2.4ch'
+            : '.45em .65em',
+        'font-size': '1rem',
+        'font-weight': '600',
+        'line-height': '1.35',
+        'font-family': 'inherit',
+        'gap': '.7ch',
+        'display': 'inline-flex',
+        'align-items': 'center',
+        'justify-content': 'center',
+        'background': 'transparent',
+        'color': _color(
+          w.variant == a.ButtonVariant.secondary ? p.ink : p.accent,
+        ),
+        'border': switch (w.variant) {
+          a.ButtonVariant.primary => '1px dashed currentColor',
+          a.ButtonVariant.outline =>
+            '1px solid ${_color(p.roles!.secondaryForeground)}',
+          _ => 'none',
+        },
+        '--ascii-secondary': _color(p.roles!.secondaryForeground),
+        '--ascii-held': _color(p.roles!.success),
+      },
     },
     events: {
       ...events,

@@ -69,10 +69,36 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'button': r'''Widget buttonExample(bool saved, ValueChanged<bool> save) => Button(
-  label: saved ? 'Remove bookmark' : 'Bookmark page',
-  icon: saved ? ArcaneIcon.check() : ArcaneIcon.bookmark(),
-  onPressed: () => save(!saved),
+  'button': r'''Widget buttonExample(
+  ({int count, String result}) state,
+  ValueChanged<({int count, String result})> update,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 8,
+  children: [
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: [
+        Button.primary(
+          label: 'Clicked ${state.count}',
+          onPressed: () => update((count: state.count + 1, result: '')),
+        ),
+        Button.secondary(
+          label: 'Secondary',
+          onPressed: () =>
+              update((count: state.count, result: 'Secondary selected.')),
+        ),
+        Button.outline(
+          label: 'Outline',
+          onPressed: () =>
+              update((count: state.count, result: 'Outline selected.')),
+        ),
+      ],
+    ),
+    if (state.result.isNotEmpty) Text(state.result),
+  ],
 );''',
   'button-group': r'''Widget buttonGroupExample(int page, ValueChanged<int> turn) => ButtonGroup(
   children: [

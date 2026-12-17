@@ -7,6 +7,7 @@ const noOverlay = WidgetStatePropertyAll(Colors.transparent);
 /// shortcut bindings and semantics without painting a second set of effects.
 ThemeData controlTheme(ThemeData data, a.ArcaneTheme theme) {
   final style = ButtonStyle(
+    enableFeedback: false,
     splashFactory: NoSplash.splashFactory,
     overlayColor: noOverlay,
     elevation: const WidgetStatePropertyAll(0),
@@ -18,7 +19,9 @@ ThemeData controlTheme(ThemeData data, a.ArcaneTheme theme) {
     hoverColor: Colors.transparent,
     focusColor: Colors.transparent,
     highlightColor: Colors.transparent,
+    listTileTheme: data.listTileTheme.copyWith(enableFeedback: false),
     tooltipTheme: const TooltipThemeData(
+      enableFeedback: false,
       triggerMode: TooltipTriggerMode.manual,
     ),
     checkboxTheme: data.checkboxTheme.copyWith(
@@ -81,6 +84,7 @@ class _SurfaceActionState extends State<SurfaceAction> {
   @override
   Widget build(BuildContext context) => InkWell(
     statesController: states,
+    enableFeedback: false,
     splashFactory: NoSplash.splashFactory,
     overlayColor: noOverlay,
     excludeFromSemantics: widget.excludeFromSemantics,
@@ -102,6 +106,76 @@ class _SurfaceActionState extends State<SurfaceAction> {
   );
 }
 
+/// Material paints a button's fill outside its background builder. Listen
+/// to the same controller so opacity and brightness include the entire face.
+class ControlPress extends StatefulWidget {
+  const ControlPress({required this.theme, required this.builder, super.key});
+
+  final a.ArcaneTheme theme;
+  final Widget Function(WidgetStatesController) builder;
+
+  @override
+  State<ControlPress> createState() => _ControlPressState();
+}
+
+class _ControlPressState extends State<ControlPress> {
+  late final states = WidgetStatesController()..addListener(_syncHold);
+  final held = ValueNotifier(false);
+
+  void _syncHold() {
+    // FilledButton changes disabled state while its parent is building.
+    // Only publish a change in the hold, and defer a cancellation on disable.
+    if (states.value.contains(WidgetState.disabled)) {
+      if (held.value) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) held.value = states.value.contains(WidgetState.pressed);
+        });
+      }
+    } else {
+      held.value = states.value.contains(WidgetState.pressed);
+    }
+  }
+
+  @override
+  void dispose() {
+    states.dispose();
+    held.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: held,
+    builder: (context, value, child) =>
+        _pressEffect(widget.theme.surfaceStyle, value, child!),
+    child: widget.builder(states),
+  );
+}
+
+// CSS brightness multiplies RGB and preserves alpha. Keep the child mounted
+// across pointer changes and avoid allocating an image layer while idle.
+Widget _pressEffect(a.SurfaceStyle style, bool held, Widget child) {
+  switch (style) {
+    case a.SurfaceStyle.plain:
+      return ImageFiltered(
+        enabled: held,
+        imageFilter: const ColorFilter.matrix([
+          .92, 0, 0, 0, 0, // red
+          0, .92, 0, 0, 0, // green
+          0, 0, .92, 0, 0, // blue
+          0, 0, 0, 1, 0, // alpha
+        ]),
+        child: child,
+      );
+    case a.SurfaceStyle.outlined:
+      return Opacity(opacity: held ? .9 : 1, child: child);
+    case a.SurfaceStyle.glow:
+      return Opacity(opacity: held ? .88 : 1, child: child);
+    default:
+      return child;
+  }
+}
+
 /// Paint inside the control so a scroll viewport cannot clip its focus ring.
 /// Transform the content only. Its pointer target stays fixed while held.
 ButtonLayerBuilder buttonFeedback(
@@ -111,6 +185,7 @@ ButtonLayerBuilder buttonFeedback(
   Color? fill,
   double? radius,
   bool field = false,
+  bool outerEffect = false,
 }) => (context, states, child) {
   final enabled = !states.contains(WidgetState.disabled);
   final held = enabled && states.contains(WidgetState.pressed);
@@ -145,16 +220,20 @@ ButtonLayerBuilder buttonFeedback(
       child: child,
     );
   }
-  if (style == a.SurfaceStyle.glow && !field) {
-    child = Opacity(opacity: held ? .88 : 1, child: child);
-  }
-  return CustomPaint(
-    painter: interactive ? _ControlFill(theme, base, edge, held) : null,
+  final control = CustomPaint(
+    painter:
+        interactive &&
+            (field ||
+                style == a.SurfaceStyle.bold ||
+                style == a.SurfaceStyle.paper)
+        ? _ControlFill(theme, base, edge, held)
+        : null,
     foregroundPainter: interactive || focused
         ? _ControlEdge(theme, ring, edge, borderWidth, held, hover, focused)
         : null,
     child: child,
   );
+  return field || outerEffect ? control : _pressEffect(style, held, control);
 };
 
 class _ControlFill extends CustomPainter {
@@ -267,13 +346,15 @@ class _ControlEdge extends CustomPainter {
             inset,
           );
         case a.SurfaceStyle.glow:
-          stroke(Color(p.accent), held ? 2 : 1, inset);
+          if (!held) stroke(Color(p.accent), 1, inset);
         case a.SurfaceStyle.bold:
           stroke(ring, held ? 2 : 1, inset);
         case a.SurfaceStyle.plain:
+          if (!held) stroke(Color(p.muted), 1, inset);
         case a.SurfaceStyle.paper:
-        case a.SurfaceStyle.outlined:
           stroke(held ? ring : Color(p.muted), held ? 2 : 1, inset);
+        case a.SurfaceStyle.outlined:
+          stroke(ring, 1, inset);
       }
     }
     if (focused) stroke(ring, 3, inset + 1);

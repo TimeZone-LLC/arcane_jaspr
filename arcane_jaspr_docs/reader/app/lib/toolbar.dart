@@ -54,99 +54,127 @@ extension _Toolbar on _Layout {
     );
   }
 
+  bool get minimal => css.id == 'minimalism';
+  double get scale => bounds.textScale;
+  double get controlHeight => math.max(
+    !desktop && !brutal && !neon && !classic ? 44 : css.searchHeight,
+    (classic ? 18 : 20) * scale + (classic ? 4 : 0),
+  );
+  int get quiet =>
+      ascii || classic || brutal ? css.topbarInk : css.tokens.mutedForeground;
+  int get frameInk => minimal
+      ? Color(line).withAlpha(115).value
+      : css.id == 'shadcn'
+      ? Color(line).withAlpha(97).value
+      : line;
+  Radius get corner => comic || neon
+      ? Radius.sm
+      : css.id == 'shadcn'
+      ? Radius.md
+      : Radius.none;
+
   Widget control(
     Widget child, {
     double? width,
     bool active = false,
-    bool flat = false,
+    bool nav = false,
+    double padding = 0,
   }) {
-    final frame = !ascii && !classic && (!flat || brutal);
+    final frame = !ascii && !classic && (!nav || brutal);
     final fill = active && (classic || brutal)
         ? css.active
-        : brutal
-        ? css.sidebar
-        : css.topbar;
+        : nav && !brutal || ascii || classic
+        ? css.topbar
+        : css.searchBackground;
+    final height = nav ? math.max(44.0, controlHeight) : controlHeight;
+    final shadow = active && nav ? 5.0 : 3.0;
     final inner = Container(
-      height:
-          math.max(css.searchHeight, 20 * bounds.textScale) -
-          (classic && !flat ? 4 : 0),
+      height: height - (classic && !nav ? 4 : 0),
       alignment: Alignment.center,
-      padding: EdgeInsets.symmetric(
-        horizontal: classic
-            ? 2
-            : ascii
-            ? 3
-            : brutal
-            ? 7
-            : 5,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: padding),
       decoration: BoxDecoration(
         color: Color(fill),
-        borderRadius: !flat && css.navRadius > 0 ? Radius.sm : Radius.none,
-        border: frame ? Border(color: Color(line), width: stroke) : null,
+        borderRadius: frame ? corner : Radius.none,
+        border: frame ? Border(color: Color(frameInk), width: stroke) : null,
         boxShadow: brutal && !comic
-            ? [BoxShadow(color: Color(line), offsetX: 3, offsetY: 3)]
+            ? [BoxShadow(color: Color(line), offsetX: shadow, offsetY: shadow)]
             : null,
       ),
       child: child,
     );
     return SizedBox(
       width: width,
-      height: math.max(css.searchHeight, 20 * bounds.textScale),
-      child: classic && !flat ? bevel(inner, inset: active) : inner,
+      height: height,
+      child: classic && !nav ? bevel(inner, inset: active) : inner,
     );
   }
 
+  // Original stylesheet and palette select widths at desktop size. A long
+  // selected palette can enlarge its field without losing its last word.
+  double pickerWidth(bool palette) {
+    final label = palette ? state.style.label : state.style.name;
+    final (theme, colors) = switch (css.id) {
+      'ascii' => (61, 95),
+      'minimalism' => (168, 153),
+      'win95' => (112, 96),
+      'neon' => (lexicon ? 158 : 156, 111),
+      'neucomic' => (160, 99),
+      'neubrutalism' => (lexicon ? 165 : 164, 140),
+      _ => (lexicon ? 158 : 156, 129),
+    };
+    final content =
+        label.length *
+        (classic
+            ? 9.5
+            : ascii
+            ? 8.7
+            : minimal
+            ? 7.85
+            : 7.7);
+    return math.max(
+          (palette ? colors : theme).toDouble(),
+          content + (ascii || classic ? 17 : 40),
+        ) *
+        scale;
+  }
+
   Widget picker(bool palette, {bool compact = false}) {
-    final style = state.style;
-    final label = palette ? style.label : style.name;
-    final w = palette
-        ? (ascii
-              ? 96
-              : classic
-              ? 98
-              : comic
-              ? 100
-              : brutal
-              ? 136
-              : 130)
-        : (ascii
-              ? math.max(66, label.length * 9.0 + 21)
-              : classic
-              ? 114
-              : brutal
-              ? 160
-              : 156);
+    final label = palette ? state.style.label : state.style.name;
+    final color = ascii ? (palette ? css.link : accent) : quiet;
     return click(
       palette ? 'Palette' : 'Reader theme',
       control(
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: text(
                 label,
-                color: ascii ? (palette ? css.link : accent) : css.topbarInk,
+                color: color,
                 size: classic
-                    ? 16
+                    ? 16.5
                     : ascii
-                    ? 14
+                    ? 14.4
                     : 13,
-                weight: brutal ? 800 : 400,
-                family: css.id == 'minimalism' ? css.codeFont : null,
+                height: classic ? 1 : 1.25,
+                weight: brutal
+                    ? 800
+                    : ascii || classic
+                    ? 400
+                    : 500,
+                family: minimal ? css.codeFont : null,
               ),
             ),
-            if (ascii)
-              text(
-                classic ? '▾' : '⌄',
-                color: ascii ? css.link : css.topbarInk,
-                size: 13,
-              )
-            else
-              icon(ArcaneIcon.chevronDown),
+            icon(ArcaneIcon.chevronDown, ink: color),
           ],
         ),
-        width: compact ? null : w.toDouble() * bounds.textScale,
+        width: compact ? null : pickerWidth(palette),
+        padding: ascii
+            ? 0
+            : classic
+            ? 2
+            : compact
+            ? 5
+            : 10,
       ),
       () => state.toggleMenu(palette),
       radius: css.navRadius,
@@ -194,15 +222,14 @@ extension _Toolbar on _Layout {
 
   Widget searchField() {
     final input = Container(
-      height:
-          math.max(css.searchHeight, 20 * bounds.textScale) - (classic ? 4 : 0),
+      height: controlHeight - (classic ? 4 : 0),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: Color(css.searchBackground),
-        borderRadius: css.navRadius > 0 ? Radius.sm : Radius.none,
+        borderRadius: corner,
         border: ascii || classic
             ? null
-            : Border(color: Color(line), width: stroke),
+            : Border(color: Color(frameInk), width: stroke),
         boxShadow: brutal && !comic
             ? [BoxShadow(color: Color(line), offsetX: 3, offsetY: 3)]
             : null,
@@ -219,12 +246,21 @@ extension _Toolbar on _Layout {
           fullWidth: true,
           size: classic ? ComponentSize.sm : ComponentSize.md,
           prefix: SizedBox(
-            width: 30,
+            width: classic
+                ? 16
+                : ascii
+                ? 30
+                : brutal
+                ? 26
+                : 23,
             height: classic ? 16 : 22,
             child: Center(
               child: ascii
-                  ? text('>_', color: css.link, size: 16)
-                  : icon(ArcaneIcon.search),
+                  ? text('>_', color: css.tokens.mutedForeground, size: 16)
+                  : icon(
+                      ArcaneIcon.search,
+                      ink: classic ? css.searchInk : css.tokens.mutedForeground,
+                    ),
             ),
           ),
           onChanged: state.search,
@@ -238,48 +274,266 @@ extension _Toolbar on _Layout {
     return classic ? bevel(input, inset: true) : input;
   }
 
-  Widget toolbar() {
-    final browse = state.current.browse;
+  String get repository =>
+      'https://github.com/TimeZone-LLC/arcane_${lexicon ? "lexicon" : "jaspr"}';
+
+  Map<String, String> get siteLinks => {
+    if (!lexicon) 'Ascii': 'jaspr/ascii',
+    'Docs': lexicon ? 'lexicon' : _start,
+    if (!lexicon) 'Components': 'jaspr/docs/components-catalog',
+    if (!lexicon) 'Styling': 'jaspr/styling',
+  };
+
+  Widget github(Widget child) => Card(
+    href: repository,
+    isExternal: true,
+    ariaLabel: 'GitHub',
+    variant: CardVariant.ghost,
+    border: false,
+    padding: EdgeInsets.zero,
+    child: child,
+  );
+
+  List<Widget> toolbarLinks() => [
+    for (final item in siteLinks.entries)
+      navItem(
+        item.key,
+        () => state.open(_pages[item.value]!),
+        id: item.value,
+        active: item.value == state.page.id,
+      ),
+    if (ascii && !toolbarPickers)
+      github(
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: text('GitHub', color: css.link),
+        ),
+      ),
+  ];
+
+  Widget brandLabel(bool narrow) {
     final brand = lexicon ? 'Example Docs' : 'ArcaneJaspr';
     final home = lexicon ? 'lexicon' : 'jaspr';
-    final nav = scaled >= 1100 && (scaled >= 1140 || !brutal);
-    final mode = night ? 'Light mode' : 'Dark mode';
+    final ink = brutal ? css.activeInk : css.topbarInk;
     final logo = Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      spacing: 6,
+      spacing: classic ? 5 : 8,
       children: [
         if (ascii)
-          text('✦', color: css.link, size: 19)
+          text('·', color: css.link, size: 24, height: 1)
         else if (brutal)
-          text('A', color: css.activeInk, weight: 900, size: 19)
+          SizedBox(
+            width: 26,
+            child: Center(
+              child: text('A', color: ink, weight: 900, size: 18.88, height: 1),
+            ),
+          )
         else if (classic)
           icon(ArcaneIcon.appWindow, ink: css.link),
-        Expanded(
-          child: text(
-            ascii ? brand.toUpperCase() : brand,
-            family: ascii ? css.headingFont : css.bodyFont,
-            size: ascii
-                ? (desktop ? 18 : 14)
-                : brutal
-                ? 18
-                : classic
-                ? 17
-                : 15,
-            weight: ascii ? 400 : 700,
-            color: brutal ? css.activeInk : css.topbarInk,
+        if (!narrow || (!classic && !brutal))
+          Expanded(
+            child: text(
+              ascii ? brand.toUpperCase() : brand,
+              family: ascii || brutal && !comic
+                  ? css.headingFont
+                  : css.bodyFont,
+              size: ascii
+                  ? (desktop
+                        ? 17.92
+                        : scaled < 600
+                        ? 14.4
+                        : 16)
+                  : brutal
+                  ? 18.88
+                  : classic
+                  ? 16.5
+                  : 14,
+              height: classic || brutal ? 1 : 1.2,
+              weight: ascii
+                  ? 400
+                  : brutal
+                  ? 900
+                  : classic
+                  ? 700
+                  : 600,
+              color: ink,
+            ),
           ),
-        ),
       ],
     );
+    return click(
+      brand,
+      Container(
+        alignment: Alignment.centerLeft,
+        child: brutal || classic
+            ? control(
+                logo,
+                width: narrow
+                    ? 44
+                    : (classic
+                              ? 144.0
+                              : comic
+                              ? 165.0
+                              : lexicon
+                              ? 185.0
+                              : 173.0) *
+                          scale,
+                active: brutal,
+                padding: classic
+                    ? 3
+                    : narrow
+                    ? 3
+                    : 8,
+              )
+            : logo,
+      ),
+      () => state.open(_pages[home]!),
+      id: home,
+    );
+  }
+
+  Widget siteNavigation() {
+    final gap = classic || ascii
+        ? 2.0
+        : brutal
+        ? 8.8
+        : neon
+        ? 12.0
+        : 20.0;
+    // Bound each link to the source's measured text and padding. Platform
+    // fallback fonts can be wider while the bundled typeface is loading.
+    final widths = switch (css.id) {
+      'ascii' => const [55, 46, 97, 72, 63],
+      'win95' => const [50, 52, 104, 61, 70],
+      'neucomic' => const [61, 61, 113, 74, 75],
+      'neubrutalism' => const [65, 66, 117, 78, 79],
+      _ => const [34, 36, 87, 47, 48],
+    };
+    Widget item(String name, String? id) {
+      final index = const [
+        'Ascii',
+        'Docs',
+        'Components',
+        'Styling',
+        'GitHub',
+      ].indexOf(name);
+      final active = id == state.page.id;
+      final ink = active ? (ascii ? accent : css.activeInk) : quiet;
+      final child = control(
+        text(
+          name,
+          size: classic ? 16.5 : 14,
+          weight: classic
+              ? 400
+              : brutal
+              ? 800
+              : ascii
+              ? (active ? 700 : 400)
+              : (active ? 600 : 500),
+          color: ink,
+          underline: active && !classic && !brutal && !neon,
+        ),
+        width: widths[index] * scale,
+        active: active,
+        nav: true,
+      );
+      return id == null
+          ? github(child)
+          : click(name, child, () => state.open(_pages[id]!), id: id);
+    }
+
+    return Row(
+      spacing: gap,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final e in siteLinks.entries) item(e.key, e.value),
+        if (lexicon) item('GitHub', null),
+      ],
+    );
+  }
+
+  Widget toolbar() {
+    final browse = state.current.browse;
+    final compact = scaled < 600;
+    final gap = classic
+        ? 3.0
+        : brutal
+        ? 8.8
+        : neon && lexicon
+        ? 14.0
+        : 8.0;
+    final button = compact
+        ? 44.0
+        : classic
+        ? 22.0
+        : brutal
+        ? 39.0
+        : neon || ascii
+        ? 40.0
+        : !desktop
+        ? 44.0
+        : 36.0;
+    final pad = classic
+        ? 4.0
+        : ascii
+        ? (compact ? 10.0 : 16.0)
+        : brutal
+        ? 20.0
+        : neon && !lexicon || !desktop && !neon
+        ? 12.0
+        : 24.0;
+    final palette =
+        !lexicon ||
+        state.styles.where((s) => s.id == state.style.id).length > 1;
+    final pickGap = classic
+        ? 3.0
+        : ascii
+        ? 0.0
+        : brutal
+        ? 8.8
+        : 6.0;
+    final pickWidth = toolbarPickers
+        ? pickerWidth(false) + (palette ? pickerWidth(true) + pickGap : 0)
+        : 0.0;
+    // Keep the original breakpoints, but reserve a readable brand and search
+    // before showing the inline navigation. Narrow layouts use the drawer.
+    final room =
+        width -
+        2 * (outer + pad) -
+        pickWidth -
+        2 * button -
+        (ascii && !lexicon ? 44 : 0) -
+        (brutal
+                ? 195
+                : classic || ascii
+                ? 165
+                : 115) *
+            scale -
+        6 * gap;
+    final navWidth =
+        (lexicon
+            ? (brutal ? 155.0 : 112.0)
+            : brutal
+            ? 360.0
+            : ascii || classic
+            ? 280.0
+            : 255.0) *
+        scale;
+    final nav = scaled > (ascii ? 1120 : 1024) && room > navWidth + 150;
+    final desired = ascii
+        ? math.min(352.0, scaled * .33)
+        : brutal
+        ? css.searchWidth
+        : scaled <= 1024
+        ? 288.0
+        : scaled <= 1280
+        ? 320.0
+        : 400.0;
+    final searchWidth = math.max(
+      100.0,
+      math.min(desired, room - (nav ? navWidth : 0)),
+    );
     final row = Row(
-      spacing: classic
-          ? 3
-          : ascii
-          ? 5
-          : brutal
-          ? 9
-          : 7,
-      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: gap,
       children: [
         if (!desktop)
           click(
@@ -287,102 +541,69 @@ extension _Toolbar on _Layout {
             control(
               ascii
                   ? text(browse ? '[×]' : '[≡]', color: css.link, size: 16)
-                  : icon(browse ? ArcaneIcon.x : ArcaneIcon.menu),
-              width: 44,
-              flat: true,
+                  : icon(browse ? ArcaneIcon.x : ArcaneIcon.menu, ink: quiet),
+              width: button,
             ),
             state.toggleBrowse,
           ),
-        Expanded(
-          child: click(
-            brand,
-            Container(
-              alignment: Alignment.centerLeft,
-              child: (brutal || classic)
-                  ? control(
-                      logo,
-                      width: math.min(170, scaled * .42),
-                      active: brutal,
-                    )
-                  : logo,
-            ),
-            () => state.open(_pages[home]!),
-            id: home,
-          ),
-        ),
+        Expanded(child: brandLabel(scaled < (brutal ? 390 : 335))),
         if (toolbarSearch)
           SizedBox(
-            width: lexicon
-                ? math.min(400, scaled * .3)
-                : brutal
-                ? math.min(215.0, math.max(120.0, scaled - 1010))
-                : scaled >= 1360
-                ? (ascii ? 352 : 400)
-                : scaled < 1100
-                ? 260
-                : ascii
-                ? 323
-                : 320,
-            child: searchField(),
-          ),
-        if (nav)
-          for (final item in {
-            if (!lexicon) 'Ascii': 'jaspr/ascii',
-            'Docs': lexicon ? 'lexicon' : _start,
-            if (!lexicon) 'Components': 'jaspr/docs/components-catalog',
-            if (!lexicon) 'Styling': 'jaspr/styling',
-          }.entries)
-            click(
-              item.key,
-              control(
-                text(
-                  item.key,
-                  size: classic ? 16 : 14,
-                  weight: item.value == state.page.id || brutal ? 700 : 400,
-                  color: item.value == state.page.id
-                      ? (classic || brutal ? css.activeInk : accent)
-                      : css.topbarInk,
-                  underline: item.value == state.page.id && !classic && !brutal,
-                ),
-                flat: true,
-                active: item.value == state.page.id,
-                width:
-                    (item.key.length * (brutal ? 8.5 : 8) +
-                        (brutal ? 30 : 14)) *
-                    bounds.textScale,
-              ),
-              () => state.open(_pages[item.value]!),
-              id: item.value,
+            width:
+                searchWidth +
+                (brutal && nav
+                    ? math.min(
+                        180.0,
+                        math.max(0.0, room - navWidth - searchWidth),
+                      )
+                    : 0),
+            child: Container(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(width: searchWidth, child: searchField()),
             ),
-        if (toolbarPickers) ...[
-          picker(false),
-          if (!lexicon ||
-              state.styles.where((s) => s.id == state.style.id).length > 1)
-            picker(true),
-        ],
-        click(
-          mode,
-          control(
-            icon(
-              night ? ArcaneIcon.sun : ArcaneIcon.moon,
-              ink: ascii ? css.link : null,
-            ),
-            width: classic ? 26 : 40,
           ),
-          () => state.persist(() => state.dark = !night),
-        ),
+        if (nav) siteNavigation(),
         if (toolbarPickers)
-          Card(
-            href:
-                'https://github.com/TimeZone-LLC/arcane_${lexicon ? "lexicon" : "jaspr"}',
-            isExternal: true,
-            ariaLabel: 'GitHub',
-            variant: CardVariant.ghost,
-            border: false,
-            padding: EdgeInsets.zero,
-            child: control(
-              ascii ? text('<↗>', color: css.link) : icon(ArcaneIcon.github),
-              width: classic ? 26 : 40,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: pickGap,
+            children: [picker(false), if (palette) picker(true)],
+          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (ascii && !lexicon)
+              click(
+                state.motionPaused ? 'Resume motion' : 'Pause motion',
+                control(
+                  icon(
+                    state.motionPaused ? ArcaneIcon.play : ArcaneIcon.pause,
+                    ink: css.tokens.warning,
+                  ),
+                  width: 44,
+                ),
+                state.toggleMotion,
+              ),
+            click(
+              night ? 'Light mode' : 'Dark mode',
+              control(
+                icon(
+                  night ? ArcaneIcon.sun : ArcaneIcon.moon,
+                  ink: ascii ? css.tokens.warning : quiet,
+                ),
+                width: button,
+              ),
+              () => state.persist(() => state.dark = !night),
+            ),
+          ],
+        ),
+        if ((!ascii || toolbarPickers) && scaled >= 260)
+          github(
+            control(
+              ascii
+                  ? text('<↗>', color: css.link, size: 16)
+                  : icon(ArcaneIcon.github, ink: quiet),
+              width: button,
             ),
           ),
       ],
@@ -399,14 +620,10 @@ extension _Toolbar on _Layout {
             alignment: Alignment.center,
             child: Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: classic
-                    ? 4
-                    : desktop
-                    ? (ascii ? 15 : 20)
-                    : 10,
-              ),
-              child: classic ? bevel(row) : row,
+              padding: EdgeInsets.symmetric(horizontal: classic ? 0 : pad),
+              child: classic
+                  ? bevel(Padding(padding: const EdgeInsets.all(2), child: row))
+                  : row,
             ),
           ),
           if (!classic) rule(length: width - outer * 2),
