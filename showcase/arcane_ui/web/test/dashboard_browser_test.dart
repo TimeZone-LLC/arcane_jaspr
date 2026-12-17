@@ -14,6 +14,29 @@ import 'package:jaspr/jaspr.dart' as jaspr;
 import 'package:jaspr_test/client_test.dart';
 import 'package:web/web.dart' as web;
 
+// Ctrl-click opens a real tab on Linux, which can suspend the test runner.
+// Observe the app's decision at the end of bubbling, then cancel only the
+// browser action. Playwright exercises the actual new tab in hydration.cjs.
+void expectModifiedLink(web.Element link) {
+  bool? intercepted;
+  final observe = ((web.Event event) {
+    intercepted = event.defaultPrevented;
+    event.preventDefault();
+  }).toJS;
+  web.window.addEventListener('click', observe);
+  try {
+    link.dispatchEvent(
+      web.MouseEvent(
+        'click',
+        web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
+      ),
+    );
+  } finally {
+    web.window.removeEventListener('click', observe);
+  }
+  expect(intercepted, isFalse);
+}
+
 class BrowserDriver implements Driver {
   web.HTMLButtonElement button(String label) {
     final buttons = web.document.querySelectorAll('button');
@@ -795,13 +818,8 @@ void main() {
       await pumpEventQueue();
       expect(web.document.querySelector('a[href="#/review/1"]'), isNull);
       final review = link('#/review/2');
-      final modified = web.MouseEvent(
-        'click',
-        web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
-      );
-      review.dispatchEvent(modified);
+      expectModifiedLink(review);
       await pumpEventQueue();
-      expect(modified.defaultPrevented, isFalse);
       expect(log, isEmpty);
       expect(
         driver.button('Record links').getAttribute('aria-expanded'),
@@ -1140,12 +1158,7 @@ void main() {
               as web.HTMLAnchorElement;
       anchor.click();
     }
-    final modified = web.MouseEvent(
-      'click',
-      web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
-    );
-    web.document.querySelector('a#guide')!.dispatchEvent(modified);
-    expect(modified.defaultPrevented, isFalse);
+    expectModifiedLink(web.document.querySelector('a#guide')!);
     final outside = web.MouseEvent(
       'click',
       web.MouseEventInit(bubbles: true, cancelable: true),
@@ -2290,21 +2303,10 @@ void main() {
               as web.HTMLAnchorElement;
       expect(anchor.getAttribute('href'), '#/dashboard');
       expect(web.document.activeElement, anchor);
-      final prevent = ((web.Event e) => e.preventDefault()).toJS;
-      web.document.addEventListener('click', prevent);
-      try {
-        anchor.dispatchEvent(
-          web.MouseEvent(
-            'click',
-            web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
-          ),
-        );
-        await pumpEventQueue();
-        expect(log, isEmpty);
-        expect(web.document.querySelector('[role=menu]'), isNotNull);
-      } finally {
-        web.document.removeEventListener('click', prevent);
-      }
+      expectModifiedLink(anchor);
+      await pumpEventQueue();
+      expect(log, isEmpty);
+      expect(web.document.querySelector('[role=menu]'), isNotNull);
       anchor.dispatchEvent(
         web.KeyboardEvent(
           'keydown',
@@ -3771,12 +3773,7 @@ void main() {
         'Current',
       );
       expect(nav.querySelector('[inert]')!.textContent, '·');
-      final modified = web.MouseEvent(
-        'click',
-        web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
-      );
-      link.dispatchEvent(modified);
-      expect(modified.defaultPrevented, isFalse);
+      expectModifiedLink(link);
       expect(visits, isEmpty);
       link.click();
       final path = web.document.querySelector(
@@ -3824,12 +3821,7 @@ void main() {
           web.document.querySelector('a[target="_blank"]')!
               as web.HTMLAnchorElement;
       expect(other.rel, contains('noopener'));
-      final modified = web.MouseEvent(
-        'click',
-        web.MouseEventInit(ctrlKey: true, bubbles: true, cancelable: true),
-      );
-      link.dispatchEvent(modified);
-      expect(modified.defaultPrevented, isFalse);
+      expectModifiedLink(link);
       expect(routes, isEmpty);
       link.click();
       expect(routes.single.fragment, 'reports');
@@ -4424,7 +4416,7 @@ void main() {
     hover('pointerenter', 'touch');
     hover('pointerleave', 'touch');
     hover('pointerenter', 'mouse');
-    trigger.focus();
+    trigger.focus(web.FocusOptions(focusVisible: true));
     inside.focus();
     inside.dispatchEvent(
       web.PointerEvent('pointerdown', web.PointerEventInit(bubbles: true)),
@@ -4587,7 +4579,7 @@ void main() {
       await pumpEventQueue();
       final trigger =
           web.document.querySelector('button') as web.HTMLButtonElement;
-      trigger.focus();
+      trigger.focus(web.FocusOptions(focusVisible: true));
       await pumpEventQueue();
       final tooltip = web.document.querySelector('[role=tooltip]')!;
       expect(trigger.getAttribute('aria-describedby'), tooltip.id);
