@@ -1,0 +1,88 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  for (final id in a.ButtonStyleId.values) {
+    testWidgets(
+      '${id.name} fields keep fixed labels, focus, rows and selection',
+      (tester) async {
+        final services = a.PlatformServices();
+        final changes = <String>[];
+        final theme = a.ArcaneTheme(
+          id.name,
+          columns: a.ArcaneTheme.grid,
+          colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+          controls: a.ControlConfig(buttonStyle: id),
+        );
+        final input = theme.fieldFace(a.ButtonSize.md)!;
+        final area = theme.fieldFace(a.ButtonSize.md, multiline: true)!;
+        final menu = theme.fieldFace(a.ButtonSize.md, select: true)!;
+        await tester.pumpWidget(
+          ArcaneApp(
+            services: services,
+            child: a.Theme(
+              data: theme,
+              child: a.Center(
+                child: a.SizedBox(
+                  width: 260,
+                  child: a.Collection(
+                    children: [
+                      a.TextInput(label: 'Email', onChanged: changes.add),
+                      const a.TextArea(label: 'Message', rows: 4),
+                      a.ArcaneSelect.strings(
+                        label: 'Plan',
+                        value: 'Pro',
+                        options: const ['Pro', 'Starter'],
+                        onChanged: changes.add,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final editor = find.byType(TextField).first;
+        final multiline = find.byType(TextField).last;
+        final select = find.byType(DropdownButton<String>);
+        final field = tester.widget<TextField>(editor);
+        expect(field.decoration!.labelText, isNull);
+        expect(field.style!.fontFamily, input.font);
+        expect(field.style!.fontSize, input.fontSize);
+        expect(tester.getSize(editor).height, closeTo(input.height, 1));
+        expect(
+          tester.getSize(multiline).height,
+          closeTo(
+            4 * area.lineHeight + 2 * (area.paddingY + area.borderWidth),
+            2,
+          ),
+        );
+        expect(tester.getSize(select).height, closeTo(menu.height, 1));
+        final title = tester.getRect(find.text('Email'));
+        expect(
+          tester.getTopLeft(editor).dy - title.bottom,
+          closeTo(input.labelGap, .1),
+        );
+        await tester.tap(find.text('Email'));
+        await tester.pumpAndSettle();
+        expect(field.focusNode!.hasFocus, isTrue);
+        await tester.enterText(editor, 'Ada');
+        await tester.pumpAndSettle();
+        expect(tester.getRect(find.text('Email')), title);
+        expect(tester.getSemantics(editor).label, 'Email');
+        await tester.enterText(multiline, 'A\nB');
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(multiline).controller!.text, 'A\nB');
+        await tester.tap(select);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Starter').hitTestable().last);
+        await tester.pumpAndSettle();
+        expect(changes, ['Ada', 'Starter']);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

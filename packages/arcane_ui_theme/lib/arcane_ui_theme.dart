@@ -5,6 +5,8 @@ import 'package:arcane_ui_theme/src/palette.dart';
 export 'package:arcane_ui_theme/src/palette.dart';
 
 part 'src/button_face.dart';
+part 'src/field_face.dart';
+part 'src/table_face.dart';
 
 enum Brightness { light, dark }
 

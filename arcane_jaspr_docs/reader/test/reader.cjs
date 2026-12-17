@@ -222,6 +222,51 @@ async function run() {
     await title('Installation')
     await page.goBack()
     await title('Rich Markdown Blocks')
+    // A centered query container can shrink to zero even without page overflow.
+    for (const width of [320,1440]) {
+      await page.setViewportSize({width,height:820})
+      await role('button',width < 992 ? 'Browse docs' : 'Reader theme').waitFor()
+      for (const id of ['data-table','aspect-ratio','skeleton','slider','tabs']) {
+        await page.goto(base+'#/jaspr/docs/components/'+id)
+        const sample = article.locator('.arcane-ui section').first()
+        await sample.waitFor()
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+        const box = await sample.boundingBox()
+        const minimum = width === 320 ? 200 : id === 'data-table' ? 590 : 900
+        assert.ok(box.width >= minimum && box.x >= 0 && box.x+box.width <= width+1,
+          id+' preview at '+width+' '+JSON.stringify(box))
+        if (id === 'data-table') {
+          const rows = sample.locator('tbody tr')
+          assert.equal(await rows.count(),3)
+          const value = rows.last().getByText('Viewer',{exact:true})
+          await value.scrollIntoViewIfNeeded()
+          // Bounding boxes alone cannot detect a decorative layer over the table.
+          await value.click({trial:true})
+        }
+      }
+    }
+    await page.goto(base+'#/jaspr/docs/components/avatar')
+    const avatars = article.locator('.arcane-ui section').first()
+    await avatars.getByText('AB',{exact:true}).waitFor()
+    const group = await avatars.boundingBox()
+    assert.ok(Math.abs(group.width-120) <= 1 && Math.abs(group.height-40) <= 1,
+      'Ascii initials need three separate 40px faces '+JSON.stringify(group))
+    await page.goto(base+'#/jaspr/docs/components/toggle')
+    const toggle = article.locator('button[data-toggle=ascii]')
+    await toggle.waitFor()
+    const face = await toggle.boundingBox()
+    assert.ok(Math.abs(face.width-39) <= 1 && Math.abs(face.height-26) <= 1,
+      'Ascii toggle should fit the Bold label '+JSON.stringify(face))
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true')
+    await toggle.click()
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false')
+    await toggle.press('Space')
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true')
+    await page.goto(base+'#/jaspr/docs/components/toggle-group')
+    const items = article.locator('button[data-grouped]')
+    await items.last().click()
+    assert.deepEqual(await items.evaluateAll(nodes => nodes.map(n=>n.getAttribute('aria-pressed'))),
+      ['false','false','true'])
     await page.goto(base+'#/jaspr/docs/components/field')
     const email = page.locator('#demo-field-email')
     await email.waitFor()

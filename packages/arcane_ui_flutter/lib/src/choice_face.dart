@@ -35,6 +35,7 @@ class ChoiceFace {
   bool get neon => style == a.ButtonStyleId.neon;
   bool get comic => style == a.ButtonStyleId.neucomic;
   bool get brutal => style == a.ButtonStyleId.neubrutalism;
+  bool get shadcn => style == a.ButtonStyleId.shadcn;
   bool get radio => kind == ChoiceKind.radio;
   bool get toggle => kind == ChoiceKind.toggle;
 
@@ -59,22 +60,59 @@ class ChoiceFace {
 
   // Material uses a 40px compact checkbox/radio and a 60px switch.
   double get slot => math.max(toggle ? 60 : 40, _width);
-  double get gap => 8 + math.max(0, _width - 60);
+  double get gap {
+    final base = switch (style) {
+      a.ButtonStyleId.win95 when toggle => 6.0,
+      a.ButtonStyleId.ascii when toggle || radio => 9.625,
+      a.ButtonStyleId.neon => 10.0,
+      a.ButtonStyleId.neucomic ||
+      a.ButtonStyleId.neubrutalism => radio ? 11.2 : 10.0,
+      _ => 8.0,
+    };
+    return base + math.max(0, _width - 60);
+  }
+
+  Color get _hardEdge =>
+      palette.isDark ? const Color(0xff080808) : Colors.black;
+  Color get _input => Color(palette.input);
+  Color get _shadcnLine {
+    // CSS color-mix interpolates the premultiplied channels.
+    final weight = palette.isDark ? .72 : .6;
+    final alpha = _input.a * weight + 1 - weight;
+    return Color.lerp(
+      Color(palette.foreground),
+      _input.withValues(alpha: 1),
+      _input.a * weight / alpha,
+    )!.withValues(alpha: alpha);
+  }
+
+  List<BoxShadow>? get _shadows {
+    if (brutal && !radio) {
+      final offset = palette.isDark ? 1.0 : 2.0;
+      return [BoxShadow(color: _hardEdge, offset: Offset(offset, offset))];
+    }
+    if (shadcn) {
+      return const [
+        BoxShadow(
+          color: Color(0x0d000000),
+          offset: Offset(0, 1),
+          blurRadius: 2,
+        ),
+      ];
+    }
+    return null;
+  }
 
   TextStyle label(bool enabled, {bool description = false}) => TextStyle(
-    fontFamily: ascii
-        ? 'ArcaneMono'
-        : minimal
-        ? 'Hack'
-        : null,
+    fontFamily: ascii ? 'ArcaneMono' : null,
     fontSize: description
         ? 14
         : ascii || classic
         ? 16
         : 14,
-    fontWeight: description || ascii || classic || neon
+    fontWeight: description || ascii || classic || (neon && toggle)
         ? FontWeight.w400
-        : comic || brutal
+        : neon || (comic || brutal) && !radio
         ? FontWeight.w600
         : FontWeight.w500,
     height: ascii ? 1.6 : 1.4,
@@ -94,7 +132,11 @@ class ChoiceFace {
     final mark = ExcludeSemantics(
       child: IgnorePointer(
         child: Opacity(
-          opacity: enabled || classic ? 1 : .5,
+          opacity: enabled || classic || ascii || (brutal && radio)
+              ? 1
+              : comic && radio
+              ? .45
+              : .5,
           child: _indicator(selected, enabled),
         ),
       ),
@@ -159,29 +201,35 @@ class ChoiceFace {
       );
     }
     if (toggle && !classic && !comic) return _track(selected);
-    final ink = Color(enabled ? palette.foreground : palette.mutedForeground);
-    final line = Color(palette.input);
+    final ink = classic && !enabled
+        ? Color(palette.isDark ? 0xffaaaaaa : 0xff808080)
+        : Color(palette.foreground);
     final paper = Color(palette.card);
-    final classicPaper = !enabled
-        ? paper
-        : palette.isDark
-        ? const Color(0xff242424)
-        : Colors.white;
-    final outline = brutal
-        ? Colors.black
-        : comic
-        ? (palette.isDark ? const Color(0xff767b83) : ink)
-        : selected && !minimal && (!radio || neon)
-        ? color
-        : line;
+    final outline = switch (style) {
+      a.ButtonStyleId.neubrutalism =>
+        selected ? _hardEdge : Color(palette.border),
+      a.ButtonStyleId.neucomic when palette.isDark => Color(
+        radio && selected ? 0xff111315 : 0xff767b83,
+      ),
+      a.ButtonStyleId.neucomic => const Color(0xff171717),
+      a.ButtonStyleId.neon =>
+        selected ? color : Color(palette.isDark ? 0xff707070 : 0xff858585),
+      a.ButtonStyleId.shadcn => selected && !radio ? color : _shadcnLine,
+      _ => _input,
+    };
     final fill = switch (style) {
-      a.ButtonStyleId.win95 => classicPaper,
+      a.ButtonStyleId.win95 => enabled ? _input : paper,
       a.ButtonStyleId.neubrutalism when radio && selected => const Color(
         0xffff6b6b,
       ),
       a.ButtonStyleId.neucomic when radio && selected => Color(
         palette.isDark ? 0xff383d44 : 0xffe5dfd2,
       ),
+      a.ButtonStyleId.neon when radio || !selected => _input,
+      a.ButtonStyleId.shadcn when radio || !selected =>
+        palette.isDark
+            ? _input.withValues(alpha: _input.a * .3)
+            : Colors.transparent,
       _ => selected && !radio ? color : paper,
     };
     final check = classic
@@ -196,13 +244,13 @@ class ChoiceFace {
         : neon && radio && selected
         ? 5.0
         : 1.0;
-    final round = radio && !brutal;
+    final round = radio && !brutal && !classic;
     return Container(
       width: _width,
       height: _width,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: fill,
+        color: classic && radio ? null : fill,
         shape: round ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: round
             ? null
@@ -214,9 +262,7 @@ class ChoiceFace {
                     : 4,
               ),
         border: classic ? null : Border.all(width: side, color: outline),
-        boxShadow: brutal && !radio
-            ? const [BoxShadow(color: Colors.black, offset: Offset(2, 2))]
-            : null,
+        boxShadow: _shadows,
       ),
       child: CustomPaint(
         size: Size.square(_width),
@@ -224,7 +270,21 @@ class ChoiceFace {
           classic: classic,
           radio: radio,
           selected: selected && !(radio && neon),
-          ink: radio && !(brutal || comic || classic) ? color : check,
+          ink: !radio
+              ? check
+              : brutal
+              ? Colors.black
+              : comic || classic
+              ? ink
+              : color,
+          dark: palette.isDark,
+          square: brutal,
+          field: fill,
+          dotSize: classic
+              ? 4
+              : (brutal || comic)
+              ? 10
+              : _width / 2,
         ),
       ),
     );
@@ -236,24 +296,28 @@ class ChoiceFace {
         : neon
         ? 22.4
         : metric(16, 18, 22);
-    final track = minimal
-        ? Color(selected ? palette.accent : palette.card)
-        : selected
-        ? color
-        : Color(
-            brutal
-                ? palette.secondary
-                : neon
-                ? palette.border
-                : palette.input,
-          );
-    final thumb = minimal
-        ? selected
-              ? color
-              : Color(palette.mutedForeground)
-        : selected && !brutal && !neon
-        ? Color(palette.primaryForeground)
-        : Colors.white;
+    final track = switch (style) {
+      a.ButtonStyleId.minimalism => Color(
+        selected ? palette.accent : palette.muted,
+      ),
+      _ when selected => color,
+      a.ButtonStyleId.neubrutalism => Color(palette.secondary),
+      a.ButtonStyleId.neon => Color(palette.border),
+      _ =>
+        palette.isDark ? _input.withValues(alpha: _input.a * .8) : _shadcnLine,
+    };
+    final thumb = switch (style) {
+      a.ButtonStyleId.minimalism =>
+        selected ? color : Color(palette.mutedForeground),
+      a.ButtonStyleId.neubrutalism => Color(
+        palette.isDark ? palette.foreground : palette.card,
+      ),
+      a.ButtonStyleId.shadcn when !palette.isDark => Color(palette.background),
+      a.ButtonStyleId.shadcn => Color(
+        selected ? palette.primaryForeground : palette.foreground,
+      ),
+      _ => Colors.white,
+    };
     final radius = brutal || minimal
         ? 0.0
         : neon
@@ -281,13 +345,14 @@ class ChoiceFace {
         color: track,
         borderRadius: BorderRadius.circular(radius),
         border: brutal
-            ? Border.all(width: 3)
+            ? Border.all(
+                width: 3,
+                color: selected ? _hardEdge : Color(palette.border),
+              )
             : minimal
             ? Border.all(color: Color(palette.input))
             : null,
-        boxShadow: brutal
-            ? const [BoxShadow(color: Colors.black, offset: Offset(3, 3))]
-            : null,
+        boxShadow: _shadows,
       ),
       child: Container(
         width: thumbSize,
@@ -295,7 +360,7 @@ class ChoiceFace {
         decoration: BoxDecoration(
           color: thumb,
           borderRadius: BorderRadius.circular(neon ? 8 : radius),
-          border: brutal ? Border.all(width: 2) : null,
+          border: brutal ? Border.all(width: 2, color: _hardEdge) : null,
         ),
       ),
     );
@@ -308,49 +373,76 @@ class _ChoicePaint extends CustomPainter {
     required this.radio,
     required this.selected,
     required this.ink,
+    required this.dark,
+    required this.square,
+    required this.dotSize,
+    required this.field,
   });
-  final bool classic, radio, selected;
-  final Color ink;
+  final bool classic, radio, selected, dark, square;
+  final Color ink, field;
+  final double dotSize;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final paint = Paint();
     if (classic) {
-      for (final (n, dark, light) in const [
-        (0.5, Color(0xff808080), Colors.white),
-        (1.5, Colors.black, Color(0xffdfdfdf)),
+      final shade = Color(dark ? 0xff1c1c1c : 0xff808080);
+      final light = Color(dark ? 0xff8e8e8e : 0xffffffff);
+      final inset = Color(dark ? 0xff646464 : 0xffdfdfdf);
+      if (radio) {
+        // Same stepped 12-pixel ring and clipped 4-pixel dot as the web control.
+        const widths = [4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4];
+        paint.isAntiAlias = false;
+        for (var y = 0; y < widths.length; y++) {
+          final start = (12 - widths[y]) ~/ 2;
+          for (var x = start; x < 12 - start; x++) {
+            final u = x < 6 ? x : 11 - x;
+            final v = y < 6 ? y : 11 - y;
+            final outer = u == start || v == (12 - widths[x]) ~/ 2;
+            final inner =
+                u == 1 || v == 1 || u == 2 && v <= 3 || v == 2 && u <= 3;
+            final top = x + y < 11;
+            paint.color = outer
+                ? (top ? shade : light)
+                : inner
+                ? (top ? Colors.black : inset)
+                : field;
+            canvas.drawRect(
+              Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1),
+              paint,
+            );
+          }
+        }
+        if (selected) {
+          canvas.drawRect(const Rect.fromLTWH(5, 4, 2, 4), paint..color = ink);
+          canvas.drawRect(const Rect.fromLTWH(4, 5, 4, 2), paint);
+        }
+        return;
+      }
+      for (final (n, low, high) in [
+        (0.5, shade, light),
+        (1.5, Colors.black, inset),
       ]) {
         final edge = rect.deflate(n);
         paint
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = dark;
-        if (radio) {
-          canvas.drawArc(edge, math.pi * .75, math.pi, false, paint);
-          canvas.drawArc(
-            edge,
-            -math.pi * .25,
-            math.pi,
-            false,
-            paint..color = light,
-          );
-        } else {
-          canvas.drawPath(
-            Path()
-              ..moveTo(edge.left, edge.bottom)
-              ..lineTo(edge.left, edge.top)
-              ..lineTo(edge.right, edge.top),
-            paint,
-          );
-          canvas.drawPath(
-            Path()
-              ..moveTo(edge.right, edge.top)
-              ..lineTo(edge.right, edge.bottom)
-              ..lineTo(edge.left, edge.bottom),
-            paint..color = light,
-          );
-        }
+          ..color = low;
+        canvas.drawPath(
+          Path()
+            ..moveTo(edge.left, edge.bottom)
+            ..lineTo(edge.left, edge.top)
+            ..lineTo(edge.right, edge.top),
+          paint,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(edge.right, edge.top)
+            ..lineTo(edge.right, edge.bottom)
+            ..lineTo(edge.left, edge.bottom),
+          paint..color = high,
+        );
       }
     }
     if (!selected) return;
@@ -358,11 +450,14 @@ class _ChoicePaint extends CustomPainter {
       ..color = ink
       ..style = PaintingStyle.fill;
     if (radio) {
-      canvas.drawCircle(
-        rect.center,
-        classic ? 2 : size.shortestSide * .28,
-        paint,
-      );
+      if (square) {
+        canvas.drawRect(
+          Rect.fromCenter(center: rect.center, width: dotSize, height: dotSize),
+          paint,
+        );
+      } else {
+        canvas.drawCircle(rect.center, dotSize / 2, paint);
+      }
     } else {
       final s = size.shortestSide;
       canvas.drawPath(
@@ -384,5 +479,9 @@ class _ChoicePaint extends CustomPainter {
       old.selected != selected ||
       old.ink != ink ||
       old.classic != classic ||
-      old.radio != radio;
+      old.radio != radio ||
+      old.dark != dark ||
+      old.square != square ||
+      old.dotSize != dotSize ||
+      old.field != field;
 }

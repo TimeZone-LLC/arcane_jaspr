@@ -98,7 +98,13 @@ class _PreviewState extends State<_Preview> {
   bool get brutal => style.id == 'neubrutalism';
   bool get comic => style.id == 'neucomic';
   bool get bold => brutal || comic;
-  Color get edge => Color(bold ? style.heading : style.tokens.border);
+  Color get edge {
+    final line = Color(bold ? style.heading : style.tokens.border);
+    return style.id == 'shadcn'
+        ? line.withAlpha((line.alpha * .52).round())
+        : line;
+  }
+
   Color get cyan => Color(style.tokens.primary);
   Color get violet => Color(style.tokens.accentForeground);
   Color get quiet => Color(bold ? style.heading : style.tokens.mutedForeground);
@@ -111,7 +117,8 @@ class _PreviewState extends State<_Preview> {
         : comic
         ? 1.5
         : 1.6,
-    fontWeight: FontWeight.w700,
+    fontFamily: brutal ? style.headingFont : style.bodyFont,
+    fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
     color: Color(style.tokens.foreground),
   );
 
@@ -146,6 +153,11 @@ class _PreviewState extends State<_Preview> {
     final colors = raised
         ? [light, black, soft, shade]
         : [shade, light, black, soft];
+    Widget band(Color color) => Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: color,
+    );
     return Stack(
       children: [
         child,
@@ -155,28 +167,28 @@ class _PreviewState extends State<_Preview> {
             right: d,
             top: d,
             height: 1,
-            child: Container(color: colors[d.toInt() * 2]),
+            child: band(colors[d.toInt() * 2]),
           ),
           Positioned(
             left: d,
             top: d,
             bottom: d,
             width: 1,
-            child: Container(color: colors[d.toInt() * 2]),
+            child: band(colors[d.toInt() * 2]),
           ),
           Positioned(
             left: d,
             right: d,
             bottom: d,
             height: 1,
-            child: Container(color: colors[d.toInt() * 2 + 1]),
+            child: band(colors[d.toInt() * 2 + 1]),
           ),
           Positioned(
             right: d,
             top: d,
             bottom: d,
             width: 1,
-            child: Container(color: colors[d.toInt() * 2 + 1]),
+            child: band(colors[d.toInt() * 2 + 1]),
           ),
         ],
       ],
@@ -286,13 +298,62 @@ class _PreviewState extends State<_Preview> {
     // The selector keeps the stable preset names, including Knowledge base,
     // which has no equivalent stylesheet in the Jaspr docs.
     final selected = original?.themeFor(brightness == Brightness.dark) ?? theme;
-    final sample = Card(
+    // The original stage lets layout examples take the available width.
+    // A query container (notably the data table) has no intrinsic width
+    // and collapses if it is centered without this constraint.
+    final maxWidth = switch (widget.component) {
+      'accordion' ||
+      'alert' ||
+      'aspect-ratio' ||
+      'carousel' ||
+      'combobox' ||
+      'field' ||
+      'resizable' ||
+      'separator' ||
+      'skeleton' ||
+      'slider' ||
+      'tabs' ||
+      'textarea' => double.infinity,
+      'table' => switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
+        ButtonStyleId.win95 => 132.0,
+        ButtonStyleId.ascii => 192.0,
+        ButtonStyleId.neon => 179.0,
+        ButtonStyleId.neucomic => 140.0,
+        ButtonStyleId.neubrutalism => 184.0,
+        _ => double.infinity,
+      },
+      // Keep the full grid at desktop widths and stack records on phones.
+      'data-table' =>
+        switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
+          ButtonStyleId.minimalism || ButtonStyleId.shadcn => double.infinity,
+          _ => 600.0,
+        },
+      'chart' => 448.0,
+      'progress' || 'context-menu' || 'dropdown-menu' => 420.0,
+      'date-picker' => 320.0,
+      _ => null,
+    };
+    final fullWidth = maxWidth != null;
+    final inset = widget.compact
+        ? 8.0
+        : fullWidth
+        ? (bold ? 44.0 : 24.0)
+        : 20.0;
+    final card = Card(
+      fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
       variant: CardVariant.ghost,
       border: false,
       padding: EdgeInsets.zero,
       child: widget.sample,
     );
+    final sample = maxWidth != null && maxWidth.isFinite
+        ? Container(
+            width: double.infinity,
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: card,
+          )
+        : card;
     return ArcaneThemeProvider(
       key: const Key('component-stage'),
       theme: selected ?? reader?.theme ?? ArcaneTheme.shadcn,
@@ -318,7 +379,7 @@ class _PreviewState extends State<_Preview> {
                   : 182,
             ),
             alignment: Alignment.center,
-            padding: EdgeInsets.all(widget.compact ? 8 : 20),
+            padding: EdgeInsets.all(inset),
             decoration: frame(background),
             child: sample,
           );
@@ -337,6 +398,7 @@ class _PreviewState extends State<_Preview> {
       onTap: tap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
+        padding: EdgeInsets.symmetric(vertical: (44 - 14 * label.height!) / 2),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 5,
@@ -438,7 +500,7 @@ class _PreviewState extends State<_Preview> {
       classic ? 'Live Demo' : 'LIVE DEMO',
       style: label.copyWith(
         color: quiet,
-        letterSpacing: classic ? 0 : 1,
+        letterSpacing: classic ? 0 : 1.04,
         fontSize: 13,
       ),
     );
@@ -447,6 +509,8 @@ class _PreviewState extends State<_Preview> {
         : bold
         ? 20.0
         : 0.0;
+    // Center a 44px action row in the original label's 16px vertical margins.
+    final codeGap = (32 + 14 * label.height! - 44) / 2;
     final panel = Container(
       padding: EdgeInsets.all(
         ascii || style.id == 'neon'
@@ -486,24 +550,22 @@ class _PreviewState extends State<_Preview> {
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                margin: const EdgeInsets.only(top: 14),
-                decoration: BoxDecoration(
-                  color: Color(style.tokens.card),
-                  boxShadow: [
-                    BoxShadow(
-                      color: edge,
-                      offsetX: brutal ? 3 : 1,
-                      offsetY: brutal ? 3 : 1,
-                    ),
-                  ],
+                margin: EdgeInsets.only(top: comic ? 13 : 14),
+                color: edge,
+                padding: EdgeInsets.only(
+                  right: brutal ? 3 : 1,
+                  bottom: brutal ? 3 : 1,
                 ),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+                  color: Color(style.tokens.card),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    color: Color(style.tokens.primary).withAlpha(61),
+                    child: kicker,
                   ),
-                  color: Color(style.tokens.primary).withAlpha(61),
-                  child: kicker,
                 ),
               ),
             )
@@ -513,7 +575,7 @@ class _PreviewState extends State<_Preview> {
             height: ascii
                 ? 7
                 : bold
-                ? 18
+                ? 16
                 : 12,
           ),
           Padding(
@@ -535,7 +597,9 @@ class _PreviewState extends State<_Preview> {
                   const SizedBox(height: 8),
                 ],
                 stage(),
-                SizedBox(height: ascii && expanded ? 20 : 6),
+                SizedBox(
+                  height: ascii ? (expanded ? 20 : 6) : codeGap.ceilToDouble(),
+                ),
                 codeBar(),
                 if (!ascii || expanded) ...[
                   if (ascii)
@@ -545,7 +609,7 @@ class _PreviewState extends State<_Preview> {
                       children: [selector, sourcePicker],
                     )
                   else ...[
-                    const SizedBox(height: 5),
+                    SizedBox(height: codeGap.floorToDouble()),
                     if (!classic)
                       Container(height: brutal ? 3 : 1, color: edge),
                   ],

@@ -1,0 +1,216 @@
+part of '../arcane_ui_theme.dart';
+
+/// Field metrics from the original stylesheets. Heights describe the visible
+/// control. Hosts can keep a larger touch target and expand for scaled text.
+class FieldFace {
+  final ButtonStyleId style;
+  final ThemePalette palette;
+  final String font, labelFont;
+  final ButtonSize size;
+  final bool multiline, select;
+  const FieldFace._(
+    this.style,
+    this.palette,
+    this.font,
+    this.labelFont,
+    this.size,
+    this.multiline,
+    this.select,
+  );
+
+  bool get ascii => style == ButtonStyleId.ascii;
+  bool get minimal => style == ButtonStyleId.minimalism;
+  bool get classic => style == ButtonStyleId.win95;
+  bool get shadcn => style == ButtonStyleId.shadcn;
+  bool get neon => style == ButtonStyleId.neon;
+  bool get comic => style == ButtonStyleId.neucomic;
+  bool get brutal => style == ButtonStyleId.neubrutalism;
+  bool get _dark => palette.isDark;
+  bool get _compact => shadcn || minimal;
+
+  double get fontSize => _compact || (neon && !multiline && !select) ? 14 : 16;
+  double get lineHeight {
+    if (_compact) return 20;
+    if (classic) {
+      return multiline
+          ? 22.4
+          : _dark
+          ? 21
+          : 18;
+    }
+    if (neon) return multiline ? 26 : 22.4;
+    return brutal && multiline ? 26 : 24;
+  }
+
+  int get weight => comic
+      ? 500
+      : brutal && select
+      ? 600
+      : brutal && multiline
+      ? 500
+      : 400;
+  double get height {
+    if (multiline) return 0;
+    final base = switch (style) {
+      ButtonStyleId.ascii => 51.2,
+      ButtonStyleId.minimalism || ButtonStyleId.shadcn => 36.0,
+      ButtonStyleId.neon => 40.0,
+      ButtonStyleId.win95 => select ? 46.0 : lineHeight + 9.6,
+      ButtonStyleId.neucomic => select ? 44.0 : 46.0,
+      ButtonStyleId.neubrutalism => select ? 40.0 : 46.0,
+    };
+    return base +
+        switch (size) {
+          ButtonSize.sm || ButtonSize.iconSm => -4,
+          ButtonSize.lg || ButtonSize.iconLg => 8,
+          _ => 0,
+        };
+  }
+
+  double get paddingX {
+    if (ascii) return multiline || select ? 9.6328125 : 6.4;
+    if (classic) {
+      return multiline
+          ? 8
+          : select
+          ? 6
+          : 6.4;
+    }
+    if (brutal || comic) return select ? 14 : 16;
+    return 12;
+  }
+
+  double get paddingY {
+    if (ascii) {
+      return multiline
+          ? 9.6328125
+          : select
+          ? 8
+          : 12.8;
+    }
+    if (classic) {
+      return multiline
+          ? 6.4
+          : select
+          ? 2
+          : 4.8;
+    }
+    if (_compact) return multiline ? 8 : 4;
+    if (neon) return multiline || select ? 8 : 0;
+    return select ? 0 : 10.8;
+  }
+
+  double get labelSize =>
+      _compact || (!multiline && !select) || comic ? 14 : 16;
+  int get labelWeight =>
+      (classic || ascii) && multiline || comic || brutal ? 700 : 500;
+  double get labelLineHeight => _compact
+      ? 20
+      : comic
+      ? 16.8
+      : labelSize == 14
+      ? 17.5
+      : brutal
+      ? 27.2
+      : 25.6;
+  double get labelGap {
+    if (_compact) return 8;
+    if (comic || brutal) return select ? 8 : 10;
+    if (select) return classic ? 4.8 : 4;
+    if (multiline) return neon ? 5.6 : 4.8;
+    return neon ? 8 : 10;
+  }
+
+  double get radius => shadcn
+      ? 8
+      : neon
+      ? 4
+      : 0;
+  double get borderWidth => classic || (ascii && !select)
+      ? 0
+      : brutal
+      ? 3
+      : comic
+      ? 2
+      : 1;
+  int get ink => palette.foreground;
+  int get hint => classic && !_dark ? 0xff666666 : palette.mutedForeground;
+  int get fill {
+    if (shadcn) return _dark ? _alpha(palette.input, .3) : 0;
+    if (ascii) return multiline ? 0 : palette.background;
+    if (neon && select) return palette.background;
+    return minimal ? palette.card : palette.input;
+  }
+
+  int get border {
+    if (ascii || classic) return 0;
+    if (neon && !select) return _dark ? 0xff707070 : 0xff858585;
+    if (comic) return _dark ? 0xff767b83 : 0xff171717;
+    if (brutal) return palette.border;
+    if (shadcn) {
+      // CSS color-mix interpolates partially transparent inputs in premultiplied sRGB.
+      final share = _dark ? .72 : .60;
+      final input = (palette.input >>> 24) / 255 * share;
+      final alpha = input + 1 - share;
+      final rgb = PaletteGenerator.blendColors(
+        palette.input,
+        ink,
+        input / alpha,
+      );
+      return _alpha(rgb, alpha);
+    }
+    return palette.input;
+  }
+
+  int get focusBorder => _compact
+      ? palette.ring
+      : neon && !multiline
+      ? palette.primary
+      : border;
+  int get ring => ascii
+      ? palette.primary
+      : classic
+      ? ink
+      : palette.ring;
+  int get shadowColor => _dark ? 0xff080808 : 0xff000000;
+  double get shadowOffset => !brutal
+      ? 0
+      : _dark
+      ? 2
+      : 3;
+  double get focusShadowOffset => !brutal || select
+      ? 0
+      : _dark
+      ? 3
+      : 5;
+  static int _alpha(int argb, double scale) =>
+      (((argb >>> 24) * scale).round() << 24) | (argb & 0xffffff);
+}
+
+extension StylesheetFields on ArcaneTheme {
+  FieldFace? fieldFace(
+    ButtonSize size, {
+    bool multiline = false,
+    bool select = false,
+  }) {
+    final style = controls?.buttonStyle;
+    final palette = colors.roles;
+    if (style == null || palette == null) return null;
+    final family = switch (style) {
+      ButtonStyleId.ascii => 'ArcaneMono',
+      ButtonStyleId.minimalism => 'Hack',
+      _ => font,
+    };
+    final headline =
+        style == ButtonStyleId.neucomic || style == ButtonStyleId.neubrutalism;
+    return FieldFace._(
+      style,
+      palette,
+      family,
+      headline ? fonts?.heading ?? font : font,
+      size,
+      multiline,
+      select,
+    );
+  }
+}

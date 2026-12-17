@@ -53,12 +53,12 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
   final image = bytes == null
       ? avatar.imageUrl?.trim()
       : 'data:image/png;base64,${base64Encode(bytes)}';
-  final dimension = _px(avatar.diameter);
+  final style = a.AvatarFace(avatar, theme);
+  final dimension = _px(style.diameter);
   final radius = _px(avatar.radius(theme));
   final target = action == null
       ? dimension
       : _px(math.max(48, theme.targetSize));
-  final border = avatar.borderColor;
   return _el(
     action == null ? 'span' : 'button',
     attrs: {
@@ -89,11 +89,12 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
           'position': 'relative',
           'display': 'grid',
           'place-items': 'center',
-          'background': _color(avatar.background(theme.colors)),
-          'color': 'var(--ink)',
+          'background': _color(style.fill),
+          'color': _color(style.ink),
           'border-radius': radius,
-          'font-size': _px(avatar.fallbackFontSize),
-          'font-weight': '600',
+          'font-size': _px(style.fontSize),
+          'font-weight': '${style.weight}',
+          if (style.ascii) 'font-family': 'ArcaneMono, monospace',
           'line-height': '1',
         },
         children: [
@@ -103,8 +104,21 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
               'overflow': 'hidden',
               'white-space': 'nowrap',
               'max-width': '100%',
+              if (style.ascii)
+                'color': _color(style.palette?.primary ?? theme.colors.accent),
             },
-            children: [h.Component.text(avatar.fallback)],
+            children: [
+              if (style.ascii) const h.Component.text('('),
+              if (style.ascii)
+                _el(
+                  'span',
+                  css: {'color': _color(style.ink)},
+                  children: [h.Component.text(avatar.fallback)],
+                )
+              else
+                h.Component.text(avatar.fallback),
+              if (style.ascii) const h.Component.text(')'),
+            ],
           ),
           if (image != null && image.isNotEmpty) _AvatarPicture(image),
           _el(
@@ -113,9 +127,11 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
               'position': 'absolute',
               'inset': '0',
               'border-radius': 'inherit',
-              'border': border == null
-                  ? '1px solid var(--surface)'
-                  : '2px solid ${_color(border.value)}',
+              if (style.classic && avatar.borderColor == null)
+                'box-shadow': 'inset 1px 1px white, inset -1px -1px black'
+              else if (style.borderWidth > 0)
+                'border':
+                    '${_px(style.borderWidth)} solid ${_color(style.border)}',
             },
           ),
           if (badge != null) _avatarBadge(badge, theme, attached: true),

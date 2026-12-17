@@ -41,10 +41,13 @@ Map<String, String> _choiceStyle(
       '--choice-off': _color(p.primary),
       '--choice-on': _color(color == a.ColorVariant.primary ? p.success : fill),
     },
-    if (style == a.ButtonStyleId.win95)
+    if (style == a.ButtonStyleId.win95) ...{
+      '--choice-disabled': dark ? '#aaa' : '#808080',
+      '--choice-ring': dark ? 'var(--win-dark)' : 'var(--win-light)',
       '--choice-well': dark
           ? 'inset -1px -1px #8e8e8e,inset 1px 1px #1c1c1c,inset -2px -2px #646464,inset 2px 2px #000'
           : 'inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #dfdfdf,inset 2px 2px #000',
+    },
     if (style == a.ButtonStyleId.minimalism) ...{
       '--track': _color(p.muted),
       '--track-on': _color(p.accent),
@@ -67,6 +70,7 @@ Map<String, String> _choiceStyle(
       '--choice-line': dark ? '#707070' : '#858585',
     if (style == a.ButtonStyleId.neucomic) ...{
       '--choice-line': dark ? '#767b83' : '#171717',
+      '--choice-radio-edge': dark ? '#111315' : '#171717',
       '--choice-selection': dark ? '#383d44' : '#e5dfd2',
     },
     if (style == a.ButtonStyleId.neubrutalism) ...{
@@ -78,6 +82,17 @@ Map<String, String> _choiceStyle(
   };
 }
 
+// A 12px Windows radio has stepped edges and two distinct inset bands.
+const _winOuter =
+    'M4 0h4v1H4zM2 1h2v1H2zM8 1h2v1H8zM1 2h1v2H1zM0 4h1v4H0zM1 8h1v2H1z';
+const _winInner =
+    'M4 1h4v1H4zM2 2h2v1H2zM8 2h2v1H8zM2 3h1v1H2zM1 4h1v4H1zM2 8h1v2H2z';
+const _winInset =
+    'M9 3h1v1H9zM10 4h1v4H10zM9 8h1v1H9zM3 9h1v1H3zM8 9h2v1H8zM4 10h4v1H4z';
+const _winRim =
+    'M10 2h1v2H10zM11 4h1v4H11zM10 8h1v2H10zM2 10h2v1H2zM8 10h2v1H8zM4 11h4v1H4z';
+const _winSvg =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E";
 const _choice = '.arcane-ui .check input[data-choice]';
 const _check = '$_choice[type=checkbox]:not([role=switch])';
 const _radio = '$_choice[type=radio]';
@@ -95,7 +110,31 @@ const _choiceCss =
 }
 .arcane-ui .check:has(>input[data-choice=neon][role=switch]){font-weight:400}
 .arcane-ui .check:has(>input[data-choice]) small{font-size:.875rem;font-weight:400}
+.arcane-ui .check:has(>input[data-choice=ascii]:is([type=radio],[role=switch])){gap:1ch}
+.arcane-ui .check:has(>input[data-choice=win95][role=switch]){gap:6px;line-height:1.25}
+.arcane-ui .check:has(>input[data-choice=shadcn][role=switch]){line-height:1}
+.arcane-ui .check:has(>input[data-choice=neucomic][role=switch]){line-height:1.5}
+.arcane-ui .check:has(>input[data-choice=neubrutalism][role=switch]){line-height:1.7}
+.arcane-ui .check:has(>input[data-choice][type=radio]){align-items:flex-start}
+.arcane-ui .check:has(>input[data-choice=ascii][type=radio]){align-items:center;line-height:normal}
+.arcane-ui .check:has(>input[data-choice=ascii][type=radio]) small{font-size:.9rem}
+.arcane-ui .check:has(>input[data-choice=win95][type=radio]){line-height:normal}
+.arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=radio]){
+  gap:.7rem;font-weight:500;line-height:1.5;padding-block:4px
+}
+.arcane-ui .check:has(>input[data-choice=neubrutalism][type=radio]){line-height:1.7}
+.arcane-ui .check:has(>input[data-choice][type=radio]) small{margin-top:4px;line-height:1.35}
+.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]){line-height:1}
+.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{line-height:normal}
+.arcane-ui .check:has(>input[data-choice][role=switch]:disabled:not([data-choice=ascii],[data-choice=neon])){color:var(--muted)}
 $_choice:disabled{opacity:.5}
+$_choice:is([data-choice=ascii],[data-choice=win95]):disabled{opacity:1}
+$_radio[data-choice=win95]{margin-top:3px}
+$_radio[data-choice=neon]{margin-top:1px}
+$_radio:is([data-choice=neucomic],[data-choice=neubrutalism]){margin-top:2px}
+$_radio:disabled{opacity:1}
+.arcane-ui .check:has(>input[data-choice][type=radio]:disabled:where(:not([data-choice=ascii],[data-choice=win95],[data-choice=neubrutalism]))){opacity:.5}
+.arcane-ui .check:has(>input[data-choice=neucomic][type=radio]:disabled){opacity:.45}
 $_choice:focus-visible{outline-offset:3px}
 @media (forced-colors:none){
   $_choice{
@@ -164,7 +203,7 @@ $_choice:focus-visible{outline-offset:3px}
   $_radio[data-choice=neubrutalism]:checked::after{width:10px;background:#000}
   $_check[data-choice=neucomic]{border:2px solid var(--choice-line);border-radius:1px}
   $_radio[data-choice=neucomic]{border:2px solid var(--choice-line)}
-  $_radio[data-choice=neucomic]:checked{background:var(--choice-selection)}
+  $_radio[data-choice=neucomic]:checked{background:var(--choice-selection);border-color:var(--choice-radio-edge)}
   $_radio[data-choice=neucomic]:checked::after{width:10px;background:var(--ink)}
 
   $_choice[data-choice=win95]{
@@ -173,14 +212,26 @@ $_choice:focus-visible{outline-offset:3px}
   }
   $_check[data-choice=win95]:checked{background:var(--choice-input)}
   $_check[data-choice=win95]:disabled{background:var(--choice-paper)}
-  $_radio[data-choice=win95]{width:12px;height:12px}
-  $_radio[data-choice=win95]:checked::after{width:4px;background:var(--ink)}
+  $_choice[data-choice=win95]:disabled{color:var(--choice-disabled)}
+  $_radio[data-choice=win95]{
+    --win-light:url("$_winSvg%3Cpath fill='%23808080' d='$_winOuter'/%3E%3Cpath d='$_winInner'/%3E%3Cpath fill='%23dfdfdf' d='$_winInset'/%3E%3Cpath fill='%23fff' d='$_winRim'/%3E%3C/svg%3E");
+    --win-dark:url("$_winSvg%3Cpath fill='%231c1c1c' d='$_winOuter'/%3E%3Cpath d='$_winInner'/%3E%3Cpath fill='%23646464' d='$_winInset'/%3E%3Cpath fill='%238e8e8e' d='$_winRim'/%3E%3C/svg%3E");
+    width:12px;height:12px;border-radius:0;box-shadow:none;background-image:var(--choice-ring);
+    clip-path:polygon(4px 0,8px 0,8px 1px,10px 1px,10px 2px,11px 2px,11px 4px,12px 4px,12px 8px,11px 8px,11px 10px,10px 10px,10px 11px,8px 11px,8px 12px,4px 12px,4px 11px,2px 11px,2px 10px,1px 10px,1px 8px,0 8px,0 4px,1px 4px,1px 2px,2px 2px,2px 1px,4px 1px)
+  }
+  .arcane-ui .check:has(>input[data-choice=win95][type=radio]:focus-visible){outline:1px dotted currentColor}
+  $_radio[data-choice=win95]:disabled{background-color:var(--choice-paper)}
+  $_radio[data-choice=win95]:checked::after{
+    width:4px;background:currentColor;
+    clip-path:polygon(25% 0,75% 0,75% 25%,100% 25%,100% 75%,75% 75%,75% 100%,25% 100%,25% 75%,0 75%,0 25%,25% 25%)
+  }
   $_switch:is([data-choice=win95],[data-choice=neucomic]){
     display:grid;place-content:center;background:transparent;border:none;box-shadow:none;
     width:44px;height:44px
   }
   $_switch[data-choice=win95]{width:24px;height:24px}
   $_switch[data-choice=win95]::before{background:var(--choice-input);box-shadow:var(--choice-well)}
+  $_switch[data-choice=win95]:disabled::before{background:var(--choice-paper)}
   $_switch[data-choice=neucomic]::before{background:var(--choice-paper);border:2px solid var(--choice-line)}
   $_switch[data-choice=neucomic]:checked::before{background:var(--choice-fill)}
   $_switch[data-choice=neucomic]:checked::after{
@@ -190,15 +241,20 @@ $_choice:focus-visible{outline-offset:3px}
     top:50%;left:50%;transform:translate(-50%,-62%) rotate(45deg)
   }
 
+  $_switch[data-choice=win95]:checked::after{
+    width:12px;height:12px;border:0;transform:translate(-50%,-50%);background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v2H0zM1 4h1v2H1zM2 5h1v2H2zM3 4h1v2H3zM4 3h1v2H4zM5 2h1v2H5zM6 1h1v2H6z'/%3E%3C/svg%3E") center/contain no-repeat
+  }
   $_choice[data-choice=ascii]{
     display:grid;place-content:center;
     width:3ch;height:1.5em;font:1rem/1.5 ArcaneMono,monospace;white-space:pre;
-    border:none;background:transparent;color:var(--choice-off)
+    border:none;border-radius:0;background:transparent;color:var(--choice-off)
   }
   $_choice[data-choice=ascii]:checked{color:var(--choice-on);background:transparent}
   $_choice[data-choice=ascii]::before{background:none;width:auto;height:auto;direction:ltr}
   $_check[data-choice=ascii]::before{content:"[ ]" / ""}
   $_check[data-choice=ascii]:checked::before{content:"[×]" / ""}
+  $_radio[data-choice=ascii]{border-radius:0}
   $_radio[data-choice=ascii]::before{content:"( )" / ""}
   $_radio[data-choice=ascii]:checked::before{content:"(●)" / ""}
   $_switch[data-choice=ascii]{width:7ch;height:44px}

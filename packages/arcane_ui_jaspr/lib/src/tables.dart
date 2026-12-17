@@ -1,6 +1,7 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
 h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
+  final face = a.TableFace.resolve(theme);
   final columns = table.columnCount;
   if (columns == 0) return _el('div');
   final header = table.showHeader && table.headers.isNotEmpty;
@@ -19,8 +20,17 @@ h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
             attrs: {if (heading) 'scope': 'col'},
             css: {
               'text-align': table.alignment(col).name,
-              'vertical-align': 'top',
-              'padding': '10px',
+              'vertical-align': face == null ? 'top' : 'middle',
+              'padding': face == null ? '10px' : '0 ${_px(face.inset)}',
+              if (face != null) ...{
+                'height': _px(heading ? face.headerHeight : face.rowHeight),
+                if (heading) ...{
+                  'font-size': _px(face.headerSize),
+                  'font-weight': '${face.headerWeight}',
+                  if (theme.controls?.buttonStyle == a.ButtonStyleId.ascii)
+                    'color': _color(theme.colors.accent),
+                },
+              },
               if (table.showDividers && index < table.rows.length - 1)
                 'border-bottom': '1px solid var(--muted)',
               if (heading && table.stickyHeader) ...{
@@ -60,7 +70,7 @@ h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
           'width': '100%',
           'table-layout': 'fixed',
           'border-spacing': '0',
-          'min-width': '${columns * 8}rem',
+          'min-width': '${columns * (face?.columnWidth ?? 128) / 16}rem',
         },
         children: [
           if (header) _el('thead', children: [row(-1)]),
@@ -172,6 +182,7 @@ class _TableCheckboxState extends h.State<_TableCheckbox> {
 }
 
 h.Component _dataTable(a.DataTableView view, _Host host, a.ArcaneTheme theme) {
+  final face = a.TableFace.resolve(theme, data: true);
   final fixed = view.headings.fold<double>(
     0,
     (total, col) => total + (col.width ?? 0),
@@ -203,6 +214,8 @@ h.Component _dataTable(a.DataTableView view, _Host host, a.ArcaneTheme theme) {
         if (width != null) 'width': _px(width),
         'text-align': align,
         'padding': '8px',
+        if (face != null)
+          'height': _px(header ? face.headerHeight : face.rowHeight),
         'vertical-align': 'middle',
         if (view.showDividers && index < view.rows.length - 1)
           'border-bottom': '1px solid var(--muted)',

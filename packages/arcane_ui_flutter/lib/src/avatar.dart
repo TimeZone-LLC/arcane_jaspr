@@ -60,20 +60,32 @@ Widget nativeAvatar(
   final colors = theme.colors;
   final radius = BorderRadius.circular(avatar.radius(theme));
   final badge = avatar.status;
-  final border = avatar.borderColor;
+  final style = a.AvatarFace(avatar, theme);
+  final textStyle = TextStyle(
+    color: Color(style.ink),
+    fontSize: style.fontSize,
+    fontWeight: FontWeight.values[style.weight ~/ 100 - 1],
+    fontFamily: style.ascii ? 'ArcaneMono' : null,
+    height: 1,
+  );
   final fallback = Padding(
-    padding: EdgeInsets.all(avatar.diameter * .10),
+    padding: EdgeInsets.all(style.ascii ? 0 : style.diameter * .10),
     child: FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(
-        avatar.fallback,
-        style: TextStyle(
-          color: Color(colors.ink),
-          fontSize: avatar.fallbackFontSize,
-          fontWeight: FontWeight.w600,
-          height: 1,
-        ),
-      ),
+      child: style.ascii
+          ? Text.rich(
+              TextSpan(
+                style: textStyle.copyWith(
+                  color: Color(style.palette?.primary ?? colors.accent),
+                ),
+                children: [
+                  const TextSpan(text: '('),
+                  TextSpan(text: avatar.fallback, style: textStyle),
+                  const TextSpan(text: ')'),
+                ],
+              ),
+            )
+          : Text(avatar.fallback, style: textStyle),
     ),
   );
   Widget portrait() {
@@ -91,7 +103,7 @@ Widget nativeAvatar(
     }
     return Image(
       image: ResizeImage.resizeIfNeeded(
-        (avatar.diameter * MediaQuery.devicePixelRatioOf(context)).ceil(),
+        (style.diameter * MediaQuery.devicePixelRatioOf(context)).ceil(),
         null,
         provider,
       ),
@@ -102,27 +114,39 @@ Widget nativeAvatar(
   }
 
   final face = SizedBox.square(
-    dimension: avatar.diameter,
+    dimension: style.diameter,
     child: Stack(
       clipBehavior: Clip.none,
       fit: StackFit.expand,
       children: [
         ClipRRect(
-          borderRadius: radius,
+          borderRadius: style.ascii ? BorderRadius.zero : radius,
           child: DecoratedBox(
-            decoration: BoxDecoration(color: Color(avatar.background(colors))),
+            decoration: BoxDecoration(color: Color(style.fill)),
             child: portrait(),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(
-              width: border == null ? 1 : 2,
-              color: Color(border?.value ?? colors.surface),
+        if (style.classic && avatar.borderColor == null)
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: Colors.white),
+                top: BorderSide(color: Colors.white),
+                right: BorderSide(color: Colors.black),
+                bottom: BorderSide(color: Colors.black),
+              ),
             ),
-            borderRadius: radius,
+          )
+        else if (style.borderWidth > 0)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(
+                width: style.borderWidth,
+                color: Color(style.border),
+              ),
+              borderRadius: radius,
+            ),
           ),
-        ),
         if (badge != null)
           Positioned(
             top: badge.position.top ? -2 : null,

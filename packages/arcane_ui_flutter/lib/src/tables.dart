@@ -11,6 +11,7 @@ Widget nativeTable(
   Widget Function(a.Widget) render,
   a.ArcaneTheme theme,
 ) {
+  final face = a.TableFace.resolve(theme);
   final columns = table.columnCount;
   if (columns == 0) return const SizedBox.shrink();
   final hasHeader = table.showHeader && table.headers.isNotEmpty;
@@ -30,8 +31,16 @@ Widget nativeTable(
         children: [
           for (int col = 0; col < columns; col++)
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
+              child: Container(
+                constraints: face == null
+                    ? null
+                    : BoxConstraints(
+                        minHeight: heading ? face.headerHeight : face.rowHeight,
+                      ),
+                alignment: face == null ? null : Alignment.center,
+                padding: face == null
+                    ? const EdgeInsets.all(10)
+                    : EdgeInsets.symmetric(horizontal: face.inset),
                 child: Semantics(
                   container: true,
                   header: heading,
@@ -49,7 +58,21 @@ Widget nativeTable(
                             a.Text(
                               table.header(col),
                               selectable: false,
-                              weight: a.FontWeight.w600,
+                              weight: face == null
+                                  ? a.FontWeight.w600
+                                  : face.headerWeight == 700
+                                  ? a.FontWeight.w700
+                                  : a.FontWeight.w500,
+                              style: face == null
+                                  ? null
+                                  : a.TextStyle(
+                                      fontSize: face.headerSize,
+                                      color:
+                                          theme.controls?.buttonStyle ==
+                                              a.ButtonStyleId.ascii
+                                          ? a.Color(theme.colors.accent)
+                                          : null,
+                                    ),
                             ),
                           )
                         : render(table.cell(index, col)),
@@ -68,7 +91,9 @@ Widget nativeTable(
   );
   return LayoutBuilder(
     builder: (context, box) {
-      final minWidth = MediaQuery.textScalerOf(context).scale(16) * 8 * columns;
+      final minWidth =
+          MediaQuery.textScalerOf(context).scale(face?.columnWidth ?? 128) *
+          columns;
       final width = math.max(
         minWidth,
         box.hasBoundedWidth ? box.maxWidth : 0.0,
@@ -162,6 +187,7 @@ Widget nativeDataTable(
       final available = box.hasBoundedWidth
           ? box.maxWidth
           : MediaQuery.sizeOf(context).width;
+      final face = a.TableFace.resolve(theme, data: true);
       final compact = view.canStack && available < 600;
       final scale = MediaQuery.textScalerOf(context);
       final flexible = view.headings.where((col) => col.width == null).length;
@@ -211,8 +237,14 @@ Widget nativeDataTable(
             a.DataTableTextAlign.center => Alignment.center,
             a.DataTableTextAlign.right => Alignment.centerRight,
           };
-          final content = SizedBox(
+          final content = Container(
             width: compact ? width : size,
+            constraints: face == null || compact
+                ? null
+                : BoxConstraints(
+                    minHeight: header ? face.headerHeight : face.rowHeight,
+                  ),
+            alignment: face == null || compact ? null : Alignment.center,
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Semantics(

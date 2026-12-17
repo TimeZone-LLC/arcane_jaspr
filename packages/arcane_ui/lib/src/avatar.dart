@@ -194,8 +194,23 @@ class ArcaneAvatar extends Widget {
        assert(imageUrl == null || imageBytes == null);
 
   double get diameter => size.diameter;
+  double diameterFor(ArcaneTheme theme) =>
+      switch (theme.controls?.buttonStyle) {
+        ButtonStyleId.ascii => const <double>[24, 32, 40, 56, 72][size.index],
+        ButtonStyleId.win95 => 40,
+        ButtonStyleId.neubrutalism || ButtonStyleId.neucomic => const <double>[
+          28,
+          40,
+          48,
+          64,
+          96,
+        ][size.index],
+        _ => diameter,
+      };
+
   double radius(ArcaneTheme theme) => switch (shape) {
-    AvatarShape.circle => diameter / 2,
+    _ when theme.controls?.buttonStyle == ButtonStyleId.win95 => 0,
+    AvatarShape.circle => diameterFor(theme) / 2,
     AvatarShape.square => 0,
     AvatarShape.rounded => math.min(theme.radius, diameter / 3),
   };
@@ -245,6 +260,57 @@ class ArcaneAvatar extends Widget {
     final detail = status?.semantics;
     return detail == null ? name : '$name, $detail';
   }
+}
+
+/// Stylesheet colors and initials shared by the native and web renderers.
+class AvatarFace {
+  final ArcaneAvatar avatar;
+  final ArcaneTheme theme;
+  const AvatarFace(this.avatar, this.theme);
+
+  ButtonStyleId? get style => theme.controls?.buttonStyle;
+  ThemePalette? get palette => theme.colors.roles;
+  bool get ascii => style == ButtonStyleId.ascii;
+  bool get classic => style == ButtonStyleId.win95;
+  bool get bold =>
+      style == ButtonStyleId.neubrutalism || style == ButtonStyleId.neucomic;
+  bool get muted =>
+      style == ButtonStyleId.shadcn || style == ButtonStyleId.minimalism;
+  double get diameter => avatar.diameterFor(theme);
+  double get fontSize {
+    if (ascii || classic) return 16;
+    if (bold) return const <double>[10, 14, 16, 22, 32][avatar.size.index];
+    return avatar.fallbackFontSize;
+  }
+
+  int get weight => ascii || classic
+      ? 400
+      : muted
+      ? 500
+      : 600;
+  int get ink => switch (palette) {
+    final p? when ascii => p.accentForeground,
+    final p? when muted => p.mutedForeground,
+    final p? when bold => p.accentForeground,
+    _ => theme.colors.ink,
+  };
+  int get fill => switch (palette) {
+    _ when ascii => 0,
+    final p? when muted => p.muted,
+    final p? when bold => p.accent,
+    final p? when classic => p.card,
+    final p? when style == ButtonStyleId.neon => p.secondary,
+    _ => avatar.background(theme.colors),
+  };
+  int get border =>
+      avatar.borderColor?.value ??
+      (bold || style == ButtonStyleId.neon ? palette?.border : null) ??
+      theme.colors.surface;
+  double get borderWidth => avatar.borderColor != null || bold
+      ? 2
+      : ascii || muted || classic
+      ? 0
+      : 1;
 }
 
 /// Plain portraits stack. Interactive targets and status markers stay clear
@@ -347,16 +413,22 @@ class ArcaneAvatarGroup extends StatelessWidget {
         children: children,
       );
     }
-    final cross = items.map((item) => item.diameter).reduce(math.max);
+    final theme = context.theme;
+    final sizes = [for (final item in items) item.diameterFor(theme)];
+    final cross = sizes.reduce(math.max);
+    // The ASCII stylesheet clears horizontal margins so both parentheses
+    // of adjacent initials remain visible.
+    final separate =
+        horizontal && theme.controls?.buttonStyle == ButtonStyleId.ascii;
     final offsets = <double>[];
     var extent = 0.0;
-    for (final (i, item) in items.indexed) {
-      if (i > 0) {
-        final smaller = math.min(items[i - 1].diameter, item.diameter);
+    for (final (i, diameter) in sizes.indexed) {
+      if (i > 0 && !separate) {
+        final smaller = math.min(sizes[i - 1], diameter);
         extent -= overlap.clamp(0.0, smaller * .4);
       }
       offsets.add(extent);
-      extent += item.diameter;
+      extent += diameter;
     }
     final stack = SizedBox(
       width: horizontal ? extent : cross,
@@ -367,15 +439,13 @@ class ArcaneAvatarGroup extends StatelessWidget {
             Positioned(
               key: item.key,
               left: horizontal
-                  ? (reverse ? extent - offsets[i] - item.diameter : offsets[i])
-                  : (cross - item.diameter) / 2,
+                  ? (reverse ? extent - offsets[i] - sizes[i] : offsets[i])
+                  : (cross - sizes[i]) / 2,
               top: horizontal
-                  ? (cross - item.diameter) / 2
-                  : (reverse
-                        ? extent - offsets[i] - item.diameter
-                        : offsets[i]),
-              width: item.diameter,
-              height: item.diameter,
+                  ? (cross - sizes[i]) / 2
+                  : (reverse ? extent - offsets[i] - sizes[i] : offsets[i]),
+              width: sizes[i],
+              height: sizes[i],
               child: item,
             ),
         ],

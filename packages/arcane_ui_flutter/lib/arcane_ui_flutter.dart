@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:arcane_ui_flutter/src/choice_face.dart';
+import 'package:arcane_ui_flutter/src/toggle.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
@@ -29,14 +30,17 @@ import 'package:arcane_ui_flutter/src/browsing.dart';
 import 'package:arcane_ui_flutter/src/breadcrumbs.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart';
 import 'package:arcane_ui_flutter/src/field_feedback.dart';
+import 'package:arcane_ui_flutter/src/field_face.dart';
 import 'package:flutter/material.dart' as h;
 import 'package:flutter/services.dart'
     show
         SystemNavigator,
+        SystemUiOverlayStyle,
         LogicalKeyboardKey,
         FilteringTextInputFormatter,
         LengthLimitingTextInputFormatter;
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/toggle_face.dart';
 import 'package:arcane_ui_flutter/src/scene.dart';
 import 'package:arcane_ui_flutter/src/services.dart';
 export 'package:arcane_ui_flutter/src/services.dart';
@@ -319,7 +323,14 @@ class _Node extends h.StatelessWidget {
     if (w is a.StatefulWidget) {
       return _Mounted(host, w, key: h.ValueKey(w.runtimeType));
     }
-    if (w is a.StatelessWidget) return host.render(c.guard(() => w.build(c)));
+    if (w is a.StatelessWidget) {
+      return host.render(
+        c.guard(() => switch (w) {
+          a.ArcaneToggleButton() || a.ArcaneToggleGroup() => renderToggle(w, c),
+          _ => w.build(c),
+        }),
+      );
+    }
     if (w is a.InheritedWidget) {
       final scope = _Scope(w, child: host.render(w.child));
       if (w is a.Theme) return themed(w.data, scope);
@@ -412,15 +423,31 @@ class _ThemedSurfaceState extends h.State<_ThemedSurface> {
   h.Widget build(h.BuildContext context) {
     final theme = widget.theme;
     final p = theme.colors;
+    // The outer MaterialApp uses a fallback theme. Choose system icons from
+    // the surface actually painted behind the status and navigation bars.
+    final background = h.Color(p.background);
+    final brightness = h.ThemeData.estimateBrightnessForColor(background);
+    final icons = brightness == h.Brightness.dark
+        ? h.Brightness.light
+        : h.Brightness.dark;
     return h.Theme(
       data: data,
-      child: h.Material(
-        color: h.Color(p.background),
-        textStyle: data.textTheme.bodyLarge?.copyWith(
-          color: h.Color(p.ink),
-          fontSize: theme.bodySize,
+      child: h.AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: background,
+          statusBarBrightness: brightness,
+          statusBarIconBrightness: icons,
+          systemNavigationBarColor: background,
+          systemNavigationBarIconBrightness: icons,
         ),
-        child: widget.child,
+        child: h.Material(
+          color: background,
+          textStyle: data.textTheme.bodyLarge?.copyWith(
+            color: h.Color(p.ink),
+            fontSize: theme.bodySize,
+          ),
+          child: widget.child,
+        ),
       ),
     );
   }
@@ -1856,74 +1883,101 @@ h.Widget _primitive(
   if (w is a.ArcaneSelect) {
     final controls = t.controls;
     final label = w.label ?? w.ariaLabel;
+    final title = w.required && label != null ? '$label *' : label;
     final scope = a.ArcaneFieldScope.forControl(c, w);
+    final enabled = !groupDisabled && w.enabled && scope?.disabled != true;
+    final face = t.fieldFace(w.size.buttonSize, select: true);
+    final menu = h.DropdownButtonHideUnderline(
+      child: h.DropdownButton<String>(
+        enableFeedback: false,
+        dropdownColor: h.Color(p.surface),
+        borderRadius: radius,
+        elevation: t.elevation.round(),
+        focusColor: h.Colors.transparent,
+        selectedItemBuilder: (_) => [
+          for (final item in w.options)
+            h.Align(
+              alignment: h.AlignmentDirectional.centerStart,
+              child: h.Text(
+                item.label,
+                maxLines: 1,
+                overflow: h.TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        focusNode: scope == null ? null : FieldTarget.of(context),
+        isExpanded: w.fullWidth || face != null,
+        padding: face?.padding,
+        iconSize: face == null ? 24 : 16,
+        iconEnabledColor: face == null ? null : h.Color(face.ink),
+        isDense: controls != null,
+        style:
+            face?.textStyle ??
+            (controls == null
+                ? null
+                : h.Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontSize: controls.fontSize)),
+        itemHeight: w.size == a.ComponentSize.lg ? 56 : 48,
+        value: w.selection,
+        hint: w.placeholder == null
+            ? null
+            : h.Text(
+                w.placeholder!,
+                style: face?.textStyle.copyWith(color: h.Color(face.hint)),
+              ),
+        items: [
+          for (final item in w.options)
+            NativeSelectOption(
+              theme: t,
+              selected: item.value == w.selection,
+              value: item.value,
+              enabled: !item.disabled,
+              child: h.Text(item.label),
+            ),
+        ],
+        onChanged: enabled
+            ? (v) {
+                if (v != null) w.select(v);
+              }
+            : null,
+      ),
+    );
     return fieldSemantics(
       scope,
-      FieldFeedback(
-        enabled: !groupDisabled && w.enabled && scope?.disabled != true,
-        theme: t,
-        child: h.InputDecorator(
-          decoration: h.InputDecoration(
-            border: h.OutlineInputBorder(borderRadius: radius),
-            isDense: w.size == a.ComponentSize.sm,
-            constraints: controls == null
-                ? null
-                : h.BoxConstraints(
-                    minHeight: t.controlHeight(w.size.buttonSize),
-                  ),
-            contentPadding: controls == null
-                ? null
-                : h.EdgeInsets.symmetric(
-                    horizontal: controls.paddingX,
-                    vertical: 6,
-                  ),
-            labelText: w.required && label != null ? '$label *' : label,
-            errorText: w.error,
-          ),
-          isEmpty: w.selection == null && w.placeholder == null,
-          child: h.DropdownButtonHideUnderline(
-            child: h.DropdownButton<String>(
-              enableFeedback: false,
-              dropdownColor: h.Color(p.surface),
-              borderRadius: radius,
-              elevation: t.elevation.round(),
-              focusColor: h.Colors.transparent,
-              selectedItemBuilder: (_) => [
-                for (final item in w.options)
-                  h.Align(
-                    alignment: h.AlignmentDirectional.centerStart,
-                    child: h.Text(item.label),
-                  ),
-              ],
-              focusNode: scope == null ? null : FieldTarget.of(context),
-              isExpanded: w.fullWidth,
-              isDense: controls != null,
-              style: controls == null
-                  ? null
-                  : h.Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontSize: controls.fontSize),
-              itemHeight: w.size == a.ComponentSize.lg ? 56 : 48,
-              value: w.selection,
-              hint: w.placeholder == null ? null : h.Text(w.placeholder!),
-              items: [
-                for (final item in w.options)
-                  NativeSelectOption(
-                    theme: t,
-                    selected: item.value == w.selection,
-                    value: item.value,
-                    enabled: !item.disabled,
-                    child: h.Text(item.label),
-                  ),
-              ],
-              onChanged: !groupDisabled && w.enabled && scope?.disabled != true
-                  ? (v) {
-                      if (v != null) w.select(v);
-                    }
-                  : null,
+      face == null
+          ? FieldFeedback(
+              enabled: enabled,
+              theme: t,
+              child: h.InputDecorator(
+                decoration: h.InputDecoration(
+                  border: h.OutlineInputBorder(borderRadius: radius),
+                  isDense: w.size == a.ComponentSize.sm,
+                  constraints: controls == null
+                      ? null
+                      : h.BoxConstraints(
+                          minHeight: t.controlHeight(w.size.buttonSize),
+                        ),
+                  contentPadding: controls == null
+                      ? null
+                      : h.EdgeInsets.symmetric(
+                          horizontal: controls.paddingX,
+                          vertical: 6,
+                        ),
+                  labelText: title,
+                  errorText: w.error,
+                ),
+                isEmpty: w.selection == null && w.placeholder == null,
+                child: menu,
+              ),
+            )
+          : StyledField(
+              face: face,
+              enabled: enabled,
+              label: title,
+              invalid: w.invalid || scope?.invalid == true,
+              error: w.error,
+              child: menu,
             ),
-          ),
-        ),
-      ),
       identifier: w.id,
       required: w.required,
       error: w.error,
@@ -2017,6 +2071,7 @@ class _Input extends h.StatefulWidget {
 }
 
 class _InputState extends h.State<_Input> {
+  final localFocus = h.FocusNode();
   late final controller = h.TextEditingController(text: widget.config.value);
   // An overlay may receive the parent response to an edit one frame later.
   // Remember just the last unacknowledged draft, coalescing IME events.
@@ -2060,6 +2115,7 @@ class _InputState extends h.State<_Input> {
 
   @override
   void dispose() {
+    localFocus.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -2068,65 +2124,65 @@ class _InputState extends h.State<_Input> {
   h.Widget build(h.BuildContext context) {
     final w = widget.config;
     final controls = widget.theme.controls;
-    final field = h.Focus(
-      // Observe the field without adding a second keyboard stop around it.
-      canRequestFocus: false,
-      skipTraversal: true,
-      onFocusChange: (focus) => focus ? w.onFocus?.call() : w.onBlur?.call(),
-      child: FieldFeedback(
-        theme: widget.theme,
-        enabled: !w.disabled && !widget.disabled,
-        focused: false,
-        child: h.TextField(
-          textAlignVertical: w.borderless ? h.TextAlignVertical.center : null,
-          controller: controller,
-          focusNode: widget.focusNode,
-          autofocus: w.autofocus,
-          autofillHints: w is a.OtpField
-              ? const [h.AutofillHints.oneTimeCode]
-              : null,
-          inputFormatters: w is a.OtpField
-              ? [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(w.length),
-                ]
-              : null,
-          style: controls == null && w is! a.OtpField
+    final face = w.borderless || w is a.OtpField
+        ? null
+        : widget.theme.fieldFace(w.size.buttonSize, multiline: w is a.TextArea);
+    final enabled = !w.disabled && !widget.disabled;
+    final node = widget.focusNode ?? localFocus;
+    final editor = h.TextField(
+      textAlignVertical: w.borderless || face != null && !face.multiline
+          ? h.TextAlignVertical.center
+          : null,
+      controller: controller,
+      focusNode: face == null ? widget.focusNode : node,
+      autofocus: w.autofocus,
+      autofillHints: w is a.OtpField
+          ? const [h.AutofillHints.oneTimeCode]
+          : null,
+      inputFormatters: w is a.OtpField
+          ? [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(w.length),
+            ]
+          : null,
+      style:
+          face?.textStyle ??
+          (controls == null && w is! a.OtpField
               ? null
               : h.TextStyle(
                   fontSize: controls?.fontSize,
                   letterSpacing: w is a.OtpField ? 4 : null,
-                ),
-          keyboardType: w is a.OtpField
-              ? h.TextInputType.number
-              : w is a.TextArea
-              ? h.TextInputType.multiline
-              : switch (w.type) {
-                  a.TextInputType.email => h.TextInputType.emailAddress,
-                  a.TextInputType.password => h.TextInputType.visiblePassword,
-                  a.TextInputType.tel => h.TextInputType.phone,
-                  a.TextInputType.url => h.TextInputType.url,
-                  a.TextInputType.number =>
-                    const h.TextInputType.numberWithOptions(
-                      decimal: true,
-                      signed: true,
-                    ),
-                  _ => h.TextInputType.text,
-                },
-          textInputAction: w.type == a.TextInputType.search
-              ? h.TextInputAction.search
-              : null,
-          obscureText: w.type == a.TextInputType.password,
-          autocorrect: w.type == a.TextInputType.text,
-          enableSuggestions:
-              w is! a.OtpField && w.type != a.TextInputType.password,
-          minLines: w is a.TextArea ? w.rows : null,
-          maxLines: w is a.TextArea ? w.rows : 1,
-          enabled: !w.disabled && !widget.disabled,
-          readOnly: w.readOnly,
-          onChanged: w.onChanged == null ? null : change,
-          onSubmitted: w.onSubmitted,
-          decoration: h.InputDecoration(
+                )),
+      keyboardType: w is a.OtpField
+          ? h.TextInputType.number
+          : w is a.TextArea
+          ? h.TextInputType.multiline
+          : switch (w.type) {
+              a.TextInputType.email => h.TextInputType.emailAddress,
+              a.TextInputType.password => h.TextInputType.visiblePassword,
+              a.TextInputType.tel => h.TextInputType.phone,
+              a.TextInputType.url => h.TextInputType.url,
+              a.TextInputType.number => const h.TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              _ => h.TextInputType.text,
+            },
+      textInputAction: w.type == a.TextInputType.search
+          ? h.TextInputAction.search
+          : null,
+      obscureText: w.type == a.TextInputType.password,
+      autocorrect: w.type == a.TextInputType.text,
+      enableSuggestions: w is! a.OtpField && w.type != a.TextInputType.password,
+      minLines: w is a.TextArea ? w.rows : null,
+      maxLines: w is a.TextArea ? w.rows : 1,
+      enabled: enabled,
+      readOnly: w.readOnly,
+      onChanged: w.onChanged == null ? null : change,
+      onSubmitted: w.onSubmitted,
+      decoration:
+          face?.decoration(w, widget.render) ??
+          h.InputDecoration(
             prefixIcon: w.prefix == null ? null : widget.render(w.prefix!),
             suffixIcon: w.suffix == null ? null : widget.render(w.suffix!),
             isDense: w.borderless || w.size == a.ComponentSize.sm,
@@ -2167,8 +2223,27 @@ class _InputState extends h.State<_Input> {
               ),
             ),
           ),
-        ),
-      ),
+    );
+    final field = h.Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (focus) => focus ? w.onFocus?.call() : w.onBlur?.call(),
+      child: face == null
+          ? FieldFeedback(
+              theme: widget.theme,
+              enabled: enabled,
+              focused: false,
+              child: editor,
+            )
+          : StyledField(
+              face: face,
+              enabled: enabled,
+              label: w.label,
+              focusLabel: node.requestFocus,
+              helper: w.helperText,
+              error: w.error,
+              child: editor,
+            ),
     );
     if (w is! a.TextArea) return field;
     // Let a finite width cap take effect even inside a stretched column.
@@ -2205,7 +2280,9 @@ h.Widget _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
-  final button = face == null
+  final button = w is ToggleFace
+      ? styledToggle(w, t, render, focusNode, press)
+      : face == null
       ? _defaultButton(context, w, t, render, focusNode, press)
       : styledButton(context, w, t, face, focusNode, press);
   final control = w is a.ChoiceTrigger

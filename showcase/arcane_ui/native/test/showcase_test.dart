@@ -13,6 +13,8 @@ import 'package:arcane_app/cover.dart';
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:arcane_ui_test/arcane_ui_test.dart';
 
+import 'field_finder.dart';
+
 class FlutterDriver implements Driver {
   final WidgetTester tester;
   FlutterDriver(this.tester);
@@ -32,10 +34,7 @@ class FlutterDriver implements Driver {
 
   @override
   Future<void> edit(String label, String value) async {
-    final target = find.byWidgetPredicate(
-      (widget) =>
-          widget is f.TextField && widget.decoration?.labelText == label,
-    );
+    final target = labeledEditor(label);
     await tester.enterText(
       target.evaluate().isEmpty ? find.byType(f.TextField).last : target.first,
       value,

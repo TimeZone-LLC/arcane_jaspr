@@ -35,44 +35,40 @@ const _snippets = <String, String>{
   void show({bool alert = false, bool confirm = false, String? result}) =>
       update((alert: alert, confirm: confirm, result: result ?? state.result));
 
-  return Container(
-    constraints: const BoxConstraints(minHeight: 320),
-    alignment: Alignment.center,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            Button.secondary(
-              label: 'Show alert',
-              onPressed: () => show(alert: true),
-            ),
-            Button.primary(
-              label: 'Confirm action',
-              onPressed: () => show(confirm: true),
-            ),
-          ],
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          Button.secondary(
+            label: 'Show alert',
+            onPressed: () => show(alert: true),
+          ),
+          Button.primary(
+            label: 'Confirm action',
+            onPressed: () => show(confirm: true),
+          ),
+        ],
+      ),
+      Text(state.result),
+      if (state.alert)
+        ArcaneAlertDialog(
+          title: 'Preview notification',
+          message: 'This alert has one dismissal action.',
+          buttonText: 'Understood',
+          onDismiss: show,
         ),
-        Text(state.result),
-        if (state.alert)
-          ArcaneAlertDialog(
-            title: 'Preview notification',
-            message: 'This alert has one dismissal action.',
-            buttonText: 'Understood',
-            onDismiss: show,
-          ),
-        if (state.confirm)
-          ArcaneConfirmDialog(
-            title: 'Save example?',
-            message: 'Confirm or cancel this demonstration action.',
-            confirmText: 'Save example',
-            onConfirm: () => show(result: 'Example saved.'),
-            onCancel: () => show(result: 'Action cancelled.'),
-          ),
-      ],
-    ),
+      if (state.confirm)
+        ArcaneConfirmDialog(
+          title: 'Save example?',
+          message: 'Confirm or cancel this demonstration action.',
+          confirmText: 'Save example',
+          onConfirm: () => show(result: 'Example saved.'),
+          onCancel: () => show(result: 'Action cancelled.'),
+        ),
+    ],
   );
 }''',
   'aspect-ratio': r'''Widget aspectRatioExample() => const ArcaneAspectRatio.video(
@@ -255,36 +251,28 @@ const _snippets = <String, String>{
       },
       label: 'Framework',
     );''',
-  'command': r'''Widget commandExample(bool open, ValueChanged<bool> show) => Container(
-  constraints: const BoxConstraints(minHeight: 220),
-  alignment: Alignment.center,
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 8,
-    children: [
-      Button.secondary(label: 'Open command', onPressed: () => show(true)),
-      ArcaneCommand(
-        isOpen: open,
-        onClose: () => show(false),
-        groups: [
-          CommandGroup(
-            heading: 'Navigation',
-            items: [
-              CommandItem(
-                label: 'Go to Dashboard',
-                onSelect: () => show(false),
-              ),
-              CommandItem(
-                label: 'Open Settings',
-                shortcut: 'Cmd+,',
-                onSelect: () => show(false),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ],
-  ),
+  'command': r'''Widget commandExample(bool open, ValueChanged<bool> show) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Button.secondary(label: 'Open command', onPressed: () => show(true)),
+    ArcaneCommand(
+      isOpen: open,
+      onClose: () => show(false),
+      groups: [
+        CommandGroup(
+          heading: 'Navigation',
+          items: [
+            CommandItem(label: 'Go to Dashboard', onSelect: () => show(false)),
+            CommandItem(
+              label: 'Open Settings',
+              shortcut: 'Cmd+,',
+              onSelect: () => show(false),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
 );''',
   'context-menu': r'''Widget contextMenuExample(
   ({String action, bool pinned, bool details}) state,
@@ -337,22 +325,20 @@ const _snippets = <String, String>{
     ),
   );
 }''',
-  'data-table': r'''Widget dataTableExample() => Container(
-  constraints: const BoxConstraints(minHeight: 220),
-  child: DataTable<({String name, String role, String status})>(
-    label: 'Users',
-    items: const [
-      (name: 'Alex', role: 'Admin', status: 'Active'),
-      (name: 'Sam', role: 'Editor', status: 'Pending'),
-      (name: 'Rae', role: 'Viewer', status: 'Active'),
-    ],
-    columns: [
-      DataColumn(header: 'Name', builder: (user) => Text(user.name)),
-      DataColumn(header: 'Role', builder: (user) => Text(user.role)),
-      DataColumn(header: 'Status', builder: (user) => Text(user.status)),
-    ],
-  ),
-);''',
+  'data-table': r'''Widget dataTableExample() =>
+    DataTable<({String name, String role, String status})>(
+      label: 'Users',
+      items: const [
+        (name: 'Alex', role: 'Admin', status: 'Active'),
+        (name: 'Sam', role: 'Editor', status: 'Pending'),
+        (name: 'Rae', role: 'Viewer', status: 'Active'),
+      ],
+      columns: [
+        DataColumn(header: 'Name', builder: (user) => Text(user.name)),
+        DataColumn(header: 'Role', builder: (user) => Text(user.role)),
+        DataColumn(header: 'Status', builder: (user) => Text(user.status)),
+      ],
+    );''',
   'date-picker': r'''Widget datePickerExample(DateTime? date, ValueChanged<DateTime?> select) =>
     Container(
       constraints: const BoxConstraints(maxWidth: 320),
@@ -363,7 +349,7 @@ const _snippets = <String, String>{
       ),
     );''',
   'dialog': r'''Widget dialogExample(bool open, ValueChanged<bool> show) => Collection(
-  gap: 8,
+  gap: 0,
   fillWidth: false,
   children: [
     Button.primary(label: 'Open dialog', onPressed: () => show(true)),
@@ -385,7 +371,6 @@ const _snippets = <String, String>{
 );''',
   'drawer': r'''Widget drawerExample(bool open, ValueChanged<bool> show) => Column(
   mainAxisSize: MainAxisSize.min,
-  spacing: 8,
   children: [
     Button.secondary(label: 'Open drawer', onPressed: () => show(true)),
     ArcaneDrawer.left(
@@ -663,7 +648,7 @@ const _snippets = <String, String>{
       onChanged: change,
     );''',
   'resizable': r'''Widget resizableExample() => ArcaneResizable.sidebarLayout(
-  height: 220,
+  height: 78,
   sidebar: const Card(padding: EdgeInsets.all(8), child: Text('Sidebar')),
   content: const Card(child: Text('Main content')),
 );''',
@@ -686,59 +671,43 @@ const _snippets = <String, String>{
   onChanged: change,
 );''',
   'separator': r'''Widget separatorExample() => const ArcaneSeparator.withLabel(label: 'OR');''',
-  'sheet': r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Container(
-  constraints: const BoxConstraints(minHeight: 220),
-  alignment: Alignment.center,
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.center,
-    spacing: 8,
-    children: [
-      Button.secondary(label: 'Open sheet', onPressed: () => show(true)),
-      ArcaneSheet.bottom(
-        isOpen: open,
-        onClose: () => show(false),
-        child: const Text('Sheet content'),
-      ),
-    ],
-  ),
+  'sheet': r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Button.secondary(label: 'Open sheet', onPressed: () => show(true)),
+    ArcaneSheet.bottom(
+      isOpen: open,
+      onClose: () => show(false),
+      child: const Text('Sheet content'),
+    ),
+  ],
 );''',
-  'sidebar': r'''Widget sidebarExample() => const Container(
-  constraints: BoxConstraints(minHeight: 260),
-  alignment: Alignment.center,
-  child: ArcaneSidebar(
-    width: 240,
-    showCollapseToggle: false,
-    header: Text('Workspace'),
-    footer: Text('v2.9'),
-    children: [
-      ArcaneSidebarItem(label: 'Dashboard', selected: true),
-      ArcaneSidebarItem(label: 'Projects'),
-      ArcaneSidebarItem(label: 'Settings'),
-    ],
-  ),
+  'sidebar': r'''Widget sidebarExample() => const ArcaneSidebar(
+  width: 240,
+  showCollapseToggle: false,
+  header: Text('Workspace'),
+  footer: Text('v2.9'),
+  children: [
+    ArcaneSidebarItem(label: 'Dashboard', selected: true),
+    ArcaneSidebarItem(label: 'Projects'),
+    ArcaneSidebarItem(label: 'Settings'),
+  ],
 );''',
   'skeleton': r'''Widget skeletonExample() => const ArcaneSkeletonCard();''',
   'slider': r'''Widget sliderExample(double volume, ValueChanged<double> change) =>
     ArcaneSlider(label: 'Volume', value: volume, onChanged: change);''',
-  'sonner': r'''Widget sonnerExample(ToastManager manager) => Container(
-  constraints: const BoxConstraints(minHeight: 180),
-  alignment: Alignment.center,
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.center,
-    spacing: 8,
-    children: [
-      ArcaneSonner(manager: manager, position: ToastPosition.topRight),
-      Button.secondary(
-        label: 'Show toast',
-        onPressed: () => manager.success(
-          'Sonner-compatible toast stack',
-          title: 'Notification',
-        ),
+  'sonner': r'''Widget sonnerExample(ToastManager manager) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    ArcaneSonner(manager: manager, position: ToastPosition.topRight),
+    Button.secondary(
+      label: 'Show toast',
+      onPressed: () => manager.success(
+        'Sonner-compatible toast stack',
+        title: 'Notification',
       ),
-    ],
-  ),
+    ),
+  ],
 );''',
   'spinner': r'''Widget spinnerExample() => const Wrap(
   alignment: WrapAlignment.center,
@@ -799,17 +768,13 @@ const _snippets = <String, String>{
     ),
   );
 }''',
-  'table': r'''Widget tableExample() => const Container(
-  constraints: BoxConstraints(minHeight: 220),
-  alignment: Alignment.center,
-  child: StaticTable(
-    headers: ['Name', 'Role'],
-    rows: [
-      [Text('Alex'), Text('Admin')],
-      [Text('Sam'), Text('Editor')],
-      [Text('Rae'), Text('Viewer')],
-    ],
-  ),
+  'table': r'''Widget tableExample() => const StaticTable(
+  headers: ['Name', 'Role'],
+  rows: [
+    [Text('Alex'), Text('Admin')],
+    [Text('Sam'), Text('Editor')],
+    [Text('Rae'), Text('Viewer')],
+  ],
 );''',
   'tabs': r'''Widget tabsExample() => const ArcaneTabs(
   label: 'Account and billing',
@@ -827,19 +792,23 @@ const _snippets = <String, String>{
       onChanged: change,
     );''',
   'toggle': r'''Widget toggleExample(bool bold, ValueChanged<bool> change) =>
-    ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change);''',
+    Center(
+      child: ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change),
+    );''',
   'toggle-group': r'''Widget toggleGroupExample(String alignment, ValueChanged<String> change) =>
-    ArcaneToggleGroup(
-      ariaLabel: 'Alignment',
-      value: alignment,
-      items: [
-        ToggleGroupItem.text('left', label: 'Left'),
-        ToggleGroupItem.text('center', label: 'Center'),
-        ToggleGroupItem.text('right', label: 'Right'),
-      ],
-      onChanged: (value) {
-        if (value != null) change(value);
-      },
+    Center(
+      child: ArcaneToggleGroup(
+        ariaLabel: 'Alignment',
+        value: alignment,
+        items: [
+          ToggleGroupItem.text('left', label: 'Left'),
+          ToggleGroupItem.text('center', label: 'Center'),
+          ToggleGroupItem.text('right', label: 'Right'),
+        ],
+        onChanged: (value) {
+          if (value != null) change(value);
+        },
+      ),
     );''',
   'tooltip': r'''Widget tooltipExample() => ArcaneTooltip(
   text: 'This is a tooltip',
@@ -1142,25 +1111,22 @@ const _snippets = <String, String>{
   ],
 );''',
   'time-picker': r'''Widget timePickerExample(TimeOfDay? time, ValueChanged<TimeOfDay?> change) =>
-    Container(
-      constraints: const BoxConstraints(minHeight: 380),
-      alignment: Alignment.center,
-      child: Collection(
-        children: [
-          ArcaneTimePicker(
-            label: 'Start time',
-            value: time,
-            use24Hour: true,
-            minuteInterval: 15,
-            onChanged: change,
-          ),
-          Text(
-            time == null
-                ? 'No time selected'
-                : 'Selected: ${time.format(use24Hour: true)}',
-          ),
-        ],
-      ),
+    Collection(
+      fillWidth: false,
+      children: [
+        ArcaneTimePicker(
+          label: 'Start time',
+          value: time,
+          use24Hour: true,
+          minuteInterval: 15,
+          onChanged: change,
+        ),
+        Text(
+          time == null
+              ? 'No time selected'
+              : 'Selected: ${time.format(use24Hour: true)}',
+        ),
+      ],
     );''',
   'scroll-rail': r'''Widget scrollRailExample(int section, ValueChanged<int> change) =>
     ArcaneScrollRailLayout(

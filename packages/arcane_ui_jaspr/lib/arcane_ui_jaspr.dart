@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/toggle_face.dart';
 import 'package:jaspr/jaspr.dart' as h;
 import 'package:jaspr/dom.dart' as dom;
 import 'package:universal_web/web.dart' as web;
@@ -20,6 +21,8 @@ part 'src/screens.dart';
 part 'src/gestures.dart';
 part 'src/interactions.dart';
 part 'src/choices.dart';
+part 'src/toggle.dart';
+part 'src/fields.dart';
 part 'src/floating.dart';
 part 'src/gallery.dart';
 part 'src/flexi_cards.dart';
@@ -200,7 +203,17 @@ class _Node extends h.StatelessComponent {
     if (w is a.StatefulWidget) {
       return _Mounted(host, w, key: h.ValueKey(w.runtimeType));
     }
-    if (w is a.StatelessWidget) return host.render(c.guard(() => w.build(c)));
+    if (w is a.StatelessWidget) {
+      return host.render(
+        c.guard(
+          () => switch (w) {
+            a.ArcaneToggleButton() ||
+            a.ArcaneToggleGroup() => renderToggle(w, c),
+            _ => w.build(c),
+          },
+        ),
+      );
+    }
     if (w is a.InheritedWidget) {
       final scope = _Scope(w, child: host.render(w.child));
       if (w is a.Theme) return themeElement(w.data, scope);
@@ -444,6 +457,8 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
             _css +
                 _interactionCss +
                 _choiceCss +
+                _toggleCss +
+                _fieldCss +
                 _screenCss +
                 _dataTableCss +
                 _minimalismCss,
@@ -638,7 +653,10 @@ h.Component _primitive(
             // its own box when placed over an interactive sibling.
             css: item is a.Positioned
                 ? {'display': 'contents'}
-                : {'grid-area': '1/1'},
+                // Paint in Stack order alongside absolute decorations.
+                // Otherwise an earlier positioned background hides text
+                // and tables while the layout still reports visible bounds.
+                : {'grid-area': '1/1', 'position': 'relative'},
             children: [render(item)],
           ),
       ],
@@ -972,7 +990,9 @@ h.Component _primitive(
     return _el(
       'div',
       css: {'overflow-x': 'auto'},
-      children: [box(w.child, {'width': 'max-content', 'min-width': '100%'})],
+      children: [
+        box(w.child, {'width': 'max-content', 'min-width': '100%'}),
+      ],
     );
   }
   if (w is a.ListView) return _VirtualList(w, host);
@@ -1829,13 +1849,19 @@ h.Component _primitive(
         helper: w.helperText,
       );
       final multiline = w is a.TextArea;
+      final face = w.borderless || w is a.OtpField
+          ? null
+          : t.fieldFace(w.size.buttonSize, multiline: multiline);
       final field = _el(
         multiline ? 'textarea' : 'input',
         css: {
           if (multiline) 'resize': w.resize.name,
           if (w is a.OtpField) 'letter-spacing': '.25em',
           if (w.fullWidth) 'width': '100%',
-          ..._controlStyle(t, w.size.buttonSize),
+          if (face == null)
+            ..._controlStyle(t, w.size.buttonSize)
+          else
+            ..._fieldStyle(face),
           if (w.borderless) ...{
             'border': 'none',
             'padding': '0',
@@ -1937,6 +1963,8 @@ h.Component _primitive(
                     if (w.suffix != null) render(w.suffix!),
                   ],
                 ),
+          face: face,
+          fullWidth: w.fullWidth,
         ),
       );
     });
@@ -2030,6 +2058,7 @@ h.Component _primitive(
   }
   if (w is a.ArcaneSelect) {
     final selected = w.selection;
+    final face = t.fieldFace(w.size.buttonSize, select: true);
     final scope = a.ArcaneFieldScope.forControl(c, w);
     return _WithId(host, (fallback) {
       final control = _Control(
@@ -2045,7 +2074,10 @@ h.Component _primitive(
           'select',
           css: {
             if (w.fullWidth) 'width': '100%',
-            ..._controlStyle(t, w.size.buttonSize),
+            if (face == null)
+              ..._controlStyle(t, w.size.buttonSize)
+            else
+              ..._fieldStyle(face),
           },
           attrs: {
             'value': ?selected,
@@ -2082,6 +2114,8 @@ h.Component _primitive(
               ),
           ],
         ),
+        face: face,
+        fullWidth: w.fullWidth,
       );
     });
   }
@@ -2839,17 +2873,37 @@ class _Control {
     };
   }
 
-  h.Component wrap(String? label, h.Component control) => _el(
+  h.Component wrap(
+    String? label,
+    h.Component control, {
+    a.FieldFace? face,
+    bool fullWidth = false,
+  }) => _el(
     'div',
+    attrs: {if (face != null) 'data-field': face.style.name},
     css: {
       'display': 'flex',
       'flex-direction': 'column',
-      'gap': 'var(--control-label-gap,6px)',
+      if (fullWidth) 'width': '100%',
+      'gap': face == null ? 'var(--control-label-gap,6px)' : _px(face.labelGap),
     },
     children: [
       if (label != null)
-        _el('label', attrs: {'for': id}, children: [h.Component.text(label)]),
-      control,
+        _el(
+          'label',
+          attrs: {'for': id},
+          css: face == null
+              ? null
+              : {
+                  'font-family': _family(face.labelFont),
+                  'font-size': '${face.labelSize / 16}rem',
+                  'font-weight': '${face.labelWeight}',
+                  'line-height': '${face.labelLineHeight / face.labelSize}',
+                  'color': _color(face.ink),
+                },
+          children: [h.Component.text(label)],
+        ),
+      _fieldShell(face, control),
       if (error != null)
         _el(
           'span',
@@ -3173,10 +3227,16 @@ h.Component _button(
   const text = h.Component.text;
 
   final icon = w.loading ? null : w.icon;
-  final face = icon == null && w.label != null && !w.loading && !w.truncate
+  final face =
+      w is! ToggleFace &&
+          icon == null &&
+          w.label != null &&
+          !w.loading &&
+          !w.truncate
       ? t.buttonFace(w.variant, w.size)
       : null;
   final terminal =
+      w is! ToggleFace &&
       t.surfaceStyle == a.SurfaceStyle.terminal &&
       p.roles != null &&
       icon == null &&
@@ -3198,6 +3258,11 @@ h.Component _button(
       else
         'href': location.toString(),
       'data-arcane-control': w.variant.name,
+      if (w is ToggleFace) ...{
+        'data-toggle': w.plain ? 'plain' : w.style.name,
+        if (w.grouped) 'data-grouped': '',
+        if (w.comic || w.framed) 'aria-label': ?w.accessibleName,
+      },
       if (terminal) 'data-ascii-label': '',
       if (face != null) 'data-button-style': face.style.name,
       ...attributes,
@@ -3249,7 +3314,9 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
-      if (face != null)
+      if (w is ToggleFace)
+        ..._toggleFace(w)
+      else if (face != null)
         ..._buttonFace(face, t)
       else if (terminal) ...{
         'min-height': w.variant == a.ButtonVariant.primary ? '52px' : '44px',
@@ -3308,14 +3375,8 @@ h.Component _button(
     },
     children: [
       if (face?.terminal == true && w.variant != a.ButtonVariant.secondary)
-        _el(
-          'span',
-          attrs: {'aria-hidden': 'true', 'data-ascii-frame': ''},
-          children: [
-            for (final side in ['top', 'bottom', 'left', 'right'])
-              _el('span', attrs: {'data-edge': side}),
-          ],
-        ),
+        _frameEdges(),
+      if (w is ToggleFace && w.framed) text('['),
       if (icon != null && w.iconPosition == a.ButtonIconPosition.leading)
         render(icon),
       if (icon != null &&
@@ -3332,6 +3393,7 @@ h.Component _button(
         text(' '),
       if (icon != null && w.iconPosition == a.ButtonIconPosition.trailing)
         render(icon),
+      if (w is ToggleFace && w.framed) text(']'),
     ],
   );
 }

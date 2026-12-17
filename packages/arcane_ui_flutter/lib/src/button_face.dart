@@ -137,7 +137,7 @@ Widget styledButton(
           foregroundPainter: face.classic
               ? _Bevel(theme.colors.roles!.isDark, held, face.borderWidth)
               : face.terminal && button.variant != a.ButtonVariant.secondary
-              ? _TerminalFrame(
+              ? TerminalFrame(
                   face.font,
                   Color(
                     disabled
@@ -252,17 +252,18 @@ class _Bevel extends CustomPainter {
       dark != old.dark || held != old.held || inset != old.inset;
 }
 
-class _TerminalFrame extends CustomPainter {
-  const _TerminalFrame(
+class TerminalFrame extends CustomPainter {
+  const TerminalFrame(
     this.font,
     this.ink,
     this.primary,
     this.hover,
-    this.disabled,
-  );
+    this.disabled, {
+    this.square = false,
+  });
   final String font;
   final Color ink;
-  final bool primary, hover, disabled;
+  final bool primary, hover, disabled, square;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -270,6 +271,8 @@ class _TerminalFrame extends CustomPainter {
         ? '╔╗╚╝'
         : primary
         ? '++++'
+        : square
+        ? '┌┐└┘'
         : '╭╮╰╯';
     final across = hover
         ? '═'
@@ -323,7 +326,8 @@ class _TerminalFrame extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TerminalFrame old) =>
+  bool shouldRepaint(TerminalFrame old) =>
+      square != old.square ||
       font != old.font ||
       ink != old.ink ||
       primary != old.primary ||

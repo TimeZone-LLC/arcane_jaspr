@@ -1,0 +1,76 @@
+// node field_styles.cjs [original-root] [reader-root] [--dark]
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright')
+const {original, reader, colorScheme, themes, open, select} = require('./style_pages.cjs')
+
+// Compare rendered colors. The originals mix translucent CSS variables while
+// the shared theme also has to represent them as ARGB values for native apps.
+function measure(node) {
+  const ctx = new OffscreenCanvas(1,1).getContext('2d',{willReadFrequently:true})
+  const rgba = color => {
+    ctx.clearRect(0,0,1,1)
+    ctx.fillStyle = color
+    ctx.fillRect(0,0,1,1)
+    return Array.from(ctx.getImageData(0,0,1,1).data)
+  }
+  const s = getComputedStyle(node)
+  const r = node.getBoundingClientRect()
+  const edge = parseFloat(s.borderTopWidth)
+  return {
+    width:r.width, height:r.height, radius:s.borderRadius, edge,
+    border:edge ? rgba(s.borderTopColor) : null, fill:rgba(s.backgroundColor),
+    ink:rgba(s.color), font:s.fontFamily.split(',')[0].replaceAll('"',''),
+    size:s.fontSize, weight:s.fontWeight,
+    hint:node.placeholder ? rgba(getComputedStyle(node,'::placeholder').color) : null,
+    // Browsers may retain the last specified width on an unpainted outline.
+    outline:s.outlineStyle, outlineWidth:s.outlineStyle==='none'?null:s.outlineWidth,
+    shadow:s.boxShadow!=='none'
+  }
+}
+
+async function run() {
+  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  const failures = []
+  try {
+    for (const type of ['input','textarea','select']) {
+      const path = 'docs/components/'+type
+      const [reference, preview] = await Promise.all([
+        open(browser,original+path+'/'),open(browser,reader+'#/jaspr/'+path)
+      ])
+      const selector = type === 'select' ? 'select, [role=combobox]' : type
+      const before = reference.locator('.kb-style-slot-active .arcane-demo-preview-scope').locator(selector).first()
+      const after = preview.getByRole('region',{name:'Article'}).locator(selector).first()
+      for (const id of Object.keys(themes)) {
+        await Promise.all([select(reference,id,true),select(preview,id,false)])
+        const label = [colorScheme,type,id].join(' ')
+        for (const state of ['rest','focus']) {
+          if (state === 'focus') await Promise.all([before.focus(),after.focus()])
+          const [expected,actual] = await Promise.all([before.evaluate(measure),after.evaluate(measure)])
+          for (const [key,value] of Object.entries(expected)) {
+            const found = actual[key]
+            const matches = Array.isArray(value) ? value.every((v,i)=>Math.abs(v-found?.[i])<=1) :
+              typeof value==='number' ? Math.abs(value-found)<.5 : value===found
+            if (!matches) failures.push(label+' '+state+' '+key+' expected '+value+', got '+found)
+          }
+        }
+        if (type === 'select') {
+          await after.selectOption('enterprise')
+          assert.equal(await after.inputValue(),'enterprise',label)
+          await after.selectOption('pro')
+        } else {
+          const text = type==='textarea' ? 'One\nTwo' : 'name@example.com'
+          await after.fill(text)
+          assert.equal(await after.inputValue(),text,label)
+          await after.fill('')
+        }
+        await Promise.all([before.blur(),after.blur()])
+        console.log(label+' compared at rest and on focus')
+      }
+      await Promise.all([reference.close(),preview.close()])
+    }
+    assert.equal(failures.length,0,failures.join('\n'))
+  } finally {
+    await browser.close()
+  }
+}
+run().catch(error=>{console.error(error);process.exitCode=1})

@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart' as f;
 import 'package:integration_test/integration_test.dart';
 
+import '../test/field_finder.dart';
+
 // The engine also draws frames for unrelated controls. Count each grid
 // submitted by the scene painter without copying its text during the run.
 class _SceneProbe extends AsciiFieldController {
@@ -140,9 +142,7 @@ void main() {
     );
     expect(find.text('Record 101'), findsOneWidget);
     expect(first, findsNothing);
-    final search = find.byWidgetPredicate(
-      (w) => w is f.TextField && w.decoration?.labelText == 'Find a record',
-    );
+    final search = labeledEditor('Find a record');
     await tester.ensureVisible(search);
     await tester.pumpAndSettle();
     // Register before focus so Android's IME cannot race injected edits or
@@ -173,9 +173,7 @@ void main() {
     }
 
     Future<void> fill(String label, String value) async {
-      final field = find.byWidgetPredicate(
-        (w) => w is f.TextField && w.decoration?.labelText == label,
-      );
+      final field = labeledEditor(label);
       await tester.ensureVisible(field);
       await tester.enterText(field, value);
       await tester.pumpAndSettle();
