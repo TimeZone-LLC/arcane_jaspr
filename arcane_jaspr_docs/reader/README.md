@@ -95,7 +95,7 @@ node lettering.cjs --dark
 
 The lettering test compares the eight rows and five colors of the ASCII heading with the original at 1440, 375 and 320 pixels. It checks the font and rendered dimensions in each layout.
 
-The component comparison covers pagination, breadcrumbs, alerts, accordions, collapsible panels, badges, keyboard shortcuts, grouped fields and one-time codes. It checks the original dimensions and exercises navigation, disclosure and search actions. Set `ARCANE_COMPONENT_CAPTURES` to save the paired screenshots.
+The component comparison measures 34 examples in each of the seven Jaspr themes. It flags differences greater than one CSS pixel in width or height. It also tests tab and menu keyboard controls, disclosure state, pagination, grouped search, progress and slider interaction. Set `ARCANE_COMPONENT_CAPTURES` to save paired screenshots for reviewing colors, type and artwork.
 
 The grid comparison checks both tables, avatar groups and calendars. It compares example bounds, cell text, type and padding, then exercises the date selection and month controls. Set `ARCANE_GRID_CAPTURES` to a directory to save matched screenshots of each original and reader sample.
 

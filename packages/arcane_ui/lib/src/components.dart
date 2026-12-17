@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:arcane_ui/src/art.dart' show asciiWaveform;
+
 import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/pagination_face.dart';
 import 'package:arcane_ui/src/runtime.dart';
@@ -11,6 +13,8 @@ import 'package:arcane_ui/src/widgets.dart';
 import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 
 export 'package:arcane_ui/src/data_table.dart';
+
+part 'package:arcane_ui/src/chart_layout.dart';
 
 class Collection extends StatelessWidget {
   final List<Widget> children;
@@ -788,6 +792,11 @@ class ArcaneChart extends StatelessWidget {
   });
   @override
   Widget build(BuildContext context) {
+    final style = context.theme.controls?.buttonStyle,
+        palette = context.theme.colors.roles;
+    if (style != null && palette != null) {
+      return _chartLayout(this, context.theme, style, palette);
+    }
     final peak = points.fold<num>(
       0,
       (v, item) => item.value.isFinite ? math.max(v, item.value) : v,

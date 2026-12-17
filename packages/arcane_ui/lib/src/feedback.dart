@@ -1,3 +1,4 @@
+import 'package:arcane_ui/card_face.dart';
 import 'package:arcane_ui/src/glyph.dart';
 import 'package:arcane_ui/src/icons.dart';
 import 'package:arcane_ui/src/overlay.dart';
@@ -189,6 +190,8 @@ class ArcaneEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themed = themedEmptyState(this, context.theme);
+    if (themed != null) return themed;
     final compact = variant == EmptyStateStyle.compact;
     final gap = switch (size) {
       EmptyStateSize.sm => 6.0,

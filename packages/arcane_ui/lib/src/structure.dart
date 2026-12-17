@@ -64,8 +64,30 @@ class ArcaneSkeleton extends Widget {
         SkeletonShape.text => 16,
       };
   double? get fixedWidth => circle ? extent : width;
-  double radius(ArcaneTheme theme) =>
-      circle ? extent / 2 : theme.radius.clamp(0, extent / 2);
+  double radius(ArcaneTheme theme) {
+    final style = theme.controls?.buttonStyle;
+    if (style == ButtonStyleId.ascii || style == ButtonStyleId.win95) return 0;
+    if (circle) return extent / 2;
+    return switch (style) {
+      ButtonStyleId.shadcn => 6.0,
+      ButtonStyleId.neucomic => 3.0,
+      null => theme.radius,
+      _ => 0.0,
+    }.clamp(0, extent / 2);
+  }
+
+  int surface(ArcaneTheme theme) {
+    final palette = theme.colors.roles;
+    if (palette == null) return fill(theme.colors);
+    return switch (theme.controls?.buttonStyle) {
+      ButtonStyleId.ascii => palette.isDark ? 0xff358492 : 0xff6da8b1,
+      ButtonStyleId.neucomic => palette.isDark ? 0xff3a3c3f : 0xffe3e3e3,
+      ButtonStyleId.neubrutalism => palette.card,
+      ButtonStyleId.minimalism || ButtonStyleId.shadcn => palette.muted,
+      _ => fill(theme.colors),
+    };
+  }
+
   int fill(Palette colors) => (colors.ink & 0xffffff) | 0x30000000;
 }
 
@@ -113,9 +135,12 @@ class ArcaneSkeletonCard extends StatelessWidget {
     super.key,
   }) : assert(lines >= 0);
   @override
-  Widget build(BuildContext context) => Card(
-    padding: const EdgeInsets.all(24),
-    child: Column(
+  Widget build(BuildContext context) {
+    final theme = context.theme;
+    final style = theme.controls?.buttonStyle;
+    final palette = theme.colors.roles;
+    const padding = EdgeInsets.all(24);
+    final body = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 24,
@@ -145,8 +170,26 @@ class ArcaneSkeletonCard extends StatelessWidget {
           ),
         if (lines > 0) _lines(lines, 16, .8, animate),
       ],
-    ),
-  );
+    );
+    if (style == null || palette == null) {
+      return Card(padding: padding, child: body);
+    }
+    // These placeholders use a flat surface even in elevated card themes.
+    final comic = style == ButtonStyleId.neucomic;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: comic ? null : Color(palette.card),
+        border: comic ? null : Border.all(color: Color(palette.border)),
+        borderRadius: switch (style) {
+          ButtonStyleId.shadcn => Radius.md,
+          ButtonStyleId.neon => Radius.xs,
+          _ => Radius.none,
+        },
+      ),
+      child: body,
+    );
+  }
 }
 
 enum SeparatorVariant { standard, subtle, bold }
@@ -273,6 +316,34 @@ class ArcaneSeparator extends Widget {
     if (caption?.isNotEmpty ?? false) return caption;
     if (decorative) return null;
     return vertical ? 'Vertical separator' : icon?.description ?? 'Separator';
+  }
+
+  TextStyle? labelStyle(ArcaneTheme theme) {
+    final id = theme.controls?.buttonStyle;
+    if (id == null || caption == null) return null;
+    final bold =
+        id == ButtonStyleId.neucomic || id == ButtonStyleId.neubrutalism;
+    final ascii = id == ButtonStyleId.ascii;
+    return TextStyle(
+      fontSize: ascii
+          ? 16
+          : bold
+          ? 12
+          : 14,
+      fontFamily: bold ? theme.fonts?.headingOrSans : theme.font,
+      height: id == ButtonStyleId.neucomic
+          ? 1.5
+          : id == ButtonStyleId.neubrutalism
+          ? 1.7
+          : 1.6,
+      color: Color(
+        ascii
+            ? theme.colors.roles?.border ?? theme.colors.muted
+            : theme.colors.muted,
+      ),
+      fontWeight: bold ? FontWeight.w500 : FontWeight.normal,
+      letterSpacing: bold ? .96 : 0,
+    );
   }
 
   int stroke(Palette colors) {

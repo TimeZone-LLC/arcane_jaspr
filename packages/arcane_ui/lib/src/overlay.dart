@@ -1,6 +1,7 @@
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/panel_extent.dart';
 import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/selection.dart' show ChoiceTrigger, PickerFace;
 import 'package:arcane_ui/src/widgets.dart';
 import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 
@@ -588,24 +589,44 @@ class _DatePickerState extends State<ArcaneDatePicker> {
             : (date == null
                   ? w.placeholder ?? 'Select date...'
                   : format(date)));
+    void clear() {
+      if (!current()) return;
+      if (controlled) {
+        w.onClear?.call();
+      } else {
+        select();
+      }
+    }
+
+    final canClear =
+        w.clearable && chosen && (!controlled || w.onClear != null);
+    final size = ButtonSize.values.byName(w.size.name);
+    final face = PickerFace.resolve(
+      context.theme,
+      size,
+      w.label,
+      date: true,
+      clear: enabled && canClear ? clear : null,
+    );
     return Collection(
-      gap: 6,
+      gap: face == null ? 6 : 0,
       children: [
-        if (w.label != null) Text(w.label!),
-        Button.outline(
+        if (face == null && w.label != null) Text(w.label!),
+        ChoiceTrigger(
+          face: face,
+          dialogId: w.id,
+          expanded: visible,
           label: text,
           semanticLabel: w.label == null ? text : '${w.label}, $text',
-          size: ButtonSize.values.byName(w.size.name),
+          size: size,
           disabled: !enabled,
           onPressed: toggle,
         ),
-        if (controlled && chosen && w.clearable && w.onClear != null)
+        if (face?.clear == null && controlled && canClear)
           Button.ghost(
             label: 'Clear date',
             disabled: w.disabled,
-            onPressed: () {
-              if (current()) w.onClear!();
-            },
+            onPressed: clear,
           ),
         if (w.error != null) Text(w.error!),
         ArcaneDialog(

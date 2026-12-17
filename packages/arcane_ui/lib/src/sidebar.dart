@@ -1,3 +1,4 @@
+import 'package:arcane_ui/sidebar_face.dart';
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/glyph.dart';
 import 'package:arcane_ui/src/icons.dart';
@@ -99,12 +100,24 @@ class ArcaneSidebar extends StatefulWidget {
 class _SidebarScope extends InheritedWidget {
   final bool collapsed;
   final ValueChanged<Uri>? navigate;
-  const _SidebarScope(this.collapsed, this.navigate, {required super.child});
+  final SidebarFace? face;
+  final Widget? last;
+  const _SidebarScope(
+    this.collapsed,
+    this.navigate, {
+    this.face,
+    this.last,
+    required super.child,
+  });
   static _SidebarScope? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SidebarScope>();
   @override
   bool updateShouldNotify(_SidebarScope oldWidget) =>
-      collapsed != oldWidget.collapsed || navigate != oldWidget.navigate;
+      collapsed != oldWidget.collapsed ||
+      navigate != oldWidget.navigate ||
+      face?.style != oldWidget.face?.style ||
+      face?.colors != oldWidget.face?.colors ||
+      last != oldWidget.last;
 }
 
 class _SidebarState extends State<ArcaneSidebar> {
@@ -133,6 +146,30 @@ class _SidebarState extends State<ArcaneSidebar> {
   Widget build(BuildContext context) {
     final w = widget;
     final action = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    final face = SidebarFace.resolve(context.theme);
+    final items = <Widget>[
+      if (w.showCollapseToggle)
+        NavigationAction(
+          expanded: !collapsed,
+          tooltip: action,
+          button: Button.outline(
+            icon: collapsed != w.rightSide
+                ? ArcaneIcon.chevronRight()
+                : ArcaneIcon.chevronLeft(),
+            label: collapsed ? null : action,
+            semanticLabel: action,
+            onPressed:
+                w._controlled &&
+                    w.onToggleCollapse == null &&
+                    w.onCollapseChanged == null
+                ? null
+                : () => toggle(w),
+            fullWidth: true,
+            size: ButtonSize.sm,
+          ),
+        ),
+      ...w.children,
+    ];
     return NavigationRegion(
       width: collapsed ? w.collapsedWidth : w.width,
       rightSide: w.rightSide,
@@ -140,34 +177,11 @@ class _SidebarState extends State<ArcaneSidebar> {
       child: _SidebarScope(
         collapsed,
         w.onNavigate,
-        child: Collection(
-          gap: 8,
-          children: [
-            ?w.header,
-            if (w.showCollapseToggle)
-              NavigationAction(
-                expanded: !collapsed,
-                tooltip: action,
-                button: Button.outline(
-                  icon: collapsed != w.rightSide
-                      ? ArcaneIcon.chevronRight()
-                      : ArcaneIcon.chevronLeft(),
-                  label: collapsed ? null : action,
-                  semanticLabel: action,
-                  onPressed:
-                      w._controlled &&
-                          w.onToggleCollapse == null &&
-                          w.onCollapseChanged == null
-                      ? null
-                      : () => toggle(w),
-                  fullWidth: true,
-                  size: ButtonSize.sm,
-                ),
-              ),
-            ...w.children,
-            ?w.footer,
-          ],
-        ),
+        face: face,
+        last: w.children.lastOrNull,
+        child:
+            face?.panel(w, items, collapsed) ??
+            Collection(gap: 8, children: [?w.header, ...items, ?w.footer]),
       ),
     );
   }
@@ -194,7 +208,13 @@ class ArcaneSidebarGroup extends StatelessWidget {
         ...children,
       ],
     );
-    return _SidebarScope(compact, scope?.navigate, child: group);
+    return _SidebarScope(
+      compact,
+      scope?.navigate,
+      face: scope?.face,
+      last: children.lastOrNull,
+      child: group,
+    );
   }
 }
 
@@ -230,23 +250,32 @@ class ArcaneSidebarItem extends StatelessWidget {
     final uri = destination;
     final navigate = scope?.navigate;
     final action = onTap ?? linkAction(context, uri, label, navigate: navigate);
+    final face = scope?.face;
+    final button = Button(
+      variant: selected ? ButtonVariant.primary : ButtonVariant.ghost,
+      label: compact ? null : name,
+      semanticLabel: name,
+      icon: icon ?? (compact ? ArcaneIcon.fileText() : null),
+      disabled: disabled,
+      fullWidth: true,
+      size: ButtonSize.sm,
+      onPressed: action,
+      onNavigate: isExternal ? null : navigate,
+    );
     return NavigationAction(
       location: uri,
       external: isExternal,
       tabStop: tabStop,
       selected: selected,
       tooltip: tooltip ?? (compact ? name : null),
-      button: Button(
-        variant: selected ? ButtonVariant.primary : ButtonVariant.ghost,
-        label: compact ? null : name,
-        semanticLabel: name,
-        icon: icon ?? (compact ? ArcaneIcon.fileText() : null),
-        disabled: disabled,
-        fullWidth: true,
-        size: ButtonSize.sm,
-        onPressed: action,
-        onNavigate: isExternal ? null : navigate,
-      ),
+      button: face == null
+          ? button
+          : SidebarButton(
+              face,
+              button,
+              selected: selected,
+              last: identical(scope?.last, this),
+            ),
     );
   }
 }
@@ -325,6 +354,8 @@ class _SubMenuState extends State<ArcaneSidebarSubMenu> {
           _SidebarScope(
             compact,
             scope?.navigate,
+            face: scope?.face,
+            last: w.children.lastOrNull,
             child: Collection(gap: 4, children: w.children),
           ),
       ],

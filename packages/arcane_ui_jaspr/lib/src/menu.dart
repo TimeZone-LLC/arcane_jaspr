@@ -428,10 +428,14 @@ class _MenuState extends h.State<_Menu> {
           show(position: browser.menuOrigin(mouse));
         },
     };
+    final inline =
+        menu.inMenubar &&
+        component.theme.controls?.buttonStyle == a.ButtonStyleId.neon;
     return _el(
       'div',
       css: {
         'width': button.fullWidth ? '100%' : 'fit-content',
+        if (inline) 'line-height': '1.6',
         'max-width': '100%',
       },
       children: [
@@ -449,7 +453,10 @@ class _MenuState extends h.State<_Menu> {
             component.host,
             formContext: _context(context, component.host),
             location: destination,
-            attributes: attributes,
+            attributes: {
+              ...attributes,
+              if (menu.inMenubar) 'data-menubar-trigger': '',
+            },
             events: events,
           ),
         if (open)
@@ -504,3 +511,35 @@ class _MenuState extends h.State<_Menu> {
     );
   }
 }
+
+Map<String, String> _menuTriggerStyle(MenuFace f) => {
+  'display': f.neon && !f.nav ? 'inline-block' : 'flex',
+  'align-items': 'center',
+  'justify-content': 'center',
+  'font-family': _family(f.font),
+  'font-weight': '${f.weight}',
+  'font-size': '${f.size / 16}rem',
+  'line-height': '${f.line / f.size}',
+  'letter-spacing': _px(f.tracking),
+  'text-transform': f.bold && !f.nav ? 'uppercase' : 'none',
+  'background': 'transparent',
+  if (f.neon && !f.nav) ...{
+    'appearance': 'auto',
+    'color-scheme': f.theme.colors.roles?.isDark == true ? 'dark' : 'light',
+    'background-color': 'ButtonFace',
+  },
+  'color': f.nav
+      ? 'var(--muted)'
+      : f.neon
+      ? 'ButtonText'
+      : 'var(--ink)',
+  'border': f.neon && !f.nav ? 'revert' : '${_px(f.edge)} solid transparent',
+  'border-radius': f.neon && !f.nav ? 'revert' : _px(f.radius),
+  'padding': '0 ${_px(f.padding)}',
+  'gap': '4px',
+  'min-height': _px(f.height),
+  'min-width': '0',
+  '--control-rest': 'none',
+  '--control-lift': 'none',
+  '--control-push': 'none',
+};

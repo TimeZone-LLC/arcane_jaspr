@@ -5,6 +5,7 @@ import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:arcane_ui_flutter/src/choice_face.dart';
 import 'package:arcane_ui_flutter/src/calendar.dart';
+import 'package:arcane_ui_flutter/src/sidebar.dart';
 import 'package:arcane_ui_flutter/src/pagination.dart';
 import 'package:arcane_ui_flutter/src/disclosure.dart';
 import 'package:arcane_ui_flutter/src/toggle.dart';
@@ -33,6 +34,7 @@ import 'package:arcane_ui_flutter/src/browsing.dart';
 import 'package:arcane_ui_flutter/src/breadcrumbs.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart';
 import 'package:arcane_ui_flutter/src/labels.dart';
+import 'package:arcane_ui_flutter/src/meters.dart';
 import 'package:arcane_ui_flutter/src/alert.dart';
 import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:arcane_ui_flutter/src/field_face.dart';
@@ -46,8 +48,12 @@ import 'package:flutter/services.dart'
         LengthLimitingTextInputFormatter;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/label_face.dart';
+import 'package:arcane_ui/meter_face.dart';
 import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/sidebar_face.dart';
+import 'package:arcane_ui/card_face.dart';
+import 'package:arcane_ui_flutter/src/card_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:arcane_ui_flutter/src/scene.dart';
 import 'package:arcane_ui_flutter/src/services.dart';
@@ -907,7 +913,7 @@ h.Widget _primitive(
       child: SurfaceAction(
         theme: t,
         onTap: groupDisabled ? null : action,
-        child: ActionContent(child: render(w.child)),
+        child: ActionContent(child: render(w.linkContent(t))),
       ),
     );
   }
@@ -1160,7 +1166,11 @@ h.Widget _primitive(
   if (w is a.Image) return NativeImage(w);
   if (w is a.CardImage) return NativeCardImage(w);
   if (w is a.Card) {
-    final radius = h.BorderRadius.circular(w.borderRadius ?? t.radius);
+    final style = CardFace.resolve(t, w);
+    final radius = h.BorderRadius.circular(
+      style?.radius ?? w.borderRadius ?? t.radius,
+    );
+    final fill = h.Color(style?.background ?? w.background(p));
     final action = groupDisabled
         ? null
         : w.onTap ??
@@ -1170,20 +1180,26 @@ h.Widget _primitive(
                 w.ariaLabel ?? 'link',
                 navigate: w.onNavigate,
               );
+    final padding =
+        _insets(w.padding) ?? h.EdgeInsets.all(style?.padding ?? t.gap * 1.5);
+    final borderWidth = style?.border ?? w.outlineWidth(t);
     final content = h.Padding(
-      padding: _insets(w.padding) ?? h.EdgeInsets.all(t.gap * 1.5),
-      child: render(w.content),
+      padding: style == null
+          ? padding
+          : padding + h.EdgeInsets.all(borderWidth),
+      child: render(style?.content(w) ?? w.content),
     );
-    final borderWidth = w.outlineWidth(t);
     final face = h.Material(
       clipBehavior: w.clipContent ? h.Clip.antiAlias : h.Clip.none,
-      color: h.Color(w.background(p)),
+      color: fill,
       shape: h.RoundedRectangleBorder(
         borderRadius: radius,
         side: borderWidth == 0
             ? h.BorderSide.none
             : h.BorderSide(
-                color: h.Color(w.borderColor?.value ?? t.borderColor),
+                color: h.Color(
+                  style?.edge ?? w.borderColor?.value ?? t.borderColor,
+                ),
                 width: borderWidth,
               ),
       ),
@@ -1200,7 +1216,7 @@ h.Widget _primitive(
                 ? face
                 : SurfaceAction(
                     theme: t,
-                    fill: h.Color(w.background(p)),
+                    fill: fill,
                     onTap: action,
                     borderRadius: radius,
                     child: ActionContent(child: face),
@@ -1214,6 +1230,7 @@ h.Widget _primitive(
             ),
           )
         : card;
+    if (style != null) return decorateCard(style, surface);
     if (!w.castsShadow || t.elevation <= 0) return surface;
     final shadow = h.BoxShadow(
       color: h.Color(t.shadowColor),
@@ -1245,15 +1262,33 @@ h.Widget _primitive(
   }
   if (w is a.ArcaneFormField) return NativeField(w, render);
   if (w is a.FieldLayout) {
-    return fieldLayout(w, render, t.controls?.labelGap ?? 8);
+    return fieldLayout(w, render, t);
   }
   if (w is a.ArcaneFieldLabel) {
-    return fieldLabel(context, w, a.ArcaneFieldScope.maybeOf(c), render);
+    return fieldLabel(
+      context,
+      w,
+      a.ArcaneFieldScope.maybeOf(c),
+      render,
+      t.fieldFace(a.ButtonSize.md),
+    );
   }
   if (w is a.ArcaneFieldDescription) {
-    return w.child != null
-        ? render(w.child!)
-        : h.Text(w.text!, style: h.TextStyle(color: h.Color(p.muted)));
+    if (w.child != null) return render(w.child!);
+    final face = t.fieldFace(a.ButtonSize.md);
+    return h.Text(
+      w.text!,
+      style: face == null
+          ? h.TextStyle(color: h.Color(p.muted))
+          : h.TextStyle(
+              color: h.Color(face.descriptionInk),
+              fontWeight:
+                  h.FontWeight.values[face.descriptionWeight ~/ 100 - 1],
+              fontSize: face.descriptionSize,
+              height: 1.5,
+              letterSpacing: 0,
+            ),
+    );
   }
   if (w is a.ArcaneFieldError) {
     if (!w.hasContent) return const h.SizedBox.shrink();
@@ -1586,6 +1621,21 @@ h.Widget _primitive(
         child: NativeRangeSlider(slider, scope, color, groupDisabled),
       );
     }
+    final face = MeterFace.slider(t, slider);
+    final control = h.Slider(
+      overlayColor: noOverlay,
+      focusNode: scope == null ? null : FieldTarget.of(context),
+      value: slider.effectiveValue,
+      min: slider.min,
+      max: slider.max,
+      divisions: slider.divisions,
+      activeColor: color,
+      semanticFormatterCallback: (n) =>
+          slider.ariaValueText ?? slider.format(n),
+      onChanged: groupDisabled || slider.disabled || slider.onChanged == null
+          ? null
+          : slider.change,
+    );
     return h.Semantics(
       identifier: slider.id ?? scope?.identifier,
       label: slider.ariaLabel ?? scope?.label?.text ?? slider.name,
@@ -1595,31 +1645,25 @@ h.Widget _primitive(
           : SemanticsValidationResult.none,
       child: h.SliderTheme(
         data: theme,
-        child: FieldFeedback(
-          theme: t,
-          enabled:
-              !groupDisabled && !slider.disabled && slider.onChanged != null,
-          child: h.Slider(
-            overlayColor: noOverlay,
-            focusNode: scope == null ? null : FieldTarget.of(context),
-            value: slider.effectiveValue,
-            min: slider.min,
-            max: slider.max,
-            divisions: slider.divisions,
-            activeColor: color,
-            semanticFormatterCallback: (n) =>
-                slider.ariaValueText ?? slider.format(n),
-            onChanged:
-                groupDisabled || slider.disabled || slider.onChanged == null
-                ? null
-                : slider.change,
-          ),
-        ),
+        child: face != null
+            ? MeterSlider(face, control)
+            : FieldFeedback(
+                theme: t,
+                enabled:
+                    !groupDisabled &&
+                    !slider.disabled &&
+                    slider.onChanged != null,
+                child: control,
+              ),
       ),
     );
   }
   if (w is a.ArcaneLoadingSpinner) {
     final paused = t.reducedMotion || h.MediaQuery.disableAnimationsOf(context);
+    final face = MeterFace.resolve(t);
+    if (face != null && w.color == null && w.size == null) {
+      return MeterSpinner(face, w.label, paused);
+    }
     final indicator = h.CircularProgressIndicator(
       value: paused ? .75 : null,
       strokeWidth: (w.diameter / 8).clamp(0.0, 3.0),
@@ -1685,7 +1729,12 @@ h.Widget _primitive(
       ),
     );
   }
+  if (w is MeterBar) return meterBar(w);
   if (w is a.ArcaneCircularProgress) {
+    final face = MeterFace.resolve(t);
+    if (face != null && w.fillColor == null && w.trackColor == null) {
+      return meterCircle(w, face);
+    }
     final diameter = w.size;
     return h.Semantics(
       label: w.label ?? 'Progress',
@@ -2078,6 +2127,7 @@ h.Widget _primitive(
       key: h.ValueKey((w.text, animate)),
     );
   }
+  if (w is EmptyIllustration) return emptyIllustration(w, t);
   if (w is a.AsciiArt) return NativeArt(w, t);
   if (w is a.AsciiFrame) return NativeFrame(w, t, render(w.child));
   if (w is a.AsciiSignal) {
@@ -2321,6 +2371,12 @@ h.Widget _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
+  if (w is a.ChoiceTrigger && w.face != null) {
+    return pickerTrigger(w, w.face!, focusNode, press);
+  }
+  if (w is SidebarButton) {
+    return styledSidebarButton(w, t, render, focusNode, press);
+  }
   final button = w is a.PageButton && w.face != null
       ? styledPageButton(w, t, render, focusNode, press)
       : w is CalendarButton

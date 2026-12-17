@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:arcane_ui/card_face.dart';
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/icons.dart';
 import 'package:arcane_ui/src/runtime.dart';
@@ -34,13 +35,25 @@ class CardCarousel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final child in children)
-              SizedBox(
-                width: math.min(320, bounds.maxWidth * .85),
-                height: height,
-                child: height == null
-                    ? child
-                    : SingleChildScrollView(child: child),
-              ),
+              if (height == null &&
+                  child is Card &&
+                  !child.fillWidth &&
+                  CardFace.resolve(context.theme, child) != null)
+                Container(
+                  key: child.key,
+                  constraints: BoxConstraints(
+                    maxWidth: math.min(320, bounds.maxWidth * .85),
+                  ),
+                  child: child,
+                )
+              else
+                SizedBox(
+                  width: math.min(320, bounds.maxWidth * .85),
+                  height: height,
+                  child: height == null
+                      ? child
+                      : SingleChildScrollView(child: child),
+                ),
           ],
         ),
       ),

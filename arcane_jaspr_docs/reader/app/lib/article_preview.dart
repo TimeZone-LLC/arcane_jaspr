@@ -325,8 +325,18 @@ class _PreviewState extends State<_Preview> {
           when (selected ?? reader?.theme)?.controls?.buttonStyle ==
               ButtonStyleId.ascii =>
         384.0,
-      'chart' => 448.0,
-      'progress' || 'context-menu' || 'dropdown-menu' => 420.0,
+      'chart' => switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
+        ButtonStyleId.minimalism || ButtonStyleId.shadcn => double.infinity,
+        ButtonStyleId.ascii || null => 448.0,
+        _ => null,
+      },
+      'radio-group' => switch ((selected ?? reader?.theme)
+          ?.controls
+          ?.buttonStyle) {
+        ButtonStyleId.neucomic || ButtonStyleId.neubrutalism => double.infinity,
+        _ => null,
+      },
+      'checkbox' || 'progress' || 'context-menu' || 'dropdown-menu' => 420.0,
       'date-picker' => 320.0,
       _ => null,
     };

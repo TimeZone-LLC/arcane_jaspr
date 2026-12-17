@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/tab_face.dart';
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
@@ -60,6 +61,8 @@ class _Tabs extends State<NativeTabBar> {
     if (nodes.isEmpty) return const SizedBox.shrink();
     final active = bar.active;
     final tabStop = bar.tabStop;
+    final face = TabFace.resolve(widget.theme);
+    final gap = face?.gap ?? 8.0;
     final palette = widget.theme.colors;
     final tabButtons = <Widget>[];
     for (final (i, item) in bar.tabs.indexed) {
@@ -81,33 +84,41 @@ class _Tabs extends State<NativeTabBar> {
           child: OutlinedButton(
             focusNode: nodes[i],
             onPressed: press,
-            style: OutlinedButton.styleFrom(
-              overlayColor: Colors.transparent,
-              minimumSize: Size(
-                widget.theme.targetSize,
-                widget.theme.targetSize,
-              ),
-              backgroundBuilder: buttonFeedback(
-                widget.theme,
-                variant,
-                borderWidth: 1,
-              ),
-              backgroundColor: Color(palette.fill(variant)),
-              foregroundColor: Color(palette.foreground(variant)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(widget.theme.radius),
-              ),
-              side: BorderSide(
-                color: Color(selected ? palette.accent : palette.muted),
-              ),
-            ),
+            style: face == null
+                ? OutlinedButton.styleFrom(
+                    overlayColor: Colors.transparent,
+                    minimumSize: Size(
+                      widget.theme.targetSize,
+                      widget.theme.targetSize,
+                    ),
+                    backgroundBuilder: buttonFeedback(
+                      widget.theme,
+                      variant,
+                      borderWidth: 1,
+                    ),
+                    backgroundColor: Color(palette.fill(variant)),
+                    foregroundColor: Color(palette.foreground(variant)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(widget.theme.radius),
+                    ),
+                    side: BorderSide(
+                      color: Color(selected ? palette.accent : palette.muted),
+                    ),
+                  )
+                : _tabButton(face, selected),
             child: Wrap(
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 6,
               children: [
                 if (item.icon != null) widget.render(item.icon!),
-                Text(item.caption),
+                Text(
+                  face?.ascii == true && selected
+                      ? '[ ${item.caption} ]'
+                      : face?.comic == true
+                      ? item.caption.toUpperCase()
+                      : item.caption,
+                ),
               ],
             ),
           ),
@@ -117,7 +128,7 @@ class _Tabs extends State<NativeTabBar> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: face?.panelGap ?? 16,
       children: [
         Semantics(
           role: SemanticsRole.tabBar,
@@ -131,7 +142,15 @@ class _Tabs extends State<NativeTabBar> {
             child: LayoutBuilder(
               builder: (context, bounds) {
                 if (!bar.fill || !bounds.hasBoundedWidth) {
-                  return Wrap(spacing: 8, runSpacing: 8, children: tabButtons);
+                  return _strip(
+                    face,
+                    Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: tabButtons,
+                    ),
+                  );
                 }
                 final min = MediaQuery.textScalerOf(context).scale(100);
                 final count = ((bounds.maxWidth + 8) / (min + 8)).floor().clamp(
@@ -158,12 +177,80 @@ class _Tabs extends State<NativeTabBar> {
             label: bar.tabs[active].caption,
             child: KeyedSubtree(
               key: ValueKey(active),
-              child: widget.render(bar.panel!),
+              child: face?.classic == true
+                  ? Container(
+                      color: Color(face!.palette.card),
+                      padding: const EdgeInsets.all(13.6),
+                      child: widget.render(bar.panel!),
+                    )
+                  : widget.render(bar.panel!),
             ),
           ),
       ],
     );
   }
+}
+
+Widget _strip(TabFace? face, Widget child) {
+  if (face == null) return child;
+  return Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Container(
+      constraints: BoxConstraints(minHeight: face.modern ? 36 : 0),
+      padding: EdgeInsets.all(face.inset),
+      decoration: BoxDecoration(
+        color: Color(face.frameFill),
+        borderRadius: BorderRadius.circular(face.frameRadius),
+        border: face.frame > 0
+            ? Border.all(color: Color(face.palette.border), width: face.frame)
+            : null,
+      ),
+      child: child,
+    ),
+  );
+}
+
+ButtonStyle _tabButton(TabFace face, bool selected) {
+  final border = face.edge == 0
+      ? BorderSide.none
+      : BorderSide(color: Color(face.border(selected)), width: face.edge);
+  return OutlinedButton.styleFrom(
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    elevation: 0,
+    minimumSize: Size(0, face.height(selected)),
+    padding: EdgeInsets.symmetric(
+      horizontal: face.horizontal(selected) + face.edge,
+    ),
+    backgroundColor: Color(face.fill(selected)),
+    foregroundColor: Color(face.ink(selected)),
+    overlayColor: Colors.transparent,
+    splashFactory: NoSplash.splashFactory,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(face.radius),
+    ),
+    side: border,
+    textStyle: TextStyle(
+      fontFamily: face.font,
+      fontSize: face.fontSize,
+      letterSpacing: face.comic ? .585 : 0,
+      fontWeight: FontWeight.values[face.weight ~/ 100 - 1],
+      height: face.lineHeight / face.fontSize,
+    ),
+  ).copyWith(
+    side: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: Color(face.palette.ring), width: 2)
+          : border,
+    ),
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (states) => Color(
+        states.contains(WidgetState.pressed) ||
+                states.contains(WidgetState.hovered) && !selected
+            ? face.palette.muted
+            : face.fill(selected),
+      ),
+    ),
+  );
 }
 
 class NativeScrollArea extends StatefulWidget {

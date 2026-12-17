@@ -234,3 +234,172 @@ class _FieldEdges extends CustomPainter {
   bool shouldRepaint(_FieldEdges old) =>
       old.face != face || old.edge != edge || old.focused != focused;
 }
+
+/// Preserve dialog keyboard navigation and expose clearing as an independent
+/// action rather than consuming the trailing tap inside the dialog button.
+Widget pickerTrigger(
+  a.ChoiceTrigger trigger,
+  a.PickerFace face,
+  FocusNode? focus,
+  VoidCallback? open,
+) {
+  final f = face.field;
+  final enabled = open != null;
+  final shrink = face.inline || f.ascii && face.date;
+  final winMenu = f.classic && !face.date;
+  Widget mark = Text(
+    face.glyph,
+    style: TextStyle(
+      fontFamily: face.iconFont ? 'ArcaneLucide' : f.font,
+      package: face.iconFont ? 'arcane_ui_flutter' : null,
+      fontSize: winMenu ? 10 : face.iconSize,
+      height: 1,
+      color: Color(
+        face.inline
+            ? 0xff000000
+            : f.classic || f.comic || f.ascii && face.date
+            ? f.ink
+            : f.palette.mutedForeground,
+      ),
+    ),
+  );
+  if (winMenu) {
+    mark = Container(
+      width: 18,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Color(f.palette.card),
+        border: const Border(
+          top: BorderSide(color: Colors.white),
+          left: BorderSide(color: Colors.white),
+          bottom: BorderSide(),
+          right: BorderSide(),
+        ),
+      ),
+      child: mark,
+    );
+  }
+  Widget bracket(String value) => Text(
+    value,
+    style: TextStyle(
+      fontFamily: f.font,
+      color: Color(f.palette.primary),
+      fontSize: 22,
+    ),
+  );
+  Widget body = Padding(
+    padding: EdgeInsets.only(
+      left: f.ascii ? 0 : face.padding + f.borderWidth,
+      right: f.ascii
+          ? 0
+          : winMenu
+          ? 2
+          : face.padding + f.borderWidth,
+    ),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: face.height),
+      child: Row(
+        mainAxisSize: shrink ? MainAxisSize.min : MainAxisSize.max,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (f.ascii) bracket('['),
+          Flexible(
+            fit: shrink ? FlexFit.loose : FlexFit.tight,
+            child: Text(
+              trigger.label!,
+              style: TextStyle(
+                fontFamily: face.inline ? 'Arial' : f.font,
+                fontSize: face.size,
+                color: Color(face.inline ? 0xff000000 : f.ink),
+                fontWeight: FontWeight.values[face.weight ~/ 100 - 1],
+                letterSpacing: 0,
+              ),
+            ),
+          ),
+          if (f.ascii && face.date) const SizedBox(width: 10),
+          mark,
+          if (f.ascii) bracket(']'),
+        ],
+      ),
+    ),
+  );
+  if (face.inline) {
+    body = DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color(face.fill),
+        border: Border.all(color: Colors.grey),
+      ),
+      child: body,
+    );
+  }
+  Widget button = Semantics(
+    label: trigger.accessibleName,
+    button: true,
+    enabled: enabled,
+    expanded: trigger.expanded,
+    onTap: open,
+    excludeSemantics: true,
+    child: InkWell(onTap: open, focusNode: focus, child: body),
+  );
+  if (!f.ascii && !face.inline) {
+    button = StyledField(
+      face: f,
+      enabled: enabled,
+      fillColor: Color(face.fill),
+      edgeColor: Color(face.edge),
+      child: button,
+    );
+  }
+  final control = Stack(
+    children: [
+      button,
+      if (face.clear != null)
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: face.inline ? 16 : 36,
+          child: Semantics(
+            label: 'Clear date',
+            button: true,
+            child: InkWell(onTap: enabled ? face.clear : null),
+          ),
+        ),
+    ],
+  );
+  final caption = face.caption;
+  final content = Flex(
+    mainAxisSize: MainAxisSize.min,
+    direction: face.inline ? Axis.horizontal : Axis.vertical,
+    crossAxisAlignment: face.inline
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start,
+    spacing: face.gap,
+    children: [
+      if (caption != null)
+        ExcludeSemantics(
+          child: Text(
+            face.uppercase ? caption.toUpperCase() : caption,
+            style: TextStyle(
+              fontSize: face.labelSize,
+              fontFamily: face.labelFont,
+              letterSpacing: face.tracking,
+              fontWeight: FontWeight.values[face.labelWeight ~/ 100 - 1],
+              height: face.labelLine / face.labelSize,
+              color: Color(face.labelInk),
+            ),
+          ),
+        ),
+      if (face.inline) Flexible(child: control) else control,
+    ],
+  );
+  if (face.date && f.classic) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      heightFactor: 1,
+      child: SizedBox(width: 192, child: content),
+    );
+  }
+  return content;
+}

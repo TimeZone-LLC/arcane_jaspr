@@ -440,6 +440,46 @@ class ArcaneItem extends Widget {
   final String? href;
   final bool external;
   final ValueChanged<Uri>? onNavigate;
+  Widget linkContent(ArcaneTheme theme) {
+    final sheet = theme.controls?.buttonStyle;
+    final text = child;
+    if (sheet == null ||
+        text is! Text ||
+        text.style != null ||
+        text.role != TextRole.inline ||
+        text.color != null ||
+        text.heading ||
+        text.size != null ||
+        text.weight != null ||
+        text.key != null) {
+      return child;
+    }
+    final bold =
+        sheet == ButtonStyleId.neucomic || sheet == ButtonStyleId.neubrutalism;
+    final ink = bold
+        ? theme.colors.ink
+        : sheet == ButtonStyleId.ascii
+        ? theme.colors.accent
+        : theme.colors.roles?.isDark == true
+        ? 0xff9e9eff
+        : 0xff0000ee;
+    return Text(
+      text.data,
+      style: text
+          .resolve(theme)
+          .copyWith(
+            color: Color(ink),
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            decoration: TextDecoration.underline,
+          ),
+      selectable: text.selectable,
+      maxLines: text.maxLines,
+      textAlign: text.textAlign,
+      whiteSpace: text.whiteSpace,
+      softWrap: text.softWrap,
+    );
+  }
+
   const ArcaneItem({
     required this.child,
     this.href,

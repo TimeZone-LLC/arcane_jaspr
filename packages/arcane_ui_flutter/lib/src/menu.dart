@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/menu_face.dart';
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -308,7 +309,14 @@ class _NativeMenuState extends State<NativeMenu> {
     final menu = widget.menu;
     final contextual = menu is a.ArcaneContextMenu;
     final source = menu.trigger;
-    final child = contextual && source is! a.Button
+    final child = menu.inMenubar && widget.theme.controls?.buttonStyle != null
+        ? _triggerFace(
+            MenuFace(widget.theme),
+            menu.triggerButton(toggle).label ?? '',
+            trigger,
+            enabled ? toggle : null,
+          )
+        : contextual && source is! a.Button
         ? Focus(
             focusNode: trigger,
             canRequestFocus: enabled,
@@ -559,8 +567,83 @@ class _NativeNavDropdownState extends State<NativeNavDropdown> {
       ],
       builder: (context, controller, _) => Semantics(
         expanded: controller.isOpen,
-        child: watch(widget.trigger(w.trigger(toggle), trigger), launch: true),
+        child: watch(
+          widget.theme.controls?.buttonStyle == null
+              ? widget.trigger(w.trigger(toggle), trigger)
+              : _triggerFace(
+                  MenuFace(widget.theme, nav: true),
+                  w.label,
+                  trigger,
+                  widget.disabled ? null : toggle,
+                ),
+          launch: true,
+        ),
       ),
     );
   }
+}
+
+Widget _triggerFace(
+  MenuFace f,
+  String label,
+  FocusNode node,
+  VoidCallback? press,
+) {
+  final colors = f.theme.colors;
+  return TextButton(
+    focusNode: node,
+    onPressed: press,
+    style:
+        TextButton.styleFrom(
+          splashFactory: NoSplash.splashFactory,
+          overlayColor: Colors.transparent,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: Size(0, f.height),
+          padding: EdgeInsets.symmetric(horizontal: f.padding + f.edge),
+          foregroundColor: Color(f.nav ? colors.muted : colors.ink),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(f.radius),
+          ),
+          textStyle: TextStyle(
+            fontFamily: f.font,
+            fontSize: f.size,
+            fontWeight: FontWeight.values[f.weight ~/ 100 - 1],
+            height: f.line / f.size,
+            letterSpacing: f.tracking,
+          ),
+        ).copyWith(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed)
+                ? Color(colors.roles?.muted ?? colors.surface)
+                : f.neon && !f.nav
+                ? Color(colors.surface)
+                : Colors.transparent,
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.focused)
+                ? BorderSide(color: Color(colors.focusRing), width: 2)
+                : BorderSide.none,
+          ),
+        ),
+    child: Wrap(
+      spacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(f.caption(label)),
+        if (f.nav)
+          ExcludeSemantics(
+            child: Text(
+              a.ArcaneIcon.chevronDown().character,
+              style: const TextStyle(
+                fontFamily: 'ArcaneLucide',
+                fontSize: 12,
+                height: 1,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }

@@ -5,8 +5,13 @@ import 'dart:typed_data';
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/label_face.dart';
+import 'package:arcane_ui/meter_face.dart';
+import 'package:arcane_ui/tab_face.dart';
+import 'package:arcane_ui/menu_face.dart';
 import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/sidebar_face.dart';
+import 'package:arcane_ui/card_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:jaspr/jaspr.dart' as h;
 import 'package:jaspr/dom.dart' as dom;
@@ -17,6 +22,7 @@ import 'package:arcane_ui_jaspr/src/stub.dart'
 
 part 'src/avatar.dart';
 part 'src/labels.dart';
+part 'src/meters.dart';
 part 'src/alert.dart';
 part 'src/breadcrumbs.dart';
 part 'src/structure.dart';
@@ -27,9 +33,12 @@ part 'src/gestures.dart';
 part 'src/interactions.dart';
 part 'src/choices.dart';
 part 'src/calendar.dart';
+part 'src/sidebar.dart';
+part 'src/card_face.dart';
 part 'src/pagination.dart';
 part 'src/disclosure.dart';
 part 'src/toggle.dart';
+part 'src/tabs.dart';
 part 'src/fields.dart';
 part 'src/floating.dart';
 part 'src/gallery.dart';
@@ -468,7 +477,10 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
             _css +
                 _interactionCss +
                 _choiceCss +
+                _meterCss +
                 _calendarCss +
+                _sidebarCss +
+                _cardCss +
                 _paginationCss +
                 _disclosureCss +
                 _toggleCss +
@@ -513,8 +525,8 @@ const _css = """
 .arcane-ui button:disabled{cursor:default;opacity:.6}
 .arcane-ui :focus-visible{outline:var(--control-focus);outline-offset:var(--control-focus-offset)}
 .arcane-ui .field-layout{display:grid;gap:var(--control-label-gap,8px);align-items:start}
-.arcane-ui [data-orientation=horizontal]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),48%) minmax(0,1fr)}
-@container (min-width:28rem){.arcane-ui [data-orientation=responsive]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),48%) minmax(0,1fr)}}
+.arcane-ui [data-orientation=horizontal]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),var(--label-limit,48%)) minmax(0,1fr)}
+@container (min-width:28rem){.arcane-ui [data-orientation=responsive]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),var(--label-limit,48%)) minmax(0,1fr)}}
 @container (min-width:28rem){.arcane-ui .definition-row{grid-template-columns:var(--key-width) minmax(0,1fr)}}
 .arcane-ui label{display:flex;flex-direction:column;gap:6px}
 .arcane-ui .check{flex-direction:row;align-items:center;cursor:pointer;min-height:var(--target)}
@@ -616,6 +628,10 @@ h.Component _primitive(
         'display': w.mainAxisSize == a.MainAxisSize.min && !stretchWidth
             ? 'inline-flex'
             : 'flex',
+        // An inline flex baseline taken from a zero-height toast host
+        // otherwise reserves a full line above the first visible control.
+        if (w.mainAxisSize == a.MainAxisSize.min && !stretchWidth)
+          'vertical-align': 'top',
         'flex-direction': direction.css,
         'gap': _px(w.effectiveSpacing),
         'align-items': cross.css,
@@ -891,7 +907,7 @@ h.Component _primitive(
       },
       css: {'display': 'block', 'color': 'inherit', 'text-decoration': 'none'},
       events: {if (local) 'click': _localNavigation(uri, w.onNavigate!)},
-      children: [render(w.child)],
+      children: [render(w.linkContent(t))],
     );
   }
   if (w is a.CommandRegion) {
@@ -1244,6 +1260,7 @@ h.Component _primitive(
   }
   if (w is a.CardImage) return _CardImage(w);
   if (w is a.Card) {
+    final style = CardFace.resolve(t, w);
     final destination = w.destination;
     final local =
         destination != null && !destination.hasScheme && w.onNavigate != null;
@@ -1256,6 +1273,7 @@ h.Component _primitive(
           ? 'section'
           : 'button',
       attrs: {
+        if (style != null) 'data-card-style': style.style.name,
         if (w.onTap != null) 'type': 'button',
         if (interactive) 'data-arcane-control': 'card',
         if (w.pressed != null) 'aria-pressed': '${w.pressed}',
@@ -1288,12 +1306,16 @@ h.Component _primitive(
         if (w.castsShadow && t.elevation > 0)
           (interactive ? '--card-shadow' : 'box-shadow'):
               '0 0 ${t.shadowBlur}px ${t.shadowSpread}px ${_color(t.shadowColor)}',
+        if (style != null) ..._cardStyle(style, w, interactive),
       },
       events: {
         if (local) 'click': _localNavigation(destination, w.onNavigate!),
         if (w.onTap != null) 'click': (_) => w.onTap!(),
       },
-      children: [render(w.content)],
+      children: [
+        if (style?.ascii == true) _frameEdges(),
+        render(style?.content(w) ?? w.content),
+      ],
     );
   }
   if (w is a.ArcaneFieldSet) {
@@ -1331,6 +1353,7 @@ h.Component _primitive(
   if (w is a.FieldLayout) {
     final scope = a.ArcaneFieldScope.maybeOf(c);
     final grouped = scope?.grouped == true;
+    final styled = t.fieldFace(a.ButtonSize.md) != null;
     return _el(
       grouped ? 'fieldset' : 'div',
       attrs: {
@@ -1356,7 +1379,13 @@ h.Component _primitive(
           'div',
           classes: 'field-layout',
           css: {
-            '--label-width': w.labelWidth == null ? '32%' : _px(w.labelWidth!),
+            '--label-width': w.labelWidth != null
+                ? _px(w.labelWidth!)
+                : styled
+                ? 'calc(50% + 12px)'
+                : '32%',
+            if (styled && w.labelWidth == null) '--label-limit': '55%',
+            if (styled) 'gap': '12px',
           },
           children: [if (w.label != null) render(w.label!), render(w.content)],
         ),
@@ -1367,6 +1396,7 @@ h.Component _primitive(
     final scope = a.ArcaneFieldScope.maybeOf(c);
     final groupLabel = identical(scope?.label, w) ? scope?.groupLabelId : null;
     final target = w.forId ?? scope?.controlId;
+    final face = t.fieldFace(a.ButtonSize.md);
     return _el(
       'div',
       css: {
@@ -1379,7 +1409,16 @@ h.Component _primitive(
         _el(
           groupLabel == null ? 'label' : 'span',
           attrs: {if (groupLabel != null) 'id': groupLabel else 'for': ?target},
-          css: {'flex-direction': 'row', 'font-weight': '600'},
+          css: {
+            'flex-direction': 'row',
+            'font-weight': '${face?.formLabelWeight ?? 600}',
+            if (face != null) ...{
+              'font-family': _family(face.comic ? face.font : face.labelFont),
+              'font-size': '${face.formLabelSize / 16}rem',
+              'line-height': '${face.formLabelHeight}',
+              if (face.comic) 'text-transform': 'uppercase',
+            },
+          },
           children: [
             if (w.text != null) text(w.text!) else render(w.child!),
             if (w.required)
@@ -1396,10 +1435,18 @@ h.Component _primitive(
     );
   }
   if (w is a.ArcaneFieldDescription) {
+    final face = t.fieldFace(a.ButtonSize.md);
     return _el(
       'div',
       attrs: {'id': ?a.ArcaneFieldScope.maybeOf(c)?.idOf(w) ?? w.id},
-      css: {'color': _color(p.muted)},
+      css: {
+        'color': _color(face?.descriptionInk ?? p.muted),
+        if (face != null) ...{
+          'font-size': '${face.descriptionSize / 16}rem',
+          'font-weight': '${face.descriptionWeight}',
+          'line-height': '1.5',
+        },
+      },
       children: [if (w.text != null) text(w.text!) else render(w.child!)],
     );
   }
@@ -1621,6 +1668,14 @@ h.Component _primitive(
   if (w is a.ArcaneDropdownMenu) return _Menu(w, host, t);
   if (w is a.Button) {
     final scope = a.ArcaneFieldScope.forControl(c, w);
+    if (w is a.ChoiceTrigger && w.face != null) {
+      return _pickerTrigger(
+        w,
+        w.face!,
+        _fieldAttributes(scope, w.id),
+        scope?.disabled == true,
+      );
+    }
     final destination = scope?.disabled == true ? null : w.destination;
     return _button(
       w,
@@ -1704,6 +1759,8 @@ h.Component _primitive(
       );
     }
 
+    final face = MeterFace.slider(t, slider);
+    if (face != null) return _meterSlider(slider, face, thumb());
     if (!slider.isRange) return thumb();
     return _el(
       'div',
@@ -1716,6 +1773,10 @@ h.Component _primitive(
     );
   }
   if (w is a.ArcaneLoadingSpinner) {
+    final face = MeterFace.resolve(t);
+    if (face != null && w.color == null && w.size == null) {
+      return _meterSpinner(w, face);
+    }
     final ink = _color(w.color?.value ?? p.progressInk(p.accent));
     final track = _color(p.progressTrack);
     final stroke = _px(math.min(w.diameter / 8, 3));
@@ -1779,7 +1840,12 @@ h.Component _primitive(
       ],
     );
   }
+  if (w is MeterBar) return _meterBar(w);
   if (w is a.ArcaneCircularProgress) {
+    final face = MeterFace.resolve(t);
+    if (face != null && w.fillColor == null && w.trackColor == null) {
+      return _meterCircle(w, face);
+    }
     final color = _color(w.fillColor?.value ?? p.progressInk(p.accent));
     final track = _color(w.trackColor?.value ?? p.progressTrack);
     return _el(
@@ -2014,6 +2080,7 @@ h.Component _primitive(
         describedBy: isSwitch ? w.describedBy : null,
       );
       final change = control.disabled ? null : w.onChanged;
+      final inlineHelp = !isSwitch && skin != null && w.description != null;
       final input = _el(
         'input',
         attrs: {
@@ -2021,7 +2088,10 @@ h.Component _primitive(
           'type': 'checkbox',
           if (isSwitch) 'role': 'switch',
           if (skin != null) 'data-choice': skin.name,
-          if (w.ariaLabel != null) 'aria-label': w.ariaLabel!,
+          if (w.ariaLabel != null)
+            'aria-label': w.ariaLabel!
+          else if (inlineHelp && w.label.isNotEmpty)
+            'aria-label': w.label,
           if (w.group != null) 'name': w.group!,
           if (w.itemValue != null) 'value': w.itemValue!,
           // Jaspr writes the live property in the browser. In server HTML
@@ -2058,10 +2128,26 @@ h.Component _primitive(
         children: [
           if (labelFirst) text(w.label),
           input,
-          if (!labelFirst && w.label.isNotEmpty) text(w.label),
+          if (inlineHelp)
+            _el(
+              'span',
+              children: [
+                text(w.label),
+                _el(
+                  'small',
+                  attrs: {'id': '${control.id}-help'},
+                  css: {'display': 'block', 'color': 'var(--muted)'},
+                  children: [text(w.description!)],
+                ),
+              ],
+            )
+          else if (!labelFirst && w.label.isNotEmpty)
+            text(w.label),
         ],
       );
-      return w.description == null ? label : control.wrap(null, label);
+      return inlineHelp || w.description == null
+          ? label
+          : control.wrap(null, label);
     });
   }
 
@@ -2187,6 +2273,7 @@ h.Component _primitive(
       key: h.ValueKey((w.text, animate)),
     );
   }
+  if (w is EmptyIllustration) return _emptyIllustration(w, t);
   if (w is a.AsciiArt) {
     if (w.lettering case final letters?) {
       return _el(
@@ -3214,6 +3301,7 @@ class _TabBarState extends h.State<_TabBar> {
     final bar = component.bar;
     final active = bar.active;
     final tabStop = bar.tabStop;
+    final face = TabFace.resolve(component.theme);
     final palette = component.theme.colors;
     if (bar.tabs.isEmpty) return _el('div');
     h.Component tab(int i, a.ArcaneTabBarItem item) {
@@ -3235,6 +3323,7 @@ class _TabBarState extends h.State<_TabBar> {
         css: {
           'color': _color(palette.foreground(variant)),
           'background': _color(palette.fill(variant)),
+          if (face != null) ..._tabStyle(face, selected),
           if (bar.fill) 'flex': '1 1 100px',
         },
         events: {
@@ -3257,25 +3346,44 @@ class _TabBarState extends h.State<_TabBar> {
         },
         children: [
           if (item.icon != null) component.host.render(item.icon!),
+          if (selected && face?.ascii == true)
+            _el(
+              'span',
+              attrs: {'aria-hidden': 'true'},
+              children: const [h.Component.text('[')],
+            ),
           h.Component.text(item.caption),
+          if (selected && face?.ascii == true)
+            _el(
+              'span',
+              attrs: {'aria-hidden': 'true'},
+              children: const [h.Component.text(']')],
+            ),
         ],
       );
     }
 
     return _el(
       'div',
-      css: {'display': 'grid', 'gap': '16px'},
+      css: {
+        'display': 'grid',
+        'gap': _px(face?.panelGap ?? 16),
+        'grid-template-columns': 'minmax(0,1fr)',
+      },
       children: [
         _el(
           'div',
           attrs: {'role': 'tablist', 'aria-label': ?bar.label},
-          css: {'display': 'flex', 'flex-wrap': 'wrap', 'gap': '8px'},
+          css: face != null
+              ? _tabStrip(face, bar.fill)
+              : {'display': 'flex', 'flex-wrap': 'wrap', 'gap': '8px'},
           children: [for (final (i, item) in bar.tabs.indexed) tab(i, item)],
         ),
         if (bar.panel != null && active >= 0)
           _el(
             'div',
             key: h.ValueKey(active),
+            css: face == null ? {} : _tabPanel(face),
             attrs: {
               'role': 'tabpanel',
               'id': '$id-panel',
@@ -3309,10 +3417,21 @@ h.Component _button(
   final p = t.colors;
   const text = h.Component.text;
 
+  final menu =
+      t.controls?.buttonStyle != null &&
+          (attributes.containsKey('data-nav-trigger') ||
+              attributes.containsKey('data-menubar-trigger'))
+      ? MenuFace(t, nav: attributes.containsKey('data-nav-trigger'))
+      : null;
   final page = w is a.PageButton ? w.face : null;
-  final icon = w.loading ? null : w.icon;
+  final icon = w.loading
+      ? null
+      : menu?.nav == true
+      ? a.ArcaneIcon.chevronDown(size: a.IconSize.xs)
+      : w.icon;
   final face =
       page == null &&
+          w is! SidebarButton &&
           w is! CalendarButton &&
           w is! ToggleFace &&
           icon == null &&
@@ -3346,6 +3465,10 @@ h.Component _button(
       else
         'href': location.toString(),
       'data-arcane-control': w.variant.name,
+      if (w is SidebarButton) ...{
+        'data-sidebar-item': w.face.style.name,
+        if (w.tree) 'data-sidebar-tree': '',
+      },
       if (w is CalendarButton) ...{
         'data-calendar': w.face.style.name,
         if (w.today) 'aria-current': 'date',
@@ -3407,8 +3530,12 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
-      if (w is a.PageButton && page != null)
+      if (menu != null)
+        ..._menuTriggerStyle(menu)
+      else if (w is a.PageButton && page != null)
         ..._pageButton(w)
+      else if (w is SidebarButton)
+        ..._sidebarButton(w)
       else if (w is CalendarButton)
         ..._calendarButton(w)
       else if (w is ToggleFace)

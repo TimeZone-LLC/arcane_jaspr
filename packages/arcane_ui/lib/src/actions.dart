@@ -108,12 +108,18 @@ class ArcaneMenubar extends StatelessWidget {
     super.key,
   });
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 4,
-    runSpacing: 4,
-    children: [
+  Widget build(BuildContext context) {
+    final id = context.theme.controls?.buttonStyle;
+    final palette = context.theme.colors.roles;
+    final classic = id == ButtonStyleId.win95,
+        ascii = id == ButtonStyleId.ascii,
+        neon = id == ButtonStyleId.neon;
+    final modern = id == ButtonStyleId.shadcn || id == ButtonStyleId.minimalism;
+    final brutal = id == ButtonStyleId.neubrutalism;
+    final items = [
       for (final (index, menu) in menus.indexed)
         ArcaneDropdownMenu(
+          inMenubar: true,
           isOpen: onMenuChange == null && openMenuIndex == null
               ? null
               : openMenuIndex == index,
@@ -126,8 +132,52 @@ class ArcaneMenubar extends StatelessWidget {
           trigger: Button.ghost(label: menu.label),
           items: menu.items,
         ),
-    ],
-  );
+    ];
+    if (neon) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final item in items)
+            Container(
+              constraints: const BoxConstraints(minHeight: 25.6),
+              child: item,
+            ),
+        ],
+      );
+    }
+    final group = Wrap(
+      spacing: classic
+          ? 0
+          : ascii
+          ? 5.78
+          : 4,
+      runSpacing: 4,
+      children: items,
+    );
+    if (id == null || palette == null || ascii) return group;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: classic ? 1 : 4,
+        vertical: classic
+            ? 1
+            : modern || brutal
+            ? 3
+            : 4,
+      ),
+      decoration: BoxDecoration(
+        color: classic
+            ? Color(palette.card)
+            : modern
+            ? Color(palette.background)
+            : null,
+        borderRadius: id == ButtonStyleId.shadcn ? Radius.md : Radius.none,
+        border: modern || brutal
+            ? Border.all(color: Color(palette.border), width: brutal ? 2 : 1)
+            : null,
+      ),
+      child: group,
+    );
+  }
 }
 
 class ArcaneMegaMenuSection {

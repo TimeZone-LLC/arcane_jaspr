@@ -14,7 +14,9 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
   'font-weight': '${f.weight}',
   'font-size': '${f.fontSize / 16}rem',
   'line-height': '${f.lineHeight / f.fontSize}',
-  'min-height': '${f.height / 16}rem',
+  'min-height': f.classic && !f.select && !f.multiline
+      ? 'max(${f.height / 16}rem,var(--field-editor-min,0px))'
+      : '${f.height / 16}rem',
   if (!f.multiline) 'height': '${f.height / 16}rem',
   'color': _color(f.ink),
   'background': _color(f.fill),
@@ -81,6 +83,7 @@ final _fieldCss =
 .arcane-ui [data-field=shadcn] :is(input,textarea,select):focus{
   box-shadow:0 1px 2px #0000000d,0 0 0 3px color-mix(in srgb,var(--field-focus) 50%,transparent)
 }
+.arcane-ui .field-layout [data-field=win95] input:not([data-digit]){--field-editor-min:2rem}
 .arcane-ui [data-field=win95] :is(input,textarea,select):focus{
   outline:1px dotted currentColor;outline-offset:-4px
 }
@@ -127,3 +130,164 @@ final _fieldCss =
   content:"▾" / "";display:grid;place-items:center
 }
 ''';
+
+h.Component _pickerTrigger(
+  a.ChoiceTrigger control,
+  a.PickerFace face,
+  Map<String, String> attrs,
+  bool disabled,
+) {
+  final f = face.field;
+  final off = disabled || !control.enabled;
+  final clear = face.clear;
+  final winMenu = f.classic && !face.date;
+  final shrink = face.inline || f.ascii && face.date;
+  final marker = _el(
+    'span',
+    attrs: {'aria-hidden': 'true'},
+    css: {
+      'font-family': face.iconFont ? 'ArcaneLucide' : _family(f.font),
+      'font-size': winMenu ? '10px' : _px(face.iconSize),
+      'line-height': '1',
+      'color': face.inline
+          ? 'inherit'
+          : _color(
+              f.classic || f.comic || f.ascii && face.date
+                  ? f.ink
+                  : f.palette.mutedForeground,
+            ),
+      if (winMenu) ...{
+        'display': 'grid',
+        'place-items': 'center',
+        'width': '18px',
+        'height': '26px',
+        'background': _color(f.palette.card),
+        'box-shadow': 'inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf',
+      },
+    },
+    children: [h.Component.text(face.glyph)],
+  );
+  h.Component bracket(String symbol) => _el(
+    'span',
+    attrs: {'aria-hidden': 'true'},
+    css: {'color': _color(f.palette.primary), 'font-size': '22px'},
+    children: [h.Component.text(symbol)],
+  );
+  return _el(
+    'div',
+    css: {
+      'display': 'flex',
+      'flex-direction': face.inline ? 'row' : 'column',
+      'align-items': face.inline ? 'baseline' : 'flex-start',
+      'flex-wrap': 'wrap',
+      'width': face.date && f.classic ? 'min(100%,192px)' : '100%',
+      'gap': _px(face.gap),
+    },
+    children: [
+      if (face.caption != null)
+        _el(
+          'span',
+          css: {
+            'font-family': _family(face.labelFont),
+            'font-size': _px(face.labelSize),
+            'line-height': '${face.labelLine / face.labelSize}',
+            'font-weight': '${face.labelWeight}',
+            'letter-spacing': _px(face.tracking),
+            'color': _color(face.labelInk),
+            if (face.uppercase) 'text-transform': 'uppercase',
+          },
+          children: [h.Component.text(face.caption!)],
+        ),
+      _el(
+        'div',
+        css: {
+          'position': 'relative',
+          'max-width': '100%',
+          if (!shrink) 'width': '100%',
+        },
+        children: [
+          _el(
+            'button',
+            attrs: {
+              ...attrs,
+              'type': 'button',
+              'aria-haspopup': 'dialog',
+              'aria-expanded': '${control.expanded}',
+              'aria-label': control.accessibleName!,
+              if (control.expanded) 'aria-controls': ?control.dialogId,
+              if (off) 'disabled': '',
+            },
+            css: {
+              ..._fieldStyle(f),
+              'display': 'flex',
+              'align-items': 'center',
+              'justify-content': 'space-between',
+              'width': '100%',
+              'height': 'auto',
+              'min-height': _px(face.height),
+              'padding': f.ascii
+                  ? '0'
+                  : winMenu
+                  ? '2px 2px 2px 6px'
+                  : '0 ${_px(face.padding)}',
+              'gap': f.ascii || face.inline ? '0' : '8px',
+              'font-size': _px(face.size),
+              'font-weight': '${face.weight}',
+              'background': _color(face.fill),
+              '--field-edge': _color(face.edge),
+              if (f.shadcn) 'box-shadow': '0 1px 2px #0000000d',
+              if (f.brutal)
+                'box-shadow':
+                    'var(--field-shift) var(--field-shift) var(--field-shadow)',
+              if (face.inline) ...{
+                'appearance': 'auto',
+                'color-scheme': f.palette.isDark ? 'dark' : 'light',
+                'border': 'revert',
+                'border-radius': 'revert',
+                'background': 'ButtonFace',
+                'font-family': 'Arial',
+                'line-height': 'normal',
+                'color': 'ButtonText',
+              },
+              'text-align': 'start',
+            },
+            events: {if (!off) 'click': (_) => control.onPressed?.call()},
+            children: [
+              if (f.ascii) bracket('['),
+              _el(
+                'span',
+                css: {'flex': '1 1 auto', 'overflow-wrap': 'anywhere'},
+                children: [h.Component.text(control.label!)],
+              ),
+              if (f.ascii && face.date) _el('span', css: {'width': '1ch'}),
+              marker,
+              if (f.ascii) bracket(']'),
+            ],
+          ),
+          if (clear != null)
+            _el(
+              'button',
+              attrs: {
+                'type': 'button',
+                'aria-label': 'Clear date',
+                if (off) 'disabled': '',
+              },
+              css: {
+                'position': 'absolute',
+                'top': '0',
+                'bottom': '0',
+                'right': '0',
+                'width': face.inline ? '16px' : '36px',
+                'min-width': '0',
+                'min-height': '0',
+                'background': 'transparent',
+                'border': 'none',
+                'padding': '0',
+              },
+              events: {if (!off) 'click': (_) => clear()},
+            ),
+        ],
+      ),
+    ],
+  );
+}

@@ -279,7 +279,8 @@ class OriginalStyle {
       fonts: FontConfig(sans:c.bodyFont, heading:c.headingFont, mono:c.codeFont),
       radius: c.radius,
       radii: RadiusConfig(xs:c.radiusXs,sm:c.radiusSm,md:c.radiusMd),
-      bodySize:c.bodySize, headingSize:c.titleSize,
+      // Components use the root rem. Article paragraphs use the measured body size.
+      bodySize:16, headingSize:c.titleSize,
       controls: ControlConfig(
         buttonStyle: ButtonStyleId.values.byName(id),
         heightSm:c.heightSm,heightMd:c.heightMd,heightLg:c.heightLg,

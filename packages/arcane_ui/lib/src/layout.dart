@@ -56,14 +56,25 @@ class ButtonGroup extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => vertical
-      ? Collection(gap: spacing, children: children)
-      : Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: children,
-        );
+  Widget build(BuildContext context) {
+    final id = context.theme.controls?.buttonStyle;
+    final actions = vertical
+        ? Collection(gap: spacing, children: children)
+        : Wrap(
+            spacing: spacing,
+            runSpacing: spacing,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: children,
+          );
+    return id == ButtonStyleId.neucomic || id == ButtonStyleId.neubrutalism
+        ? _actionSurface(
+            context.theme,
+            panel: false,
+            padding: null,
+            child: actions,
+          )
+        : actions;
+  }
 }
 
 class ButtonPanel extends StatelessWidget {
@@ -84,6 +95,23 @@ class ButtonPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = context.theme.controls?.buttonStyle;
+    if (style != null) {
+      // A panel is measured inside the surrounding content. Stack only
+      // when the individual actions cannot fit the available line.
+      return _actionSurface(
+        context.theme,
+        panel: true,
+        padding: padding,
+        child: Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          alignment: WrapAlignment.values.byName(mainAxisAlignment.name),
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: children,
+        ),
+      );
+    }
     final actions = ArcaneToolbar(
       children: children,
       mainAxisAlignment: mainAxisAlignment,
@@ -119,8 +147,10 @@ class ArcaneToolbar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: padding ?? EdgeInsets.zero,
+  Widget build(BuildContext context) => _actionSurface(
+    context.theme,
+    panel: false,
+    padding: padding,
     child: Wrap(
       spacing: gap,
       runSpacing: gap,
@@ -132,6 +162,46 @@ class ArcaneToolbar extends StatelessWidget {
       },
       children: children,
     ),
+  );
+}
+
+Widget _actionSurface(
+  ArcaneTheme theme, {
+  required bool panel,
+  required EdgeInsets? padding,
+  required Widget child,
+}) {
+  final id = theme.controls?.buttonStyle, p = theme.colors.roles;
+  if (id == null || p == null) {
+    return Padding(padding: padding ?? EdgeInsets.zero, child: child);
+  }
+  final modern = id == ButtonStyleId.minimalism || id == ButtonStyleId.shadcn;
+  final brutal = id == ButtonStyleId.neubrutalism;
+  final bold = brutal || id == ButtonStyleId.neucomic;
+  final classic = id == ButtonStyleId.win95;
+  final outline = brutal || !panel && (classic || id == ButtonStyleId.neon);
+  final edge = Color(brutal && p.isDark ? 0xff080808 : p.border);
+  final inset = bold
+      ? const EdgeInsets.all(8)
+      : panel
+      ? const EdgeInsets.symmetric(vertical: 8)
+      : EdgeInsets.symmetric(
+          horizontal: modern ? 8 : 10,
+          vertical: modern ? 4 : 6,
+        );
+  return Container(
+    padding: padding ?? inset,
+    constraints: classic && !panel ? const BoxConstraints(minHeight: 48) : null,
+    decoration: BoxDecoration(
+      color: brutal || !panel && (outline || id == ButtonStyleId.ascii)
+          ? Color(p.card)
+          : null,
+      border: outline ? Border.all(color: edge, width: brutal ? 3 : 1) : null,
+      boxShadow: brutal
+          ? [BoxShadow(color: edge, offsetX: 5, offsetY: 5)]
+          : null,
+    ),
+    child: child,
   );
 }
 

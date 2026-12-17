@@ -148,6 +148,7 @@ class ArcaneDropdownMenu extends Widget {
   final DropdownAlignment alignment;
   final double? width;
   final bool initiallyOpen, keepOpenOnAction, fullWidth;
+  final bool inMenubar;
 
   /// A supplied value updates the popup when the parent changes it.
   /// Leave null to let the host manage visibility after [initiallyOpen].
@@ -157,6 +158,7 @@ class ArcaneDropdownMenu extends Widget {
   /// Applying a value supplied through [isOpen] does not echo an event.
   final ValueChanged<bool>? onOpenChange;
   const ArcaneDropdownMenu({
+    this.inMenubar = false,
     this.id,
     required this.trigger,
     this.footer,

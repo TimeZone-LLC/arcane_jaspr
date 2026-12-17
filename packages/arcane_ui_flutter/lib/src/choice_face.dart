@@ -69,7 +69,9 @@ class ChoiceFace {
       a.ButtonStyleId.neubrutalism => radio ? 11.2 : 10.0,
       _ => 8.0,
     };
-    return base + math.max(0, _width - 60);
+    // The native checkbox and radio reserve a transparent 40px slot.
+    // Place text just after the painted indicator inside that target.
+    return toggle ? base + math.max(0, _width - 60) : base + _width - slot;
   }
 
   Color get _hardEdge =>
@@ -103,10 +105,24 @@ class ChoiceFace {
     return null;
   }
 
+  double _lineHeight(bool description) {
+    if (toggle) return ascii ? 1.6 : 1.4;
+    if (description) {
+      if (ascii && radio || shadcn || minimal && radio) return 1.6;
+      if (comic || brutal) return radio ? 1.35 : 1.4;
+      return ascii || classic ? 1.4 : 1.5;
+    }
+    if (ascii || classic) return 1.6;
+    if (shadcn || minimal && radio) return 1;
+    if (minimal || comic && radio) return 1.5;
+    if (brutal && radio) return 1.7;
+    return 1.4;
+  }
+
   TextStyle label(bool enabled, {bool description = false}) => TextStyle(
     fontFamily: ascii ? 'ArcaneMono' : null,
     fontSize: description
-        ? 14
+        ? (ascii && radio ? 14.4 : 14)
         : ascii || classic
         ? 16
         : 14,
@@ -115,7 +131,8 @@ class ChoiceFace {
         : neon || (comic || brutal) && !radio
         ? FontWeight.w600
         : FontWeight.w500,
-    height: ascii ? 1.6 : 1.4,
+    height: _lineHeight(description),
+    letterSpacing: 0,
     color: Color(
       enabled && !description ? palette.foreground : palette.mutedForeground,
     ),
@@ -169,7 +186,12 @@ class ChoiceFace {
           top: 0,
           bottom: 0,
           width: slot,
-          child: Center(child: mark),
+          child: Align(
+            alignment: toggle
+                ? Alignment.center
+                : AlignmentDirectional.centerStart,
+            child: mark,
+          ),
         ),
       ],
     );

@@ -696,6 +696,14 @@ class Text extends Widget {
       whiteSpace != WhiteSpace.pre &&
       softWrap != false;
   TextStyle resolve(ArcaneTheme theme) {
+    // Inline labels inherit the line spacing of their component sheet.
+    final sheet = theme.controls?.buttonStyle;
+    final plain =
+        sheet != null &&
+        role == TextRole.inline &&
+        !heading &&
+        size == null &&
+        style == null;
     final pixels =
         style?.fontSize ??
         (size == null && heading
@@ -708,7 +716,15 @@ class Text extends Widget {
       ),
       fontSize: pixels,
       fontWeight: weight ?? (heading ? FontWeight.bold : FontWeight.normal),
-      height: lineHeight?.scale,
+      height:
+          lineHeight?.scale ??
+          (plain
+              ? switch (sheet) {
+                  ButtonStyleId.neucomic => 1.5,
+                  ButtonStyleId.neubrutalism => 1.7,
+                  _ => 1.6,
+                }
+              : null),
       fontFamily: switch (family) {
         FontFamily.mono => theme.fonts?.mono ?? 'monospace',
         FontFamily.sans => theme.fonts?.sans ?? 'sans-serif',

@@ -200,6 +200,19 @@ class _GlyphCache {
   final _tiles = <int, int>{};
   static const _stride = 32;
   final _codes = <int>[];
+  int _nextBraille = 0x2801;
+
+  // The nebula eventually uses almost every eight-dot pattern. Only batch
+  // more glyphs when a new tile already requires uploading the atlas. Leave
+  // the first paint alone and cap the batch to limit text layout per frame.
+  void _warmBraille(int previous) {
+    const batch = 24;
+    while (_nextBraille <= 0x28ff && _tiles.length < previous + batch) {
+      final code = _nextBraille++;
+      _tiles[code] ??= _append(code);
+    }
+  }
+
   late Float32List _positions, _sources;
   var _inks = Int32List(0);
   static final _software =
@@ -251,8 +264,9 @@ class _GlyphCache {
     double scale,
     double tick,
     double intensity,
-    Offset? position,
-  ) {
+    Offset? position, {
+    required bool moving,
+  }) {
     if (_palette != config.palette) {
       _palette = config.palette;
       for (var i = 0; i < _colors.length; i++) {
@@ -312,6 +326,14 @@ class _GlyphCache {
       pointerY: position == null ? null : position.dy / size.height,
     );
     if (count == 0) return;
+    if (moving &&
+        (Platform.isAndroid || Platform.isIOS) &&
+        config.effect == a.AsciiEffect.nebula &&
+        config.glyphs == a.AsciiGlyphs.original &&
+        previous > 0 &&
+        previous != _tiles.length) {
+      _warmBraille(previous);
+    }
     if (_atlas == null ||
         previous != _tiles.length ||
         _atlasScale != atlasScale) {
@@ -438,6 +460,7 @@ class _Painter extends CustomPainter {
       time.value,
       motion.intensity,
       position,
+      moving: moving,
     );
     canvas.restore();
   }

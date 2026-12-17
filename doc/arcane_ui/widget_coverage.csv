@@ -27,7 +27,7 @@ ArcaneConfirmDialog,false,true,true
 ArcaneContextMenu,false,true,true
 ArcaneCycleButton,true,true,true
 ArcaneDateField,false,true,true
-ArcaneDatePicker,false,true,true
+ArcaneDatePicker,true,true,true
 ArcaneDialog,true,true,true
 ArcaneDirection,true,true,true
 ArcaneDisclosure,true,true,true
@@ -37,7 +37,7 @@ ArcaneDropdownDivider,false,true,true
 ArcaneDropdownItem,false,true,true
 ArcaneDropdownMenu,true,true,true
 ArcaneDropdownSectionHeader,false,true,true
-ArcaneEmptyState,false,true,true
+ArcaneEmptyState,true,true,true
 ArcaneEnumField,false,true,true
 ArcaneFaqAccordion,false,true,true
 ArcaneFeatureRow,true,false,true
@@ -97,7 +97,7 @@ ArcaneSidebar,true,true,true
 ArcaneSidebarCollapsed,false,true,true
 ArcaneSidebarExpanded,false,true,true
 ArcaneSidebarGroup,false,true,true
-ArcaneSidebarItem,false,true,true
+ArcaneSidebarItem,true,true,true
 ArcaneSidebarSection,false,true,true
 ArcaneSidebarSeparator,false,true,true
 ArcaneSidebarSubMenu,false,true,true
@@ -152,7 +152,7 @@ Button,true,true,true
 ButtonGroup,false,true,true
 ButtonPanel,false,true,true
 Card,true,true,true
-CardCarousel,false,true,true
+CardCarousel,true,true,true
 CardImage,true,true,true
 CardSection,false,true,true
 CarouselRegion,true,true,true

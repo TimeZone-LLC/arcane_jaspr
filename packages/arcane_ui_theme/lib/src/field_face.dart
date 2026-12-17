@@ -163,6 +163,27 @@ class FieldFace {
     return select ? 0 : 10.8;
   }
 
+  // A form field owns its own label and help text, independently of the
+  // control it contains.
+  double get formLabelSize => classic
+      ? 16
+      : comic
+      ? 12
+      : 14;
+  double get formLabelHeight => comic ? 1.4 : 1.375;
+  int get formLabelWeight => comic || brutal
+      ? 800
+      : classic
+      ? 700
+      : 500;
+  double get descriptionSize => classic
+      ? 18
+      : comic || brutal
+      ? 13
+      : 14;
+  int get descriptionWeight => comic || brutal ? 600 : 400;
+  int get descriptionInk => classic ? ink : palette.mutedForeground;
+
   double get labelSize =>
       _compact || (!multiline && !select) || comic ? 14 : 16;
   int get labelWeight =>

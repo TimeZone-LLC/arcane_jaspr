@@ -115,17 +115,30 @@ const _choiceCss =
 .arcane-ui .check:has(>input[data-choice=shadcn][role=switch]){line-height:1}
 .arcane-ui .check:has(>input[data-choice=neucomic][role=switch]){line-height:1.5}
 .arcane-ui .check:has(>input[data-choice=neubrutalism][role=switch]){line-height:1.7}
-.arcane-ui .check:has(>input[data-choice][type=radio]){align-items:flex-start}
-.arcane-ui .check:has(>input[data-choice=ascii][type=radio]){align-items:center;line-height:normal}
-.arcane-ui .check:has(>input[data-choice=ascii][type=radio]) small{font-size:.9rem}
-.arcane-ui .check:has(>input[data-choice=win95][type=radio]){line-height:normal}
+@media (pointer:fine),(pointer:none){
+  .arcane-ui .check:has(>input[data-choice]:not([role=switch])){min-height:0}
+  .arcane-ui .check:has(>input[data-choice=ascii]:not([role=switch])){min-height:44px}
+}
+.arcane-ui .check:has(>input[data-choice][type=radio]),
+.arcane-ui .check:has(>input[data-choice][type=checkbox]):has(small){align-items:flex-start}
+.arcane-ui .check:has(>input[data-choice=ascii][type=radio]){align-items:center}
+.arcane-ui .check:has(>input[data-choice]:not([role=switch])) small{margin-top:4px;line-height:1.5}
+.arcane-ui .check:has(>input:is([data-choice=ascii],[data-choice=win95]):not([role=switch])) small{margin-top:3.2px;line-height:1.4}
+.arcane-ui .check:has(>input[data-choice=ascii][type=radio]) small{font-size:.9rem;margin-top:0;line-height:1.6}
 .arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=radio]){
   gap:.7rem;font-weight:500;line-height:1.5;padding-block:4px
 }
 .arcane-ui .check:has(>input[data-choice=neubrutalism][type=radio]){line-height:1.7}
-.arcane-ui .check:has(>input[data-choice][type=radio]) small{margin-top:4px;line-height:1.35}
-.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]){line-height:1}
-.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{line-height:normal}
+.arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=radio]) small{margin-top:3.2px;line-height:1.35}
+.arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=checkbox]) small{line-height:1.4}
+.arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])),
+.arcane-ui .check:has(>input[data-choice=minimalism][type=radio]){line-height:1}
+.arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])) small,
+.arcane-ui .check:has(>input[data-choice=minimalism][type=radio]) small{line-height:1.6}
+.arcane-ui .check:has(>input[data-choice][type=checkbox]:not([role=switch]):disabled){color:var(--muted)}
+.arcane-ui .check:has(small) input:is([data-choice=ascii],[data-choice=win95])[type=checkbox]{margin-top:2px}
+.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{margin-top:3px}
+$_check[data-choice=neon]{margin-top:1px}
 .arcane-ui .check:has(>input[data-choice][role=switch]:disabled:not([data-choice=ascii],[data-choice=neon])){color:var(--muted)}
 $_choice:disabled{opacity:.5}
 $_choice:is([data-choice=ascii],[data-choice=win95]):disabled{opacity:1}

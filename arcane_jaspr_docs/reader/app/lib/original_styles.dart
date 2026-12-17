@@ -68,7 +68,8 @@ class OriginalStyle {
       ),
       radius: c.radius,
       radii: RadiusConfig(xs: c.radiusXs, sm: c.radiusSm, md: c.radiusMd),
-      bodySize: c.bodySize,
+      // Components use the root rem. Article paragraphs use the measured body size.
+      bodySize: 16,
       headingSize: c.titleSize,
       controls: ControlConfig(
         buttonStyle: ButtonStyleId.values.byName(id),

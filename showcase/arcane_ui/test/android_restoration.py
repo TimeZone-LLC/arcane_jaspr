@@ -24,7 +24,10 @@ def launch():
 
 def locate(label, package=PACKAGE):
     root = ET.Element('hierarchy')
-    for _ in range(3):
+    # A cold Flutter launch can return from 'am start -W' several seconds
+    # before Android exposes the first semantics tree on a hosted emulator.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
         dump = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
         if '</hierarchy>' not in dump:
             time.sleep(1)
@@ -34,10 +37,13 @@ def locate(label, package=PACKAGE):
                   for node in root.iter('node') if node.get('package') == package}
         if label in labels:
             return map(int, re.findall(r'\d+', labels[label]))
+        time.sleep(.5)
     visible = [n.get('text') or n.get('content-desc')
                for n in root.iter('node') if n.get('package') == package
                and (n.get('text') or n.get('content-desc'))]
-    raise RuntimeError(f'Missing {label!r} in {package}. Visible controls: {visible}')
+    packages = sorted({n.get('package', '') for n in root.iter('node')})
+    raise RuntimeError(f'Missing {label!r} in {package}. Visible controls: {visible}. '
+                       f'Packages in the accessibility tree: {packages}')
 
 
 def press(label, package=PACKAGE):

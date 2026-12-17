@@ -404,6 +404,46 @@ void main() {
     expect(events, ['toggle', 'range 10', 'toggle', 'clear']);
   });
 
+  test(
+    'styled date clear follows the current picker and works without a dialog',
+    () {
+      var cleared = 0;
+      final theme = Theme(
+        data: ArcaneTheme(
+          'Picker',
+          columns: ArcaneTheme.grid,
+          colors: Palette.fromSeed(const ThemeSeed(primary: 0xff006b80)),
+          controls: const ControlConfig(buttonStyle: ButtonStyleId.shadcn),
+        ),
+        child: const Text(''),
+      );
+      ArcaneDatePicker picker({VoidCallback? toggle}) =>
+          ArcaneDatePicker.controlled(
+            value: DateTime(2026, 1, 1),
+            onToggle: toggle,
+            onClear: () => cleared++,
+          );
+      final binding = StateBinding(
+        picker(toggle: () {}),
+        BuildContext(
+          (type) => type == Theme ? theme : null,
+          services: context.services,
+          confirm: context.confirm,
+          notify: context.notify,
+        ),
+        (update) => update(),
+      );
+      addTearDown(binding.dispose);
+      Collection view() => binding.build() as Collection;
+      final clear = (view().children.first as ChoiceTrigger).face!.clear!;
+      binding.update(picker());
+      clear();
+      expect(cleared, 0);
+      (view().children[1] as Button).onPressed!();
+      expect(cleared, 1);
+    },
+  );
+
   test('wall time covers midnight, noon, seconds and interval limits', () {
     const midnight = TimeOfDay(hour: 0, minute: 5);
     expect(midnight.format(), '12:05 AM');

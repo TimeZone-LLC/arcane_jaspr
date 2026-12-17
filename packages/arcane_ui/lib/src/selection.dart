@@ -1,6 +1,7 @@
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/fields.dart' show ArcaneFieldScope;
 import 'package:arcane_ui/src/glyph.dart';
+import 'package:arcane_ui/src/icons.dart';
 import 'package:arcane_ui/src/overlay.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
@@ -453,9 +454,127 @@ class Selector<T> extends StatelessWidget {
   );
 }
 
+/// Metrics for a searchable select or a date field that opens a dialog.
+class PickerFace {
+  final FieldFace field;
+  final String? caption;
+  final bool date;
+  final VoidCallback? clear;
+  const PickerFace._(this.field, this.caption, this.date, this.clear);
+  static PickerFace? resolve(
+    ArcaneTheme theme,
+    ButtonSize size,
+    String? caption, {
+    bool date = false,
+    VoidCallback? clear,
+  }) {
+    final face = theme.fieldFace(size);
+    if (face == null || size != ButtonSize.md) return null;
+    return PickerFace._(face, caption, date, clear);
+  }
+
+  bool get inline => date && field.neon;
+  bool get _plain => date && (field.ascii || field.classic || field.neon);
+  bool get _print => field.comic || field.brutal;
+  bool get _small => field.shadcn || field.minimal;
+  double get height {
+    if (inline) return 19;
+    if (field.ascii) return 44;
+    if (field.classic) return 30;
+    if (_print) {
+      return date
+          ? 48
+          : field.comic
+          ? 44
+          : 40;
+    }
+    return field.height;
+  }
+
+  double get gap => caption == null || inline || date && field.ascii
+      ? 0
+      : field.classic
+      ? 4.8
+      : 8;
+  double get padding => inline
+      ? 0
+      : field.classic
+      ? 6
+      : date && _print
+      ? 16
+      : 12;
+  double get size => inline
+      ? 13.333
+      : date && field.classic
+      ? 16.8
+      : field.fontSize;
+  int get weight => field.brutal ? 600 : field.weight;
+  int get fill => field.ascii
+      ? 0
+      : inline
+      ? 0xffefefef
+      : date && _small
+      ? field.palette.background
+      : field.fill;
+  int get edge => date && field.shadcn ? field.palette.input : field.border;
+  double get labelSize => _plain || field.classic
+      ? 16
+      : field.comic || date && field.brutal
+      ? 12
+      : 14;
+  double get labelLine => _plain
+      ? 25.6
+      : field.comic
+      ? 16.8
+      : field.brutal && date
+      ? 20.4
+      : field.classic || _small
+      ? 20
+      : 17.5;
+  int get labelWeight => _plain
+      ? 400
+      : field.comic
+      ? 800
+      : field.brutal
+      ? (date ? 600 : 700)
+      : 500;
+  int get labelInk =>
+      date && field.brutal ? field.palette.mutedForeground : field.ink;
+  double get tracking => field.comic
+      ? .66
+      : field.brutal
+      ? (date ? .96 : .35)
+      : 0;
+  String get labelFont => field.brutal && date
+      ? field.labelFont
+      : field.ascii
+      ? field.font
+      : field.minimal
+      ? field.labelFont
+      : field.font;
+  bool get uppercase => field.comic || date && field.brutal;
+  double get iconSize => date ? 12 : 16;
+  String get glyph {
+    if (field.ascii) return date ? (clear == null ? '▦' : '×') : '↕';
+    if (date) {
+      return clear == null
+          ? ArcaneIcon.calendar().character
+          : ArcaneIcon.x().character;
+    }
+    return field.classic
+        ? '▼'
+        : _small
+        ? ArcaneIcon.chevronDown().character
+        : ArcaneIcon.chevronsUpDown().character;
+  }
+
+  bool get iconFont => !field.ascii && (!field.classic || date);
+}
+
 /// A dialog trigger that the host can associate with the open panel.
 class ChoiceTrigger extends Button {
   final String? dialogId, triggerId;
+  final PickerFace? face;
   final bool expanded;
 
   const ChoiceTrigger({
@@ -467,6 +586,7 @@ class ChoiceTrigger extends Button {
     required this.expanded,
     this.dialogId,
     this.triggerId,
+    this.face,
   }) : super.outline();
 
   @override
@@ -601,11 +721,13 @@ class _ComboboxState<T> extends State<ArcaneCombobox<T>> {
         ? w.filtered(query)
         : <ComboboxOption<T>>[];
     final size = ButtonSize.values.byName(w.size.name);
+    final face = PickerFace.resolve(context.theme, size, w.label);
     return Collection(
-      gap: 6,
+      gap: face == null ? 6 : 0,
       children: [
-        if (w.label != null) Text(title),
+        if (face == null && w.label != null) Text(title),
         ChoiceTrigger(
+          face: face,
           dialogId: w.id,
           triggerId: w.triggerId,
           expanded: open,
@@ -846,12 +968,19 @@ class _SelectDialogState<T> extends State<ArcaneSelectDialog<T>> {
       );
     }
 
+    final caption = w.label != null || w.required ? name : null;
+    final face = PickerFace.resolve(
+      context.theme,
+      w.size.buttonSize,
+      w.prefix == null ? caption : null,
+    );
     return Collection(
-      gap: 6,
+      gap: face?.caption == null ? 6 : 0,
       children: [
-        if (w.label != null || w.required) Text(name),
+        if (face?.caption == null && caption != null) Text(caption),
         ?w.prefix,
         ChoiceTrigger(
+          face: face,
           dialogId: w.id,
           expanded: shown,
           label: text,

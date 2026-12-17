@@ -1,3 +1,4 @@
+import 'package:arcane_ui/meter_face.dart';
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
@@ -278,21 +279,23 @@ class ArcaneSlider extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Collection(
-    gap: 4,
-    children: [
-      if (label != null) Text(label!),
-      SliderTrack(this),
-      if (showValue)
-        Text(
-          isRange
-              ? '${format(effectiveMin)} – ${format(effectiveMax)}'
-              : format(effectiveValue),
-        )
-      else if (showBounds && label == null)
-        Text('${format(min)} – ${format(max)}'),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      MeterFace.slider(context.theme, this)?.sliderLayout(this) ??
+      Collection(
+        gap: 4,
+        children: [
+          if (label != null) Text(label!),
+          SliderTrack(this),
+          if (showValue)
+            Text(
+              isRange
+                  ? '${format(effectiveMin)} – ${format(effectiveMax)}'
+                  : format(effectiveValue),
+            )
+          else if (showBounds && label == null)
+            Text('${format(min)} – ${format(max)}'),
+        ],
+      );
 }
 
 class SliderTrack extends Widget {
@@ -380,6 +383,15 @@ class ArcaneProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amount = value.clamp(0.0, 1.0);
+    final face = MeterFace.resolve(context.theme);
+    if (face != null &&
+        size == ComponentSize.md &&
+        !indeterminate &&
+        trackColor == null &&
+        indicatorColor == null &&
+        variant == ProgressVariant.primary) {
+      return MeterBar(face, value: amount, label: label, showValue: showValue);
+    }
     return Collection(
       gap: 4,
       children: [

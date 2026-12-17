@@ -139,7 +139,7 @@ Widget styledButton(
         Widget result = CustomPaint(
           painter: shadow == null ? null : OuterCardShadow(radius, shadow),
           foregroundPainter: face.classic
-              ? _Bevel(theme.colors.roles!.isDark, held, face.borderWidth)
+              ? Win95Bevel(theme.colors.roles!.isDark, held, face.borderWidth)
               : face.terminal && button.variant != a.ButtonVariant.secondary
               ? TerminalFrame(
                   face.font,
@@ -225,8 +225,8 @@ Widget styledButton(
   );
 }
 
-class _Bevel extends CustomPainter {
-  const _Bevel(this.dark, this.held, this.inset);
+class Win95Bevel extends CustomPainter {
+  const Win95Bevel(this.dark, this.held, this.inset);
   final bool dark, held;
   final double inset;
 
@@ -252,7 +252,7 @@ class _Bevel extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Bevel old) =>
+  bool shouldRepaint(Win95Bevel old) =>
       dark != old.dark || held != old.held || inset != old.inset;
 }
 
@@ -264,10 +264,12 @@ class TerminalFrame extends CustomPainter {
     this.hover,
     this.disabled, {
     this.square = false,
+    this.ornament = '',
   });
   final String font;
   final Color ink;
   final bool primary, hover, disabled, square;
+  final String ornament;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -308,7 +310,7 @@ class TerminalFrame extends CustomPainter {
       final run = across * (right / width).ceil();
       canvas.save();
       canvas.clipRect(Rect.fromLTWH(0, 0, right, size.height));
-      layout(corners[0] + run);
+      layout(corners[0] + ornament + run);
       pen.paint(canvas, Offset.zero);
       layout(corners[2] + run);
       pen.paint(canvas, Offset(0, bottom));
@@ -331,6 +333,7 @@ class TerminalFrame extends CustomPainter {
 
   @override
   bool shouldRepaint(TerminalFrame old) =>
+      ornament != old.ornament ||
       square != old.square ||
       font != old.font ||
       ink != old.ink ||
