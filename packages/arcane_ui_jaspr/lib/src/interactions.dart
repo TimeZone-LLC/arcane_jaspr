@@ -20,7 +20,7 @@ Map<String, String> _interactionStyle(a.ArcaneTheme theme) {
   return {
     '--face': _color(p.background),
     '--control-focus': switch (style) {
-      a.SurfaceStyle.classic => '1px dotted var(--ink)',
+      a.SurfaceStyle.classic => '2px dotted var(--ink)',
       a.SurfaceStyle.terminal => '2px dashed var(--ring)',
       a.SurfaceStyle.plain => '2px solid var(--ring)',
       _ => '3px solid var(--ring)',

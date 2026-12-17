@@ -23,7 +23,7 @@ async function run() {
       const reset=button('Reset sessions')
       await button('Add session').focus()
       await page.keyboard.press('Tab')
-      const ring=await reset.evaluate(el=>{
+      const ring=await reset.evaluate((el,mode)=>{
         const {Color,getContrast}=window.axe.commons.color
         function color(value) {
           const result=new Color()
@@ -38,11 +38,11 @@ async function run() {
         }
         const style=getComputedStyle(el)
         return {
-          visible:el.matches(':focus-visible') && style.outlineStyle==='solid',
+          visible:el.matches(':focus-visible') && style.outlineStyle===(mode==='Ascii'?'dashed':mode==='Win95'?'dotted':'solid'),
           width:parseFloat(style.outlineWidth),
           ratio:getContrast(surface,color(style.outlineColor)),
         }
-      })
+      },mode)
       assert.ok(ring.visible && ring.width>=2 && ring.ratio>=3,
         mode+' keyboard focus '+JSON.stringify(ring))
       await page.keyboard.press('Shift+Tab')

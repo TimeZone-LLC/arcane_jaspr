@@ -94,7 +94,14 @@ class _PreviewState extends State<_Preview> {
             ),
             borderRadius: ascii ? Radius.xs : Radius.md,
           ),
-          child: widget.sample,
+          // List controls paint on the closest surface. Give them a local
+          // surface above the preview background and its dashed frame.
+          child: Card(
+            variant: CardVariant.ghost,
+            border: false,
+            padding: EdgeInsets.zero,
+            child: widget.sample,
+          ),
         ),
       ),
     );
@@ -185,7 +192,9 @@ class _PreviewState extends State<_Preview> {
               children: [
                 action(
                   toggle,
-                  '╭─ [${expanded ? '−' : '+'}] $toggle',
+                  widget.compact
+                      ? toggle
+                      : '╭─ [${expanded ? '−' : '+'}] $toggle',
                   () => setState(() => expanded = !expanded),
                 ),
                 rule,
