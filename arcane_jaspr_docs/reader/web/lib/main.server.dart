@@ -39,7 +39,11 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .arcane-ui span>a{display:inline!important}
 .arcane-ui [data-arcane-control=card]{min-height:0}
 .arcane-ui :is([aria-label="Documentation navigation"],[aria-label="Page contents"],[aria-label="Stylesheets"],[aria-label="Palettes"]){line-height:0}
-.arcane-ui [data-arcane-control=card]>span{display:block!important}
+.arcane-ui [aria-label="Documentation navigation"] button[data-arcane-control=card]{width:100%}
+.arcane-ui :is([aria-label="Reader theme"],[aria-label="Palette"],[aria-label="ArcaneJaspr"],[aria-label="Example Docs"]){line-height:0!important}
+.arcane-ui :is([aria-label="Reader theme"],[aria-label="Palette"],[aria-label="Documentation navigation"]) [style*="justify-items: start"]>div[style*="display: flex"]{width:100%}
+.arcane-ui div>a[data-arcane-control=card]>span{display:block!important}
+.arcane-ui span>a[data-arcane-control=card]>span{display:inline!important}
 .arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
 .arcane-ui .scroll-area{overscroll-behavior:contain}
 .arcane-ui :is(h1,h2,h3,h4,p){margin:0}
