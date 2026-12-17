@@ -2101,6 +2101,8 @@ h.Component _primitive(
     final size = w.heading ? 14 : 12;
     final attributes = <String, String>{
       if (w.label == null) 'aria-hidden': 'true' else 'aria-label': w.label!,
+      // A fallback monospace font can make the meter wider than its frame.
+      if (w.label != null && !fit && !w.clip) 'tabindex': '0',
       if (w.percent != null) ...{
         'role': 'meter',
         'aria-valuemin': '0',

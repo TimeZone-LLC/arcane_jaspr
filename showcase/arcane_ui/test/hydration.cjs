@@ -57,9 +57,14 @@ async function checkTouchCarousel(browser,url) {
     await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
     await page.waitForFunction(()=>document.querySelector('[data-gallery-tile]').offsetTop>60)
     assert.equal(await move.getAttribute('aria-pressed'),'false')
-    await button('Reset positions').tap()
-    // Touch dispatch can finish before the board commits its next layout.
-    await page.waitForFunction(()=>document.querySelector('[data-gallery-tile]')?.offsetTop===4)
+    // Chromium can swallow the first tap as a fling cancellation if the
+    // next control is scrolled into the drag's coordinates immediately.
+    const reset=button('Reset positions')
+    await reset.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    await page.waitForTimeout(350)
+    await reset.tap()
+    await page.waitForFunction(()=>document.querySelector('[data-gallery-tile]')?.offsetTop===4,
+      undefined,{timeout:3000})
     assert.equal(await first.evaluate(el=>el.offsetTop),4)
     assert.deepEqual(errors,[])
   }finally{await page.close()}

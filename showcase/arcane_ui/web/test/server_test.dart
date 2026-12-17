@@ -2635,6 +2635,12 @@ void main() {
       expect(body, contains('aria-label="ARC"'));
       expect(body, contains('role="meter"'));
       expect(body, contains('aria-valuenow="62"'));
+      final meter = RegExp(r'<pre[^>]*role="meter"[^>]*>').firstMatch(body);
+      expect(meter?.group(0), contains('tabindex="0"'));
+      expect(
+        body,
+        isNot(matches(RegExp(r'<pre[^>]*aria-hidden="true"[^>]*tabindex'))),
+      );
       expect(body, contains('aria-hidden="true"'));
     },
   );
