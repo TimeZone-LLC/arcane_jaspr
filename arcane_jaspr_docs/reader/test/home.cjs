@@ -1,0 +1,142 @@
+// Run with a statically built reader, e.g. node home.cjs http://localhost:19848/reader/
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const {chromium, webkit} = require('playwright')
+const base = (process.argv.slice(2).find(a => !a.startsWith('--')) ||
+  'http://127.0.0.1:19848/reader/').replace(/\/?$/, '/')
+const engine = process.argv.includes('--webkit') ? webkit : chromium
+const shots = process.env.ARCANE_HOME_CAPTURES
+const families = ['Ascii','Minimalism','Windows 95','Shadcn','Neon','NeuComic','NeuBrutalism']
+
+async function main() {
+  const browser = await engine.launch(engine === chromium ?
+    {executablePath:process.env.CHROME_EXECUTABLE} : {})
+  try {
+    const page = await browser.newPage({viewport:{width:1440,height:920},colorScheme:'light'})
+    page.setDefaultTimeout(18000)
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    const article = page.getByRole('region',{name:'Article'})
+    const button = name => article.getByRole('button',{name,exact:true})
+    const role = name => page.getByRole('button',{name,exact:true})
+    const settle = () => page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    })
+    const choose = async name => {
+      await role('Reader theme').click()
+      const menu = page.getByRole('region',{name:'Stylesheets'})
+      await menu.getByRole('button',{name,exact:true}).click()
+      await menu.waitFor({state:'hidden'})
+      await page.mouse.move(0,0)
+      await settle()
+    }
+    const shot = async (theme,width) => {
+      if (!shots) return
+      fs.mkdirSync(shots,{recursive:true})
+      await page.screenshot({path:path.join(shots,theme+'-'+width+'.png')})
+    }
+    const checkPhone = async name => {
+      for (const width of [375,320]) {
+        await page.setViewportSize({width,height:800})
+        await role('Browse docs').waitFor()
+        await settle()
+        const dims = await article.evaluate(n=>[n.scrollWidth,n.clientWidth,document.documentElement.scrollWidth])
+        assert.ok(dims[0]<=dims[1]+1 && dims[2]<=width+1, name+' '+width+' overflow '+dims)
+        await shot(name,width)
+      }
+      await page.setViewportSize({width:1440,height:920})
+      await role('Reader theme').waitFor()
+    }
+    await page.goto(base+'#/jaspr/docs',{waitUntil:'networkidle'})
+    await page.getByRole('region',{name:'Documentation navigation'})
+      .getByRole('link',{name:'Home',exact:true}).click()
+    assert.equal(page.url(),base+'#/jaspr')
+    for (const name of families) {
+      await choose(name)
+      const landing = article.getByText('Arcane Jaspr documentation.',{exact:true})
+      await landing.waitFor()
+      if (name === 'Ascii') {
+        const scene = article.locator('pre[data-scene^=nebula]').first()
+        await scene.waitFor()
+        await scene.scrollIntoViewIfNeeded()
+        await article.locator('pre[data-scene^=nebula][data-animating]').waitFor()
+        const frame = await scene.textContent()
+        await page.waitForFunction(frame => document.querySelector('pre[data-scene^=nebula]').textContent !== frame,frame)
+        await shot(name,1440)
+        await button('Next background').click()
+        const aurora = article.locator('pre[data-scene^=aurora]')
+        await aurora.waitFor()
+        await button('Pause motion').click()
+        await page.waitForFunction(() => !document.querySelector('pre[data-animating]'))
+        await button('Play motion').click()
+        await button('Previous background').click()
+        await scene.waitFor()
+        const scenes = article.getByRole('combobox',{name:'Background'})
+        assert.equal(await scenes.locator('option').count(),15)
+      } else if (name === 'Minimalism') {
+        const orbit = article.locator('.au-orbit')
+        await orbit.waitFor()
+        await orbit.scrollIntoViewIfNeeded()
+        assert.equal(await orbit.locator('.au-track').count(),4)
+        const track = orbit.locator('.au-track').first()
+        const transform = await track.evaluate(n=>getComputedStyle(n).transform)
+        await page.waitForFunction(t => getComputedStyle(document.querySelector('.au-track')).transform !== t, transform)
+        await shot(name,1440)
+        await button('Pause motion').click()
+        assert.equal(await orbit.getAttribute('data-animate'),null)
+        await button('Resume motion').click()
+        await button('Replay motion').click()
+        await article.locator('.au-orbit[data-animate]').waitFor()
+        const input = article.getByPlaceholder('Search all 83 examples…')
+        await input.fill('slot counter')
+        await article.getByText('Slot Counter',{exact:true}).first().waitFor({state:'attached'})
+        await input.fill('')
+      } else {
+        await article.getByText('83 live examples',{exact:true}).waitFor()
+        await shot(name,1440)
+        await button('Pause motion').click()
+        await button('Resume motion').click()
+        assert.equal(await article.getByRole('combobox',{name:'Component',exact:true}).locator('option').count(),83)
+      }
+      await checkPhone(name)
+      console.log(name+' home passed')
+    }
+    await choose('Ascii')
+    await role('Dark mode').click()
+    await button('Light').waitFor()
+    await article.getByText(/DEEP SPACE/).first().waitFor()
+    await shot('Ascii-dark',1440)
+    await page.goto(base+'#/lexicon')
+    await page.getByRole('region',{name:'Documentation navigation'})
+      .getByRole('link',{name:'Home',exact:true}).waitFor()
+    for (const name of ['Ascii','Minimalism','Neon','Shadcn','NeuBrutalism']) {
+      await choose(name)
+      if (name === 'Ascii') {
+        await button('Light').waitFor()
+        await article.locator('pre[data-scene^=nebula][data-animating]').waitFor()
+      } else if (name === 'Minimalism') {
+        await article.locator('.au-orbit[data-animate]').waitFor()
+        await button('Replay entrance').click()
+      } else {
+        await article.getByText('83 live examples',{exact:true}).waitFor()
+      }
+      await shot('Lexicon-'+name,1440)
+      await checkPhone('Lexicon-'+name)
+      console.log('Lexicon '+name+' dark home passed')
+    }
+    await page.goto(base+'#/jaspr')
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await choose('Ascii')
+    await article.locator('pre[data-scene]').first().waitFor()
+    assert.equal(await article.locator('[data-animating]').count(),0)
+    await choose('Minimalism')
+    await article.locator('.au-orbit').waitFor()
+    assert.equal(await article.locator('.au-orbit[data-animate]').count(),0)
+    assert.deepEqual(errors,[])
+  } finally {
+    await browser.close()
+  }
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

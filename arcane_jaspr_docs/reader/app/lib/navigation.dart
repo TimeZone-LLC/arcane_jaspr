@@ -430,6 +430,28 @@ extension _Navigation on _Layout {
     final home = lexicon ? 'lexicon' : 'jaspr';
     final lineHeight = brutal ? (comic ? 1.5 : 1.7) : 1.6;
     final path = page.id.split('/');
+    final parents = <(String, LexiconPage)>[];
+    for (var depth = 2; depth < path.length; depth++) {
+      final id = path.take(depth).join('/');
+      final parent = _pages[id];
+      if (id == 'jaspr/docs') {
+        parents.add(('Documentation', _pages[_start]!));
+      } else if (parent != null) {
+        parents.add((parent.title, parent));
+      } else {
+        final group = _groups(lexicon)
+            .where((g) => g.pages.contains(page))
+            .firstOrNull;
+        if (group != null && group.parent != null) {
+          parents.add((
+            group.name,
+            id == 'jaspr/docs/components'
+                ? _pages['jaspr/docs/components-catalog']!
+                : group.pages.first,
+          ));
+        }
+      }
+    }
     final color = classic
         ? css.navInk
         : ascii
@@ -460,30 +482,29 @@ extension _Navigation on _Layout {
             () => state.open(_pages[home]!),
             id: home,
           ),
-          for (var i = 2; i < path.length; i++)
-            if (_pages[path.take(i).join('/')] case final parent?) ...[
+          for (final (label, parent) in parents) ...[
+            text(
+              ascii
+                  ? '/'
+                  : classic
+                  ? '>'
+                  : '›',
+              size: 14,
+              height: lineHeight,
+              color: css.tokens.mutedForeground,
+            ),
+            click(
+              label,
               text(
-                ascii
-                    ? '/'
-                    : classic
-                    ? '>'
-                    : '›',
+                label,
+                color: ascii || classic ? css.link : css.tokens.mutedForeground,
                 size: 14,
                 height: lineHeight,
-                color: css.tokens.mutedForeground,
               ),
-              click(
-                parent.title,
-                text(
-                  parent.title,
-                  color: css.link,
-                  size: 14,
-                  height: lineHeight,
-                ),
-                () => state.open(parent),
-                id: parent.id,
-              ),
-            ],
+              () => state.open(parent),
+              id: parent.id,
+            ),
+          ],
           text(
             ascii
                 ? '/'
@@ -685,9 +706,16 @@ extension _Navigation on _Layout {
 
   Widget reader() {
     final page = state.page;
+    final home = page.id == 'jaspr';
+    final showcase = home && (ascii || css.id == 'minimalism')
+        ? _pages['jaspr/${css.id}']
+        : null;
     final titles = [
-      for (final node in articleNodes(page).whereType<md.Element>())
-        if (node.tag == 'h2') node.textContent,
+      if (!home || showcase != null)
+        for (final node in articleNodes(
+          showcase ?? page,
+        ).whereType<md.Element>())
+          if (node.tag == 'h2') node.textContent,
     ];
     final sequence = [
       for (final group in _groups(lexicon)) ...[
@@ -712,7 +740,10 @@ extension _Navigation on _Layout {
     final centered = brutal
         ? math.max(0.0, (available - tocWidth - padX - right - 760) / 2)
         : 0.0;
-    final maxText = ascii
+    final wide = home || page.component != null;
+    final maxText = wide && brutal
+        ? 760.0
+        : ascii || wide
         ? double.infinity
         : lexicon
         ? 1088.0
@@ -720,7 +751,7 @@ extension _Navigation on _Layout {
         ? 850.83
         : 606.3125;
     final article = ArcaneScrollArea(
-      key: Key(page.id),
+      key: Key(home || page.id == 'lexicon' ? '${page.id}/${css.id}' : page.id),
       height: height,
       label: 'Article',
       scrollbarSize: 5,

@@ -39,7 +39,6 @@ void main() {
             RawText('''
 body{margin:0;-webkit-font-smoothing:antialiased}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
-.arcane-ui code{white-space:pre!important}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
 .arcane-ui [data-arcane-control=card]{min-height:0}

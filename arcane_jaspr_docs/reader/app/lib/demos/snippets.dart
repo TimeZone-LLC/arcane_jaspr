@@ -5,70 +5,109 @@ const _snippets = <String, String>{
   'accordion': r'''Widget accordionExample() => const ArcaneAccordion(
   items: [
     ArcaneAccordionItem(
-      title: 'Can I edit offline?',
-      content: 'Yes. Changes sync when you reconnect.',
+      title: 'What is Arcane Jaspr?',
+      content: 'A Flutter-like DX for Jaspr with semantic HTML output.',
       defaultOpen: true,
     ),
     ArcaneAccordionItem(
-      title: 'Who can see my notes?',
-      content: 'Only people you invite.',
+      title: 'Can I swap themes quickly?',
+      content: 'Yes. Switch between Shadcn and Neon with one stylesheet.',
     ),
   ],
 );''',
-  'alert': r'''Widget alertExample() => const ArcaneAlert(
-  color: ColorVariant.success,
-  title: 'Sync complete',
-  message: 'All three notes are up to date.',
-);''',
-  'alert-dialog': r'''Widget alertDialogExample(bool open, ValueChanged<bool> show) => Collection(
+  'alert': r'''Widget alertExample() => const Collection(
   children: [
-    Button(label: 'Review conflict', onPressed: () => show(true)),
-    ArcaneAlertDialog(
-      isOpen: open,
-      title: 'Two versions saved',
-      message: 'A teammate edited this note while you were offline. Both copies are in Drafts.',
-      onDismiss: () => show(false),
+    ArcaneAlert.info(
+      title: 'Heads up',
+      message: 'This is a live alert preview rendered by the current theme.',
+    ),
+    ArcaneAlert.success(
+      title: 'Published',
+      message: 'Accent alerts use a complete, uniform perimeter.',
+      variant: AlertStyle.accent,
     ),
   ],
 );''',
-  'aspect-ratio': r'''Widget aspectRatioExample() => const ArcaneAspectRatio(
-  ratio: 16 / 9,
-  child: Card(child: Center(child: Text('16 × 9', heading: true))),
+  'alert-dialog': r'''Widget alertDialogExample(
+  ({bool alert, bool confirm, String result}) state,
+  ValueChanged<({bool alert, bool confirm, String result})> update,
+) {
+  void show({bool alert = false, bool confirm = false, String? result}) =>
+      update((alert: alert, confirm: confirm, result: result ?? state.result));
+
+  return Container(
+    constraints: const BoxConstraints(minHeight: 320),
+    alignment: Alignment.center,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            Button.secondary(
+              label: 'Show alert',
+              onPressed: () => show(alert: true),
+            ),
+            Button.primary(
+              label: 'Confirm action',
+              onPressed: () => show(confirm: true),
+            ),
+          ],
+        ),
+        Text(state.result),
+        if (state.alert)
+          ArcaneAlertDialog(
+            title: 'Preview notification',
+            message: 'This alert has one dismissal action.',
+            buttonText: 'Understood',
+            onDismiss: show,
+          ),
+        if (state.confirm)
+          ArcaneConfirmDialog(
+            title: 'Save example?',
+            message: 'Confirm or cancel this demonstration action.',
+            confirmText: 'Save example',
+            onConfirm: () => show(result: 'Example saved.'),
+            onCancel: () => show(result: 'Action cancelled.'),
+          ),
+      ],
+    ),
+  );
+}''',
+  'aspect-ratio': r'''Widget aspectRatioExample() => const ArcaneAspectRatio.video(
+  child: Card(fillWidth: true, child: Center(child: Text('16:9 container'))),
 );''',
-  'avatar': r'''Widget avatarExample() => const ArcaneAvatarGroup(
+  'avatar': r'''Widget avatarExample() => const ArcaneAvatarGroup.toRight(
   avatars: [
-    ArcaneAvatar(initials: 'JL', label: 'Jules Lee'),
-    ArcaneAvatar(initials: 'ME', label: 'Mina Ellis'),
-    ArcaneAvatar(initials: 'RT', label: 'Ravi Tran'),
+    ArcaneAvatar(initials: 'AB'),
+    ArcaneAvatar(initials: 'CD'),
+    ArcaneAvatar(initials: 'EF'),
   ],
 );''',
   'badge': r'''Widget badgeExample() => const Wrap(
   spacing: 8,
   runSpacing: 8,
+  alignment: WrapAlignment.center,
+  crossAxisAlignment: WrapCrossAlignment.center,
   children: [
-    ArcaneStatusBadge.success('Published'),
-    ArcaneStatusBadge.warning('In review'),
-    ArcaneStatusBadge(label: 'Draft', status: StatusType.offline),
+    ArcaneStatusBadge.success('Online'),
+    ArcaneStatusBadge.warning('Review'),
+    ArcaneStatusBadge.info('Beta'),
   ],
 );''',
-  'breadcrumb': r'''Widget breadcrumbExample(int depth, ValueChanged<int> go) {
-  const pages = ['Home', 'Notes', 'Field'];
-  return Collection(
-    children: [
-      ArcaneBreadcrumbs(
-        items: [
-          for (final name in pages.take(depth + 1)) BreadcrumbItem(label: name),
-        ],
-        onItemClick: (_, index) => go(index),
-      ),
-      if (depth < 2)
-        Button.outline(
-          label: 'Open ${pages[depth + 1]}',
-          onPressed: () => go(depth + 1),
-        ),
-    ],
-  );
-}''',
+  'breadcrumb': r'''Widget breadcrumbExample(ValueChanged<Uri>? onNavigate) => ArcaneBreadcrumbs(
+  items: const [
+    BreadcrumbItem(label: 'Docs', href: '#/jaspr/docs'),
+    BreadcrumbItem(
+      label: 'Components',
+      href: '#/jaspr/docs/components-catalog',
+    ),
+    BreadcrumbItem(label: 'Button'),
+  ],
+  separator: BreadcrumbSeparator.chevron,
+  onNavigate: onNavigate,
+);''',
   'button': r'''Widget buttonExample(
   ({int count, String result}) state,
   ValueChanged<({int count, String result})> update,
@@ -122,20 +161,18 @@ const _snippets = <String, String>{
 }''',
   'calendar': r'''Widget calendarExample(DateTime day, ValueChanged<DateTime> select) =>
     ArcaneCalendar(selected: day, onSelect: select);''',
-  'card': r'''Widget cardExample() => const Card(
-  child: Collection(
-    gap: 6,
-    children: [
-      Text('Field notes', heading: true),
-      Text('An annotated survey of the north coast.'),
-      Text('12 entries · 4 contributors', muted: true),
-    ],
-  ),
-);''',
-  'carousel': r'''Widget carouselExample() => CardCarousel(
+  'card': r'''Widget cardExample() => const Card.elevated(
   children: [
-    for (final place in ['Nairobi', 'Kyoto', 'Lisbon'])
-      Card(child: Text(place, heading: true)),
+    Text.heading3('Project Card'),
+    Text.body('Cards group related content with theme-owned surfaces.'),
+  ],
+);''',
+  'carousel': r'''Widget carouselExample() => const CardCarousel(
+  gap: 12,
+  children: [
+    Card(child: Text('Slide 1')),
+    Card(child: Text('Slide 2')),
+    Card(child: Text('Slide 3')),
   ],
 );''',
   'chart': r'''Widget chartExample() => const ArcaneChart(
@@ -201,63 +238,105 @@ const _snippets = <String, String>{
   );
 }''',
   'collapsible': r'''Widget collapsibleExample() => const ArcaneDisclosure(
-  summary: Text('File details'),
-  child: Text('Markdown · 14 KB'),
+  summary: Text('Toggle content'),
+  child: Text('This disclosure is rendered by the active theme.'),
+  open: true,
 );''',
-  'combobox': r'''Widget comboboxExample(String? city, ValueChanged<String?> select) =>
+  'combobox': r'''Widget comboboxExample(String framework, ValueChanged<String> select) =>
     ArcaneCombobox<String>(
-      label: 'City',
-      placeholder: 'Choose a city',
-      searchPlaceholder: 'Find a city',
-      value: city,
-      clearable: true,
-      options: [
-        for (final name in ['Athens', 'Kyoto', 'Lima', 'Lisbon'])
-          ComboboxOption(value: name, label: name),
+      value: framework,
+      options: const [
+        ComboboxOption(value: 'jaspr', label: 'Jaspr'),
+        ComboboxOption(value: 'flutter', label: 'Flutter'),
+        ComboboxOption(value: 'react', label: 'React'),
       ],
-      onChanged: select,
+      onChanged: (value) {
+        if (value != null) select(value);
+      },
+      label: 'Framework',
     );''',
-  'command': r'''Widget commandExample(
-  ({bool open, String choice}) state,
-  ValueChanged<({bool open, String choice})> change,
-) => Collection(
-  children: [
-    Button(
-      label: 'Go to…',
-      onPressed: () => change((open: true, choice: state.choice)),
-    ),
-    Text('Folder · ${state.choice}'),
-    ArcaneCommand.controlled(
-      onSelectItem: (item) => item.onSelect?.call(),
-      isOpen: state.open,
-      title: 'Open folder',
-      compact: true,
-      onClose: () => change((open: false, choice: state.choice)),
-      groups: [
-        CommandGroup(
-          items: [
-            for (final name in ['Inbox', 'Drafts', 'Archive'])
+  'command': r'''Widget commandExample(bool open, ValueChanged<bool> show) => Container(
+  constraints: const BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Button.secondary(label: 'Open command', onPressed: () => show(true)),
+      ArcaneCommand(
+        isOpen: open,
+        onClose: () => show(false),
+        groups: [
+          CommandGroup(
+            heading: 'Navigation',
+            items: [
               CommandItem(
-                label: name,
-                onSelect: () => change((open: false, choice: name)),
+                label: 'Go to Dashboard',
+                onSelect: () => show(false),
               ),
+              CommandItem(
+                label: 'Open Settings',
+                shortcut: 'Cmd+,',
+                onSelect: () => show(false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ),
+);''',
+  'context-menu': r'''Widget contextMenuExample(
+  ({String action, bool pinned, bool details}) state,
+  ValueChanged<({String action, bool pinned, bool details})> update,
+) {
+  void change({String? action, bool? pinned, bool? details}) => update((
+    action: action ?? state.action,
+    pinned: pinned ?? state.pinned,
+    details: details ?? state.details,
+  ));
+
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        ArcaneContextMenu(
+          trigger: Button.secondary(label: 'Right-click me', onPressed: () {}),
+          items: [
+            MenuItemAction(
+              label: 'Copy',
+              onSelect: () => change(action: 'Copy selected'),
+            ),
+            MenuItemAction(
+              label: 'Rename',
+              onSelect: () => change(action: 'Rename selected'),
+            ),
+            const MenuItemSeparator(),
+            MenuItemCheckbox(
+              label: 'Pinned',
+              checked: state.pinned,
+              onChanged: (value) => change(pinned: value),
+            ),
+            MenuItemCheckbox(
+              label: 'Show details',
+              checked: state.details,
+              onChanged: (value) => change(details: value),
+            ),
+            const MenuItemCheckbox(
+              label: 'Required setting',
+              checked: true,
+              disabled: true,
+            ),
           ],
         ),
+        Text(state.action),
       ],
     ),
-  ],
-);''',
-  'context-menu': r'''Widget contextMenuExample(String status, ValueChanged<String> change) =>
-    ArcaneContextMenu(
-      trigger: Button.outline(label: 'Note · $status'),
-      items: [
-        MenuItemAction(label: 'Publish', onSelect: () => change('Published')),
-        MenuItemAction(
-          label: 'Move to drafts',
-          onSelect: () => change('Draft'),
-        ),
-      ],
-    );''',
+  );
+}''',
   'data-table': r'''Widget dataTableExample() => Container(
   constraints: const BoxConstraints(minHeight: 220),
   child: DataTable<({String name, String role, String status})>(
@@ -284,37 +363,36 @@ const _snippets = <String, String>{
       ),
     );''',
   'dialog': r'''Widget dialogExample(bool open, ValueChanged<bool> show) => Collection(
+  gap: 8,
+  fillWidth: false,
   children: [
-    Button(label: 'View details', onPressed: () => show(true)),
+    Button.primary(label: 'Open dialog', onPressed: () => show(true)),
     ArcaneDialog(
       isOpen: open,
-      title: 'North coast',
-      child: const Text('12 notes by Jules Lee and three contributors.'),
+      title: 'Confirm Settings',
       onClose: () => show(false),
-    ),
-  ],
-);''',
-  'direction': r'''Widget directionExample(bool rtl, ValueChanged<bool> change) => Collection(
-  children: [
-    ArcaneToggleSwitch(label: 'Right to left', value: rtl, onChanged: change),
-    ArcaneDirection(
-      value: rtl ? ArcaneDirectionValue.rtl : ArcaneDirectionValue.ltr,
-      children: const [
-        Wrap(spacing: 12, children: [Text('1'), Text('2'), Text('3')]),
+      child: const Text('Apply changes to your current workspace?'),
+      actions: [
+        Button.secondary(label: 'Cancel', onPressed: () => show(false)),
+        Button.primary(label: 'Apply', onPressed: () => show(false)),
       ],
     ),
   ],
 );''',
-  'drawer': r'''Widget drawerExample(bool open, ValueChanged<bool> show) => Collection(
+  'direction': r'''Widget directionExample() => const ArcaneDirection(
+  value: ArcaneDirectionValue.rtl,
+  children: [Text('Right-to-left direction preview')],
+);''',
+  'drawer': r'''Widget drawerExample(bool open, ValueChanged<bool> show) => Column(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 8,
   children: [
-    Button(label: 'Show outline', onPressed: () => show(true)),
-    ArcaneDrawer(
+    Button.secondary(label: 'Open drawer', onPressed: () => show(true)),
+    ArcaneDrawer.left(
       isOpen: open,
-      header: const Text('Outline', heading: true),
-      child: const Collection(
-        children: [Text('Arrival'), Text('Local walks'), Text('Food')],
-      ),
       onClose: () => show(false),
+      header: const Text('Navigation'),
+      child: const Text('Drawer content'),
     ),
   ],
 );''',
@@ -389,11 +467,24 @@ const _snippets = <String, String>{
   );
 }''',
   'empty': r'''Widget emptyExample(bool created, ValueChanged<bool> create) => created
-    ? Button.outline(label: 'Remove note', onPressed: () => create(false))
-    : ArcaneEmptyState(
-        title: 'No notes yet',
-        description: 'Save your first idea here.',
-        action: Button(label: 'New note', onPressed: () => create(true)),
+    ? ArcaneBox(
+        maxWidth: 420,
+        child: Collection(
+          gap: 8,
+          children: [
+            const Text('Item created.'),
+            Button.secondary(
+              label: 'Remove item',
+              onPressed: () => create(false),
+            ),
+          ],
+        ),
+      )
+    : ArcaneEmptyState.noResults(
+        action: Button.primary(
+          label: 'Create item',
+          onPressed: () => create(true),
+        ),
       );''',
   'field': r'''Widget fieldExample(String email, ValueChanged<String> setEmail) {
   final invalid = email.isNotEmpty && !email.contains('@');
@@ -426,131 +517,133 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'hover-card': r'''Widget hoverCardExample() => const ArcaneHoverCard(
-  trigger: Button.outline(label: '@jules'),
-  content: Text('Jules Lee · Editor'),
-  maxWidth: 190,
+  'hover-card': r'''Widget hoverCardExample() => ArcaneHoverCard.hovercard(
+  trigger: Button.secondary(label: 'Hover card', onPressed: () {}),
+  content: const Text('A lightweight profile or preview.'),
 );''',
-  'input': r'''Widget inputExample(String text, ValueChanged<String> change) => TextInput(
-  label: 'Note title',
-  placeholder: 'North coast',
-  fullWidth: true,
-  value: text,
+  'input': r'''Widget inputExample(String email, ValueChanged<String> change) => TextInput(
+  label: 'Email',
+  placeholder: 'name@example.com',
+  value: email,
   onChanged: change,
 );''',
   'input-group': r'''Widget inputGroupExample(
-  ({String first, String last}) name,
-  ValueChanged<({String first, String last})> change,
-) => ArcaneInputGroup(
-  children: [
-    TextInput(
-      label: 'First name',
-      value: name.first,
-      fullWidth: true,
-      onChanged: (first) => change((first: first, last: name.last)),
-    ),
-    TextInput(
-      label: 'Last name',
-      value: name.last,
-      fullWidth: true,
-      onChanged: (last) => change((first: name.first, last: last)),
-    ),
-  ],
-);''',
+  ({String search, String result}) state,
+  ValueChanged<({String search, String result})> change,
+  Iterable<String> components,
+) {
+  final query = state.search.trim().toLowerCase();
+  void search() {
+    final matches = components.where((key) => key.contains(query)).toList();
+    final result = matches.isEmpty
+        ? 'No matching components. Try “button”.'
+        : '${matches.length} found · ${matches.take(4).join(', ')}${matches.length > 4 ? '…' : ''}';
+    change((search: state.search, result: result));
+  }
+
+  return Collection(
+    gap: 8,
+    children: [
+      ArcaneInputGroup(
+        children: [
+          TextInput(
+            placeholder: 'Search',
+            value: state.search,
+            fullWidth: true,
+            onChanged: (value) => change((search: value, result: state.result)),
+            onSubmitted: query.isEmpty ? null : (_) => search(),
+          ),
+          Button.primary(
+            label: 'Go',
+            disabled: query.isEmpty,
+            onPressed: search,
+          ),
+        ],
+      ),
+      if (state.result.isNotEmpty) Text(state.result),
+    ],
+  );
+}''',
   'input-otp': r'''Widget inputOtpExample(String digits, ValueChanged<String> change) =>
-    ArcaneOtpInput(
-      label: 'Four-digit code',
-      size: OtpInputSize.sm,
-      length: 4,
-      value: digits,
-      onChanged: change,
-    );''',
-  'item': r'''Widget itemExample(bool saved, ValueChanged<bool> change) => ArcaneItem(
-  child: ArcaneCheckbox(
-    label: 'Read introduction',
-    checked: saved,
-    onChanged: change,
+    ArcaneOtpInput.sixDigit(value: digits, onChanged: change);''',
+  'item': r'''Widget itemExample(ValueChanged<Uri>? onNavigate) => ArcaneItem(
+  href: '#/jaspr/docs',
+  onNavigate: onNavigate,
+  child: const Text('Clickable item row'),
+);''',
+  'kbd': r'''Widget kbdExample() => const ArcaneKbd.combo(['Cmd', 'K']);''',
+  'menubar': r'''Widget menubarExample() {
+  // Selecting an example command dismisses the menu.
+  void dismiss() {}
+  return ArcaneMenubar(
+    menus: [
+      ArcaneMenubarMenu(
+        label: 'File',
+        items: [
+          MenuItemAction(label: 'New', onSelect: dismiss),
+          MenuItemAction(label: 'Open', onSelect: dismiss),
+          const MenuItemSeparator(),
+          MenuItemAction(label: 'Exit', onSelect: dismiss),
+        ],
+      ),
+      ArcaneMenubarMenu(
+        label: 'Edit',
+        items: [
+          MenuItemAction(label: 'Undo', onSelect: dismiss),
+          MenuItemAction(label: 'Redo', onSelect: dismiss),
+        ],
+      ),
+    ],
+  );
+}''',
+  'navigation-menu': r'''Widget navigationMenuExample() => const ArcaneNavDropdown(
+  label: 'Products',
+  width: 280,
+  content: ArcaneBox(
+    padding: PaddingPreset.md,
+    child: Collection(
+      gap: 8,
+      children: [Text('Core UI'), Text('Documentation'), Text('Templates')],
+    ),
   ),
 );''',
-  'kbd': r'''Widget kbdExample() => const Wrap(
-  spacing: 8,
-  runSpacing: 8,
-  crossAxisAlignment: WrapCrossAlignment.center,
-  children: [ArcaneKbd('Ctrl'), ArcaneKbd('K'), Text('Search')],
+  'pagination': r'''Widget paginationExample(int page, ValueChanged<int> turn) =>
+    ArcanePagination(currentPage: page, totalPages: 8, onPageChange: turn);''',
+  'popover': r'''Widget popoverExample(bool open, ValueChanged<bool> show) => ArcanePopover(
+  isOpen: open,
+  onOpenChange: show,
+  trigger: Button.secondary(label: 'Open popover', onPressed: () {}),
+  content: const Text('Popover content'),
 );''',
-  'menubar': r'''Widget menubarExample(String status, ValueChanged<String> change) =>
-    Collection(
-      children: [
-        ArcaneMenubar(
-          menus: [
-            ArcaneMenubarMenu(
-              label: 'File',
-              items: [
-                MenuItemAction(
-                  label: 'New note',
-                  onSelect: () => change('Draft'),
-                ),
-                MenuItemAction(label: 'Save', onSelect: () => change('Saved')),
-              ],
-            ),
-            ArcaneMenubarMenu(
-              label: 'Share',
-              items: [
-                MenuItemAction(
-                  label: 'Publish',
-                  onSelect: () => change('Published'),
-                ),
-                MenuItemAction(
-                  label: 'Make private',
-                  onSelect: () => change('Private'),
-                ),
-              ],
-            ),
-          ],
-        ),
-        Text('Note · $status'),
-      ],
-    );''',
-  'navigation-menu': r'''Widget navigationMenuExample(String page, ValueChanged<String> go) =>
-    ArcaneNavDropdown(
-      label: page,
-      width: 190,
-      onNavigate: (uri) => go(uri.pathSegments.last),
-      content: Collection(
+  'progress': r'''Widget progressExample(double progress, ValueChanged<double> change) =>
+    ArcaneBox(
+      maxWidth: 420,
+      child: Collection(
+        gap: 8,
         children: [
-          for (final name in ['Overview', 'Map', 'Gallery'])
-            ArcaneSidebarItem(
-              label: name,
-              selected: name == page,
-              href: '/$name',
-            ),
+          ArcaneProgressBar(value: progress, showValue: true),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ArcaneCircularProgress(
+                value: progress,
+                size: 72,
+                label: 'Completed',
+              ),
+              const ArcaneLoadingSpinner(),
+            ],
+          ),
+          Button.secondary(
+            label: progress >= 1 ? 'Restart progress' : 'Advance progress',
+            onPressed: () =>
+                change(progress >= 1 ? 0 : (progress + .2).clamp(0.0, 1.0)),
+          ),
         ],
       ),
     );''',
-  'pagination': r'''Widget paginationExample(int page, ValueChanged<int> turn) => ArcanePagination(
-  currentPage: page,
-  totalPages: 3,
-  showFirstLast: false,
-  showPrevNext: false,
-  onPageChange: turn,
-);''',
-  'popover': r'''Widget popoverExample() => const ArcanePopover(
-  trigger: Button.outline(label: 'Reading time'),
-  content: Text('6 minutes · 1,200 words'),
-);''',
-  'progress': r'''Widget progressExample(int count, ValueChanged<int> change) => Collection(
-  children: [
-    ArcaneProgressBar(
-      value: count / 5,
-      label: 'Notes reviewed',
-      showValue: true,
-    ),
-    Button.outline(
-      label: count == 5 ? 'Start over' : 'Review next',
-      onPressed: () => change(count == 5 ? 0 : count + 1),
-    ),
-  ],
-);''',
   'radio-group': r'''Widget radioGroupExample(String plan, ValueChanged<String> change) =>
     ArcaneRadioGroup<String>(
       value: plan,
@@ -569,109 +662,91 @@ const _snippets = <String, String>{
       ],
       onChanged: change,
     );''',
-  'resizable': r'''Widget resizableExample() => const ArcaneResizable(
-  height: 125,
-  panels: [
-    ResizablePanelData(
-      child: Center(child: Text('Notes')),
-      defaultSize: 50,
-      minSize: 30,
-    ),
-    ResizablePanelData(
-      child: Center(child: Text('Map')),
-      defaultSize: 50,
-      minSize: 30,
-    ),
-  ],
+  'resizable': r'''Widget resizableExample() => ArcaneResizable.sidebarLayout(
+  height: 220,
+  sidebar: const Card(padding: EdgeInsets.all(8), child: Text('Sidebar')),
+  content: const Card(child: Text('Main content')),
 );''',
-  'scroll-area': r'''Widget scrollAreaExample() => ArcaneScrollArea(
-  height: 132,
-  label: 'Travel journal',
+  'scroll-area': r'''Widget scrollAreaExample() => ArcaneScrollArea.vertical(
+  height: 150,
+  label: 'Rows',
   child: Collection(
+    gap: 8,
+    children: [for (var row = 1; row <= 7; row++) Text('Row $row')],
+  ),
+);''',
+  'select': r'''Widget selectExample(String plan, ValueChanged<String> change) => ArcaneSelect(
+  label: 'Plan',
+  value: plan,
+  options: const [
+    ArcaneSelectOption(label: 'Starter', value: 'starter'),
+    ArcaneSelectOption(label: 'Pro', value: 'pro'),
+    ArcaneSelectOption(label: 'Enterprise', value: 'enterprise'),
+  ],
+  onChanged: change,
+);''',
+  'separator': r'''Widget separatorExample() => const ArcaneSeparator.withLabel(label: 'OR');''',
+  'sheet': r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Container(
+  constraints: const BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    spacing: 8,
     children: [
-      for (final city in [
-        'Oslo',
-        'Berlin',
-        'Vienna',
-        'Venice',
-        'Rome',
-        'Naples',
-        'Palermo',
-      ])
-        Text(city),
+      Button.secondary(label: 'Open sheet', onPressed: () => show(true)),
+      ArcaneSheet.bottom(
+        isOpen: open,
+        onClose: () => show(false),
+        child: const Text('Sheet content'),
+      ),
     ],
   ),
 );''',
-  'select': r'''Widget selectExample(String language, ValueChanged<String> change) =>
-    ArcaneSelect.strings(
-      label: 'Language',
-      options: const ['English', 'Italiano', 'Português'],
-      value: language,
-      onChanged: change,
-    );''',
-  'separator': r'''Widget separatorExample() => const Collection(
-  children: [
-    Text('North coast', heading: true),
-    ArcaneSeparator(decorative: false),
-    Text('12 notes · Updated today', muted: true),
-  ],
-);''',
-  'sheet': r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Collection(
-  children: [
-    Button(label: 'Show authors', onPressed: () => show(true)),
-    ArcaneSheet(
-      isOpen: open,
-      title: 'Authors',
-      onClose: () => show(false),
-      child: const Collection(
-        children: [Text('Jules Lee'), Text('Mina Ellis')],
-      ),
-    ),
-  ],
-);''',
-  'sidebar': r'''Widget sidebarExample(String page, ValueChanged<String> go) => ArcaneSidebar(
-  width: 220,
-  showCollapseToggle: false,
-  children: [
-    for (final name in ['Notes', 'Bookmarks', 'Archive'])
-      ArcaneSidebarItem(
-        label: name,
-        selected: page == name,
-        onTap: () => go(name),
-      ),
-  ],
-);''',
-  'skeleton': r'''Widget skeletonExample(bool loading, ValueChanged<bool> change) => Collection(
-  children: [
-    if (loading) ...[
-      const ArcaneSkeleton(height: 20, widthFactor: 0.55),
-      const ArcaneSkeleton(height: 16, widthFactor: 0.85),
-    ] else ...[
-      const Text('North coast', heading: true),
-      const Text('12 notes · 4 contributors'),
+  'sidebar': r'''Widget sidebarExample() => const Container(
+  constraints: BoxConstraints(minHeight: 260),
+  alignment: Alignment.center,
+  child: ArcaneSidebar(
+    width: 240,
+    showCollapseToggle: false,
+    header: Text('Workspace'),
+    footer: Text('v2.9'),
+    children: [
+      ArcaneSidebarItem(label: 'Dashboard', selected: true),
+      ArcaneSidebarItem(label: 'Projects'),
+      ArcaneSidebarItem(label: 'Settings'),
     ],
-    Button.outline(
-      label: loading ? 'Show note' : 'Show placeholder',
-      onPressed: () => change(!loading),
-    ),
-  ],
+  ),
 );''',
-  'slider': r'''Widget sliderExample(double zoom, ValueChanged<double> change) => ArcaneSlider(
-  label: 'Zoom',
-  min: 25,
-  max: 200,
-  step: 5,
-  valueSuffix: '%',
-  value: zoom,
-  onChanged: change,
+  'skeleton': r'''Widget skeletonExample() => const ArcaneSkeletonCard();''',
+  'slider': r'''Widget sliderExample(double volume, ValueChanged<double> change) =>
+    ArcaneSlider(label: 'Volume', value: volume, onChanged: change);''',
+  'sonner': r'''Widget sonnerExample(ToastManager manager) => Container(
+  constraints: const BoxConstraints(minHeight: 180),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    spacing: 8,
+    children: [
+      ArcaneSonner(manager: manager, position: ToastPosition.topRight),
+      Button.secondary(
+        label: 'Show toast',
+        onPressed: () => manager.success(
+          'Sonner-compatible toast stack',
+          title: 'Notification',
+        ),
+      ),
+    ],
+  ),
 );''',
-  'sonner': r'''Widget sonnerExample(ToastManager manager) => Collection(
-  children: [
-    Button(label: 'Save note', onPressed: () => manager.success('Note saved')),
-    ArcaneSonner(manager: manager),
-  ],
+  'spinner': r'''Widget spinnerExample() => const Wrap(
+  alignment: WrapAlignment.center,
+  crossAxisAlignment: WrapCrossAlignment.center,
+  spacing: 8,
+  runSpacing: 8,
+  children: [ArcaneSpinner(), Text.body('Loading workspace')],
 );''',
-  'spinner': r'''Widget spinnerExample() => const ArcaneSpinner(label: 'Syncing notes');''',
   'switch': r'''Widget switchExample(
   Set<ComponentSize> selected,
   ValueChanged<Set<ComponentSize>> change,
@@ -724,54 +799,58 @@ const _snippets = <String, String>{
     ),
   );
 }''',
-  'table': r'''Widget tableExample() => const StaticTable(
-  label: 'Trip schedule',
-  headers: ['City', 'Days'],
-  rows: [
-    [Text('Athens'), Text('3')],
-    [Text('Kyoto'), Text('4')],
-    [Text('Lisbon'), Text('3')],
-  ],
+  'table': r'''Widget tableExample() => const Container(
+  constraints: BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: StaticTable(
+    headers: ['Name', 'Role'],
+    rows: [
+      [Text('Alex'), Text('Admin')],
+      [Text('Sam'), Text('Editor')],
+      [Text('Rae'), Text('Viewer')],
+    ],
+  ),
 );''',
   'tabs': r'''Widget tabsExample() => const ArcaneTabs(
-  label: 'Travel notes',
+  label: 'Account and billing',
   tabs: [
-    ArcaneTabItem(label: 'Drafts', content: Text('A walk in Lisbon')),
-    ArcaneTabItem(label: 'Published', content: Text('Cycling in Kyoto')),
+    ArcaneTabItem(label: 'Account', content: Text('Account tab content')),
+    ArcaneTabItem(label: 'Billing', content: Text('Billing tab content')),
   ],
 );''',
-  'textarea': r'''Widget textareaExample(String note, ValueChanged<String> change) => TextArea(
-  rows: 3,
-  label: 'Trip notes',
-  placeholder: 'What did you see?',
-  value: note,
-  onChanged: change,
-);''',
-  'toggle': r'''Widget toggleExample(bool pinned, ValueChanged<bool> change) =>
-    ArcaneToggleButton(label: 'Pin note', value: pinned, onChanged: change);''',
-  'toggle-group': r'''Widget toggleGroupExample(String? view, ValueChanged<String?> change) =>
-    ArcaneToggleGroup(
-      ariaLabel: 'View',
-      value: view,
+  'textarea': r'''Widget textareaExample(String message, ValueChanged<String> change) =>
+    TextArea(
+      label: 'Message',
+      placeholder: 'Type your message',
+      rows: 4,
+      value: message,
       onChanged: change,
-      items: const [
-        ToggleGroupItem(value: 'List', child: Text('List')),
-        ToggleGroupItem(value: 'Grid', child: Text('Grid')),
-      ],
     );''',
-  'tooltip': r'''Widget tooltipExample(bool saved, ValueChanged<bool> save) => ArcaneTooltip(
-  text: saved ? 'Remove bookmark' : 'Bookmark this note',
-  child: Button.outline(
-    label: saved ? 'Saved' : 'Save',
-    onPressed: () => save(!saved),
-  ),
+  'toggle': r'''Widget toggleExample(bool bold, ValueChanged<bool> change) =>
+    ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change);''',
+  'toggle-group': r'''Widget toggleGroupExample(String alignment, ValueChanged<String> change) =>
+    ArcaneToggleGroup(
+      ariaLabel: 'Alignment',
+      value: alignment,
+      items: [
+        ToggleGroupItem.text('left', label: 'Left'),
+        ToggleGroupItem.text('center', label: 'Center'),
+        ToggleGroupItem.text('right', label: 'Right'),
+      ],
+      onChanged: (value) {
+        if (value != null) change(value);
+      },
+    );''',
+  'tooltip': r'''Widget tooltipExample() => ArcaneTooltip(
+  text: 'This is a tooltip',
+  child: Button.secondary(label: 'Hover target', onPressed: () {}),
 );''',
   'typography': r'''Widget typographyExample() => const Collection(
   gap: 8,
+  fillWidth: false,
   children: [
-    Text('North coast', heading: true, role: TextRole.title),
-    Text('A footpath leads down to the old pier.'),
-    Text('Jules Lee · 6 min read', muted: true),
+    Text.heading2('Typography Preview'),
+    Text.body('Readable hierarchy and spacing.'),
   ],
 );''',
   'aliases': r'''Widget aliasesExample(String result, ValueChanged<String> change) => ArcaneBox(
@@ -1037,4 +1116,920 @@ const _snippets = <String, String>{
     ],
   ),
 );''',
+  'slot-counter': r'''Widget slotCounterExample(bool running, ValueChanged<bool> change) =>
+    Collection(
+      children: [
+        ArcaneSlotCounter(
+          minValue: 10,
+          maxValue: 90,
+          fixedValue: running ? null : 24,
+          suffix: 'ms',
+          label: 'Example response time',
+          autoStart: running,
+          key: Key('counter-$running'),
+        ),
+        Button.secondary(
+          label: running ? 'Pause counter' : 'Run counter',
+          onPressed: () => change(!running),
+        ),
+      ],
+    );''',
+  'spec-row': r'''Widget specRowExample() => const Collection(
+  children: [
+    ArcaneSpecRow(label: 'Storage', value: '128 GB'),
+    ArcaneSpecRow(label: 'Memory', value: '16 GB'),
+    ArcaneSpecRow(label: 'Status', value: 'Ready', highlight: true),
+  ],
+);''',
+  'time-picker': r'''Widget timePickerExample(TimeOfDay? time, ValueChanged<TimeOfDay?> change) =>
+    Container(
+      constraints: const BoxConstraints(minHeight: 380),
+      alignment: Alignment.center,
+      child: Collection(
+        children: [
+          ArcaneTimePicker(
+            label: 'Start time',
+            value: time,
+            use24Hour: true,
+            minuteInterval: 15,
+            onChanged: change,
+          ),
+          Text(
+            time == null
+                ? 'No time selected'
+                : 'Selected: ${time.format(use24Hour: true)}',
+          ),
+        ],
+      ),
+    );''',
+  'scroll-rail': r'''Widget scrollRailExample(int section, ValueChanged<int> change) =>
+    ArcaneScrollRailLayout(
+      railWidth: 140,
+      rail: ArcaneScrollArea.vertical(
+        height: 224,
+        child: Collection(
+          children: [
+            for (int index = 1; index <= 12; index++)
+              Button.ghost(
+                label: 'Section $index',
+                onPressed: () => change(index),
+              ),
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text('Section $section'),
+      ),
+    );''',
+  'promo': r'''Widget promoExample(String choice, ValueChanged<String> change) => Collection(
+  children: [
+    ArcaneTopAnnouncementBar(
+      message: 'Top announcement preview',
+      ctaText: 'Select',
+      onCtaClick: () => change('Top announcement selected'),
+    ),
+    ArcaneInlineHeroBanner(
+      message: 'Inline announcement preview',
+      ctaText: 'Select',
+      onCtaClick: () => change('Inline announcement selected'),
+    ),
+    Text(choice),
+  ],
+);''',
+  'cta-card': r'''Widget ctaCardExample(bool created, ValueChanged<bool> change) => CtaCard(
+  title: created ? 'Workspace created' : 'Create a workspace',
+  description: 'An example action surface with a full perimeter.',
+  ctaText: created ? 'Create another' : 'Create workspace',
+  height: 280,
+  onTap: () => change(!created),
+);''',
+  'feature-card': r'''Widget featureCardExample(bool open, ValueChanged<bool> change) => FeatureCard(
+  title: 'Component library',
+  description: open
+      ? 'Library selected. Use the component selector to explore.'
+      : 'Forms, navigation, data, and feedback in one visual language.',
+  showCta: true,
+  ctaText: 'Select library',
+  onTap: () => change(!open),
+);''',
+  'pricing-card': r'''Widget pricingCardExample(bool selected, ValueChanged<bool> change) =>
+    PricingCard(
+      title: 'Example plan',
+      subtitle: 'A specimen, not a purchasable offer.',
+      price: r'$12',
+      features: const ['One workspace', 'Shared components'],
+      excludedFeatures: const ['Additional workspaces'],
+      buttonText: selected ? 'Plan selected' : 'Select example',
+      onButtonClick: () => change(!selected),
+    );''',
+  'stat-card': r'''Widget statCardExample(int count, ValueChanged<int> change) => Collection(
+  children: [
+    StatCard(
+      label: 'Completed tasks',
+      value: '$count',
+      trend: '+12',
+      description: 'Example dataset',
+    ),
+    Button.secondary(
+      label: 'Complete a task',
+      onPressed: () => change(count + 1),
+    ),
+  ],
+);''',
+  'testimonial-card': r'''Widget testimonialCardExample() => const TestimonialCard(
+  quote: 'A sample quotation to inspect the typography, rating, and author layout.',
+  authorName: 'Example author',
+  authorTitle: 'Component specimen',
+  rating: 4,
+);''',
+  'flexi-cards': r'''Widget flexiCardsExample(String choice, ValueChanged<String> change) {
+  final items = [
+    FlexiCardItem(
+      icon: ArcaneIcon.box(),
+      shortText: 'Structure',
+      longText: 'Hover, focus, or select a card to explore its content.',
+      onTap: () => change('Structure selected'),
+    ),
+    FlexiCardItem(
+      icon: ArcaneIcon.settings(),
+      shortText: 'Details',
+      longText: 'The surrounding cards adjust to make room.',
+      onTap: () => change('Details selected'),
+    ),
+  ];
+  return Collection(
+    children: [
+      ArcaneFlexiCards(items: items, gap: 12),
+      ArcaneFlexiCardsSimple(items: items, gap: 12),
+      Text(choice),
+    ],
+  );
+}''',
+  'flow': r'''Widget flowExample(String choice, ValueChanged<String> change) => Wrap(
+  spacing: 12,
+  runSpacing: 12,
+  children: [
+    for (final label in ['Paper', 'Ink', 'Line', 'Type', 'Motion'])
+      Button(
+        label: label,
+        variant: choice == label
+            ? ButtonVariant.primary
+            : ButtonVariant.secondary,
+        onPressed: () => change(label),
+      ),
+  ],
+);''',
+  'gutter': r'''Widget gutterExample() => const Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text('Small space'),
+    Gutter.small(),
+    ArcaneSeparator(),
+    Gutter.large(),
+    Text('Large space'),
+  ],
+);''',
+  'gallery': r'''Widget galleryExample(String choice, ValueChanged<String> change) =>
+    Collection(
+      children: [
+        ArcaneGallery(
+          ariaLabel: 'Typography studies',
+          layout: ArcaneGalleryLayout.grid,
+          minColumnWidth: 130,
+          draggableTiles: true,
+          tiles: [
+            for (final (title, caption) in const [
+              ('Aa', 'Letters'),
+              ('01', 'Numerals'),
+              ('+/', 'Symbols'),
+            ])
+              ArcaneGalleryTile(
+                title: caption,
+                dragId: title,
+                media: const ArcaneGalleryMedia(aspectRatio: 1),
+                mediaChild: Center(child: Text.heading('$title ')),
+                onTap: () => change(title),
+              ),
+          ],
+        ),
+        Text(choice),
+      ],
+    );''',
+  'native-select': r'''Widget nativeSelectExample(String value, ValueChanged<String> change) =>
+    Collection(
+      children: [
+        ArcaneSelect(
+          label: 'Environment',
+          value: value,
+          options: const [
+            ArcaneSelectOption(value: 'preview', label: 'Preview'),
+            ArcaneSelectOption(value: 'production', label: 'Production'),
+            ArcaneSelectOption(
+              value: 'disabled',
+              label: 'Unavailable',
+              disabled: true,
+            ),
+          ],
+          onChanged: change,
+        ),
+        Text('Selected: $value'),
+      ],
+    );''',
+  'check-list': r'''Widget checkListExample() => const ArcaneCheckList(
+  items: [
+    'Keyboard access',
+    'Paper and ink palettes',
+    'Reduced-motion support',
+  ],
+);''',
+  'toast': r'''Widget toastExample(bool visible, ValueChanged<bool> show) => Collection(
+  children: [
+    Button.secondary(label: 'Show notification', onPressed: () => show(true)),
+    if (visible)
+      ArcaneToast(
+        title: 'Saved',
+        message: 'Changes saved locally.',
+        onClose: () => show(false),
+      )
+    else
+      const Text('Notifications dismiss after four seconds.'),
+  ],
+);''',
+};
+
+const _jasprSnippets = <String, String>{
+  'accordion': r'''ArcaneAccordion(
+  items: const [
+    ArcaneAccordionItem(
+      title: 'What is Arcane Jaspr?',
+      content: 'A Flutter-like DX for Jaspr with semantic HTML output.',
+      defaultOpen: true,
+    ),
+    ArcaneAccordionItem(
+      title: 'Can I swap themes quickly?',
+      content: 'Yes. Switch between Shadcn and Neon with one stylesheet.',
+    ),
+  ],
+)''',
+  'alert': r'''const Column(
+  children: [
+    ArcaneAlert.info(
+      title: 'Heads up',
+      message: 'This is a live alert preview rendered by the current theme.',
+    ),
+    ArcaneAlert.success(
+      title: 'Published',
+      message: 'Accent alerts use a complete, uniform perimeter.',
+      variant: AlertStyle.accent,
+    ),
+  ],
+)''',
+  'alert-dialog': r'''ArcaneConfirmDialog(
+  title: 'Save example?',
+  message: 'Confirm or cancel this demonstration action.',
+  onConfirm: saveExample,
+  onCancel: closeDialog,
+)
+
+ArcaneBox(
+  children: [
+    Button.secondary(label: 'Show alert', onPressed: openDialog),
+    if (dialogOpen)
+      ArcaneAlertDialog(
+        title: 'Delete Project?',
+        message: 'This action cannot be undone.',
+        buttonText: 'Understood',
+        onDismiss: closeDialog,
+      ),
+  ],
+)''',
+  'aspect-ratio': r'''ArcaneAspectRatio.video(
+  child: const Card(child: Text('16:9 container')),
+)''',
+  'avatar': r'''ArcaneAvatarGroup.toRight(
+  avatars: const [
+    ArcaneAvatar(initials: 'AB'),
+    ArcaneAvatar(initials: 'CD'),
+    ArcaneAvatar(initials: 'EF'),
+  ],
+)''',
+  'badge': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    gap: Gap.sm,
+    flexWrap: FlexWrap.wrap,
+  ),
+  children: const [
+    ArcaneStatusBadge.success('Online'),
+    ArcaneStatusBadge.warning('Review'),
+    ArcaneStatusBadge.info('Beta'),
+  ],
+)''',
+  'breadcrumb': r'''ArcaneBreadcrumbs(
+  items: const [
+    BreadcrumbItem(label: 'Docs', href: '/docs'),
+    BreadcrumbItem(label: 'Components', href: '/docs/components-catalog'),
+    BreadcrumbItem(label: 'Button'),
+  ],
+  separator: BreadcrumbSeparator.chevron,
+)''',
+  'button': r'''int count = 0;
+
+ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    gap: Gap.sm,
+    flexWrap: FlexWrap.wrap,
+  ),
+  children: [
+    Button.primary(label: 'Clicked $count', onPressed: increment),
+    Button.secondary(label: 'Secondary', onPressed: selectSecondary),
+    Button.outline(label: 'Outline', onPressed: selectOutline),
+  ],
+)''',
+  'button-group': r'''ButtonPanel(children: actions)
+ArcaneToolbar(children: actions)
+
+ButtonGroup(
+  children: [
+    Button.secondary(label: 'Back', onPressed: () {}),
+    Button.primary(label: 'Continue', onPressed: () {}),
+  ],
+)''',
+  'calendar': r'''DateTime selectedDate = DateTime(2026, 4, 24);
+
+ArcaneCalendar(
+  selected: selectedDate,
+  onSelect: updateSelectedDate,
+)''',
+  'card': r'''const Card.elevated(
+  children: [
+    Text.heading3('Project Card'),
+    Text.body('Cards group related content with theme-owned surfaces.'),
+  ],
+)''',
+  'carousel': r'''CardCarousel(
+  gap: 12,
+  children: const [
+    Card(child: Text('Slide 1')),
+    Card(child: Text('Slide 2')),
+    Card(child: Text('Slide 3')),
+  ],
+)''',
+  'chart': r'''ArcaneChart(
+  title: 'Revenue',
+  points: const [
+    ArcaneChartPoint(label: 'Jan', value: 12),
+    ArcaneChartPoint(label: 'Feb', value: 18),
+    ArcaneChartPoint(label: 'Mar', value: 16),
+    ArcaneChartPoint(label: 'Apr', value: 24),
+  ],
+)''',
+  'checkbox': r'''bool notificationsEnabled = true;
+
+ArcaneCheckbox(
+  checked: notificationsEnabled,
+  label: 'Enable notifications',
+  onChanged: setNotificationsEnabled,
+)''',
+  'collapsible': r'''const ArcaneDisclosure(
+  summary: Text('Toggle content'),
+  child: Text('This disclosure is rendered by the active theme.'),
+  open: true,
+)''',
+  'combobox': r'''String framework = 'jaspr';
+
+ArcaneCombobox(
+  label: 'Framework',
+  value: framework,
+  options: const [
+    ComboboxOption(value: 'jaspr', label: 'Jaspr'),
+    ComboboxOption(value: 'flutter', label: 'Flutter'),
+    ComboboxOption(value: 'react', label: 'React'),
+  ],
+  onChanged: (String? value) {
+    if (value != null) setFramework(value);
+  },
+)''',
+  'command': r'''ArcaneBox(
+  children: [
+    Button.secondary(label: 'Open command', onPressed: openCommand),
+    ArcaneCommand(
+      isOpen: commandOpen,
+      onClose: closeCommand,
+      groups: [
+        CommandGroup(
+          heading: 'Navigation',
+          items: [
+            CommandItem(label: 'Go to Dashboard', onSelect: closeCommand),
+            CommandItem(
+              label: 'Open Settings',
+              shortcut: 'Cmd+,',
+              onSelect: closeCommand,
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+)''',
+  'context-menu': r'''ArcaneContextMenu(
+  trigger: Button.secondary(label: 'Right-click me', onPressed: () {}),
+  items: const [
+    MenuItemAction(label: 'Copy'),
+    MenuItemAction(label: 'Rename'),
+    MenuItemSeparator(),
+    MenuItemCheckbox(label: 'Pinned', checked: true),
+  ],
+)''',
+  'data-table': r'''DataTable(
+  items: const [
+    _DemoUser(name: 'Alex', role: 'Admin', status: 'Active'),
+    _DemoUser(name: 'Sam', role: 'Editor', status: 'Pending'),
+    _DemoUser(name: 'Rae', role: 'Viewer', status: 'Active'),
+  ],
+  columns: [
+    DataColumn(header: 'Name', builder: (_DemoUser user) => Text(user.name)),
+    DataColumn(header: 'Role', builder: (_DemoUser user) => Text(user.role)),
+    DataColumn(header: 'Status', builder: (_DemoUser user) => Text(user.status)),
+  ],
+)''',
+  'date-picker': r'''DateTime startDate = DateTime(2026, 4, 24);
+
+ArcaneDatePicker(
+  value: startDate,
+  label: 'Start date',
+  onChanged: updateStartDate,
+)''',
+  'dialog': r'''ArcaneBox(
+  children: [
+    Button.primary(label: 'Open dialog', onPressed: openDialog),
+    if (dialogOpen)
+      ArcaneDialog(
+        isOpen: true,
+        title: 'Confirm Settings',
+        onClose: closeDialog,
+        child: const Text('Apply changes to your current workspace?'),
+        actions: [
+          Button.secondary(label: 'Cancel', onPressed: closeDialog),
+          Button.primary(label: 'Apply', onPressed: closeDialog),
+        ],
+      ),
+  ],
+)''',
+  'direction': r'''const ArcaneDirection(
+  value: ArcaneDirectionValue.rtl,
+  children: [Text('Right-to-left direction preview')],
+)''',
+  'drawer': r'''ArcaneBox(
+  children: [
+    Button.secondary(label: 'Open drawer', onPressed: openDrawer),
+    ArcaneDrawer.left(
+      isOpen: drawerOpen,
+      onClose: closeDrawer,
+      header: const Text('Navigation'),
+      child: const Text('Drawer content'),
+    ),
+  ],
+)''',
+  'dropdown-menu': r'''ArcaneDropdownMenu(
+  trigger: Button.secondary(label: 'Open menu', onPressed: () {}),
+  items: [
+    MenuItemAction(label: 'Profile', onSelect: selectProfile),
+    MenuItemAction(label: 'Billing', onSelect: selectBilling),
+    const MenuItemSeparator(),
+    MenuItemAction(label: 'Sign out', destructive: true, onSelect: signOut),
+  ],
+)''',
+  'empty': r'''ArcaneEmptyState.noResults(
+  action: Button.primary(label: 'Create item', onPressed: () {}),
+)''',
+  'field': r'''String email = '';
+
+ArcaneFieldGroup(
+  children: [
+    ArcaneFormField(
+      orientation: FieldOrientation.responsive,
+      invalid: email.isNotEmpty && !email.contains('@'),
+      children: [
+        ArcaneFieldLabel('Email'),
+        ArcaneFieldContent(
+          children: [
+            TextInput(
+              placeholder: 'name@company.com',
+              value: email,
+              onChanged: setEmail,
+            ),
+            ArcaneFieldDescription('We only use this for account notices.'),
+            if (email.isNotEmpty && !email.contains('@'))
+              ArcaneFieldError('Enter an address with an @.'),
+          ],
+        ),
+      ],
+    ),
+  ],
+)''',
+  'hover-card': r'''ArcaneHoverCard.hovercard(
+  trigger: Button.secondary(label: 'Hover card', onPressed: () {}),
+  content: const Text('A lightweight profile or preview.'),
+)''',
+  'input': r'''String email = '';
+
+TextInput(
+  label: 'Email',
+  placeholder: 'name@example.com',
+  value: email,
+  onChanged: setEmail,
+)''',
+  'input-group': r'''String search = '';
+
+ArcaneInputGroup(
+  children: [
+    TextInput(
+      attributes: {'aria-label': 'Search'},
+      placeholder: 'Search',
+      value: search,
+      onChanged: setSearch,
+    ),
+    Button.primary(label: 'Go', onPressed: runSearch),
+  ],
+)''',
+  'input-otp': r'''String code = '123456';
+
+ArcaneOtpInput.sixDigit(
+  value: code,
+  onChanged: setCode,
+)''',
+  'item': r'''const ArcaneItem(
+  child: Text('Clickable item row'),
+  href: '/docs',
+)''',
+  'kbd': r'''const ArcaneKbd.combo(['Cmd', 'K'])''',
+  'menubar': r'''ArcaneMenubar(
+  menus: const [
+    ArcaneMenubarMenu(
+      label: 'File',
+      items: [
+        MenuItemAction(label: 'New'),
+        MenuItemAction(label: 'Open'),
+        MenuItemSeparator(),
+        MenuItemAction(label: 'Exit'),
+      ],
+    ),
+    ArcaneMenubarMenu(
+      label: 'Edit',
+      items: [
+        MenuItemAction(label: 'Undo'),
+        MenuItemAction(label: 'Redo'),
+      ],
+    ),
+  ],
+)''',
+  'navigation-menu': r'''ArcaneNavDropdown(
+  label: 'Products',
+  width: '280px',
+  content: const ArcaneBox(
+    style: ArcaneStyleData(
+      padding: PaddingPreset.md,
+      display: Display.flex,
+      flexDirection: FlexDirection.column,
+      gap: Gap.sm,
+    ),
+    children: [Text('Core UI'), Text('Documentation'), Text('Templates')],
+  ),
+)''',
+  'pagination': r'''int page = 2;
+
+ArcanePagination(
+  currentPage: page,
+  totalPages: 8,
+  onPageChange: setPage,
+)''',
+  'popover': r'''ArcanePopover(
+  isOpen: popoverOpen,
+  onOpenChange: setPopoverOpen,
+  trigger: Button.secondary(label: 'Open popover', onPressed: () {}),
+  content: const Text('Popover content'),
+)''',
+  'progress': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.sm,
+    width: Size.full,
+  ),
+  children: const [
+    ArcaneProgressBar(value: 0.68, showValue: true),
+    ArcaneProgressBar.success(value: 0.42),
+  ],
+)''',
+  'radio-group': r'''String plan = 'starter';
+
+ArcaneRadioGroup(
+  value: plan,
+  options: const [
+    RadioOption(value: 'starter', label: 'Starter'),
+    RadioOption(value: 'pro', label: 'Pro'),
+    RadioOption(value: 'enterprise', label: 'Enterprise'),
+  ],
+  onChanged: setPlan,
+)''',
+  'resizable': r'''ArcaneResizable.sidebarLayout(
+  sidebar: const Card(child: Text('Sidebar')),
+  content: const Card(child: Text('Main content')),
+)''',
+  'scroll-area': r'''ArcaneScrollArea.vertical(
+  height: '150px',
+  child: ArcaneBox(
+    style: const ArcaneStyleData(
+      display: Display.flex,
+      flexDirection: FlexDirection.column,
+      gap: Gap.sm,
+    ),
+    children: const [
+      Text('Row 1'),
+      Text('Row 2'),
+      Text('Row 3'),
+      Text('Row 4'),
+      Text('Row 5'),
+      Text('Row 6'),
+      Text('Row 7'),
+    ],
+  ),
+)''',
+  'select': r'''String plan = 'pro';
+
+ArcaneSelect(
+  label: 'Plan',
+  value: plan,
+  options: const [
+    ArcaneSelectOption(label: 'Starter', value: 'starter'),
+    ArcaneSelectOption(label: 'Pro', value: 'pro'),
+    ArcaneSelectOption(label: 'Enterprise', value: 'enterprise'),
+  ],
+  onChanged: setPlan,
+)''',
+  'separator': r'''const ArcaneSeparator.withLabel(label: 'OR')''',
+  'sheet': r'''ArcaneBox(
+  children: [
+    Button.secondary(label: 'Open sheet', onPressed: openSheet),
+    ArcaneSheet.bottom(
+      isOpen: sheetOpen,
+      onClose: closeSheet,
+      child: const Text('Sheet content'),
+    ),
+  ],
+)''',
+  'sidebar': r'''ArcaneSidebar(
+  width: 240,
+  showCollapseToggle: false,
+  header: const Text('Workspace'),
+  footer: const Text('v2.9'),
+  children: const [
+    ArcaneSidebarItem(label: 'Dashboard', selected: true),
+    ArcaneSidebarItem(label: 'Projects'),
+    ArcaneSidebarItem(label: 'Settings'),
+  ],
+)''',
+  'skeleton': r'''const ArcaneSkeletonCard()''',
+  'slider': r'''double volume = 42;
+
+ArcaneSlider(
+  label: 'Volume',
+  value: volume,
+  onChanged: setVolume,
+)''',
+  'sonner': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.sm,
+  ),
+  children: [
+    const ArcaneSonner(position: ToastPosition.topRight),
+    Button.secondary(
+      label: 'Show toast',
+      onPressed: () {
+        ArcaneSonner.success(
+          'Sonner-compatible toast stack',
+          title: 'Notification',
+        );
+      },
+    ),
+  ],
+)''',
+  'spinner': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    alignItems: AlignItems.center,
+    gap: Gap.sm,
+  ),
+  children: const [
+    ArcaneSpinner(),
+    Text.body('Loading workspace'),
+  ],
+)''',
+  'switch': r'''bool syncEnabled = true;
+
+ArcaneToggleSwitch(
+  value: syncEnabled,
+  label: 'Enable sync',
+  onChanged: setSyncEnabled,
+)''',
+  'table': r'''StaticTable(
+  headers: const ['Name', 'Role'],
+  rows: const [
+    [Text('Alex'), Text('Admin')],
+    [Text('Sam'), Text('Editor')],
+    [Text('Rae'), Text('Viewer')],
+  ],
+)''',
+  'tabs': r'''ArcaneTabs(
+  tabs: const [
+    ArcaneTabItem(label: 'Account', content: Text('Account tab content')),
+    ArcaneTabItem(label: 'Billing', content: Text('Billing tab content')),
+  ],
+)''',
+  'textarea': r'''String message = '';
+
+TextArea(
+  label: 'Message',
+  placeholder: 'Type your message',
+  rows: 4,
+  value: message,
+  onChanged: setMessage,
+)''',
+  'toggle': r'''bool boldEnabled = true;
+
+ArcaneToggleButton(
+  value: boldEnabled,
+  label: 'Bold',
+  onChanged: setBoldEnabled,
+)''',
+  'toggle-group': r'''String alignment = 'left';
+
+ArcaneToggleGroup(
+  value: alignment,
+  items: [
+    ToggleGroupItem.text('left', label: 'Left'),
+    ToggleGroupItem.text('center', label: 'Center'),
+    ToggleGroupItem.text('right', label: 'Right'),
+  ],
+  onChanged: (String? value) {
+    if (value != null) setAlignment(value);
+  },
+)''',
+  'tooltip': r'''ArcaneTooltip(
+  text: 'This is a tooltip',
+  child: Button.secondary(label: 'Hover target', onPressed: () {}),
+)''',
+  'typography': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.sm,
+  ),
+  children: const [
+    Text.heading2('Typography Preview'),
+    Text.body('Readable hierarchy and spacing.'),
+  ],
+)''',
+  'styling': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    padding: PaddingPreset.lg,
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.md,
+    background: Background.surface,
+    border: BorderPreset.standard,
+    borderRadius: Radius.md,
+    shadow: Shadow.md,
+  ),
+  children: const [
+    ArcaneStatusBadge.info('Live stylesheet'),
+    Text.heading3('Renderer-owned styling'),
+    Text.body('Swap stylesheet, palette, or theme without changing this widget.'),
+  ],
+)''',
+  'tokens': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    padding: PaddingPreset.lg,
+    background: Background.surface,
+    border: BorderPreset.standard,
+    borderRadius: Radius.md,
+  ),
+  children: const [
+    ArcaneStatusBadge.primary('Primary'),
+    ArcaneStatusBadge.success('Success'),
+    ArcaneStatusBadge.warning('Warning'),
+  ],
+)''',
+  'theming': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    padding: PaddingPreset.lg,
+    background: Background.card,
+    border: BorderPreset.accent,
+    borderRadius: Radius.md,
+  ),
+  children: [
+    Button.primary(label: 'Primary', onPressed: () {}),
+    Button.secondary(label: 'Secondary', onPressed: () {}),
+  ],
+)''',
+  'aliases': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    gap: Gap.sm,
+    alignItems: AlignItems.center,
+  ),
+  children: [
+    Button.primary(label: 'Save', onPressed: () {}),
+    Button.secondary(label: 'Cancel', onPressed: () {}),
+  ],
+)''',
+  'borders': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    padding: PaddingPreset.lg,
+    border: BorderPreset.accentThick,
+    borderRadius: Radius.md,
+    background: Background.surface,
+  ),
+  children: const [Text.body('Theme-owned borders')],
+)''',
+  'colors': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    background: Background.accentContainer,
+    padding: PaddingPreset.lg,
+    borderRadius: Radius.md,
+  ),
+  children: const [Text.heading3('Palette aware')],
+)''',
+  'display': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexWrap: FlexWrap.wrap,
+    gap: Gap.sm,
+  ),
+  children: const [
+    ArcaneStatusBadge.secondary('One'),
+    ArcaneStatusBadge.secondary('Two'),
+    ArcaneStatusBadge.secondary('Three'),
+  ],
+)''',
+  'effects': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    padding: PaddingPreset.lg,
+    background: Background.surface,
+    border: BorderPreset.standard,
+    borderRadius: Radius.md,
+    shadow: Shadow.md,
+  ),
+  children: const [Text.body('Theme-specific effects')],
+)''',
+  'spacing': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.md,
+  ),
+  children: [
+    Button.primary(label: 'First', onPressed: () {}),
+    Button.secondary(label: 'Second', onPressed: () {}),
+  ],
+)''',
+  'typography-styles': r'''ArcaneBox(
+  style: const ArcaneStyleData(
+    display: Display.flex,
+    flexDirection: FlexDirection.column,
+    gap: Gap.xs,
+  ),
+  children: const [
+    Text.heading2('Heading'),
+    Text.subheading('Subheading'),
+    Text.body('Body copy adapts per stylesheet.'),
+  ],
+)''',
+  'slot-counter': r'''ArcaneSlotCounter(minValue: 10, maxValue: 90, suffix: 'ms', label: 'Response time')''',
+  'spec-row': r'''import 'package:arcane_jaspr/component/view/spec_row.dart';
+
+ArcaneSpecRow(label: 'Storage', value: '128 GB')''',
+  'time-picker': r'''ArcaneTimePicker(label: 'Start time', value: time, use24Hour: true, onChanged: setTime)''',
+  'scroll-rail': r'''ArcaneScrollRailLayout(rail: ArcaneScrollRail(children: sections), child: content)''',
+  'promo': r'''ArcaneInlineHeroBanner(message: 'Preview available', ctaText: 'Open preview', onCtaClick: openPreview)''',
+  'cta-card': r'''CtaCard(title: 'Create a workspace', ctaText: 'Create', onTap: createWorkspace)''',
+  'feature-card': r'''FeatureCard(title: 'Component library', description: 'Forms, navigation, and feedback.', showCta: true, onTap: openLibrary)''',
+  'pricing-card': r'''PricingCard(title: 'Example plan', price: '$12', features: ['One workspace'], onButtonClick: selectPlan)''',
+  'stat-card': r'''StatCard(label: 'Completed tasks', value: '128', trend: '+12', description: 'Example dataset')''',
+  'testimonial-card': r'''TestimonialCard(quote: 'Sample quote for testing type and spacing.', authorName: 'Example author', rating: 4)''',
+  'flexi-cards': r'''import 'package:arcane_jaspr/component/card/flexi_cards.dart';
+
+ArcaneFlexiCards(items: items)
+ArcaneFlexiCardsSimple(items: items)''',
+  'flow': r'''Wrap(spacing: 12, runSpacing: 12, children: controls)''',
+  'gutter': r'''Column(children: [Text('Before'), Gutter.large(), Text('After')])''',
+  'gallery': r'''ArcaneGallery(ariaLabel: 'Type studies', tiles: tiles, draggableTiles: true)''',
+  'native-select': r'''ArcaneNativeSelect(label: 'Environment', value: value, options: options, onChanged: setValue)''',
+  'check-list': r'''ArcaneCheckList(items: ['Keyboard access', 'Light and dark', 'Reduced motion'])''',
+  'toast': r'''ArcaneToast(message: 'Saved locally', duration: 4000, onClose: closeToast)''',
 };

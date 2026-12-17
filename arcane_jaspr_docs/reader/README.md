@@ -1,6 +1,6 @@
 # Arcane Docs reader
 
-Search Arcane Jaspr and Lexicon, save articles, and try 66 component and styling examples with matching Dart source. The shared Dart app in `app/` runs in the Jaspr web host and the Flutter native host. The [existing documentation site](../README.md) has its own build and deployment.
+Search Arcane Jaspr and Lexicon, save articles, and try 83 live examples. The shared Dart app in `app/` runs in the Jaspr web host and the Flutter native host. The [existing documentation site](../README.md) has its own build and deployment.
 
 ## Switch themes
 
@@ -10,7 +10,11 @@ The style registry in `app/lib/original_styles.dart` comes from the computed CSS
 
 Each collection has one **Home** link under **Pages**. Search for **Ascii**, **Minimalism** or **Styling** to open the standalone demos. The showcases start in the reader’s color mode. A local paper or ink choice lasts until you change the reader’s mode.
 
-Component examples follow the reader by default. In Ascii, expand **View code** to reach the preview selector. On the Button page, hold the primary button to see the selected theme’s press treatment, then release to increment the counter. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
+Open **Pages → Home** and switch stylesheets to see the selected theme in motion. Ascii offers 15 animated backgrounds, 23 interactive illustrations, lettering and a station console. Minimalism has an orbit, editable type specimens and replay controls. Neon, Windows 95, Shadcn, NeuComic and NeuBrutalism open on live examples in their own styles. Use the motion controls to pause playback. System reduced motion takes priority.
+
+The Jaspr reader includes 83 examples. There are 66 documented examples and 17 more in the component lab. In a component preview, choose **Arcane Jaspr** for the original source or **Arcane UI** for the shared implementation. In Ascii, expand **View code** first.
+
+Component examples follow the reader by default. On the Button page, hold the primary button to see the selected theme’s press treatment, then release to increment the counter. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
 
 ## Refresh the book
 
@@ -69,6 +73,13 @@ npm install
 npx playwright install chromium webkit
 npm test
 npm test -- --webkit
+```
+
+With the static reader served locally, test the animated Home pages at desktop and phone widths in both browsers. Replace the URL with the root of your reader build.
+
+```sh
+node home.cjs http://127.0.0.1:19848/reader/
+node home.cjs --webkit http://127.0.0.1:19848/reader/
 ```
 
 Run `npm run test:interactions` to check press, hold, release, cancellation, keyboard and disabled states in the shared web adapter. Flutter button and field tests live in `packages/arcane_ui_flutter/test`. The reader’s Flutter tests check the sidebar colors and breadcrumb position against the source sites at 1160 px and save captures under `native/build/reader-themes/`.

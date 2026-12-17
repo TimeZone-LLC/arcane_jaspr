@@ -32,11 +32,30 @@ class _Preview extends StatefulWidget {
 class _PreviewState extends State<_Preview> {
   ArcaneTheme? theme;
   bool expanded = false;
+  bool shared = false;
+  String get sourceText =>
+      shared ? widget.code : jasprCode(widget.component) ?? widget.code;
+  Widget get sourcePicker => SizedBox(
+    width: 142,
+    child: ArcaneSelect(
+      ariaLabel: 'Code example',
+      fullWidth: true,
+      options: const [
+        ArcaneSelectOption(label: 'Arcane Jaspr', value: 'Arcane Jaspr'),
+        ArcaneSelectOption(label: 'Arcane UI', value: 'Arcane UI'),
+      ],
+      value: shared ? 'Arcane UI' : 'Arcane Jaspr',
+      onChanged: (value) => setState(() {
+        shared = value == 'Arcane UI';
+        status = null;
+      }),
+    ),
+  );
   String? status;
   Timer? reset;
 
   Future<void> copy() async {
-    final response = await context.services.call(Operation.copy, widget.code);
+    final response = await context.services.call(Operation.copy, sourceText);
     if (!mounted) return;
     setState(() {
       status = response.ok ? 'Copied' : 'Copy failed';
@@ -210,6 +229,8 @@ class _PreviewState extends State<_Preview> {
             top: 8,
             bottom: 8,
             child: Container(
+              width: double.infinity,
+              height: double.infinity,
               decoration: BoxDecoration(
                 color: background,
                 border: Border.all(color: ink, dashed: true),
@@ -291,7 +312,7 @@ class _PreviewState extends State<_Preview> {
           final box = Container(
             constraints: BoxConstraints(
               minHeight: bold
-                  ? 325
+                  ? 360
                   : classic
                   ? 180
                   : 182,
@@ -355,6 +376,7 @@ class _PreviewState extends State<_Preview> {
       children: [
         Text('Code', style: label.copyWith(color: quiet)),
         selector,
+        sourcePicker,
         copyButton,
       ],
     );
@@ -368,7 +390,7 @@ class _PreviewState extends State<_Preview> {
       height: ascii ? 1.6 : 1.65,
     );
     final text = Text(
-      widget.code,
+      sourceText,
       role: TextRole.code,
       whiteSpace: WhiteSpace.pre,
       style: codeStyle,
@@ -393,7 +415,7 @@ class _PreviewState extends State<_Preview> {
                 children: [
                   Text(
                     List.generate(
-                      widget.code.split('\n').length,
+                      sourceText.split('\n').length,
                       (i) => '${i + 1}'.padLeft(2, '0'),
                     ).join('\n'),
                     style: codeStyle.copyWith(color: quiet),
@@ -517,7 +539,11 @@ class _PreviewState extends State<_Preview> {
                 codeBar(),
                 if (!ascii || expanded) ...[
                   if (ascii)
-                    Align(alignment: Alignment.centerLeft, child: selector)
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [selector, sourcePicker],
+                    )
                   else ...[
                     const SizedBox(height: 5),
                     if (!classic)

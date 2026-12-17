@@ -3,11 +3,15 @@ import 'package:arcane_ui/arcane_ui.dart';
 part 'demos/examples.dart';
 part 'demos/snippets.dart';
 
+Iterable<String> get componentNames => _snippets.keys;
+
+String? jasprCode(String? component) => _jasprSnippets[component];
+
 String? componentCode(String? component) => _snippets[component];
 
 /// Each controlled example owns its value for the lifetime of this preview.
 /// Switching articles remounts it even when both examples use the same type.
-Widget? componentDemo(String? component) {
+Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
   if (component == null) return null;
   Widget edit<T>(T initial, Widget Function(T, ValueChanged<T>) example) =>
       _Interactive<T>(initial, example, key: Key(component));
@@ -15,11 +19,15 @@ Widget? componentDemo(String? component) {
   return switch (component) {
     'accordion' => _accordionExample(),
     'alert' => _alertExample(),
-    'alert-dialog' => edit(false, _alertDialogExample),
+    'alert-dialog' => edit((
+      alert: false,
+      confirm: false,
+      result: 'Open either dialog.',
+    ), _alertDialogExample),
     'aspect-ratio' => _aspectRatioExample(),
     'avatar' => _avatarExample(),
     'badge' => _badgeExample(),
-    'breadcrumb' => edit(2, _breadcrumbExample),
+    'breadcrumb' => _breadcrumbExample(onNavigate),
     'button' => edit((count: 0, result: ''), _buttonExample),
     'button-group' => edit('Choose an action.', _buttonGroupExample),
     'calendar' => edit(DateTime(2026, 4, 24), _calendarExample),
@@ -31,13 +39,17 @@ Widget? componentDemo(String? component) {
       ComponentSize.lg,
     }, _checkboxExample),
     'collapsible' => _collapsibleExample(),
-    'combobox' => edit<String?>(null, _comboboxExample),
-    'command' => edit((open: false, choice: 'Inbox'), _commandExample),
-    'context-menu' => edit('Draft', _contextMenuExample),
+    'combobox' => edit('jaspr', _comboboxExample),
+    'command' => edit(false, _commandExample),
+    'context-menu' => edit((
+      action: 'Open the context menu.',
+      pinned: true,
+      details: false,
+    ), _contextMenuExample),
     'data-table' => _dataTableExample(),
     'date-picker' => edit<DateTime?>(DateTime(2026, 4, 24), _datePickerExample),
     'dialog' => edit(false, _dialogExample),
-    'direction' => edit(false, _directionExample),
+    'direction' => _directionExample(),
     'drawer' => edit(false, _drawerExample),
     'dropdown-menu' => edit((
       action: 'Select a menu action.',
@@ -49,24 +61,27 @@ Widget? componentDemo(String? component) {
     'field' => edit('', _fieldExample),
     'hover-card' => _hoverCardExample(),
     'input' => edit('', _inputExample),
-    'input-group' => edit((first: '', last: ''), _inputGroupExample),
-    'input-otp' => edit('', _inputOtpExample),
-    'item' => edit(false, _itemExample),
+    'input-group' => edit((
+      search: '',
+      result: '',
+    ), (state, change) => _inputGroupExample(state, change, _snippets.keys)),
+    'input-otp' => edit('123456', _inputOtpExample),
+    'item' => _itemExample(onNavigate),
     'kbd' => _kbdExample(),
-    'menubar' => edit('Draft', _menubarExample),
-    'navigation-menu' => edit('Overview', _navigationMenuExample),
-    'pagination' => edit(1, _paginationExample),
-    'popover' => _popoverExample(),
-    'progress' => edit(3, _progressExample),
+    'menubar' => _menubarExample(),
+    'navigation-menu' => _navigationMenuExample(),
+    'pagination' => edit(2, _paginationExample),
+    'popover' => edit(false, _popoverExample),
+    'progress' => edit(0.4, _progressExample),
     'radio-group' => edit('starter', _radioGroupExample),
     'resizable' => _resizableExample(),
     'scroll-area' => _scrollAreaExample(),
-    'select' => edit('English', _selectExample),
+    'select' => edit('pro', _selectExample),
     'separator' => _separatorExample(),
     'sheet' => edit(false, _sheetExample),
-    'sidebar' => edit('Notes', _sidebarExample),
-    'skeleton' => edit(true, _skeletonExample),
-    'slider' => edit(65.0, _sliderExample),
+    'sidebar' => _sidebarExample(),
+    'skeleton' => _skeletonExample(),
+    'slider' => edit(42.0, _sliderExample),
     'sonner' => const _Notifications(),
     'spinner' => _spinnerExample(),
     'switch' => edit(<ComponentSize>{
@@ -76,9 +91,9 @@ Widget? componentDemo(String? component) {
     'table' => _tableExample(),
     'tabs' => _tabsExample(),
     'textarea' => edit('', _textareaExample),
-    'toggle' => edit(false, _toggleExample),
-    'toggle-group' => edit<String?>('List', _toggleGroupExample),
-    'tooltip' => edit(false, _tooltipExample),
+    'toggle' => edit(true, _toggleExample),
+    'toggle-group' => edit('left', _toggleGroupExample),
+    'tooltip' => _tooltipExample(),
     'typography' => _typographyExample(),
     'aliases' => edit('', _aliasesExample),
     'borders' => _bordersExample(),
@@ -90,6 +105,26 @@ Widget? componentDemo(String? component) {
     'theming' => edit('', _themingExample),
     'tokens' => edit('', _tokensExample),
     'typography-styles' => _typographyStylesExample(),
+    'slot-counter' => edit(true, _slotCounterExample),
+    'spec-row' => _specRowExample(),
+    'time-picker' => edit<TimeOfDay?>(
+      const TimeOfDay(hour: 9, minute: 30),
+      _timePickerExample,
+    ),
+    'scroll-rail' => edit(1, _scrollRailExample),
+    'promo' => edit('Select or dismiss either announcement.', _promoExample),
+    'cta-card' => edit(false, _ctaCardExample),
+    'feature-card' => edit(false, _featureCardExample),
+    'pricing-card' => edit(false, _pricingCardExample),
+    'stat-card' => edit(128, _statCardExample),
+    'testimonial-card' => _testimonialCardExample(),
+    'flexi-cards' => edit('Select either card.', _flexiCardsExample),
+    'flow' => edit('', _flowExample),
+    'gutter' => _gutterExample(),
+    'gallery' => edit('Select or move a type study.', _galleryExample),
+    'native-select' => edit('preview', _nativeSelectExample),
+    'check-list' => _checkListExample(),
+    'toast' => edit(false, _toastExample),
     _ => null,
   };
 }

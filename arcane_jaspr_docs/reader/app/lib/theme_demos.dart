@@ -1,10 +1,13 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
+
+part 'home_ascii.dart';
+part 'home_controls.dart';
+part 'home_minimalism.dart';
 
 Widget? themeDemo(String pageId) => switch (pageId) {
   'jaspr/ascii' => const _AsciiShowcase(),
@@ -94,284 +97,25 @@ abstract class _ShowcaseState<T extends StatefulWidget> extends State<T> {
   }
 }
 
-class _MinimalismShowcase extends StatefulWidget {
-  const _MinimalismShowcase();
-  @override
-  State<_MinimalismShowcase> createState() => _MinimalismState();
-}
-
-class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
-  bool motion = true;
-  int replay = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final animate = motion && !context.theme.reducedMotion;
-    final style = originalStyles.firstWhere((s) => s.id == 'minimalism');
-    return _surface(context, style.themeFor(dark), dark, [
-      MinimalismDatum(
-        label: 'ORBIT',
-        value: dark ? 'INK' : 'PAPER',
-        animated: animate,
-      ),
-      Center(
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: MinimalismOrbit(
-            duration: const Duration(seconds: 36),
-            animated: animate,
-            children: [
-              for (final mark in ['Aa', '01', '+ / :'])
-                Builder(
-                  builder: (inner) => Container(
-                    color: Color(inner.theme.colors.surface),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(mark, weight: FontWeight.w600),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-      _row([
-        Button.outline(
-          label: dark ? 'Use paper' : 'Use ink',
-          onPressed: () => setState(() => dark = !dark),
-        ),
-        Button.outline(
-          label: animate ? 'Pause motion' : 'Play motion',
-          disabled: context.theme.reducedMotion,
-          onPressed: () => setState(() => motion = !motion),
-        ),
-      ]),
-      MinimalismDatum(
-        label: 'TEXT MOTION',
-        value: '02',
-        animated: animate,
-        key: Key('rule-$replay'),
-      ),
-      MinimalismText(
-        'Connection established.',
-        key: Key('decode-$replay'),
-        motion: animate
-            ? MinimalismTextMotion.decode
-            : MinimalismTextMotion.none,
-      ),
-      MinimalismText(
-        'Waiting for the next command.',
-        key: Key('type-$replay'),
-        motion: animate
-            ? MinimalismTextMotion.typewriter
-            : MinimalismTextMotion.none,
-        duration: const Duration(milliseconds: 1400),
-        delay: const Duration(milliseconds: 150),
-        cursor: animate,
-      ),
-      MinimalismReveal(
-        key: Key('reveal-$replay'),
-        animated: animate,
-        delay: const Duration(milliseconds: 620),
-        child: const Text('A measured entrance.', muted: true),
-      ),
-      Button(
-        label: 'Replay text',
-        disabled: !animate,
-        onPressed: () => setState(() => replay++),
-      ),
-      MinimalismDatum(label: 'COMPONENTS', animated: animate),
-      const _Laboratory(),
-    ]);
-  }
-}
-
-class _AsciiShowcase extends StatefulWidget {
-  const _AsciiShowcase();
-  @override
-  State<_AsciiShowcase> createState() => _AsciiState();
-}
-
-class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
-  final scene = AsciiFieldController();
-  AsciiEffect effect = AsciiEffect.ocean;
-  AsciiInteraction pointer = AsciiInteraction.ripple;
-  AsciiGlyphs glyphs = AsciiGlyphs.original;
-  AsciiScheme scheme = AsciiScheme.deepOcean;
-  bool motion = true;
-  String? _readerStyle;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final name = context.theme.name;
-    if (name == _readerStyle) return;
-    _readerStyle = name;
-    final style = originalStyles
-        .where((s) => s.id == 'ascii' && s.theme.name == name)
-        .firstOrNull;
-    if (style != null) scheme = AsciiScheme.values.byName(style.palette);
-  }
-
-  double density = 100, speed = 100;
-  String word = 'ARCANE';
-  bool latency = false;
-
-  AsciiPalette get palette => dark ? scheme.dark : scheme.light;
-
-  Widget _choice<T extends Enum>(
-    String label,
-    List<T> options,
-    T selected,
-    ValueChanged<T> change,
-  ) => _picker(
-    label,
-    [for (final item in options) item.name],
-    selected.name,
-    (name) => setState(() => change(options.byName(name))),
-  );
-
-  Widget _slider(
-    String label,
-    double value,
-    double max,
-    ValueChanged<double> change,
-  ) => SizedBox(
-    width: 185,
-    child: ArcaneSlider(
-      label: label,
-      value: value,
-      min: 10,
-      max: max,
-      step: 10,
-      valueSuffix: '%',
-      showBounds: false,
-      onChanged: (v) => setState(() => change(v)),
-    ),
-  );
-
-  String _fieldSource() =>
-      '''AsciiMotionScope(
-  enabled: $motion,
-  child: AsciiField(
-    effect: AsciiEffect.${effect.name},
-    palette: AsciiPalette.${palette.name},
-    glyphs: AsciiGlyphs.${glyphs.name},
-    interaction: AsciiInteraction.${pointer.name},
-    speed: ${speed / 100},
-    density: ${density / 100},
-  ),
-)''';
-
-  @override
-  Widget build(BuildContext context) {
-    final banner = asciiBanner(word, ink: '#@');
-    final readings = latency
-        ? const [41, 43, 38, 62, 49, 52, 42]
-        : const [618, 825, 410, 994, 720, 830, 910];
-    final style = originalStyles.firstWhere(
-      (s) => s.id == 'ascii' && s.palette == scheme.name,
-    );
-    return _surface(context, style.themeFor(dark), dark, [
-      const Text('01   The alphabet', heading: true),
-      AsciiArt(banner, label: word, heading: true),
-      _row([
-        SizedBox(
-          width: 185,
-          child: TextInput(
-            label: 'Letters and digits',
-            value: word,
-            fullWidth: true,
-            onChanged: (value) => setState(() {
-              final clean = value.replaceAll(RegExp('[^A-Za-z0-9 ]'), '');
-              word = clean.substring(0, math.min(10, clean.length));
-            }),
-          ),
-        ),
-        _copy(this, 'art', () => banner),
-      ]),
-      const Text('02   Living illustrations', heading: true),
-      AsciiMotionScope(
-        enabled: motion,
-        child: AsciiField(
-          controller: scene,
-          effect: effect,
-          glyphs: glyphs,
-          interaction: pointer,
-          label: '${effect.name} character scene',
-          palette: palette,
-          density: density / 100,
-          speed: speed / 100,
-        ),
-      ),
-      _row([
-        _choice('Scene', AsciiEffect.values, effect, (e) => effect = e),
-        _picker(
-          'Palette',
-          [for (final item in AsciiScheme.values) item.label],
-          scheme.label,
-          (name) => setState(
-            () =>
-                scheme = AsciiScheme.values.firstWhere((s) => s.label == name),
-          ),
-        ),
-        _choice('Characters', AsciiGlyphs.values, glyphs, (g) => glyphs = g),
-        _choice(
-          'Pointer',
-          AsciiInteraction.values,
-          pointer,
-          (p) => pointer = p,
-        ),
-        _slider('Speed', speed, 200, (v) => speed = v),
-        _slider('Density', density, 150, (v) => density = v),
-      ]),
-      _row([
-        ArcaneToggleSwitch(
-          label: 'Motion',
-          value: motion && !context.theme.reducedMotion,
-          disabled: context.theme.reducedMotion,
-          onChanged: (v) => setState(() => motion = v),
-        ),
-        ArcaneToggleSwitch(
-          label: 'Dark',
-          value: dark,
-          onChanged: (v) => setState(() => dark = v),
-        ),
-        _copy(this, 'frame', scene.capture),
-        _copy(this, 'Dart', _fieldSource),
-      ]),
-      const Text('03   Image to text', heading: true),
-      _ImageStudy(palette: palette),
-      const Text('04   Component laboratory', heading: true),
-      const _Laboratory(),
-      const Text('05   Relay station', heading: true),
-      _picker(
-        'Sample readings',
-        const ['Requests / min', 'Latency (ms)'],
-        latency ? 'Latency (ms)' : 'Requests / min',
-        (metric) => setState(() => latency = metric == 'Latency (ms)'),
-      ),
-      AsciiArt(
-        asciiWaveform([
-          for (final n in readings) n / (latency ? 65 : 1000),
-        ], rows: 5),
-      ),
-      Text(readings.join('  ·  ')),
-    ]);
-  }
-}
-
 class _Laboratory extends StatefulWidget {
-  const _Laboratory();
+  final String initial;
+  const _Laboratory({this.initial = 'button'});
   @override
   State<_Laboratory> createState() => _LaboratoryState();
 }
 
 class _LaboratoryState extends State<_Laboratory> {
   static final examples = {
-    for (final page in book.pages)
-      if (componentCode(page.component) != null) page.title: page.component!,
+    for (final id in componentNames)
+      id
+              .split('-')
+              .map((word) => word[0].toUpperCase() + word.substring(1))
+              .join(' '):
+          id,
   };
-  String title = 'Button';
+  late String title = examples.keys.firstWhere(
+    (key) => examples[key] == widget.initial,
+  );
   int revision = 0;
 
   @override

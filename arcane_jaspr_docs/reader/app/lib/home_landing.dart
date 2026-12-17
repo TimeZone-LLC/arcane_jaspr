@@ -1,0 +1,612 @@
+import 'dart:math' as math;
+
+import 'package:arcane_docs/book.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
+import 'package:arcane_ui/arcane_ui.dart';
+
+/// The shared documentation sections from content/Landing/index.md.
+class JasprLanding extends StatelessWidget {
+  final ValueChanged<LexiconPage> open;
+  const JasprLanding({required this.open, super.key});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => _Landing(
+      originalChrome(context.theme),
+      math.min(bounds.maxWidth, 1280) / math.max(1, bounds.textScale),
+      open,
+    ).build(),
+  );
+}
+
+class _Landing {
+  final OriginalChrome style;
+  final double width;
+  final ValueChanged<LexiconPage> open;
+  const _Landing(this.style, this.width, this.open);
+
+  ThemePalette get colors => style.tokens;
+  bool get ascii => style.id == 'ascii';
+  bool get windows => style.id == 'win95';
+  bool get comic => style.id == 'neucomic';
+  bool get print => comic || style.id == 'neubrutalism';
+  bool get modern => style.id == 'neon' || style.id == 'shadcn';
+  bool get compact => width <= 700;
+  bool get split => width > 1100;
+  int get ink => colors.foreground;
+  int get muted => print || windows ? ink : colors.mutedForeground;
+  double get inset => width < 360 ? 10 : 16;
+  double get gap => modern
+      ? (width * .024).clamp(24.0, 38.4)
+      : windows
+      ? 16
+      : 24;
+
+  Widget build() => Center(
+    child: Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 1280),
+      padding: EdgeInsets.all(
+        compact
+            ? inset
+            : print
+            ? 22
+            : 32,
+      ),
+      child: Collection(
+        gap: gap,
+        children: [hero(), resources(), recommended()],
+      ),
+    ),
+  );
+
+  Text text(
+    String value, {
+    double size = 16,
+    FontWeight weight = FontWeight.w400,
+    double height = 1.5,
+    int? color,
+    TextRole role = TextRole.inline,
+    bool link = false,
+    bool uppercase = false,
+  }) {
+    final heading = role == TextRole.title || role == TextRole.section;
+    return Text(
+      value,
+      role: role,
+      selectable: !link,
+      transform: uppercase ? TextTransform.uppercase : null,
+      style: TextStyle(
+        fontFamily: heading
+            ? style.headingFont
+            : role == TextRole.code
+            ? style.codeFont
+            : style.bodyFont,
+        fontWeight: weight,
+        fontSize: size,
+        color: Color(color ?? ink),
+        letterSpacing: heading && print ? -.03 * size : 0,
+        height: height,
+      ),
+    );
+  }
+
+  Widget rule() => Container(height: 1, color: Color(colors.border));
+
+  // The two original grids collapse at the same breakpoint. Use the actual
+  // article width so a persistent navigation rail never squeezes a column.
+  Widget pair(Widget first, Widget second, {bool reverse = false}) {
+    if (!split) return Collection(gap: gap, children: [first, second]);
+    return Row(
+      spacing: 24,
+      children: [
+        Expanded(flex: reverse ? 9 : 11, child: first),
+        Expanded(flex: reverse ? 11 : 9, child: second),
+      ],
+    );
+  }
+
+  Widget frame(Widget child, {int? fill, bool small = false}) {
+    if (windows) {
+      final light = colors.isDark ? 0xff8e8e8e : 0xffffffff;
+      final deep = colors.isDark ? 0xff1c1c1c : 0xff808080;
+      return Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: Color(fill ?? colors.card),
+              border: Border.all(color: Color(deep)),
+            ),
+            child: child,
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 1,
+            height: 1,
+            child: Container(color: Color(light)),
+          ),
+          Positioned(
+            top: 0,
+            bottom: 1,
+            left: 0,
+            width: 1,
+            child: Container(color: Color(light)),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 1,
+            child: Container(color: const Color(0xff000000)),
+          ),
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: 1,
+            child: Container(color: const Color(0xff000000)),
+          ),
+        ],
+      );
+    }
+    if (!print) {
+      return fill == null ? child : Container(color: Color(fill), child: child);
+    }
+    final offset = colors.isDark ? (small ? 2.5 : 4.8) : (small ? 4.0 : 8.8);
+    return Container(
+      decoration: BoxDecoration(
+        color: Color(fill ?? colors.card),
+        border: Border.all(color: Color(colors.border), width: comic ? 1 : 3),
+        borderRadius: comic ? Radius.xs : Radius.none,
+        boxShadow: [
+          BoxShadow(
+            color: Color(
+              comic ? (colors.isDark ? 0xff111315 : 0xff171717) : 0xff000000,
+            ),
+            offsetX: offset,
+            offsetY: offset,
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget kicker(String value) {
+    final label = text(
+      value,
+      uppercase: true,
+      size: 12.8,
+      height: 1,
+      weight: FontWeight.w800,
+    );
+    if (!print) return label;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: frame(
+        Padding(padding: const EdgeInsets.all(6), child: label),
+        small: true,
+      ),
+    );
+  }
+
+  Widget link(String label, String path, {bool? primary}) {
+    final page = book.pages.firstWhere((page) => page.id == 'jaspr/$path');
+    final action = primary != null;
+    final fill = primary == true ? colors.primary : colors.card;
+    final color = ascii
+        ? colors.primary
+        : action
+        ? (primary ? colors.primaryForeground : ink)
+        : print
+        ? ink
+        : style.link;
+    Widget child = text(
+      action && ascii ? '[ $label ]' : label,
+      size: action ? 15.2 : 16,
+      height: 1.25,
+      weight: FontWeight.w800,
+      color: color,
+      link: true,
+    );
+    if (action) {
+      child = Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 8 : 16,
+          vertical: 12,
+        ),
+        decoration: BoxDecoration(
+          color: ascii ? null : Color(fill),
+          border: ascii || print || windows
+              ? null
+              : Border.all(color: Color(colors.border)),
+        ),
+        child: child,
+      );
+      child = frame(child, fill: ascii ? null : fill, small: true);
+    }
+    return Card(
+      variant: CardVariant.ghost,
+      border: false,
+      borderRadius: 0,
+      padding: EdgeInsets.zero,
+      ariaLabel: label,
+      href: '#/${page.id}',
+      onNavigate: (_) => open(page),
+      child: child,
+    );
+  }
+
+  Widget hero() {
+    final padding = windows || compact ? inset : 48.0;
+    final available = split
+        ? (width - 184) * .55
+        : width - 2 * (padding + (compact ? inset : 32));
+    // The longest word must fit even at the narrowest reader width.
+    final size = (available / (ascii ? 9.2 : 8.5)).clamp(
+      20.0,
+      compact ? 44.0 : 64.0,
+    );
+    final copy = Collection(
+      gap: 19.2,
+      children: [
+        kicker('Arcane Lexicon'),
+        text(
+          'Arcane Jaspr documentation.',
+          role: TextRole.title,
+          size: size,
+          weight: print ? FontWeight.w800 : FontWeight.w900,
+          height: print ? 1 : .98,
+        ),
+        text(
+          'Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages.',
+          size: compact ? 16 : 18,
+          color: muted,
+          height: 1.65,
+        ),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            link('Explore Ascii', 'ascii', primary: true),
+            link(
+              'Browse Components',
+              'docs/components-catalog',
+              primary: false,
+            ),
+          ],
+        ),
+      ],
+    );
+    return frame(
+      Container(
+        constraints: BoxConstraints(minHeight: split ? 448 : 0),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact && !windows && !print ? 0 : padding,
+          vertical: padding,
+        ),
+        child: pair(copy, terminal()),
+      ),
+      fill: style.id == 'shadcn' ? colors.card : null,
+    );
+  }
+
+  Widget terminal() {
+    final caption = windows
+        ? Container(
+            color: Color(colors.primary),
+            padding: const EdgeInsets.all(4),
+            child: Row(
+              spacing: 3,
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                for (final glyph in ['_', '□', '×'])
+                  frame(
+                    SizedBox(
+                      width: 12,
+                      child: text(
+                        glyph,
+                        size: 10,
+                        height: 1,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        : Padding(
+            padding: const EdgeInsets.all(12),
+            child: ascii
+                ? Row(
+                    spacing: 6,
+                    children: [
+                      for (final color in [
+                        colors.destructive,
+                        colors.warning,
+                        colors.success,
+                      ])
+                        text('●', size: 12, height: 1, color: color),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          );
+    Widget entry(String label, String value) {
+      final foreground = print ? 0xffffffff : ink;
+      return Container(
+        padding: EdgeInsets.symmetric(vertical: 15, horizontal: print ? 10 : 0),
+        decoration: print
+            ? BoxDecoration(
+                color: Color(colors.isDark ? 0xff080808 : 0xff1a1a1a),
+                border: Border.all(color: Color(colors.border)),
+              )
+            : null,
+        child: Collection(
+          gap: 7,
+          children: [
+            text(
+              label,
+              uppercase: true,
+              size: 11.5,
+              weight: FontWeight.w800,
+              color: print ? foreground : muted,
+            ),
+            text(
+              value,
+              role: TextRole.code,
+              color: foreground,
+              size: 14.4,
+              height: 1.35,
+            ),
+            if (!print) rule(),
+          ],
+        ),
+      );
+    }
+
+    return frame(
+      Collection(
+        gap: 0,
+        children: [
+          if (!windows && !print) rule(),
+          caption,
+          if (!windows) rule(),
+          Padding(
+            padding: EdgeInsets.all(compact ? inset : 20),
+            child: Collection(
+              gap: print ? 15 : 0,
+              children: [
+                entry('Author', 'Write Markdown once.'),
+                entry(
+                  'Render',
+                  'Lexicon owns nav, search, TOC, demos, and routing.',
+                ),
+                entry(
+                  'Theme',
+                  'Ascii, Minimalism, Shadcn, Neon, NeuComic, Neubrutalism, and Windows 95 share one component API.',
+                ),
+              ],
+            ),
+          ),
+          if (!windows && !print) rule(),
+        ],
+      ),
+    );
+  }
+
+  Widget resources() {
+    Widget resource(
+      String title,
+      String description,
+      String label,
+      String path,
+    ) {
+      final content = frame(
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: print || windows ? inset : 0,
+            vertical: compact ? 16 : 20,
+          ),
+          child: Collection(
+            gap: 16,
+            children: [
+              if (ascii) text('✦', color: colors.secondaryForeground),
+              text(
+                title,
+                role: TextRole.section,
+                size: 20,
+                weight: FontWeight.w800,
+                height: 1.1,
+              ),
+              text(description, color: muted, height: 1.55),
+              Align(alignment: Alignment.centerLeft, child: link(label, path)),
+            ],
+          ),
+        ),
+      );
+      if (windows || print || ascii) return content;
+      final hover = switch (style.id) {
+        'neon' => colors.primary,
+        'shadcn' => PaletteGenerator.blendColors(
+          colors.primary,
+          colors.border,
+          .42,
+        ),
+        _ => colors.border,
+      };
+      return _ResourceRow(content: content, edge: colors.border, hover: hover);
+    }
+
+    return Collection(
+      gap: modern || print
+          ? gap
+          : windows
+          ? 12
+          : 0,
+      children: [
+        if (!windows && !print && !ascii) rule(),
+        resource(
+          'Build from widgets',
+          'Use the Flutter-shaped Arcane Jaspr surface for layout, state, forms, and interactive documentation examples.',
+          'Read the introduction',
+          'docs',
+        ),
+        resource(
+          'Style through systems',
+          'Keep app code neutral while each stylesheet owns density, color, radius, borders, and component behavior.',
+          'Open styling concepts',
+          'docs/concepts/styling',
+        ),
+        resource(
+          'Ship themed docs',
+          'Use Lexicon content, rich markdown, and generated navigation to publish docs that do not feel like a file browser.',
+          'Open theming concepts',
+          'docs/concepts/theming',
+        ),
+      ],
+    );
+  }
+
+  Widget recommended() {
+    final accent = style.id == 'neubrutalism' && !colors.isDark;
+    final background = accent
+        ? PaletteGenerator.blendColors(colors.primary, 0xffffffff, .72)
+        : style.id == 'neubrutalism'
+        ? colors.muted
+        : null;
+    final heading = Collection(
+      gap: 12,
+      children: [
+        kicker('Recommended path'),
+        text(
+          'Start with the surface, then tune the renderer.',
+          role: TextRole.section,
+          size: compact ? 25 : 32,
+          height: 1.05,
+          weight: FontWeight.w900,
+          color: accent ? colors.primaryForeground : ink,
+        ),
+      ],
+    );
+    Widget step(int index, String title, String description) {
+      final number = frame(
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: text(
+            ascii ? '0$index' : '$index',
+            height: 1,
+            weight: FontWeight.w900,
+            color: print ? colors.primaryForeground : colors.primary,
+          ),
+        ),
+        fill: print ? colors.primary : null,
+        small: true,
+      );
+      final body = Collection(
+        gap: 4,
+        children: [
+          text(title, weight: FontWeight.w800, height: 1.2),
+          text(description, color: muted),
+        ],
+      );
+      return frame(
+        Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: print || windows ? inset : 0,
+          ),
+          child: width < 360
+              ? Collection(
+                  gap: 10,
+                  children: [
+                    Align(alignment: Alignment.centerLeft, child: number),
+                    body,
+                  ],
+                )
+              : Row(
+                  spacing: 13,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    number,
+                    Expanded(child: body),
+                  ],
+                ),
+        ),
+      );
+    }
+
+    final steps = Collection(
+      gap: print
+          ? 18
+          : windows
+          ? 12
+          : 0,
+      children: [
+        if (!print && !windows) rule(),
+        step(
+          1,
+          'Install Arcane Jaspr',
+          'Add the package, wrap the app root, and pick the stylesheet package that matches the experience you want.',
+        ),
+        if (!print && !windows) rule(),
+        step(
+          2,
+          'Use the primary import',
+          'Stay on the widget-first surface until you intentionally need raw HTML or raw Jaspr control.',
+        ),
+        if (!print && !windows) rule(),
+        step(
+          3,
+          'Let themes carry the page',
+          'Switch palettes and renderers without rewriting the docs content or component examples.',
+        ),
+        if (!print && !windows) rule(),
+      ],
+    );
+    return frame(
+      Padding(
+        padding: EdgeInsets.symmetric(
+          vertical: modern ? gap : inset,
+          horizontal: modern || print || windows ? inset : 0,
+        ),
+        child: pair(heading, steps, reverse: true),
+      ),
+      fill: background,
+    );
+  }
+}
+
+class _ResourceRow extends StatefulWidget {
+  final Widget content;
+  final int edge, hover;
+  const _ResourceRow({
+    required this.content,
+    required this.edge,
+    required this.hover,
+  });
+
+  @override
+  State<_ResourceRow> createState() => _ResourceRowState();
+}
+
+class _ResourceRowState extends State<_ResourceRow> {
+  bool hovering = false;
+  @override
+  Widget build(BuildContext context) => OnHover(
+    action: (value) => setState(() => hovering = value),
+    child: Collection(
+      gap: 0,
+      children: [
+        widget.content,
+        Container(
+          height: 1,
+          color: Color(hovering ? widget.hover : widget.edge),
+        ),
+      ],
+    ),
+  );
+}

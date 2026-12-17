@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
+import 'package:arcane_docs/home_landing.dart';
 import 'package:arcane_docs/lexicon_markdown.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_docs/theme_demos.dart';
@@ -16,17 +17,7 @@ part 'article_preview.dart';
 /// Render the document tree with shared widgets. Keep its original h1 when
 /// present, including pages whose navigation title differs from their heading.
 List<md.Node> articleNodes(LexiconPage page) {
-  var body = page.body.trim();
-  if (page.component != null) {
-    // These previews use Arcane UI, so omit the site-specific Jaspr API note.
-    body = body.replaceAll(
-      RegExp(
-        r'^The live preview and code sample above use .*$',
-        multiLine: true,
-      ),
-      '',
-    );
-  }
+  final body = page.body.trim();
   return md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
     encodeHtml: false,
@@ -52,13 +43,23 @@ FontWeight _weight(int weight) =>
 
 class _ArticleState extends State<Article> {
   late List<md.Node> nodes = articleNodes(widget.page);
-  late Widget? demo = componentDemo(widget.page.component);
+  Widget? _createDemo() => componentDemo(
+    widget.page.component,
+    onNavigate: (uri) {
+      final target = book.pages
+          .where((p) => '/${p.id}' == uri.fragment)
+          .firstOrNull;
+      if (target != null) widget.open(target);
+    },
+  );
+
+  late Widget? demo = _createDemo();
 
   @override
   void didUpdateWidget(Article oldWidget) {
     if (oldWidget.page != widget.page) {
       nodes = articleNodes(widget.page);
-      demo = componentDemo(widget.page.component);
+      demo = _createDemo();
     }
   }
 
@@ -495,6 +496,25 @@ class _ArticleState extends State<Article> {
   @override
   Widget build(BuildContext context) {
     final page = widget.page;
+    // Home follows the active stylesheet. The standalone routes still work
+    // for bookmarks and searches that point at a particular showcase.
+    if (page.id == 'jaspr') {
+      final showcase = themeDemo('jaspr/${style.id}');
+      return Collection(
+        gap: 32,
+        children: [
+          ?showcase,
+          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
+          JasprLanding(open: widget.open),
+          if (showcase != null)
+            blocks(
+              articleNodes(
+                book.pages.firstWhere((p) => p.id == 'jaspr/${style.id}'),
+              ),
+            ),
+        ],
+      );
+    }
     final code = componentCode(page.component);
     final embedded = themeDemo(page.id);
     final title =
@@ -548,7 +568,28 @@ class _ArticleState extends State<Article> {
           embedded,
           const SizedBox(height: 32),
         ],
-        blocks(nodes),
+        if (page.id == 'lexicon') ...[
+          if (ascii)
+            themeDemo('jaspr/ascii')!
+          else if (style.id == 'minimalism')
+            themeDemo('lexicon/features/ascii-motion')!
+          else
+            ThemeLaboratory(key: Key(style.id)),
+          const SizedBox(height: 32),
+        ],
+        if (demo != null && !ascii)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(
+                maxWidth: classic ? 850.83 : 606.3125,
+              ),
+              child: blocks(nodes),
+            ),
+          )
+        else
+          blocks(nodes),
       ],
     );
   }

@@ -17,26 +17,41 @@ StateBinding _mount(StatefulWidget widget) {
   return binding;
 }
 
-Iterable<Widget> _items(Widget widget) sync* {
-  yield widget;
-  switch (widget) {
-    case Wrap(:final children) || Collection(:final children):
-      for (final child in children) {
-        yield* _items(child);
-      }
-    case SizedBox(child: final child?):
-      yield* _items(child);
-    case Card(child: final child?) || Container(child: final child?):
-      yield* _items(child);
-    case Center(:final child):
-      yield* _items(child);
+Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
+  Iterable<Widget> items(Widget widget) sync* {
+    yield widget;
+    switch (widget) {
+      case Wrap(:final children) ||
+          Collection(:final children) ||
+          Flex(:final children):
+        for (final child in children) {
+          yield* items(child);
+        }
+      case SizedBox(child: final child?) ||
+          Card(child: final child?) ||
+          Container(child: final child?) ||
+          Center(:final child) ||
+          Flexible(:final child) ||
+          AsciiFrame(:final child) ||
+          AsciiMotionScope(:final child) ||
+          AsciiField(child: final child?):
+        yield* items(child);
+      case LayoutBuilder(:final builder):
+        yield* items(builder(binding.context, BoxConstraints(maxWidth: width)));
+    }
   }
-}
 
-Iterable<Widget> _preview(StateBinding binding) {
   final provider = binding.build() as ArcaneThemeProvider;
   final content = provider.child as Builder;
-  return _items(content.build(binding.context));
+  return items(content.build(binding.context));
+}
+
+void _tap(StateBinding binding, String label) {
+  final button = _preview(binding)
+      .whereType<Button>()
+      .singleWhere((b) => b.label == label);
+  expect(button.disabled, isFalse, reason: label);
+  button.onPressed!();
 }
 
 void main() {
@@ -44,51 +59,142 @@ void main() {
     expect(themeDemo('jaspr/docs'), isNull);
   });
 
-  test('scene controls select a live effect and pause motion', () {
+  test('ASCII background, illustration and relay share motion settings', () {
     final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);
-    final items = _preview(binding);
-    final select = items.whereType<ArcaneSelect>().firstWhere(
-      (w) => w.label == 'Scene',
+    AsciiField hero() => _preview(binding).whereType<AsciiField>().first;
+    ArcaneSelect select(String label) => _preview(
+      binding,
+      width: 320,
+    ).whereType<ArcaneSelect>().singleWhere((w) => w.label == label);
+
+    expect(hero().effect, AsciiEffect.nebula);
+    expect(select('Background').options, hasLength(15));
+    _tap(binding, '←');
+    expect(hero().effect, AsciiEffect.vortex);
+    _tap(binding, '→');
+    expect(hero().effect, AsciiEffect.nebula);
+    expect(select('Scene').options, hasLength(AsciiEffect.values.length));
+    select('Scene').onChanged!('cybercity');
+    expect(
+      _preview(binding).whereType<AsciiField>().last.effect,
+      AsciiEffect.cybercity,
     );
-    expect(select.options.length, AsciiEffect.values.length);
-    select.onChanged!('cybercity');
-    items
+    _tap(binding, 'Set as background');
+    expect(hero().effect, AsciiEffect.cybercity);
+    select('Pointer').onChanged!('ripple');
+    expect(
+      _preview(binding).whereType<AsciiField>().map((w) => w.interaction),
+      [AsciiInteraction.ripple, AsciiInteraction.ripple],
+    );
+    _preview(binding)
+        .whereType<ArcaneSlider>()
+        .singleWhere((w) => w.label == 'Motion intensity')
+        .onChanged!(65);
+    _preview(binding)
         .whereType<ArcaneToggleSwitch>()
-        .firstWhere((w) => w.label == 'Motion')
+        .singleWhere((w) => w.label == 'Motion')
         .onChanged!(false);
-    final scene = _preview(binding).whereType<AsciiMotionScope>().single;
-    expect(scene.enabled, isFalse);
-    expect((scene.child as AsciiField).effect, AsciiEffect.cybercity);
-    final plot = items.whereType<AsciiArt>().last;
-    expect(plot.text.split('\n'), everyElement(hasLength(30)));
-    expect(plot.label, isNull);
-    final data = items.whereType<Text>().last.data;
-    items.whereType<ArcaneSelect>().last.onChanged!('Latency (ms)');
-    expect(_preview(binding).whereType<Text>().last.data, isNot(data));
+    final scopes = _preview(binding).whereType<AsciiMotionScope>();
+    expect(scopes, hasLength(3));
+    expect(scopes.every((s) => !s.enabled && s.intensity == .65), isTrue);
+    _tap(binding, 'Play');
+    expect(
+      _preview(binding).whereType<AsciiMotionScope>().every((s) => s.enabled),
+      isTrue,
+    );
+    _tap(binding, 'Pause');
+    expect(
+      _preview(binding).whereType<AsciiMotionScope>().every((s) => !s.enabled),
+      isTrue,
+    );
   });
 
-  test('minimalism replays text, switches paper to ink and pauses orbit', () {
+  test('relay changes metric, then confirms a station rename', () {
+    final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);
+    final items = _preview(binding);
+    final plot = items.whereType<AsciiArt>().single;
+    expect(plot.text.split('\n'), everyElement(hasLength(30)));
+    expect(plot.label, isNull);
+    final signal = items.whereType<AsciiSignal>().single;
+    expect(signal.label, 'Traffic · live sample');
+    _tap(binding, 'Latency');
+    final updated = _preview(binding);
+    expect(
+      updated.whereType<AsciiSignal>().single.label,
+      'Latency · live sample',
+    );
+    expect(updated.whereType<AsciiArt>().single.text, isNot(plot.text));
+    expect(updated.whereType<ArcaneChart>().single.points.first.value, 41);
+    updated
+        .whereType<TextInput>()
+        .singleWhere((w) => w.label == 'Station name')
+        .onChanged!('Vega');
+    _tap(binding, 'Rename');
+    final dialog = _preview(binding).whereType<ArcaneDialog>().single;
+    expect((dialog.child as Text).data, 'Rename Orion to Vega?');
+    dialog.actions!
+        .whereType<Button>()
+        .singleWhere((b) => b.label == 'Confirm')
+        .onPressed!();
+    expect(
+      _preview(binding).whereType<Text>().map((w) => w.data),
+      contains('●  Vega online'),
+    );
+    expect(_preview(binding).whereType<ArcaneDialog>(), isEmpty);
+  });
+
+  test('minimalism edits and replays specimens independently of its orbit', () {
     final binding = _mount(themeDemo('jaspr/minimalism') as StatefulWidget);
     final items = _preview(binding);
-    final first = items.whereType<MinimalismReveal>().single;
-    void tap(String label) => items
-        .whereType<Button>()
-        .firstWhere((w) => w.label == label)
-        .onPressed!();
-    tap('Replay text');
+    final first = items.whereType<MinimalismReveal>().first;
+    final orbit = items.whereType<MinimalismOrbit>().single;
+    expect(orbit.animated, isTrue);
+    _tap(binding, 'Replay text');
     expect(
-      _preview(binding).whereType<MinimalismReveal>().single.key,
+      _preview(binding).whereType<MinimalismReveal>().first.key,
       isNot(first.key),
     );
-    tap('Use ink');
+    expect(
+      _preview(binding).whereType<MinimalismOrbit>().single.key,
+      orbit.key,
+    );
+    _tap(binding, 'Replay motion');
+    expect(
+      _preview(binding).whereType<MinimalismOrbit>().single.key,
+      isNot(orbit.key),
+    );
+    items
+        .whereType<TextInput>()
+        .singleWhere((w) => w.label == 'Specimen text')
+        .onChanged!('Changed');
+    items
+        .whereType<ArcaneSelect>()
+        .singleWhere((w) => w.label == 'Duration')
+        .onChanged!('700');
+    final samples = _preview(binding, width: 320).whereType<MinimalismText>();
+    expect(samples.map((w) => w.motion), [
+      MinimalismTextMotion.decode,
+      MinimalismTextMotion.typewriter,
+    ]);
+    expect(
+      samples.every(
+        (w) => w.text == 'Changed' && w.duration.inMilliseconds == 700,
+      ),
+      isTrue,
+    );
+    _tap(binding, 'Use ink');
     expect(
       (binding.build() as ArcaneThemeProvider).brightness,
       Brightness.dark,
     );
-    expect(items.whereType<MinimalismOrbit>().single.animated, isTrue);
-    tap('Pause motion');
+    _tap(binding, 'Pause motion');
     expect(
       _preview(binding).whereType<MinimalismWidget>().every((w) => !w.animated),
+      isTrue,
+    );
+    _tap(binding, 'Enable motion');
+    expect(
+      _preview(binding).whereType<MinimalismOrbit>().single.animated,
       isTrue,
     );
   });

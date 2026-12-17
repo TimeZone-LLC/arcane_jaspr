@@ -4,76 +4,115 @@ part of '../demos.dart';
 Widget _accordionExample() => const ArcaneAccordion(
   items: [
     ArcaneAccordionItem(
-      title: 'Can I edit offline?',
-      content: 'Yes. Changes sync when you reconnect.',
+      title: 'What is Arcane Jaspr?',
+      content: 'A Flutter-like DX for Jaspr with semantic HTML output.',
       defaultOpen: true,
     ),
     ArcaneAccordionItem(
-      title: 'Who can see my notes?',
-      content: 'Only people you invite.',
+      title: 'Can I swap themes quickly?',
+      content: 'Yes. Switch between Shadcn and Neon with one stylesheet.',
     ),
   ],
 );
 
-Widget _alertExample() => const ArcaneAlert(
-  color: ColorVariant.success,
-  title: 'Sync complete',
-  message: 'All three notes are up to date.',
-);
-
-Widget _alertDialogExample(bool open, ValueChanged<bool> show) => Collection(
+Widget _alertExample() => const Collection(
   children: [
-    Button(label: 'Review conflict', onPressed: () => show(true)),
-    ArcaneAlertDialog(
-      isOpen: open,
-      title: 'Two versions saved',
-      message: 'A teammate edited this note while you were offline. Both copies are in Drafts.',
-      onDismiss: () => show(false),
+    ArcaneAlert.info(
+      title: 'Heads up',
+      message: 'This is a live alert preview rendered by the current theme.',
+    ),
+    ArcaneAlert.success(
+      title: 'Published',
+      message: 'Accent alerts use a complete, uniform perimeter.',
+      variant: AlertStyle.accent,
     ),
   ],
 );
 
-Widget _aspectRatioExample() => const ArcaneAspectRatio(
-  ratio: 16 / 9,
-  child: Card(child: Center(child: Text('16 × 9', heading: true))),
+Widget _alertDialogExample(
+  ({bool alert, bool confirm, String result}) state,
+  ValueChanged<({bool alert, bool confirm, String result})> update,
+) {
+  void show({bool alert = false, bool confirm = false, String? result}) =>
+      update((alert: alert, confirm: confirm, result: result ?? state.result));
+
+  return Container(
+    constraints: const BoxConstraints(minHeight: 320),
+    alignment: Alignment.center,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            Button.secondary(
+              label: 'Show alert',
+              onPressed: () => show(alert: true),
+            ),
+            Button.primary(
+              label: 'Confirm action',
+              onPressed: () => show(confirm: true),
+            ),
+          ],
+        ),
+        Text(state.result),
+        if (state.alert)
+          ArcaneAlertDialog(
+            title: 'Preview notification',
+            message: 'This alert has one dismissal action.',
+            buttonText: 'Understood',
+            onDismiss: show,
+          ),
+        if (state.confirm)
+          ArcaneConfirmDialog(
+            title: 'Save example?',
+            message: 'Confirm or cancel this demonstration action.',
+            confirmText: 'Save example',
+            onConfirm: () => show(result: 'Example saved.'),
+            onCancel: () => show(result: 'Action cancelled.'),
+          ),
+      ],
+    ),
+  );
+}
+
+Widget _aspectRatioExample() => const ArcaneAspectRatio.video(
+  child: Card(fillWidth: true, child: Center(child: Text('16:9 container'))),
 );
 
-Widget _avatarExample() => const ArcaneAvatarGroup(
+Widget _avatarExample() => const ArcaneAvatarGroup.toRight(
   avatars: [
-    ArcaneAvatar(initials: 'JL', label: 'Jules Lee'),
-    ArcaneAvatar(initials: 'ME', label: 'Mina Ellis'),
-    ArcaneAvatar(initials: 'RT', label: 'Ravi Tran'),
+    ArcaneAvatar(initials: 'AB'),
+    ArcaneAvatar(initials: 'CD'),
+    ArcaneAvatar(initials: 'EF'),
   ],
 );
 
 Widget _badgeExample() => const Wrap(
   spacing: 8,
   runSpacing: 8,
+  alignment: WrapAlignment.center,
+  crossAxisAlignment: WrapCrossAlignment.center,
   children: [
-    ArcaneStatusBadge.success('Published'),
-    ArcaneStatusBadge.warning('In review'),
-    ArcaneStatusBadge(label: 'Draft', status: StatusType.offline),
+    ArcaneStatusBadge.success('Online'),
+    ArcaneStatusBadge.warning('Review'),
+    ArcaneStatusBadge.info('Beta'),
   ],
 );
 
-Widget _breadcrumbExample(int depth, ValueChanged<int> go) {
-  const pages = ['Home', 'Notes', 'Field'];
-  return Collection(
-    children: [
-      ArcaneBreadcrumbs(
-        items: [
-          for (final name in pages.take(depth + 1)) BreadcrumbItem(label: name),
-        ],
-        onItemClick: (_, index) => go(index),
-      ),
-      if (depth < 2)
-        Button.outline(
-          label: 'Open ${pages[depth + 1]}',
-          onPressed: () => go(depth + 1),
-        ),
-    ],
-  );
-}
+Widget _breadcrumbExample(ValueChanged<Uri>? onNavigate) => ArcaneBreadcrumbs(
+  items: const [
+    BreadcrumbItem(label: 'Docs', href: '#/jaspr/docs'),
+    BreadcrumbItem(
+      label: 'Components',
+      href: '#/jaspr/docs/components-catalog',
+    ),
+    BreadcrumbItem(label: 'Button'),
+  ],
+  separator: BreadcrumbSeparator.chevron,
+  onNavigate: onNavigate,
+);
 
 Widget _buttonExample(
   ({int count, String result}) state,
@@ -131,21 +170,19 @@ Widget _buttonGroupExample(String action, ValueChanged<String> select) {
 Widget _calendarExample(DateTime day, ValueChanged<DateTime> select) =>
     ArcaneCalendar(selected: day, onSelect: select);
 
-Widget _cardExample() => const Card(
-  child: Collection(
-    gap: 6,
-    children: [
-      Text('Field notes', heading: true),
-      Text('An annotated survey of the north coast.'),
-      Text('12 entries · 4 contributors', muted: true),
-    ],
-  ),
+Widget _cardExample() => const Card.elevated(
+  children: [
+    Text.heading3('Project Card'),
+    Text.body('Cards group related content with theme-owned surfaces.'),
+  ],
 );
 
-Widget _carouselExample() => CardCarousel(
+Widget _carouselExample() => const CardCarousel(
+  gap: 12,
   children: [
-    for (final place in ['Nairobi', 'Kyoto', 'Lisbon'])
-      Card(child: Text(place, heading: true)),
+    Card(child: Text('Slide 1')),
+    Card(child: Text('Slide 2')),
+    Card(child: Text('Slide 3')),
   ],
 );
 
@@ -214,66 +251,108 @@ Widget _checkboxExample(
 }
 
 Widget _collapsibleExample() => const ArcaneDisclosure(
-  summary: Text('File details'),
-  child: Text('Markdown · 14 KB'),
+  summary: Text('Toggle content'),
+  child: Text('This disclosure is rendered by the active theme.'),
+  open: true,
 );
 
-Widget _comboboxExample(String? city, ValueChanged<String?> select) =>
+Widget _comboboxExample(String framework, ValueChanged<String> select) =>
     ArcaneCombobox<String>(
-      label: 'City',
-      placeholder: 'Choose a city',
-      searchPlaceholder: 'Find a city',
-      value: city,
-      clearable: true,
-      options: [
-        for (final name in ['Athens', 'Kyoto', 'Lima', 'Lisbon'])
-          ComboboxOption(value: name, label: name),
+      value: framework,
+      options: const [
+        ComboboxOption(value: 'jaspr', label: 'Jaspr'),
+        ComboboxOption(value: 'flutter', label: 'Flutter'),
+        ComboboxOption(value: 'react', label: 'React'),
       ],
-      onChanged: select,
+      onChanged: (value) {
+        if (value != null) select(value);
+      },
+      label: 'Framework',
     );
 
-Widget _commandExample(
-  ({bool open, String choice}) state,
-  ValueChanged<({bool open, String choice})> change,
-) => Collection(
-  children: [
-    Button(
-      label: 'Go to…',
-      onPressed: () => change((open: true, choice: state.choice)),
-    ),
-    Text('Folder · ${state.choice}'),
-    ArcaneCommand.controlled(
-      onSelectItem: (item) => item.onSelect?.call(),
-      isOpen: state.open,
-      title: 'Open folder',
-      compact: true,
-      onClose: () => change((open: false, choice: state.choice)),
-      groups: [
-        CommandGroup(
-          items: [
-            for (final name in ['Inbox', 'Drafts', 'Archive'])
+Widget _commandExample(bool open, ValueChanged<bool> show) => Container(
+  constraints: const BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Button.secondary(label: 'Open command', onPressed: () => show(true)),
+      ArcaneCommand(
+        isOpen: open,
+        onClose: () => show(false),
+        groups: [
+          CommandGroup(
+            heading: 'Navigation',
+            items: [
               CommandItem(
-                label: name,
-                onSelect: () => change((open: false, choice: name)),
+                label: 'Go to Dashboard',
+                onSelect: () => show(false),
               ),
+              CommandItem(
+                label: 'Open Settings',
+                shortcut: 'Cmd+,',
+                onSelect: () => show(false),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  ),
+);
+
+Widget _contextMenuExample(
+  ({String action, bool pinned, bool details}) state,
+  ValueChanged<({String action, bool pinned, bool details})> update,
+) {
+  void change({String? action, bool? pinned, bool? details}) => update((
+    action: action ?? state.action,
+    pinned: pinned ?? state.pinned,
+    details: details ?? state.details,
+  ));
+
+  return Container(
+    constraints: const BoxConstraints(maxWidth: 420),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        ArcaneContextMenu(
+          trigger: Button.secondary(label: 'Right-click me', onPressed: () {}),
+          items: [
+            MenuItemAction(
+              label: 'Copy',
+              onSelect: () => change(action: 'Copy selected'),
+            ),
+            MenuItemAction(
+              label: 'Rename',
+              onSelect: () => change(action: 'Rename selected'),
+            ),
+            const MenuItemSeparator(),
+            MenuItemCheckbox(
+              label: 'Pinned',
+              checked: state.pinned,
+              onChanged: (value) => change(pinned: value),
+            ),
+            MenuItemCheckbox(
+              label: 'Show details',
+              checked: state.details,
+              onChanged: (value) => change(details: value),
+            ),
+            const MenuItemCheckbox(
+              label: 'Required setting',
+              checked: true,
+              disabled: true,
+            ),
           ],
         ),
+        Text(state.action),
       ],
     ),
-  ],
-);
-
-Widget _contextMenuExample(String status, ValueChanged<String> change) =>
-    ArcaneContextMenu(
-      trigger: Button.outline(label: 'Note · $status'),
-      items: [
-        MenuItemAction(label: 'Publish', onSelect: () => change('Published')),
-        MenuItemAction(
-          label: 'Move to drafts',
-          onSelect: () => change('Draft'),
-        ),
-      ],
-    );
+  );
+}
 
 Widget _dataTableExample() => Container(
   constraints: const BoxConstraints(minHeight: 220),
@@ -303,39 +382,38 @@ Widget _datePickerExample(DateTime? date, ValueChanged<DateTime?> select) =>
     );
 
 Widget _dialogExample(bool open, ValueChanged<bool> show) => Collection(
+  gap: 8,
+  fillWidth: false,
   children: [
-    Button(label: 'View details', onPressed: () => show(true)),
+    Button.primary(label: 'Open dialog', onPressed: () => show(true)),
     ArcaneDialog(
       isOpen: open,
-      title: 'North coast',
-      child: const Text('12 notes by Jules Lee and three contributors.'),
+      title: 'Confirm Settings',
       onClose: () => show(false),
-    ),
-  ],
-);
-
-Widget _directionExample(bool rtl, ValueChanged<bool> change) => Collection(
-  children: [
-    ArcaneToggleSwitch(label: 'Right to left', value: rtl, onChanged: change),
-    ArcaneDirection(
-      value: rtl ? ArcaneDirectionValue.rtl : ArcaneDirectionValue.ltr,
-      children: const [
-        Wrap(spacing: 12, children: [Text('1'), Text('2'), Text('3')]),
+      child: const Text('Apply changes to your current workspace?'),
+      actions: [
+        Button.secondary(label: 'Cancel', onPressed: () => show(false)),
+        Button.primary(label: 'Apply', onPressed: () => show(false)),
       ],
     ),
   ],
 );
 
-Widget _drawerExample(bool open, ValueChanged<bool> show) => Collection(
+Widget _directionExample() => const ArcaneDirection(
+  value: ArcaneDirectionValue.rtl,
+  children: [Text('Right-to-left direction preview')],
+);
+
+Widget _drawerExample(bool open, ValueChanged<bool> show) => Column(
+  mainAxisSize: MainAxisSize.min,
+  spacing: 8,
   children: [
-    Button(label: 'Show outline', onPressed: () => show(true)),
-    ArcaneDrawer(
+    Button.secondary(label: 'Open drawer', onPressed: () => show(true)),
+    ArcaneDrawer.left(
       isOpen: open,
-      header: const Text('Outline', heading: true),
-      child: const Collection(
-        children: [Text('Arrival'), Text('Local walks'), Text('Food')],
-      ),
       onClose: () => show(false),
+      header: const Text('Navigation'),
+      child: const Text('Drawer content'),
     ),
   ],
 );
@@ -412,11 +490,24 @@ Widget _dropdownMenuExample(
 }
 
 Widget _emptyExample(bool created, ValueChanged<bool> create) => created
-    ? Button.outline(label: 'Remove note', onPressed: () => create(false))
-    : ArcaneEmptyState(
-        title: 'No notes yet',
-        description: 'Save your first idea here.',
-        action: Button(label: 'New note', onPressed: () => create(true)),
+    ? ArcaneBox(
+        maxWidth: 420,
+        child: Collection(
+          gap: 8,
+          children: [
+            const Text('Item created.'),
+            Button.secondary(
+              label: 'Remove item',
+              onPressed: () => create(false),
+            ),
+          ],
+        ),
+      )
+    : ArcaneEmptyState.noResults(
+        action: Button.primary(
+          label: 'Create item',
+          onPressed: () => create(true),
+        ),
       );
 
 Widget _fieldExample(String email, ValueChanged<String> setEmail) {
@@ -451,141 +542,143 @@ Widget _fieldExample(String email, ValueChanged<String> setEmail) {
   );
 }
 
-Widget _hoverCardExample() => const ArcaneHoverCard(
-  trigger: Button.outline(label: '@jules'),
-  content: Text('Jules Lee · Editor'),
-  maxWidth: 190,
+Widget _hoverCardExample() => ArcaneHoverCard.hovercard(
+  trigger: Button.secondary(label: 'Hover card', onPressed: () {}),
+  content: const Text('A lightweight profile or preview.'),
 );
 
-Widget _inputExample(String text, ValueChanged<String> change) => TextInput(
-  label: 'Note title',
-  placeholder: 'North coast',
-  fullWidth: true,
-  value: text,
+Widget _inputExample(String email, ValueChanged<String> change) => TextInput(
+  label: 'Email',
+  placeholder: 'name@example.com',
+  value: email,
   onChanged: change,
 );
 
 Widget _inputGroupExample(
-  ({String first, String last}) name,
-  ValueChanged<({String first, String last})> change,
-) => ArcaneInputGroup(
-  children: [
-    TextInput(
-      label: 'First name',
-      value: name.first,
-      fullWidth: true,
-      onChanged: (first) => change((first: first, last: name.last)),
-    ),
-    TextInput(
-      label: 'Last name',
-      value: name.last,
-      fullWidth: true,
-      onChanged: (last) => change((first: name.first, last: last)),
-    ),
-  ],
-);
+  ({String search, String result}) state,
+  ValueChanged<({String search, String result})> change,
+  Iterable<String> components,
+) {
+  final query = state.search.trim().toLowerCase();
+  void search() {
+    final matches = components.where((key) => key.contains(query)).toList();
+    final result = matches.isEmpty
+        ? 'No matching components. Try “button”.'
+        : '${matches.length} found · ${matches.take(4).join(', ')}${matches.length > 4 ? '…' : ''}';
+    change((search: state.search, result: result));
+  }
+
+  return Collection(
+    gap: 8,
+    children: [
+      ArcaneInputGroup(
+        children: [
+          TextInput(
+            placeholder: 'Search',
+            value: state.search,
+            fullWidth: true,
+            onChanged: (value) => change((search: value, result: state.result)),
+            onSubmitted: query.isEmpty ? null : (_) => search(),
+          ),
+          Button.primary(
+            label: 'Go',
+            disabled: query.isEmpty,
+            onPressed: search,
+          ),
+        ],
+      ),
+      if (state.result.isNotEmpty) Text(state.result),
+    ],
+  );
+}
 
 Widget _inputOtpExample(String digits, ValueChanged<String> change) =>
-    ArcaneOtpInput(
-      label: 'Four-digit code',
-      size: OtpInputSize.sm,
-      length: 4,
-      value: digits,
-      onChanged: change,
-    );
+    ArcaneOtpInput.sixDigit(value: digits, onChanged: change);
 
-Widget _itemExample(bool saved, ValueChanged<bool> change) => ArcaneItem(
-  child: ArcaneCheckbox(
-    label: 'Read introduction',
-    checked: saved,
-    onChanged: change,
+Widget _itemExample(ValueChanged<Uri>? onNavigate) => ArcaneItem(
+  href: '#/jaspr/docs',
+  onNavigate: onNavigate,
+  child: const Text('Clickable item row'),
+);
+
+Widget _kbdExample() => const ArcaneKbd.combo(['Cmd', 'K']);
+
+Widget _menubarExample() {
+  // Selecting an example command dismisses the menu.
+  void dismiss() {}
+  return ArcaneMenubar(
+    menus: [
+      ArcaneMenubarMenu(
+        label: 'File',
+        items: [
+          MenuItemAction(label: 'New', onSelect: dismiss),
+          MenuItemAction(label: 'Open', onSelect: dismiss),
+          const MenuItemSeparator(),
+          MenuItemAction(label: 'Exit', onSelect: dismiss),
+        ],
+      ),
+      ArcaneMenubarMenu(
+        label: 'Edit',
+        items: [
+          MenuItemAction(label: 'Undo', onSelect: dismiss),
+          MenuItemAction(label: 'Redo', onSelect: dismiss),
+        ],
+      ),
+    ],
+  );
+}
+
+Widget _navigationMenuExample() => const ArcaneNavDropdown(
+  label: 'Products',
+  width: 280,
+  content: ArcaneBox(
+    padding: PaddingPreset.md,
+    child: Collection(
+      gap: 8,
+      children: [Text('Core UI'), Text('Documentation'), Text('Templates')],
+    ),
   ),
 );
 
-Widget _kbdExample() => const Wrap(
-  spacing: 8,
-  runSpacing: 8,
-  crossAxisAlignment: WrapCrossAlignment.center,
-  children: [ArcaneKbd('Ctrl'), ArcaneKbd('K'), Text('Search')],
+Widget _paginationExample(int page, ValueChanged<int> turn) =>
+    ArcanePagination(currentPage: page, totalPages: 8, onPageChange: turn);
+
+Widget _popoverExample(bool open, ValueChanged<bool> show) => ArcanePopover(
+  isOpen: open,
+  onOpenChange: show,
+  trigger: Button.secondary(label: 'Open popover', onPressed: () {}),
+  content: const Text('Popover content'),
 );
 
-Widget _menubarExample(String status, ValueChanged<String> change) =>
-    Collection(
-      children: [
-        ArcaneMenubar(
-          menus: [
-            ArcaneMenubarMenu(
-              label: 'File',
-              items: [
-                MenuItemAction(
-                  label: 'New note',
-                  onSelect: () => change('Draft'),
-                ),
-                MenuItemAction(label: 'Save', onSelect: () => change('Saved')),
-              ],
-            ),
-            ArcaneMenubarMenu(
-              label: 'Share',
-              items: [
-                MenuItemAction(
-                  label: 'Publish',
-                  onSelect: () => change('Published'),
-                ),
-                MenuItemAction(
-                  label: 'Make private',
-                  onSelect: () => change('Private'),
-                ),
-              ],
-            ),
-          ],
-        ),
-        Text('Note · $status'),
-      ],
-    );
-
-Widget _navigationMenuExample(String page, ValueChanged<String> go) =>
-    ArcaneNavDropdown(
-      label: page,
-      width: 190,
-      onNavigate: (uri) => go(uri.pathSegments.last),
-      content: Collection(
+Widget _progressExample(double progress, ValueChanged<double> change) =>
+    ArcaneBox(
+      maxWidth: 420,
+      child: Collection(
+        gap: 8,
         children: [
-          for (final name in ['Overview', 'Map', 'Gallery'])
-            ArcaneSidebarItem(
-              label: name,
-              selected: name == page,
-              href: '/$name',
-            ),
+          ArcaneProgressBar(value: progress, showValue: true),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ArcaneCircularProgress(
+                value: progress,
+                size: 72,
+                label: 'Completed',
+              ),
+              const ArcaneLoadingSpinner(),
+            ],
+          ),
+          Button.secondary(
+            label: progress >= 1 ? 'Restart progress' : 'Advance progress',
+            onPressed: () =>
+                change(progress >= 1 ? 0 : (progress + .2).clamp(0.0, 1.0)),
+          ),
         ],
       ),
     );
-
-Widget _paginationExample(int page, ValueChanged<int> turn) => ArcanePagination(
-  currentPage: page,
-  totalPages: 3,
-  showFirstLast: false,
-  showPrevNext: false,
-  onPageChange: turn,
-);
-
-Widget _popoverExample() => const ArcanePopover(
-  trigger: Button.outline(label: 'Reading time'),
-  content: Text('6 minutes · 1,200 words'),
-);
-
-Widget _progressExample(int count, ValueChanged<int> change) => Collection(
-  children: [
-    ArcaneProgressBar(
-      value: count / 5,
-      label: 'Notes reviewed',
-      showValue: true,
-    ),
-    Button.outline(
-      label: count == 5 ? 'Start over' : 'Review next',
-      onPressed: () => change(count == 5 ? 0 : count + 1),
-    ),
-  ],
-);
 
 Widget _radioGroupExample(String plan, ValueChanged<String> change) =>
     ArcaneRadioGroup<String>(
@@ -606,118 +699,100 @@ Widget _radioGroupExample(String plan, ValueChanged<String> change) =>
       onChanged: change,
     );
 
-Widget _resizableExample() => const ArcaneResizable(
-  height: 125,
-  panels: [
-    ResizablePanelData(
-      child: Center(child: Text('Notes')),
-      defaultSize: 50,
-      minSize: 30,
-    ),
-    ResizablePanelData(
-      child: Center(child: Text('Map')),
-      defaultSize: 50,
-      minSize: 30,
-    ),
-  ],
+Widget _resizableExample() => ArcaneResizable.sidebarLayout(
+  height: 220,
+  sidebar: const Card(padding: EdgeInsets.all(8), child: Text('Sidebar')),
+  content: const Card(child: Text('Main content')),
 );
 
-Widget _scrollAreaExample() => ArcaneScrollArea(
-  height: 132,
-  label: 'Travel journal',
+Widget _scrollAreaExample() => ArcaneScrollArea.vertical(
+  height: 150,
+  label: 'Rows',
   child: Collection(
+    gap: 8,
+    children: [for (var row = 1; row <= 7; row++) Text('Row $row')],
+  ),
+);
+
+Widget _selectExample(String plan, ValueChanged<String> change) => ArcaneSelect(
+  label: 'Plan',
+  value: plan,
+  options: const [
+    ArcaneSelectOption(label: 'Starter', value: 'starter'),
+    ArcaneSelectOption(label: 'Pro', value: 'pro'),
+    ArcaneSelectOption(label: 'Enterprise', value: 'enterprise'),
+  ],
+  onChanged: change,
+);
+
+Widget _separatorExample() => const ArcaneSeparator.withLabel(label: 'OR');
+
+Widget _sheetExample(bool open, ValueChanged<bool> show) => Container(
+  constraints: const BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    spacing: 8,
     children: [
-      for (final city in [
-        'Oslo',
-        'Berlin',
-        'Vienna',
-        'Venice',
-        'Rome',
-        'Naples',
-        'Palermo',
-      ])
-        Text(city),
+      Button.secondary(label: 'Open sheet', onPressed: () => show(true)),
+      ArcaneSheet.bottom(
+        isOpen: open,
+        onClose: () => show(false),
+        child: const Text('Sheet content'),
+      ),
     ],
   ),
 );
 
-Widget _selectExample(String language, ValueChanged<String> change) =>
-    ArcaneSelect.strings(
-      label: 'Language',
-      options: const ['English', 'Italiano', 'Português'],
-      value: language,
-      onChanged: change,
-    );
-
-Widget _separatorExample() => const Collection(
-  children: [
-    Text('North coast', heading: true),
-    ArcaneSeparator(decorative: false),
-    Text('12 notes · Updated today', muted: true),
-  ],
-);
-
-Widget _sheetExample(bool open, ValueChanged<bool> show) => Collection(
-  children: [
-    Button(label: 'Show authors', onPressed: () => show(true)),
-    ArcaneSheet(
-      isOpen: open,
-      title: 'Authors',
-      onClose: () => show(false),
-      child: const Collection(
-        children: [Text('Jules Lee'), Text('Mina Ellis')],
-      ),
-    ),
-  ],
-);
-
-Widget _sidebarExample(String page, ValueChanged<String> go) => ArcaneSidebar(
-  width: 220,
-  showCollapseToggle: false,
-  children: [
-    for (final name in ['Notes', 'Bookmarks', 'Archive'])
-      ArcaneSidebarItem(
-        label: name,
-        selected: page == name,
-        onTap: () => go(name),
-      ),
-  ],
-);
-
-Widget _skeletonExample(bool loading, ValueChanged<bool> change) => Collection(
-  children: [
-    if (loading) ...[
-      const ArcaneSkeleton(height: 20, widthFactor: 0.55),
-      const ArcaneSkeleton(height: 16, widthFactor: 0.85),
-    ] else ...[
-      const Text('North coast', heading: true),
-      const Text('12 notes · 4 contributors'),
+Widget _sidebarExample() => const Container(
+  constraints: BoxConstraints(minHeight: 260),
+  alignment: Alignment.center,
+  child: ArcaneSidebar(
+    width: 240,
+    showCollapseToggle: false,
+    header: Text('Workspace'),
+    footer: Text('v2.9'),
+    children: [
+      ArcaneSidebarItem(label: 'Dashboard', selected: true),
+      ArcaneSidebarItem(label: 'Projects'),
+      ArcaneSidebarItem(label: 'Settings'),
     ],
-    Button.outline(
-      label: loading ? 'Show note' : 'Show placeholder',
-      onPressed: () => change(!loading),
-    ),
-  ],
+  ),
 );
 
-Widget _sliderExample(double zoom, ValueChanged<double> change) => ArcaneSlider(
-  label: 'Zoom',
-  min: 25,
-  max: 200,
-  step: 5,
-  valueSuffix: '%',
-  value: zoom,
-  onChanged: change,
+Widget _skeletonExample() => const ArcaneSkeletonCard();
+
+Widget _sliderExample(double volume, ValueChanged<double> change) =>
+    ArcaneSlider(label: 'Volume', value: volume, onChanged: change);
+
+Widget _sonnerExample(ToastManager manager) => Container(
+  constraints: const BoxConstraints(minHeight: 180),
+  alignment: Alignment.center,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.center,
+    spacing: 8,
+    children: [
+      ArcaneSonner(manager: manager, position: ToastPosition.topRight),
+      Button.secondary(
+        label: 'Show toast',
+        onPressed: () => manager.success(
+          'Sonner-compatible toast stack',
+          title: 'Notification',
+        ),
+      ),
+    ],
+  ),
 );
 
-Widget _sonnerExample(ToastManager manager) => Collection(
-  children: [
-    Button(label: 'Save note', onPressed: () => manager.success('Note saved')),
-    ArcaneSonner(manager: manager),
-  ],
+Widget _spinnerExample() => const Wrap(
+  alignment: WrapAlignment.center,
+  crossAxisAlignment: WrapCrossAlignment.center,
+  spacing: 8,
+  runSpacing: 8,
+  children: [ArcaneSpinner(), Text.body('Loading workspace')],
 );
-
-Widget _spinnerExample() => const ArcaneSpinner(label: 'Syncing notes');
 
 Widget _switchExample(
   Set<ComponentSize> selected,
@@ -772,60 +847,64 @@ Widget _switchExample(
   );
 }
 
-Widget _tableExample() => const StaticTable(
-  label: 'Trip schedule',
-  headers: ['City', 'Days'],
-  rows: [
-    [Text('Athens'), Text('3')],
-    [Text('Kyoto'), Text('4')],
-    [Text('Lisbon'), Text('3')],
-  ],
+Widget _tableExample() => const Container(
+  constraints: BoxConstraints(minHeight: 220),
+  alignment: Alignment.center,
+  child: StaticTable(
+    headers: ['Name', 'Role'],
+    rows: [
+      [Text('Alex'), Text('Admin')],
+      [Text('Sam'), Text('Editor')],
+      [Text('Rae'), Text('Viewer')],
+    ],
+  ),
 );
 
 Widget _tabsExample() => const ArcaneTabs(
-  label: 'Travel notes',
+  label: 'Account and billing',
   tabs: [
-    ArcaneTabItem(label: 'Drafts', content: Text('A walk in Lisbon')),
-    ArcaneTabItem(label: 'Published', content: Text('Cycling in Kyoto')),
+    ArcaneTabItem(label: 'Account', content: Text('Account tab content')),
+    ArcaneTabItem(label: 'Billing', content: Text('Billing tab content')),
   ],
 );
 
-Widget _textareaExample(String note, ValueChanged<String> change) => TextArea(
-  rows: 3,
-  label: 'Trip notes',
-  placeholder: 'What did you see?',
-  value: note,
-  onChanged: change,
-);
-
-Widget _toggleExample(bool pinned, ValueChanged<bool> change) =>
-    ArcaneToggleButton(label: 'Pin note', value: pinned, onChanged: change);
-
-Widget _toggleGroupExample(String? view, ValueChanged<String?> change) =>
-    ArcaneToggleGroup(
-      ariaLabel: 'View',
-      value: view,
+Widget _textareaExample(String message, ValueChanged<String> change) =>
+    TextArea(
+      label: 'Message',
+      placeholder: 'Type your message',
+      rows: 4,
+      value: message,
       onChanged: change,
-      items: const [
-        ToggleGroupItem(value: 'List', child: Text('List')),
-        ToggleGroupItem(value: 'Grid', child: Text('Grid')),
-      ],
     );
 
-Widget _tooltipExample(bool saved, ValueChanged<bool> save) => ArcaneTooltip(
-  text: saved ? 'Remove bookmark' : 'Bookmark this note',
-  child: Button.outline(
-    label: saved ? 'Saved' : 'Save',
-    onPressed: () => save(!saved),
-  ),
+Widget _toggleExample(bool bold, ValueChanged<bool> change) =>
+    ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change);
+
+Widget _toggleGroupExample(String alignment, ValueChanged<String> change) =>
+    ArcaneToggleGroup(
+      ariaLabel: 'Alignment',
+      value: alignment,
+      items: [
+        ToggleGroupItem.text('left', label: 'Left'),
+        ToggleGroupItem.text('center', label: 'Center'),
+        ToggleGroupItem.text('right', label: 'Right'),
+      ],
+      onChanged: (value) {
+        if (value != null) change(value);
+      },
+    );
+
+Widget _tooltipExample() => ArcaneTooltip(
+  text: 'This is a tooltip',
+  child: Button.secondary(label: 'Hover target', onPressed: () {}),
 );
 
 Widget _typographyExample() => const Collection(
   gap: 8,
+  fillWidth: false,
   children: [
-    Text('North coast', heading: true, role: TextRole.title),
-    Text('A footpath leads down to the old pier.'),
-    Text('Jules Lee · 6 min read', muted: true),
+    Text.heading2('Typography Preview'),
+    Text.body('Readable hierarchy and spacing.'),
   ],
 );
 
@@ -1100,4 +1179,261 @@ Widget _typographyStylesExample() => const ArcaneBox(
       Text.bodySmall('Small copy and captions keep their hierarchy.'),
     ],
   ),
+);
+
+Widget _slotCounterExample(bool running, ValueChanged<bool> change) =>
+    Collection(
+      children: [
+        ArcaneSlotCounter(
+          minValue: 10,
+          maxValue: 90,
+          fixedValue: running ? null : 24,
+          suffix: 'ms',
+          label: 'Example response time',
+          autoStart: running,
+          key: Key('counter-$running'),
+        ),
+        Button.secondary(
+          label: running ? 'Pause counter' : 'Run counter',
+          onPressed: () => change(!running),
+        ),
+      ],
+    );
+
+Widget _specRowExample() => const Collection(
+  children: [
+    ArcaneSpecRow(label: 'Storage', value: '128 GB'),
+    ArcaneSpecRow(label: 'Memory', value: '16 GB'),
+    ArcaneSpecRow(label: 'Status', value: 'Ready', highlight: true),
+  ],
+);
+
+Widget _timePickerExample(TimeOfDay? time, ValueChanged<TimeOfDay?> change) =>
+    Container(
+      constraints: const BoxConstraints(minHeight: 380),
+      alignment: Alignment.center,
+      child: Collection(
+        children: [
+          ArcaneTimePicker(
+            label: 'Start time',
+            value: time,
+            use24Hour: true,
+            minuteInterval: 15,
+            onChanged: change,
+          ),
+          Text(
+            time == null
+                ? 'No time selected'
+                : 'Selected: ${time.format(use24Hour: true)}',
+          ),
+        ],
+      ),
+    );
+
+Widget _scrollRailExample(int section, ValueChanged<int> change) =>
+    ArcaneScrollRailLayout(
+      railWidth: 140,
+      rail: ArcaneScrollArea.vertical(
+        height: 224,
+        child: Collection(
+          children: [
+            for (int index = 1; index <= 12; index++)
+              Button.ghost(
+                label: 'Section $index',
+                onPressed: () => change(index),
+              ),
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text('Section $section'),
+      ),
+    );
+
+Widget _promoExample(String choice, ValueChanged<String> change) => Collection(
+  children: [
+    ArcaneTopAnnouncementBar(
+      message: 'Top announcement preview',
+      ctaText: 'Select',
+      onCtaClick: () => change('Top announcement selected'),
+    ),
+    ArcaneInlineHeroBanner(
+      message: 'Inline announcement preview',
+      ctaText: 'Select',
+      onCtaClick: () => change('Inline announcement selected'),
+    ),
+    Text(choice),
+  ],
+);
+
+Widget _ctaCardExample(bool created, ValueChanged<bool> change) => CtaCard(
+  title: created ? 'Workspace created' : 'Create a workspace',
+  description: 'An example action surface with a full perimeter.',
+  ctaText: created ? 'Create another' : 'Create workspace',
+  height: 280,
+  onTap: () => change(!created),
+);
+
+Widget _featureCardExample(bool open, ValueChanged<bool> change) => FeatureCard(
+  title: 'Component library',
+  description: open
+      ? 'Library selected. Use the component selector to explore.'
+      : 'Forms, navigation, data, and feedback in one visual language.',
+  showCta: true,
+  ctaText: 'Select library',
+  onTap: () => change(!open),
+);
+
+Widget _pricingCardExample(bool selected, ValueChanged<bool> change) =>
+    PricingCard(
+      title: 'Example plan',
+      subtitle: 'A specimen, not a purchasable offer.',
+      price: r'$12',
+      features: const ['One workspace', 'Shared components'],
+      excludedFeatures: const ['Additional workspaces'],
+      buttonText: selected ? 'Plan selected' : 'Select example',
+      onButtonClick: () => change(!selected),
+    );
+
+Widget _statCardExample(int count, ValueChanged<int> change) => Collection(
+  children: [
+    StatCard(
+      label: 'Completed tasks',
+      value: '$count',
+      trend: '+12',
+      description: 'Example dataset',
+    ),
+    Button.secondary(
+      label: 'Complete a task',
+      onPressed: () => change(count + 1),
+    ),
+  ],
+);
+
+Widget _testimonialCardExample() => const TestimonialCard(
+  quote: 'A sample quotation to inspect the typography, rating, and author layout.',
+  authorName: 'Example author',
+  authorTitle: 'Component specimen',
+  rating: 4,
+);
+
+Widget _flexiCardsExample(String choice, ValueChanged<String> change) {
+  final items = [
+    FlexiCardItem(
+      icon: ArcaneIcon.box(),
+      shortText: 'Structure',
+      longText: 'Hover, focus, or select a card to explore its content.',
+      onTap: () => change('Structure selected'),
+    ),
+    FlexiCardItem(
+      icon: ArcaneIcon.settings(),
+      shortText: 'Details',
+      longText: 'The surrounding cards adjust to make room.',
+      onTap: () => change('Details selected'),
+    ),
+  ];
+  return Collection(
+    children: [
+      ArcaneFlexiCards(items: items, gap: 12),
+      ArcaneFlexiCardsSimple(items: items, gap: 12),
+      Text(choice),
+    ],
+  );
+}
+
+Widget _flowExample(String choice, ValueChanged<String> change) => Wrap(
+  spacing: 12,
+  runSpacing: 12,
+  children: [
+    for (final label in ['Paper', 'Ink', 'Line', 'Type', 'Motion'])
+      Button(
+        label: label,
+        variant: choice == label
+            ? ButtonVariant.primary
+            : ButtonVariant.secondary,
+        onPressed: () => change(label),
+      ),
+  ],
+);
+
+Widget _gutterExample() => const Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text('Small space'),
+    Gutter.small(),
+    ArcaneSeparator(),
+    Gutter.large(),
+    Text('Large space'),
+  ],
+);
+
+Widget _galleryExample(String choice, ValueChanged<String> change) =>
+    Collection(
+      children: [
+        ArcaneGallery(
+          ariaLabel: 'Typography studies',
+          layout: ArcaneGalleryLayout.grid,
+          minColumnWidth: 130,
+          draggableTiles: true,
+          tiles: [
+            for (final (title, caption) in const [
+              ('Aa', 'Letters'),
+              ('01', 'Numerals'),
+              ('+/', 'Symbols'),
+            ])
+              ArcaneGalleryTile(
+                title: caption,
+                dragId: title,
+                media: const ArcaneGalleryMedia(aspectRatio: 1),
+                mediaChild: Center(child: Text.heading('$title ')),
+                onTap: () => change(title),
+              ),
+          ],
+        ),
+        Text(choice),
+      ],
+    );
+
+Widget _nativeSelectExample(String value, ValueChanged<String> change) =>
+    Collection(
+      children: [
+        ArcaneSelect(
+          label: 'Environment',
+          value: value,
+          options: const [
+            ArcaneSelectOption(value: 'preview', label: 'Preview'),
+            ArcaneSelectOption(value: 'production', label: 'Production'),
+            ArcaneSelectOption(
+              value: 'disabled',
+              label: 'Unavailable',
+              disabled: true,
+            ),
+          ],
+          onChanged: change,
+        ),
+        Text('Selected: $value'),
+      ],
+    );
+
+Widget _checkListExample() => const ArcaneCheckList(
+  items: [
+    'Keyboard access',
+    'Paper and ink palettes',
+    'Reduced-motion support',
+  ],
+);
+
+Widget _toastExample(bool visible, ValueChanged<bool> show) => Collection(
+  children: [
+    Button.secondary(label: 'Show notification', onPressed: () => show(true)),
+    if (visible)
+      ArcaneToast(
+        title: 'Saved',
+        message: 'Changes saved locally.',
+        onClose: () => show(false),
+      )
+    else
+      const Text('Notifications dismiss after four seconds.'),
+  ],
 );

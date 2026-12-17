@@ -35,17 +35,17 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      String appearanceButton(bool dark) =>
+          ascii ? (dark ? 'Light' : 'Dark') : (dark ? 'Use paper' : 'Use ink');
+
       void expectMode(bool dark) {
         final palette = (dark ? showcase.dark : showcase.light).tokens;
-        final theme = Theme.of(tester.element(find.text('Reset')));
+        final button = find.text(appearanceButton(dark));
+        expect(button, findsOneWidget);
+        final theme = Theme.of(tester.element(button));
         expect(theme.colorScheme.surface, Color(palette.card));
         expect(theme.colorScheme.onSurface, Color(palette.foreground));
-        if (ascii) {
-          final tile = find.widgetWithText(SwitchListTile, 'Dark');
-          expect(tester.widget<SwitchListTile>(tile).value, dark);
-        } else {
-          expect(find.text(dark ? 'Use paper' : 'Use ink'), findsOneWidget);
-        }
+        expect(find.text(ascii ? 'Still' : 'PAUSED'), findsOneWidget);
       }
 
       Future<void> tap(String label) async {
@@ -62,15 +62,17 @@ void main() {
       await tap('Clicked 0');
       await show(ascii);
       expectMode(ascii);
-      await tap(ascii ? 'Dark' : 'Use ink');
+      await tap(appearanceButton(ascii));
       expectMode(!ascii);
       await show(ascii); // A same-mode rebuild preserves local adjustments.
       expectMode(!ascii);
-      await tap(ascii ? 'Dark' : 'Use paper');
+      await tap(appearanceButton(!ascii));
       expectMode(ascii);
       await show(!ascii);
       expectMode(!ascii);
       expect(find.text('Clicked 1'), findsOneWidget);
+      await tap(ascii ? 'Reset' : 'Reset example');
+      expect(find.text('Clicked 0'), findsOneWidget);
     });
   }
 }
