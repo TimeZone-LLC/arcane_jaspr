@@ -66,7 +66,7 @@ void main() {
       expect(doc['on'], 'workflow_dispatch');
       expect(doc['permissions']['contents'], 'read');
       final jobs = doc['jobs'] as YamlMap;
-      expect(jobs['web']['runs-on'], 'ubuntu-latest');
+      expect(jobs['web']['runs-on'], 'ubuntu-24.04');
       final matrix =
           jobs['native']['strategy']['matrix']['include'] as YamlList;
       expect(

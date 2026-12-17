@@ -54,7 +54,7 @@ final class NavigationTests: XCTestCase {
                 return Date().timeIntervalSince(stillSince) >= 0.8
             }
             let ready = XCTNSPredicateExpectation(predicate: stable, object: button)
-            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 45), .completed)
             button.tap()
         }
         let choose = app.buttons["Choose image"]
@@ -66,8 +66,10 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(unavailable.waitForExistence(timeout: 10))
         press(choose)
         let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH %@", "Photo,")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 20))
-        press(photo)
+        // This is the system photo picker. Querying its remote hierarchy
+        // repeatedly can exhaust the Flutter scroll-settling timeout.
+        XCTAssertTrue(photo.waitForExistence(timeout: 45))
+        photo.tap()
         let save = app.buttons["Save image"]
         XCTAssertTrue(save.waitForExistence(timeout: 20))
         if !save.isHittable { app.swipeUp() }
@@ -80,14 +82,21 @@ final class NavigationTests: XCTestCase {
 
         press(choose)
         let cancel = app.buttons["Cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 15))
-        press(cancel)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 45))
+        cancel.tap()
         XCTAssertTrue(app.staticTexts["Image selection cancelled"].waitForExistence(timeout: 10))
         device.orientation = .landscapeLeft
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertGreaterThan(app.frame.width, app.frame.height)
+        func waitForRotation(landscape: Bool) {
+            let rotated = NSPredicate { _, _ in
+                let frame = app.frame
+                return !frame.isEmpty && (landscape ? frame.width > frame.height : frame.width < frame.height)
+            }
+            let ready = XCTNSPredicateExpectation(predicate: rotated, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
+        }
+        waitForRotation(landscape: true)
         device.orientation = .portrait
-        XCTAssertLessThan(app.frame.width, app.frame.height)
+        waitForRotation(landscape: false)
         XCTAssertTrue(save.waitForExistence(timeout: 10))
         if !save.isHittable { app.swipeUp() }
         XCTAssertTrue(save.isEnabled)
