@@ -892,12 +892,13 @@ async function run() {
       await other.bringToFront()
       await other.locator('pre[data-scene]').waitFor()
       assert.equal(new URL(other.url()).hash,'#/playground')
-      assert.equal(new URL(page.url()).hash,'#/gallery')
-      assert.ok(await pages.isVisible())
-      console.log('Modified click opened Ascii in another tab and kept the original gallery.')
     } finally {
       await other.close()
     }
+    await page.bringToFront()
+    assert.equal(new URL(page.url()).hash,'#/gallery')
+    await pages.waitFor()
+    console.log('Modified click opened Ascii in another tab and kept the original gallery.')
     await pageLink('Current gallery').press('Enter')
     await pages.waitFor({state:'hidden'})
     const recordSearch = page.getByRole('searchbox',{name:'Find a record'})

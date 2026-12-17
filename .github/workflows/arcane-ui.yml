@@ -169,6 +169,13 @@ jobs:
         if: matrix.target == 'linux' || matrix.target == 'macos' || matrix.target == 'windows'
         working-directory: packages/arcane_ui_flutter
         run: flutter test
+      - name: Retain macOS visual differences for review
+        if: always() && matrix.target == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-theme-differences
+          path: packages/arcane_ui_flutter/test/failures/*.png
+          if-no-files-found: ignore
       - name: Check Windows review images
         if: matrix.target == 'windows'
         working-directory: packages/arcane_ui_flutter
