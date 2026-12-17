@@ -30,6 +30,15 @@ class _SceneProbe extends AsciiFieldController {
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isIOS) {
+    // XCTest can request accessibility after testWidgets records its initial
+    // handle count. Keep semantics on for the whole suite so the platform
+    // request is present before Flutter checks for leaked handles.
+    setUpAll(() {
+      binding.platformDispatcher.semanticsEnabledTestValue = true;
+    });
+    tearDownAll(binding.platformDispatcher.clearSemanticsEnabledTestValue);
+  }
   testWidgets('round trips plugin storage and exercises the scene ticker', (
     tester,
   ) async {
