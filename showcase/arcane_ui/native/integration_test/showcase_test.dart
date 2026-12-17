@@ -145,9 +145,11 @@ void main() {
     );
     await tester.ensureVisible(search);
     await tester.pumpAndSettle();
-    // Only debug engines accept the test keyboard's fallback client ID.
-    // In profile mode register before focusing so Flutter supplies the ID.
-    if (!kDebugMode && !tester.testTextInput.isRegistered) {
+    // Register before focus so Android's IME cannot race injected edits or
+    // resize the command overlay during input. android_keyboard.py covers
+    // the real IME. Profile engines also require a registered client ID.
+    if ((Platform.isAndroid || !kDebugMode) &&
+        !tester.testTextInput.isRegistered) {
       tester.testTextInput.register();
       addTearDown(tester.testTextInput.unregister);
     }
@@ -177,6 +179,11 @@ void main() {
       await tester.ensureVisible(field);
       await tester.enterText(field, value);
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<f.TextField>(field).controller!.text,
+        value,
+        reason: 'Expected the edit to reach $label before dismissing it',
+      );
       f.FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
     }
