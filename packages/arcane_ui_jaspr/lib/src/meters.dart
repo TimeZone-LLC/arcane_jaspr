@@ -349,6 +349,8 @@ h.Component _meterSlider(a.ArcaneSlider s, MeterFace f, h.Component input) {
           'position': 'relative',
           'width': '100%',
           'height': _px(f.trackHeight),
+          // The repeated track glyphs must never set the grid's minimum width.
+          if (ascii) 'contain': 'inline-size',
           'overflow': 'hidden',
           'white-space': 'nowrap',
           if (ascii)
