@@ -2,6 +2,12 @@
 
 Search Arcane Jaspr and Lexicon, save articles, and try 56 interactive component examples with matching Dart source. The shared Dart app in `app/` runs in the Jaspr web host and the Flutter native host. The [existing documentation site](../README.md) has its own build and deployment.
 
+## Switch themes
+
+Use **Theme** in the header or open **Browse docs** on narrow screens. Choose ShadCN, Ascii, Minimalism, Neon, Neubrutalism, NeuComic, Win95 or Knowledge base. Choose **Arcane Docs** to restore the original appearance. Both collections share this setting. The reader saves the theme and light or dark mode on the current device.
+
+Component examples follow the reader by default. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
+
 ## Refresh the book
 
 Use Dart 3.13 or a compatible Flutter SDK. From `reader/app/` run the following after editing articles or updating Lexicon.

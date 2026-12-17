@@ -41,8 +41,29 @@ async function run() {
     await search.fill('button')
     await role('link','Button').click()
     await title('Button')
+    const reader = role('combobox','Reader theme')
+    const preview = role('combobox','Preview theme')
+    const accent = locator => locator.evaluate(el =>
+      getComputedStyle(el).getPropertyValue('--accent').trim())
+    const choose = async (picker, label) => {
+      await picker.selectOption({label})
+      await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    }
+    const presets = ['ShadCN','Ascii','Minimalism','Neon','Neubrutalism',
+      'NeuComic','Win95','Knowledge base']
+    assert.equal(await reader.inputValue(), 'Arcane Docs')
+    const accents = new Set()
+    for (const theme of presets) {
+      await choose(reader,theme)
+      const color = await accent(reader)
+      accents.add(color)
+      assert.equal(await accent(role('button','Bookmark page')),color,theme)
+    }
+    assert.equal(accents.size,presets.length)
     await click('Bookmark page')
-    await role('combobox','Preview theme').selectOption({label:'Neon'})
+    await choose(preview,'Neon')
+    assert.notEqual(await accent(reader),await accent(role('button','Remove bookmark')))
     await role('button','Remove bookmark').waitFor()
     await click('Save this article')
     await click('Dark mode')
@@ -51,6 +72,7 @@ async function run() {
     await title('Button')
     await role('button','Unsave this article').waitFor()
     await role('button','Light mode').waitFor()
+    assert.equal(await reader.inputValue(),'Knowledge base')
     await click('Saved pages')
     await role('link','Button').waitFor()
     await click('Unsave this article')
@@ -64,6 +86,8 @@ async function run() {
       assert.ok(fits, 'page overflow at '+width)
     }
     await click('Browse docs')
+    await choose(reader,'Arcane Docs')
+    assert.equal(await reader.inputValue(),'Arcane Docs')
     await search.fill('rich markdown blocks')
     await role('link','Rich Markdown Blocks').click()
     await title('Rich Markdown Blocks')

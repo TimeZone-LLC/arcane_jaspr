@@ -29,6 +29,7 @@ const _theme = ArcaneTheme(
     0xff151124,
   ),
 );
+const _themes = [_theme, ...ArcaneTheme.presets];
 final _pages = {for (final page in book.pages) page.id: page};
 const _start = 'jaspr/docs';
 
@@ -82,6 +83,7 @@ class _DocsState extends State<DocsApp> {
   String query = '';
   bool showSaved = false;
   bool? dark;
+  ArcaneTheme readerTheme = _theme;
   bool edited = false;
   final collapsed = <String>{'Components', 'Styles'};
   Future<void> pending = Future.value();
@@ -103,6 +105,8 @@ class _DocsState extends State<DocsApp> {
       if (data is! Map) return;
       setState(() {
         if (data['dark'] is bool) dark = data['dark'] as bool;
+        readerTheme =
+            _themes.where((t) => t.name == data['theme']).firstOrNull ?? _theme;
         if (data['saved'] case final List items) {
           saved.addAll(items.whereType<String>().where(_pages.containsKey));
         }
@@ -118,7 +122,11 @@ class _DocsState extends State<DocsApp> {
       edit();
     });
     final services = context.services;
-    final value = jsonEncode({'saved': saved.toList(), 'dark': dark});
+    final value = jsonEncode({
+      'saved': saved.toList(),
+      'dark': dark,
+      'theme': readerTheme.name,
+    });
     pending = pending.then((_) async {
       final result = await services.call(Operation.write, (
         key: 'docs.preferences',
@@ -204,6 +212,18 @@ class _DocsState extends State<DocsApp> {
     ),
   );
 
+  Widget themePicker() => ArcaneSelect(
+    ariaLabel: 'Reader theme',
+    value: readerTheme.name,
+    fullWidth: true,
+    options: [
+      for (final t in _themes) ArcaneSelectOption(label: t.name, value: t.name),
+    ],
+    onChanged: (name) => persist(() {
+      readerTheme = _themes.firstWhere((t) => t.name == name);
+    }),
+  );
+
   Widget header(bool wide, bool night, Palette p, bool tiny) => Padding(
     padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 8),
     child: Row(
@@ -224,14 +244,11 @@ class _DocsState extends State<DocsApp> {
             width: 36,
             height: 36,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xff6448d7),
+            decoration: BoxDecoration(
+              color: Color(p.accent),
               borderRadius: Radius.md,
             ),
-            child: Icon.catalogue(
-              ArcaneIcon.bookOpen,
-              tint: const Color(0xffffffff),
-            ),
+            child: Icon.catalogue(ArcaneIcon.bookOpen, tint: Color(p.onAccent)),
           ),
         Expanded(
           child: Text(
@@ -245,7 +262,9 @@ class _DocsState extends State<DocsApp> {
         if (wide) ...[
           libraryTab('Jaspr', !lexicon, _start, p),
           libraryTab('Lexicon', lexicon, 'lexicon', p),
-          const SizedBox(width: 10),
+          const SizedBox(width: 6),
+          const Text('Theme', size: FontSize.sm, muted: true),
+          SizedBox(width: 178, child: themePicker()),
         ],
         action(
           night ? 'Light mode' : 'Dark mode',
@@ -331,6 +350,15 @@ class _DocsState extends State<DocsApp> {
                 children: [
                   libraryTab('Jaspr', !lexicon, _start, p),
                   libraryTab('Lexicon', lexicon, 'lexicon', p),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                spacing: 12,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Text('Theme', size: FontSize.sm, muted: true),
+                  Expanded(child: themePicker()),
                 ],
               ),
               const SizedBox(height: 12),
@@ -599,7 +627,7 @@ class _DocsState extends State<DocsApp> {
     final appearance = context.systemAppearance;
     final night = dark ?? appearance.brightness == Brightness.dark;
     return ArcaneThemeProvider(
-      theme: _theme,
+      theme: readerTheme,
       brightness: night ? Brightness.dark : Brightness.light,
       highContrast: appearance.highContrast,
       reduceMotion: appearance.reduceMotion,

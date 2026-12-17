@@ -38,7 +38,7 @@ class Article extends StatefulWidget {
 class _ArticleState extends State<Article> {
   late final nodes = articleNodes(widget.page);
   late final demo = componentDemo(widget.page.component);
-  var theme = ArcaneTheme.shadcn;
+  ArcaneTheme? previewTheme;
 
   Widget link(String title, String href) {
     final target = book.resolve(widget.page, href);
@@ -270,23 +270,27 @@ class _ArticleState extends State<Article> {
               width: 186,
               child: ArcaneSelect(
                 ariaLabel: 'Preview theme',
-                value: theme.name,
+                value: previewTheme?.name ?? 'reader',
                 fullWidth: true,
                 options: [
+                  const ArcaneSelectOption(
+                    label: 'Use reader theme',
+                    value: 'reader',
+                  ),
                   for (final t in ArcaneTheme.presets)
                     ArcaneSelectOption(label: t.name, value: t.name),
                 ],
                 onChanged: (name) => setState(
-                  () => theme = ArcaneTheme.presets.firstWhere(
-                    (t) => t.name == name,
-                  ),
+                  () => previewTheme = ArcaneTheme.presets
+                      .where((t) => t.name == name)
+                      .firstOrNull,
                 ),
               ),
             ),
           ],
         ),
         ArcaneThemeProvider(
-          theme: theme,
+          theme: previewTheme ?? appearance?.theme ?? ArcaneTheme.shadcn,
           brightness: appearance?.brightness ?? Brightness.light,
           highContrast: appearance?.highContrast ?? false,
           reduceMotion: appearance?.reduceMotion ?? false,
