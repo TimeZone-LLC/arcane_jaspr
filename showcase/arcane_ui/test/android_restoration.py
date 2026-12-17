@@ -1,0 +1,109 @@
+"""Check process recreation on a disposable Android emulator with the showcase installed."""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PACKAGE = 'dev.arcane.arcane_native'
+
+
+def adb(*args, check=True):
+    return subprocess.run(
+        ['adb', '-s', sys.argv[1], *args], check=check, timeout=20,
+        capture_output=True, text=True,
+    ).stdout.strip()
+
+
+def launch():
+    adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN',
+        '-c', 'android.intent.category.LAUNCHER', '-f', '0x10200000',
+        '-n', PACKAGE + '/.MainActivity')
+    time.sleep(1)
+
+
+def locate(label, package=PACKAGE):
+    labels = {}
+    for _ in range(3):
+        dump = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
+        if '</hierarchy>' not in dump:
+            time.sleep(1)
+            continue
+        root = ET.fromstring(dump.split('</hierarchy>')[0] + '</hierarchy>')
+        labels = {node.get('content-desc'): node.get('bounds')
+                  for node in root.iter('node') if node.get('package') == package}
+        if label in labels:
+            return map(int, re.findall(r'\d+', labels[label]))
+    raise RuntimeError(f'Missing {label!r} in {list(labels)}')
+
+
+def press(label, package=PACKAGE):
+    x1, y1, x2, y2 = locate(label, package)
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(.4)
+
+
+def end_background_process():
+    adb('shell', 'am', 'kill', PACKAGE)
+    for _ in range(20):
+        if not adb('shell', 'pidof', PACKAGE, check=False):
+            break
+        time.sleep(.5)
+    else:
+        raise RuntimeError('The app process is still alive')
+
+
+def show_attachment():
+    adb('shell', 'input', 'swipe', '540', '1820', '540', '470', '440')
+    time.sleep(.8)
+
+
+def interrupted_capture():
+    # The optional camera flow targets the English AOSP Camera2 app.
+    # Only the emulator's virtual scene should be used for this check.
+    camera = 'com.android.camera2'
+    show_attachment()
+    before = adb('shell', 'pidof', PACKAGE)
+    press('Take photo')
+    locate('Shutter', camera)
+    end_background_process()
+    press('Shutter', camera)
+    press('Done', camera)
+    locate('Add session')
+    after = adb('shell', 'pidof', PACKAGE)
+    if before == after:
+        raise RuntimeError('The picker returned to the original process')
+    show_attachment()
+    press('Save image')
+    locate('Image saved')
+    print(f'Recovered and saved the virtual camera image in process {after} after {before} exited.')
+
+
+def main():
+    if sys.argv[2:] not in ([], ['--camera']) or len(sys.argv) < 2 or not re.fullmatch('emulator-[0-9]+', sys.argv[1]):
+        raise SystemExit('Pass one disposable emulator ID, e.g. emulator-5554 [--camera]')
+    adb('shell', 'am', 'force-stop', PACKAGE)
+    launch()
+    press('Add session')
+    locate('1 completed')
+    press('Gallery')
+    locate('Actions')
+    before = adb('shell', 'pidof', PACKAGE)
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+    time.sleep(2)
+    end_background_process()
+    launch()
+    after = adb('shell', 'pidof', PACKAGE)
+    if before == after:
+        raise RuntimeError('Expected a new process')
+    locate('Actions')
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(.5)
+    locate('1 completed')
+    print(f'Restored gallery, Back stack and session in process {after} after {before} exited.')
+    if '--camera' in sys.argv:
+        interrupted_capture()
+
+
+if __name__ == '__main__':
+    main()

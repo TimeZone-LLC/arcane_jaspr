@@ -1,0 +1,322 @@
+part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
+
+h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
+  final columns = table.columnCount;
+  if (columns == 0) return _el('div');
+  final header = table.showHeader && table.headers.isNotEmpty;
+  h.Component row(int index) {
+    final heading = index < 0;
+    return _el(
+      'tr',
+      css: {
+        if (table.striped && index.isOdd && !heading)
+          'background': _color(theme.colors.background),
+      },
+      children: [
+        for (int col = 0; col < columns; col++)
+          _el(
+            heading ? 'th' : 'td',
+            attrs: {if (heading) 'scope': 'col'},
+            css: {
+              'text-align': table.alignment(col).name,
+              'vertical-align': 'top',
+              'padding': '10px',
+              if (table.showDividers && index < table.rows.length - 1)
+                'border-bottom': '1px solid var(--muted)',
+              if (heading && table.stickyHeader) ...{
+                'position': 'sticky',
+                'top': '0',
+                'background': 'var(--surface)',
+                'z-index': '1',
+              },
+            },
+            children: [
+              heading
+                  ? h.Component.text(table.header(col))
+                  : host.render(table.cell(index, col)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  return _el(
+    'div',
+    attrs: {
+      'tabindex': '0',
+      'role': 'region',
+      'aria-label': '${table.label} scroll area',
+    },
+    css: {
+      'overflow': 'auto',
+      'max-width': '100%',
+      if (table.stickyHeader) 'max-height': _px(table.maxHeight),
+    },
+    children: [
+      _el(
+        'table',
+        attrs: {'aria-label': table.label},
+        css: {
+          'width': '100%',
+          'table-layout': 'fixed',
+          'border-spacing': '0',
+          'min-width': '${columns * 8}rem',
+        },
+        children: [
+          if (header) _el('thead', children: [row(-1)]),
+          _el(
+            'tbody',
+            children: [for (int i = 0; i < table.rows.length; i++) row(i)],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+h.Component _keyValues(a.KeyValueTable table, _Host host) {
+  final width = table.keyWidth == null
+      ? '35%'
+      : 'min(50%, ${_px(table.keyWidth!)})';
+  return _el(
+    'dl',
+    css: {'margin': '0', 'container-type': 'inline-size'},
+    children: [
+      for (final (index, entry) in table.rows.indexed)
+        _el(
+          'div',
+          classes: 'definition-row',
+          css: {
+            '--key-width': width,
+            'display': 'grid',
+            'gap': '8px',
+            'padding-block': '8px',
+            if (table.showDividers && index < table.rows.length - 1)
+              'border-bottom': '1px solid var(--muted)',
+          },
+          children: [
+            _el(
+              'dt',
+              css: {'font-weight': '600'},
+              children: [h.Component.text(entry.key)],
+            ),
+            _el(
+              'dd',
+              css: {'margin': '0'},
+              children: [host.render(entry.value)],
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
+const _dataTableCss = '''
+.arcane-ui .record-label{display:none}
+@container records (max-width:599px){
+  .arcane-ui table[data-stack]{display:block;min-width:0!important}
+  .arcane-ui table[data-stack] :is(thead,tbody,tr){display:block}
+  .arcane-ui table[data-stack] th:not([data-select]){display:none}
+  .arcane-ui table[data-stack] :is(th,td){display:block;width:auto!important;border:0!important}
+  .arcane-ui table[data-stack] .record-label{display:block;color:var(--muted)}
+  .arcane-ui table[data-stack][data-dividers] tbody tr + tr{border-top:1px solid var(--muted)}
+}
+''';
+
+// The mixed state is a DOM property, not an HTML attribute. Also reset the
+// browser's optimistic toggle when a parent declines a selection request.
+class _TableCheckbox extends h.StatefulComponent {
+  final String label;
+  final bool? value;
+  final a.VoidCallback? toggle;
+  const _TableCheckbox(this.label, this.value, this.toggle);
+  @override
+  h.State<_TableCheckbox> createState() => _TableCheckboxState();
+}
+
+class _TableCheckboxState extends h.State<_TableCheckbox> {
+  @override
+  h.Component build(h.BuildContext context) {
+    final _TableCheckbox(:label, :value, :toggle) = component;
+    if (h.kIsWeb) {
+      context.binding.addPostFrameCallback(() {
+        if (mounted) browser.syncTableCheckbox(context, component.value);
+      });
+    }
+    return _el(
+      'label',
+      classes: 'check',
+      css: {'justify-content': 'center', 'min-width': 'var(--target)'},
+      children: [
+        _el(
+          'input',
+          attrs: {
+            'type': 'checkbox',
+            'aria-label': label,
+            if (value == true) 'checked': '',
+            if (toggle == null) 'disabled': '',
+          },
+          css: {'height': '20px'},
+          events: {
+            'change': (event) {
+              final input = event.target as web.HTMLInputElement;
+              input.checked = value == true;
+              input.indeterminate = value == null;
+              toggle?.call();
+            },
+          },
+        ),
+      ],
+    );
+  }
+}
+
+h.Component _dataTable(a.DataTableView view, _Host host, a.ArcaneTheme theme) {
+  final fixed = view.headings.fold<double>(
+    0,
+    (total, col) => total + (col.width ?? 0),
+  );
+  final flexible = view.headings.where((col) => col.width == null).length;
+  final selectWidth = theme.targetSize + 16;
+  final extras =
+      (view.selectable ? selectWidth : 0) + (view.hasAction ? 104 : 0);
+  h.Component row(int index) {
+    final header = index < 0;
+    final record = header ? null : view.rows[index];
+    final open = record?.open;
+    h.Component cell(
+      h.Component child, {
+      double? width,
+      String align = 'center',
+      bool selection = false,
+      bool? ascending,
+      String? caption,
+    }) => _el(
+      header ? 'th' : 'td',
+      attrs: {
+        if (header) 'scope': 'col',
+        if (selection) 'data-select': '',
+        if (ascending != null)
+          'aria-sort': ascending ? 'ascending' : 'descending',
+      },
+      css: {
+        if (width != null) 'width': _px(width),
+        'text-align': align,
+        'padding': '8px',
+        'vertical-align': 'middle',
+        if (view.showDividers && index < view.rows.length - 1)
+          'border-bottom': '1px solid var(--muted)',
+        if (header && view.stickyHeader) ...{
+          'position': 'sticky',
+          'top': '0',
+          'background': _color(theme.colors.surface),
+          'z-index': '1',
+        },
+      },
+      children: [
+        if (caption != null && view.canStack && view.showHeader)
+          _el(
+            'span',
+            classes: 'record-label',
+            children: [h.Component.text(caption)],
+          ),
+        child,
+      ],
+    );
+    return _el(
+      'tr',
+      key: record == null ? null : h.ValueKey(record.key),
+      attrs: {if (record?.selected == true) 'data-selected': ''},
+      css: {
+        if (open != null) 'cursor': 'pointer',
+        if (record?.selected == true)
+          'background': _color(theme.colors.background),
+      },
+      events: {
+        if (open != null)
+          'click': (event) {
+            final target = event.target as web.Element;
+            if (event.defaultPrevented ||
+                target.closest(
+                      'input,button,a,select,textarea,label,[data-select],[role=button],[contenteditable],fieldset:disabled',
+                    ) !=
+                    null) {
+              return;
+            }
+            open();
+          },
+      },
+      children: [
+        if (view.selectable)
+          cell(
+            record == null
+                ? _TableCheckbox('Select all', view.allSelected, view.toggleAll)
+                : _TableCheckbox(
+                    'Select ${record.label}',
+                    record.selected,
+                    record.toggle,
+                  ),
+            width: selectWidth,
+            selection: true,
+          ),
+        for (final (i, col) in view.headings.indexed)
+          cell(
+            host.render(record == null ? view.heading(i) : record.cells[i]),
+            width: col.width,
+            align: col.align.name,
+            ascending: header ? col.ascending : null,
+            caption: header ? null : col.title,
+          ),
+        if (view.hasAction)
+          cell(
+            record == null
+                ? const h.Component.text('Action')
+                : host.render(view.openButton(record)),
+            width: 104,
+          ),
+      ],
+    );
+  }
+
+  return _el(
+    'div',
+    css: {'container': 'records / inline-size', 'width': '100%'},
+    children: [
+      _el(
+        'div',
+        attrs: {
+          'role': 'region',
+          'aria-label': '${view.label} scroll area',
+          if (!view.canStack || fixed > 0 || flexible > 3) 'tabindex': '0',
+        },
+        css: {
+          'overflow': 'auto',
+          if (view.stickyHeader) 'max-height': _px(view.maxHeight),
+        },
+        children: [
+          _el(
+            'table',
+            attrs: {
+              'aria-label': view.label,
+              if (view.canStack) 'data-stack': '',
+              if (view.showDividers) 'data-dividers': '',
+            },
+            css: {
+              'width': '100%',
+              'min-width': 'calc(${_px(fixed + extras)} + ${flexible * 8}rem)',
+              'table-layout': 'fixed',
+              'border-spacing': '0',
+            },
+            children: [
+              if (view.showHeader) _el('thead', children: [row(-1)]),
+              _el(
+                'tbody',
+                children: [for (var i = 0; i < view.rows.length; i++) row(i)],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}

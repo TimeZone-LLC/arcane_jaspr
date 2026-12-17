@@ -203,9 +203,9 @@ class AsciiGrid {
         final u = p.u * c - p.v * s;
         final v = p.u * s + p.v * c;
         final lift = protectCenter ? p.lift : 1.0;
-        double x =
+        final x =
             .5 + (portrait ? .29 * u + .23 * v : .45 * u + .15 * v) * lift;
-        double y =
+        final y =
             .5 +
             (portrait ? -.37 * u + .27 * v : -.21 * u + .38 * v) * lift +
             p.scatter;
@@ -446,7 +446,9 @@ class AsciiGrid {
     final brushing =
         pointerX != null && pointerY != null && pointerStrength > 0;
     final reuse = local && previous == null && _baseKey == key && _base != null;
-    _dirty.fillRange(0, inkCount, !reuse);
+    // Native draws can run between browser reads. Keep collecting dirty inks
+    // until layers() consumes them, even when the base geometry is reused.
+    if (!reuse) _dirty.fillRange(0, inkCount, true);
     _reused = reuse;
     if (reuse) {
       for (final i in _changed) {
@@ -550,7 +552,7 @@ class AsciiGrid {
       _columns[ink] = x + 1;
       _lengths[ink] = end;
     }
-    return List.generate(
+    final result = List.generate(
       inkCount,
       (ink) => _dirty[ink]
           ? (_strings[ink] = String.fromCharCodes(
@@ -560,6 +562,8 @@ class AsciiGrid {
             ))
           : _strings[ink],
     );
+    _dirty.fillRange(0, inkCount, false);
+    return result;
   }
 
   List<List<AsciiRun>> frame(

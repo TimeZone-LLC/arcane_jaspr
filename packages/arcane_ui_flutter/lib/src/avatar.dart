@@ -1,0 +1,160 @@
+import 'dart:math' as math;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/pulse.dart';
+import 'package:flutter/material.dart';
+
+Widget nativeAvatarBadge(
+  BuildContext context,
+  a.ArcaneAvatarBadge badge,
+  a.ArcaneTheme theme,
+) {
+  final size = badge.size.toDouble();
+  final content = badge.content;
+  final colors = theme.colors;
+  final body = Container(
+    height: size,
+    width: content == null ? size : null,
+    constraints: BoxConstraints(minWidth: size),
+    padding: content == null ? null : const EdgeInsets.symmetric(horizontal: 3),
+    decoration: BoxDecoration(
+      color: Color(badge.fill(colors)),
+      border: Border.all(
+        color: Color(colors.surface),
+        width: math.min(size / 6, 2),
+      ),
+      borderRadius: BorderRadius.circular(size / 2),
+    ),
+    child: content == null
+        ? null
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              content,
+              style: TextStyle(
+                fontSize: math.max(1, size - 6),
+                color: Color(badge.ink(colors)),
+                height: 1,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+  );
+  return Semantics(
+    label: badge.semantics,
+    excludeSemantics: true,
+    child: Align(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: motionPulse(context, theme, badge.pulse, body, scale: true),
+    ),
+  );
+}
+
+Widget nativeAvatar(
+  BuildContext context,
+  a.ArcaneAvatar avatar,
+  a.ArcaneTheme theme,
+  bool disabled,
+) {
+  final colors = theme.colors;
+  final radius = BorderRadius.circular(avatar.radius(theme));
+  final badge = avatar.status;
+  final border = avatar.borderColor;
+  final fallback = Padding(
+    padding: EdgeInsets.all(avatar.diameter * .10),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        avatar.fallback,
+        style: TextStyle(
+          color: Color(colors.ink),
+          fontSize: avatar.fallbackFontSize,
+          fontWeight: FontWeight.w600,
+          height: 1,
+        ),
+      ),
+    ),
+  );
+  Widget portrait() {
+    final bytes = avatar.imageBytes;
+    final source = Uri.tryParse(avatar.imageUrl?.trim() ?? '');
+    final ImageProvider provider;
+    if (bytes != null && bytes.isNotEmpty) {
+      provider = MemoryImage(bytes);
+    } else if (source != null &&
+        (source.isScheme('https') || source.isScheme('http')) &&
+        source.host.isNotEmpty) {
+      provider = NetworkImage(source.toString());
+    } else {
+      return fallback;
+    }
+    return Image(
+      image: ResizeImage.resizeIfNeeded(
+        (avatar.diameter * MediaQuery.devicePixelRatioOf(context)).ceil(),
+        null,
+        provider,
+      ),
+      fit: BoxFit.cover,
+      frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
+
+  final face = SizedBox.square(
+    dimension: avatar.diameter,
+    child: Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: radius,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: Color(avatar.background(colors))),
+            child: portrait(),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(
+              width: border == null ? 1 : 2,
+              color: Color(border?.value ?? colors.surface),
+            ),
+            borderRadius: radius,
+          ),
+        ),
+        if (badge != null)
+          Positioned(
+            top: badge.position.top ? -2 : null,
+            bottom: badge.position.top ? null : -2,
+            left: badge.position.left ? -2 : null,
+            right: badge.position.left ? null : -2,
+            child: nativeAvatarBadge(context, badge, theme),
+          ),
+      ],
+    ),
+  );
+  final interactive = avatar.onTap != null;
+  final target = math.max(48.0, theme.targetSize);
+  final labeled = Semantics(
+    label: avatar.semantics,
+    image: !interactive,
+    excludeSemantics: true,
+    child: face,
+  );
+  return Align(
+    widthFactor: 1,
+    heightFactor: 1,
+    child: interactive
+        ? TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: Size.square(target),
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(borderRadius: radius),
+            ),
+            onPressed: disabled ? null : avatar.onTap,
+            child: labeled,
+          )
+        : labeled,
+  );
+}

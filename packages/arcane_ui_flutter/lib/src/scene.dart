@@ -1,0 +1,567 @@
+import 'dart:collection';
+import 'dart:io' show Platform;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/src/visible_animation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+
+class NativeScene extends StatefulWidget {
+  final a.AsciiField config;
+  final a.AsciiMotionSettings motion;
+  const NativeScene(this.config, this.motion, {super.key});
+  @override
+  State<NativeScene> createState() => _Scene();
+}
+
+class _Scene extends State<NativeScene>
+    with SingleTickerProviderStateMixin, VisibleAnimation<NativeScene> {
+  final _frame = ValueNotifier<double>(0);
+  final _cache = _GlyphCache();
+
+  final pointer = ValueNotifier<Offset?>(null);
+  @override
+  void didUpdateWidget(NativeScene oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.config.controller != widget.config.controller) {
+      oldWidget.config.controller?.detach(_cache.grid);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    SchedulerBinding.instance.addTimingsCallback(_timings);
+  }
+
+  void _timings(List<FrameTiming> frames) {
+    if (!mounted || !tickerActive || !moving) return;
+    for (final frame in frames) {
+      if (frame.frameNumber < firstFrame) continue;
+      _cache.sampling.observe(frame);
+    }
+  }
+
+  bool get animated =>
+      widget.config.speed > 0 &&
+      widget.motion.enabled &&
+      !MediaQuery.disableAnimationsOf(context);
+  @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    // Keep input at full cadence, sample decorative motion at 20 Hz on slow frames.
+    final elapsed = now - (last ?? Duration.zero);
+    if (_cache.sampling.compact) {
+      // Reserve one display interval for the next vsync.
+      deferSample(const Duration(milliseconds: 34));
+    }
+    last = now;
+    if (!mounted) return;
+    final delta = elapsed.inMicroseconds.clamp(0, 50000) / 1000;
+    _cache.deltaMs += delta;
+    _frame.value += delta / 100 * widget.config.speed * widget.motion.intensity;
+  }
+
+  @override
+  void dispose() {
+    SchedulerBinding.instance.removeTimingsCallback(_timings);
+    widget.config.controller?.detach(_cache.grid);
+    pointer.dispose();
+    _frame.dispose();
+    _cache.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    moving = animated;
+    if (!moving) _cache.sampling.reset();
+    _cache.setPixelRatio(MediaQuery.devicePixelRatioOf(context));
+    final config = widget.config;
+    return Semantics(
+      label: config.label,
+      excludeSemantics: true,
+      child: watchVisibility(
+        MouseRegion(
+          onHover: (e) => pointer.value = e.localPosition,
+          onExit: (_) => pointer.value = null,
+          child: Listener(
+            onPointerDown: (e) => pointer.value = e.localPosition,
+            onPointerCancel: (_) => pointer.value = null,
+            onPointerMove: (e) => pointer.value = e.localPosition,
+            onPointerUp: (_) => pointer.value = null,
+            child: CustomPaint(
+              size: Size(double.infinity, config.height),
+              painter: _Painter(
+                config,
+                widget.motion,
+                _frame,
+                pointer,
+                _cache,
+                moving,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pipeline latency can exceed one refresh interval even if build and raster
+/// both run quickly. Lower grid density before slowing the animation clock.
+class _SceneSampling extends a.AsciiSampling {
+  final _misses = ListQueue<int>();
+  int _sample = 0;
+  int _headroom = 0;
+  bool _lighter = false;
+
+  double get scale => compact ? 1.75 : (_lighter ? 1.5 : 1);
+
+  void observe(FrameTiming frame) {
+    final raster = frame.rasterDuration.inMicroseconds;
+    final build = frame.buildDuration.inMicroseconds;
+    final span = frame.totalSpan.inMicroseconds;
+    final fast = raster < 8000 && build < 6000 && span < 16000;
+    record(slow: raster > 12000 || build > 12000 || span > 33000, fast: fast);
+    if (_lighter) {
+      _headroom = fast ? _headroom + 1 : 0;
+      if (_headroom >= 90) reset();
+      return;
+    }
+    // Count misses across timing batches. Occasional spikes age out, while
+    // four missed deadlines in the last 30 frames trigger a lighter grid.
+    _sample++;
+    while (_misses.isNotEmpty && _sample - _misses.first >= 30) {
+      _misses.removeFirst();
+    }
+    if (span > 16667) _misses.addLast(_sample);
+    _lighter = _misses.length >= 4;
+  }
+
+  @override
+  void reset() {
+    super.reset();
+    _misses.clear();
+    _sample = 0;
+    _headroom = 0;
+    _lighter = false;
+  }
+}
+
+/// Rasterize each distinct glyph in white once, then tint and position the
+/// visible cells in a single draw. The grid is bounded to 160 by 56 cells.
+class _GlyphCache {
+  a.AsciiGrid? grid;
+  a.AsciiTransition transition = a.AsciiTransition();
+  final sampling = _SceneSampling();
+  double deltaMs = 0;
+  final _tiles = <int, int>{};
+  static const _stride = 32;
+  static const _maxCells = 160 * 56;
+  final _positions = Float32List(4 * _maxCells);
+  final _sources = Float32List(4 * _maxCells);
+  final _inks = Int32List(_maxCells);
+  static final _software =
+      Platform.isLinux &&
+      Platform.environment['ARCANE_LINUX_RENDERER'] == 'software';
+  final _paint = Paint();
+  ui.Image? _atlas;
+  double? _atlasScale;
+  int _resolution = 1;
+  final _glyph = _painter();
+  late final double width = _glyph.width;
+  late final double height = _glyph.height;
+
+  static TextPainter _painter() => TextPainter(
+    text: const TextSpan(text: 'M', style: _style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  static const _style = TextStyle(
+    fontSize: 12,
+    fontFamily: 'monospace',
+    height: 1,
+    color: Colors.white,
+  );
+  void setPixelRatio(double value) {
+    final next = value.ceil().clamp(1, 4);
+    if (_resolution == next) return;
+    _resolution = next;
+    _atlas?.dispose();
+    _atlas = null;
+  }
+
+  void dispose() {
+    _atlas?.dispose();
+    _glyph.dispose();
+  }
+
+  a.AsciiPalette? _palette;
+  final _colors = Int32List(a.AsciiGrid.inkCount);
+
+  void draw(
+    Canvas canvas,
+    Size size,
+    a.AsciiField config,
+    double scale,
+    double tick,
+    double intensity,
+    Offset? position,
+  ) {
+    if (_palette != config.palette) {
+      _palette = config.palette;
+      for (var i = 0; i < _colors.length; i++) {
+        _colors[i] = config.palette.ink(i);
+      }
+    }
+    final previous = _tiles.length;
+    // On software Linux, cache the glyphs at the active display size. At
+    // 1x each texel then maps directly to a pixel, even in a lighter grid.
+    final atlasScale = _software ? _resolution * scale : _resolution.toDouble();
+    _paint.filterQuality = _software && _resolution == 1
+        ? FilterQuality.none
+        : FilterQuality.low;
+    // Bilinear sampling needs one transparent texel on each side. Keep this
+    // gutter in atlas pixels so high-density displays don't inflate it.
+    const gutter = 1;
+    final cellWidth = (width * atlasScale).ceil() + 2 * gutter;
+    final cellHeight = (height * atlasScale).ceil() + 2 * gutter;
+    final stepX = size.width / grid!.width;
+    final stepY = size.height / grid!.height;
+    final factor = scale / atlasScale;
+    var count = 0;
+    void drawCell(int x, int y, int code, int ink) {
+      final tile = _tiles[code] ??= _tiles.length;
+      final index = count * 4;
+      final left = (tile % _stride) * cellWidth;
+      final top = (tile ~/ _stride) * cellHeight;
+      _sources[index] = left.toDouble();
+      _sources[index + 1] = top.toDouble();
+      _sources[index + 2] = (left + cellWidth).toDouble();
+      _sources[index + 3] = (top + cellHeight).toDouble();
+      _positions[index] = factor;
+      _positions[index + 2] = x * stepX - gutter * factor;
+      _positions[index + 3] = y * stepY - gutter * factor;
+      _inks[count++] = _colors[ink];
+    }
+
+    grid!.paintCells(
+      config.effect,
+      tick,
+      drawCell,
+      density: config.density,
+      glyphs: config.glyphs,
+      interaction: config.interaction,
+      pointerStrength: config.strength * intensity,
+      previous: transition.previous,
+      progress: transition.progress,
+      protectCenter: config.child != null,
+      pointerX: position == null ? null : position.dx / size.width,
+      pointerY: position == null ? null : position.dy / size.height,
+    );
+    if (count == 0) return;
+    if (_atlas == null ||
+        previous != _tiles.length ||
+        _atlasScale != atlasScale) {
+      final recorder = ui.PictureRecorder();
+      final surface = Canvas(recorder)..scale(atlasScale);
+      // Capture the reference metrics before changing the layout painter.
+      for (final entry in _tiles.entries) {
+        final index = entry.value;
+        final dx = ((index % _stride) * cellWidth + gutter) / atlasScale;
+        final dy = ((index ~/ _stride) * cellHeight + gutter) / atlasScale;
+        _glyph.text = TextSpan(
+          text: String.fromCharCode(entry.key),
+          style: _style,
+        );
+        _glyph.layout();
+        surface.save();
+        surface.clipRect(Rect.fromLTWH(dx, dy, width, height));
+        _glyph.paint(surface, Offset(dx + (width - _glyph.width) / 2, dy));
+        surface.restore();
+      }
+      final picture = recorder.endRecording();
+      _atlas?.dispose();
+      _atlas = picture.toImageSync(
+        cellWidth * _stride,
+        cellHeight * (_tiles.length / _stride).ceil(),
+      );
+      _atlasScale = atlasScale;
+      picture.dispose();
+    }
+    canvas.drawRawAtlas(
+      _atlas!,
+      Float32List.sublistView(_positions, 0, count * 4),
+      Float32List.sublistView(_sources, 0, count * 4),
+      Int32List.sublistView(_inks, 0, count),
+      BlendMode.modulate,
+      null,
+      _paint,
+    );
+  }
+}
+
+class _Painter extends CustomPainter {
+  final a.AsciiField config;
+  final a.AsciiMotionSettings motion;
+  final ValueNotifier<double> time;
+  final ValueNotifier<Offset?> pointer;
+  final _GlyphCache cache;
+  final bool moving;
+  final int resolution;
+  _Painter(
+    this.config,
+    this.motion,
+    this.time,
+    this.pointer,
+    this.cache,
+    this.moving,
+  ) : resolution = cache._resolution,
+      super(
+        repaint: config.strength > 0 ? Listenable.merge([time, pointer]) : time,
+      );
+
+  // A parent may recreate the field to change its label or overlay. Keep the
+  // existing display list unless the grid, pixels or capture target changed.
+  @override
+  bool shouldRepaint(_Painter oldDelegate) {
+    final old = oldDelegate.config;
+    return resolution != oldDelegate.resolution ||
+        moving != oldDelegate.moving ||
+        motion.intensity != oldDelegate.motion.intensity ||
+        config.controller != old.controller ||
+        config.seed != old.seed ||
+        config.effect != old.effect ||
+        config.palette != old.palette ||
+        config.glyphs != old.glyphs ||
+        config.density != old.density ||
+        config.strength != old.strength ||
+        config.interaction != old.interaction ||
+        (config.child != null) != (old.child != null);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final colors = config.palette;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = Color(colors.background),
+    );
+    final scale = moving ? cache.sampling.scale : 1.0;
+    final cols = (size.width / (cache.width * scale)).floor().clamp(8, 160),
+        rows = (size.height / (cache.height * scale)).floor().clamp(4, 56);
+    if (cache.grid?.width != cols ||
+        cache.grid?.height != rows ||
+        cache.grid?.seed != config.seed) {
+      cache.grid = a.AsciiGrid(cols, rows, seed: config.seed);
+      cache.transition = a.AsciiTransition();
+    }
+    config.controller?.attach(cache.grid!);
+    cache.transition.update(
+      cache.grid!,
+      config.effect,
+      cache.deltaMs,
+      moving: moving,
+    );
+    cache.deltaMs = 0;
+    final position = pointer.value;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    cache.draw(
+      canvas,
+      size,
+      config,
+      scale,
+      time.value,
+      motion.intensity,
+      position,
+    );
+    canvas.restore();
+  }
+}
+
+class NativeArt extends StatelessWidget {
+  final a.AsciiArt art;
+  final a.ArcaneTheme theme;
+  const NativeArt(this.art, this.theme, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontFamily: 'monospace',
+      fontSize: art.heading ? 14 : 12,
+      height: 1,
+      color: Color(
+        art.picture == null
+            ? theme.colors.textInk(theme.colors.accent)
+            : art.palette.foreground,
+      ),
+    );
+    final text = Text.rich(
+      TextSpan(
+        text: art.picture == null ? art.text : null,
+        children: [
+          for (final (color, run) in art.colors)
+            TextSpan(
+              text: run,
+              style: TextStyle(color: Color(color)),
+            ),
+        ],
+      ),
+      style: style,
+      softWrap: false,
+      overflow: TextOverflow.clip,
+    );
+    final content = art.clip
+        ? text
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: text,
+          );
+    final colored = art.picture == null
+        ? content
+        : ColoredBox(color: Color(art.palette.background), child: content);
+    if (art.label == null) return ExcludeSemantics(child: colored);
+    return Semantics(
+      label: art.label,
+      value: art.percent == null ? null : '${art.percent}%',
+      header: art.heading,
+      image: !art.heading && art.percent == null,
+      excludeSemantics: true,
+      child: colored,
+    );
+  }
+}
+
+class NativeFrame extends StatelessWidget {
+  final a.AsciiFrame frame;
+  final a.ArcaneTheme theme;
+  final Widget child;
+  const NativeFrame(this.frame, this.theme, this.child, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final ink = Color(theme.colors.muted);
+    return Stack(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            border: frame.style == a.AsciiFrameStyle.corners
+                ? null
+                : Border.all(
+                    color: ink,
+                    width: frame.style == a.AsciiFrameStyle.heavy ? 3 : 1,
+                  ),
+          ),
+          child: child,
+        ),
+        for (final (index, glyph) in frame.corners.indexed)
+          Positioned(
+            left: index.isEven ? 0 : null,
+            right: index.isOdd ? 0 : null,
+            top: index < 2 ? 0 : null,
+            bottom: index >= 2 ? 0 : null,
+            child: ExcludeSemantics(
+              child: Text(
+                glyph,
+                style: TextStyle(
+                  color: ink,
+                  fontFamily: 'monospace',
+                  height: 1,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class NativeSignal extends StatefulWidget {
+  final a.AsciiSignal signal;
+  final a.AsciiMotionSettings motion;
+  final Widget Function(a.Widget) render;
+  const NativeSignal(this.signal, this.motion, this.render, {super.key});
+  @override
+  State<NativeSignal> createState() => _Signal();
+}
+
+class _Signal extends State<NativeSignal>
+    with SingleTickerProviderStateMixin, VisibleAnimation<NativeSignal> {
+  late a.SignalSeries series = a.SignalSeries(widget.signal);
+  @override
+  void didUpdateWidget(NativeSignal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.signal.columns != widget.signal.columns) {
+      series = a.SignalSeries(widget.signal);
+    }
+  }
+
+  @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    final elapsed = now - (last ?? Duration.zero);
+    if (elapsed.inMilliseconds < 100) {
+      deferSample(const Duration(milliseconds: 100) - elapsed);
+      return;
+    }
+    deferSample(const Duration(milliseconds: 100));
+    last = now;
+    setState(
+      () => series.advance(
+        widget.signal,
+        elapsed.inMilliseconds.clamp(0, 250) / 1000 * widget.motion.intensity,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    moving = widget.motion.enabled && !MediaQuery.disableAnimationsOf(context);
+    return watchVisibility(widget.render(series.plot(widget.signal)));
+  }
+}
+
+/// Decode only when the label is in view. Keep its accessible name stable.
+class NativeDecode extends StatefulWidget {
+  final String text;
+  final Color ink;
+  final double intensity;
+  const NativeDecode(this.text, this.ink, this.intensity, {super.key});
+
+  @override
+  State<NativeDecode> createState() => _DecodeState();
+}
+
+class _DecodeState extends State<NativeDecode>
+    with SingleTickerProviderStateMixin, VisibleAnimation<NativeDecode> {
+  final reveal = a.AsciiReveal();
+
+  @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    final elapsed = now - (last ?? Duration.zero);
+    last = now;
+    if (reveal.advance(elapsed.inMicroseconds / 1000, widget.intensity)) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    moving = widget.intensity > 0 && !reveal.complete;
+    return watchVisibility(
+      Semantics(
+        label: widget.text,
+        excludeSemantics: true,
+        child: Text(
+          a.decodeAscii(widget.text, moving ? reveal.step : 10),
+          style: TextStyle(color: widget.ink, fontFamily: 'monospace'),
+        ),
+      ),
+    );
+  }
+}

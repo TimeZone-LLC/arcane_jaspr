@@ -1,0 +1,129 @@
+name: Arcane application builds
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.7
+      - name: Check shared code with standalone Dart
+        working-directory: app
+        run: |
+          dart pub get
+          dart analyze lib
+          dart run tool/verify.dart
+      - name: Build and test the static site
+        working-directory: web
+        run: |
+          dart pub global activate jaspr_cli 0.23.5
+          dart pub get
+          dart pub global run jaspr_cli:jaspr build
+          dart analyze
+          dart test
+          dart test -p chrome test/dashboard_browser_test.dart
+      - name: Verify keyboard, hydration and accessibility
+        working-directory: test
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          CHROME_EXECUTABLE="$(command -v google-chrome)"
+          export CHROME_EXECUTABLE
+          npm test
+          npx playwright install --with-deps webkit
+          npm run test:webkit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: web/build/jaspr
+          if-no-files-found: error
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows
+            runner: windows-latest
+            output: windows/*/runner/Release
+          - target: linux
+            runner: ubuntu-latest
+            output: linux.tar.gz
+          - target: macos
+            runner: macos-latest
+            output: macos.zip
+          - target: apk
+            runner: ubuntu-latest
+            output: app/outputs/flutter-apk/app-release.apk
+          - target: ios
+            runner: macos-latest
+            output: ios-unsigned.zip
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.target == 'apk'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libstdc++-12-dev at-spi2-core python3-pyatspi xauth xdotool xvfb dbus-x11 libgl1-mesa-dri
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - if: matrix.target == 'ios'
+        run: flutter build ios --release --no-codesign
+      - if: matrix.target != 'ios'
+        run: flutter build ${{ matrix.target }} --release
+      - name: Check Linux keyboard navigation and AT-SPI through the packaged app
+        if: matrix.target == 'linux'
+        timeout-minutes: 3
+        working-directory: .
+        run: /usr/bin/python3 test/linux_accessibility.py native/build/linux/*/release/bundle/*_native
+      - name: Launch and resize the packaged Windows application
+        if: matrix.target == 'windows'
+        timeout-minutes: 3
+        run: python ../test/windows_release.py
+      - name: Save compact and expanded Windows client images
+        if: always() && matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-frames
+          path: native/build/windows-frames/*.bmp
+          if-no-files-found: error
+      - name: Verify the macOS app and embedded frameworks
+        if: matrix.target == 'macos'
+        run: |
+          bundle="$(cat macos/Flutter/ephemeral/.app_filename)"
+          codesign --verify --strict --deep "build/macos/Build/Products/Release/$bundle"
+      - name: Preserve Linux executable permissions and shared library links
+        if: matrix.target == 'linux'
+        working-directory: native/build
+        run: tar -czf linux.tar.gz -C linux/*/release bundle
+      - name: Preserve Apple application bundles
+        if: matrix.target == 'macos' || matrix.target == 'ios'
+        working-directory: native/build
+        run: |
+          if [[ "${{ matrix.target }}" == macos ]]; then
+            ditto -c -k --keepParent macos/Build/Products/Release/*.app macos.zip
+          else
+            ditto -c -k --keepParent ios/iphoneos/Runner.app ios-unsigned.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: native/build/${{ matrix.output }}
+          if-no-files-found: error

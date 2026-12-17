@@ -1,0 +1,18 @@
+name: arcane_ui_cli
+description: Project generation, application checks, multi-device development, builds and migration tools for Arcane UI.
+repository: https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_ui_cli
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  analyzer: ^14.8.0
+  arcane_ui: {path: ../arcane_ui}
+  path: ^1.9.1
+  yaml: ^3.1.3
+  watcher: ^1.2.0
+dev_dependencies:
+  test: ^1.29.0
+  lints: ^6.1.0
+executables:
+  arcane: arcane

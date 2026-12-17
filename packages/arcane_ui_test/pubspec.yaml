@@ -1,0 +1,12 @@
+name: arcane_ui_test
+description: Shared behavior scenarios, lifecycle probes and in-memory platform services for Arcane UI adapter tests.
+repository: https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_ui_test
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  arcane_ui: {path: ../arcane_ui}
+dev_dependencies:
+  test: ^1.29.0
+  lints: ^6.1.0

@@ -1,0 +1,27 @@
+name: arcane_ui_flutter
+description: Flutter widget adapter for Arcane UI, including platform services, native navigation, restoration and Ascii painting.
+repository: https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_ui_flutter
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  arcane_ui: {path: ../arcane_ui}
+  flutter: {sdk: flutter}
+  shared_preferences: ^2.5.5
+  image_picker: ^1.2.1
+  file_selector: ^1.1.0
+  path_provider: ^2.1.6
+  url_launcher: ^6.3.2
+  share_plus: ^13.3.1
+  connectivity_plus: ^7.0.0
+  flutter_secure_storage: ^10.0.0
+flutter:
+  fonts:
+    - family: ArcaneLucide
+      fonts:
+        - asset: lib/fonts/lucide.ttf
+dev_dependencies:
+  flutter_test: {sdk: flutter}
+  lints: ^6.1.0
+  path_provider_platform_interface: ^2.1.3

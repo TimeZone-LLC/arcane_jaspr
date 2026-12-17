@@ -1,0 +1,285 @@
+import 'package:arcane_ui/src/glyph.dart';
+import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/widgets.dart';
+import 'package:arcane_ui_theme/arcane_ui_theme.dart';
+
+enum SkeletonShape { rectangle, circle, text }
+
+/// A decorative loading placeholder. Announce the operation once on the
+/// surrounding screen.
+class ArcaneSkeleton extends Widget {
+  final SkeletonShape shape;
+  final double? width, height, widthFactor;
+  final bool animate;
+
+  const ArcaneSkeleton({
+    this.shape = SkeletonShape.rectangle,
+    this.width,
+    this.height,
+    this.widthFactor,
+    this.animate = true,
+    super.key,
+  }) : assert(width == null || (width > 0 && width < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity)),
+       assert(
+         widthFactor == null ||
+             (width == null &&
+                 shape != SkeletonShape.circle &&
+                 widthFactor > 0 &&
+                 widthFactor <= 1),
+       ),
+       assert(
+         shape != SkeletonShape.circle ||
+             width == null ||
+             height == null ||
+             width == height,
+       );
+
+  const ArcaneSkeleton.circle({double? height, bool animate = true, Key? key})
+    : this(
+        shape: SkeletonShape.circle,
+        height: height,
+        animate: animate,
+        key: key,
+      );
+  const ArcaneSkeleton.line({
+    double? width,
+    double? widthFactor,
+    bool animate = true,
+    Key? key,
+  }) : this(
+         shape: SkeletonShape.text,
+         width: width,
+         widthFactor: widthFactor,
+         animate: animate,
+         key: key,
+       );
+
+  bool get circle => shape == SkeletonShape.circle;
+  double get extent =>
+      height ??
+      switch (shape) {
+        SkeletonShape.circle => width ?? 40,
+        SkeletonShape.rectangle => 20,
+        SkeletonShape.text => 16,
+      };
+  double? get fixedWidth => circle ? extent : width;
+  double radius(ArcaneTheme theme) =>
+      circle ? extent / 2 : theme.radius.clamp(0, extent / 2);
+  int fill(Palette colors) => (colors.ink & 0xffffff) | 0x30000000;
+}
+
+class ArcaneSkeletonText extends StatelessWidget {
+  final int lines;
+  final double? lineHeight;
+  final bool animate;
+  const ArcaneSkeletonText({
+    this.lines = 3,
+    this.lineHeight,
+    this.animate = true,
+    super.key,
+  }) : assert(lines >= 0),
+       assert(
+         lineHeight == null || (lineHeight > 0 && lineHeight < double.infinity),
+       );
+
+  @override
+  Widget build(BuildContext context) =>
+      _lines(lines, lineHeight ?? 16, .7, animate);
+}
+
+Widget _lines(int count, double height, double last, bool animate) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  mainAxisSize: MainAxisSize.min,
+  spacing: 8,
+  children: [
+    for (var i = 0; i < count; i++)
+      ArcaneSkeleton(
+        shape: SkeletonShape.text,
+        height: height,
+        widthFactor: i == count - 1 ? last : 1,
+        animate: animate,
+      ),
+  ],
+);
+
+class ArcaneSkeletonCard extends StatelessWidget {
+  final int lines;
+  final bool showAvatar, animate;
+  const ArcaneSkeletonCard({
+    this.showAvatar = true,
+    this.lines = 3,
+    this.animate = true,
+    super.key,
+  }) : assert(lines >= 0);
+  @override
+  Widget build(BuildContext context) => Card(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 24,
+      children: [
+        if (showAvatar)
+          Row(
+            spacing: 16,
+            children: [
+              ArcaneSkeleton.circle(height: 48, animate: animate),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    ArcaneSkeleton.line(widthFactor: .4, animate: animate),
+                    ArcaneSkeleton(
+                      shape: SkeletonShape.text,
+                      widthFactor: .6,
+                      height: 14,
+                      animate: animate,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        if (lines > 0) _lines(lines, 16, .8, animate),
+      ],
+    ),
+  );
+}
+
+enum SeparatorVariant { standard, subtle, bold }
+
+enum SeparatorOrientation { horizontal, vertical }
+
+class ArcaneSeparator extends Widget {
+  final SeparatorOrientation orientation;
+  final SeparatorVariant variant;
+  final String? label;
+  final ArcaneGlyph? icon;
+  final Color? color;
+  final bool dashed;
+  final bool decorative;
+  final double? margin;
+  final double? height;
+
+  const ArcaneSeparator({
+    this.orientation = SeparatorOrientation.horizontal,
+    this.variant = SeparatorVariant.standard,
+    this.label,
+    this.icon,
+    this.color,
+    this.dashed = false,
+    this.decorative = true,
+    this.margin,
+    this.height,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity));
+
+  /// Creates a vertical separator.
+  const ArcaneSeparator.vertical({
+    this.variant = SeparatorVariant.standard,
+    this.color,
+    this.dashed = false,
+    this.decorative = true,
+    this.margin,
+    this.height,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity)),
+       orientation = SeparatorOrientation.vertical,
+       label = null,
+       icon = null;
+
+  /// Creates a separator with a text label in the middle.
+  const ArcaneSeparator.withLabel({
+    required String this.label,
+    this.variant = SeparatorVariant.standard,
+    this.color,
+    this.dashed = false,
+    this.margin,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       orientation = SeparatorOrientation.horizontal,
+       icon = null,
+       decorative = false,
+       height = null;
+
+  /// Creates a separator with an icon in the middle.
+  const ArcaneSeparator.withIcon({
+    required ArcaneGlyph this.icon,
+    this.variant = SeparatorVariant.standard,
+    this.color,
+    this.dashed = false,
+    this.margin,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       orientation = SeparatorOrientation.horizontal,
+       label = null,
+       decorative = false,
+       height = null;
+
+  /// Creates a dashed separator.
+  const ArcaneSeparator.dashed({
+    this.orientation = SeparatorOrientation.horizontal,
+    this.variant = SeparatorVariant.standard,
+    this.label,
+    this.icon,
+    this.color,
+    this.margin,
+    this.height,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity)),
+       dashed = true,
+       decorative = true;
+
+  /// Creates a subtle (muted) separator.
+  const ArcaneSeparator.subtle({
+    this.orientation = SeparatorOrientation.horizontal,
+    this.label,
+    this.icon,
+    this.color,
+    this.dashed = false,
+    this.margin,
+    this.height,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity)),
+       variant = SeparatorVariant.subtle,
+       decorative = true;
+
+  /// Creates a bold (thicker) separator.
+  const ArcaneSeparator.bold({
+    this.orientation = SeparatorOrientation.horizontal,
+    this.label,
+    this.icon,
+    this.color,
+    this.dashed = false,
+    this.margin,
+    this.height,
+    super.key,
+  }) : assert(margin == null || (margin >= 0 && margin < double.infinity)),
+       assert(height == null || (height > 0 && height < double.infinity)),
+       variant = SeparatorVariant.bold,
+       decorative = true;
+
+  bool get vertical => orientation == SeparatorOrientation.vertical;
+  double get thickness => variant == SeparatorVariant.bold ? 2 : 1;
+  String? get caption => vertical ? null : label?.trim();
+  String? get semantics {
+    if (caption?.isNotEmpty ?? false) return caption;
+    if (decorative) return null;
+    return vertical ? 'Vertical separator' : icon?.description ?? 'Separator';
+  }
+
+  int stroke(Palette colors) {
+    if (color != null) return color!.value;
+    if (variant == SeparatorVariant.subtle) {
+      return (colors.muted & 0xffffff) | 0x80000000;
+    }
+    return colors.muted;
+  }
+}

@@ -1,0 +1,275 @@
+import 'dart:math' as math;
+
+import 'package:arcane_ui/src/art.dart';
+import 'package:arcane_ui/src/grid.dart';
+import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/widgets.dart';
+
+/// Motion preferences resolved for an Ascii subtree. Hosts also check the
+/// operating system's reduced-motion preference before starting a clock.
+typedef AsciiMotionSettings = ({bool enabled, double intensity});
+
+/// Each subtree can have its own animation controls without process globals.
+/// The nearest scope wins. The theme can always disable motion.
+class AsciiMotionScope extends InheritedWidget {
+  final bool enabled;
+  final double intensity;
+  const AsciiMotionScope({
+    this.enabled = true,
+    this.intensity = 1,
+    required super.child,
+    super.key,
+  }) : assert(intensity >= .1 && intensity <= 1);
+
+  static AsciiMotionSettings of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AsciiMotionScope>();
+    return (
+      enabled: !context.theme.reducedMotion && (scope?.enabled ?? true),
+      intensity: (scope?.intensity ?? 1.0).clamp(.1, 1.0),
+    );
+  }
+
+  @override
+  bool updateShouldNotify(AsciiMotionScope oldWidget) =>
+      oldWidget.enabled != enabled || oldWidget.intensity != intensity;
+}
+
+/// Time spent decoding visible text. Hosts supply only active time so an
+/// offscreen label resumes where it left off without a burst of missed steps.
+class AsciiReveal {
+  double _elapsedMs = 0;
+  int get step => (_elapsedMs ~/ 55).clamp(0, 10);
+  bool get complete => step == 10;
+  bool advance(double milliseconds, double intensity) {
+    if (complete || milliseconds <= 0) return false;
+    final before = step;
+    _elapsedMs += milliseconds * intensity;
+    return before != step;
+  }
+}
+
+/// Preformatted artwork. Decorative blocks stay out of the accessibility tree.
+class AsciiArt extends Widget {
+  final String text;
+  final String? label;
+  final bool heading, clip;
+  final int? percent;
+  final AsciiPicture? picture;
+  final AsciiPalette palette;
+  const AsciiArt(
+    this.text, {
+    this.label,
+    this.heading = false,
+    this.clip = false,
+    this.percent,
+    this.picture,
+    this.palette = AsciiPalette.deepSpace,
+    super.key,
+  });
+
+  Iterable<(int, String)> get colors sync* {
+    final image = picture;
+    if (image == null) return;
+    for (final (ink, text) in image.runs) {
+      final color = switch (ink) {
+        'violet' => palette.violet,
+        'amber' => palette.amber,
+        'green' => palette.green,
+        'coral' => palette.coral,
+        'cyan' || 'var(--cyan)' => palette.cyan,
+        _ => _rgb(ink),
+      };
+      yield (color, text);
+    }
+  }
+
+  int _rgb(String ink) {
+    final channels = ink
+        .substring(4, ink.length - 1)
+        .split(' ')
+        .map(int.parse)
+        .toList();
+    return 0xff000000 | (channels[0] << 16) | (channels[1] << 8) | channels[2];
+  }
+}
+
+class AsciiImage extends StatelessWidget {
+  final AsciiPicture picture;
+  final String label;
+  final AsciiPalette palette;
+  const AsciiImage(
+    this.picture, {
+    required this.label,
+    this.palette = AsciiPalette.deepSpace,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) =>
+      AsciiArt(picture.text, label: label, picture: picture, palette: palette);
+}
+
+class AsciiHeading extends StatelessWidget {
+  final String title;
+  const AsciiHeading(this.title, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final banner = asciiBanner(title);
+    return banner == title
+        ? Text.pageTitle(title)
+        : AsciiArt(banner, label: title, heading: true);
+  }
+}
+
+class AsciiDivider extends StatelessWidget {
+  final String pattern;
+  const AsciiDivider({this.pattern = '─', super.key});
+  @override
+  Widget build(BuildContext context) => AsciiArt(pattern * 320, clip: true);
+}
+
+enum AsciiFrameStyle { corners, single, heavy }
+
+class AsciiFrame extends Widget {
+  final Widget child;
+  final AsciiFrameStyle style;
+  const AsciiFrame({
+    required this.child,
+    this.style = AsciiFrameStyle.single,
+    super.key,
+  });
+  List<String> get corners => style == AsciiFrameStyle.heavy
+      ? const ['╔', '╗', '╚', '╝']
+      : const ['┌', '┐', '└', '┘'];
+}
+
+class AsciiRadialMeter extends StatelessWidget {
+  final double value;
+  final String label;
+  const AsciiRadialMeter(this.value, {required this.label, super.key});
+  @override
+  Widget build(BuildContext context) {
+    final fraction = value.clamp(0.0, 1.0);
+    final pct = (fraction * 100).round();
+    final rows = List.generate(7, (_) => List.filled(15, ' '));
+    for (int i = 0; i < 32; i++) {
+      final angle = i * math.pi / 16;
+      rows[3 - (3 * math.cos(angle)).round()][7 +
+          (7 * math.sin(angle)).round()] = i < 32 * fraction
+          ? '█'
+          : '·';
+    }
+    final text = '$pct%';
+    rows[3].setAll(7 - text.length ~/ 2, text.split(''));
+    return AsciiArt(
+      rows.map((r) => r.join()).join('\n'),
+      label: label,
+      percent: pct,
+    );
+  }
+}
+
+class AsciiSignal extends Widget {
+  final double Function(double seconds) sample;
+  final String label;
+  final int columns;
+  final List<double> history;
+  const AsciiSignal({
+    required this.label,
+    required this.sample,
+    this.columns = 36,
+    this.history = const [],
+    super.key,
+  }) : assert(columns > 0);
+}
+
+/// One series per mounted plot. Adapters only advance it while visible.
+class SignalSeries {
+  final List<double> values;
+  double _seconds = 0;
+  SignalSeries(AsciiSignal signal)
+    : values = [
+        for (
+          var i = signal.history.length - signal.columns;
+          i < signal.history.length;
+          i++
+        )
+          i < 0 ? 0 : signal.history[i].clamp(0.0, 1.0),
+      ] {
+    advance(signal, 0);
+  }
+  void advance(AsciiSignal signal, double elapsed) {
+    _seconds += elapsed;
+    values.add(signal.sample(_seconds).clamp(0.0, 1.0));
+    if (values.length > signal.columns) {
+      values.removeRange(0, values.length - signal.columns);
+    }
+  }
+
+  Widget plot(AsciiSignal signal) => Wrap(
+    spacing: 16,
+    runSpacing: 8,
+    children: [
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(signal.label),
+          AsciiArt(asciiWaveform(values, columns: signal.columns, rows: 5)),
+          AsciiArt(asciiSparkline(values)),
+        ],
+      ),
+      AsciiRadialMeter(values.last, label: signal.label),
+    ],
+  );
+}
+
+/// A field retains at most one outgoing frame. Time comes from the host.
+class AsciiTransition {
+  AsciiSnapshot? previous;
+  AsciiEffect? _effect;
+  double progress = 1;
+  void update(
+    AsciiGrid grid,
+    AsciiEffect next,
+    double elapsedMs, {
+    required bool moving,
+  }) {
+    if (!moving) {
+      previous = null;
+      progress = 1;
+    } else if (_effect != null && _effect != next) {
+      previous = grid.snapshot();
+      progress = 0;
+    } else if (previous != null) {
+      progress = (progress + elapsedMs / 340).clamp(0.0, 1.0);
+      if (progress >= 1) previous = null;
+    }
+    _effect = next;
+  }
+}
+
+/// Sample decorative animation more cheaply under sustained load. A single
+/// long frame is common during navigation. Require headroom before increasing
+/// detail again so the two resolutions do not alternate frame by frame.
+class AsciiSampling {
+  int _pressure = 0;
+  int _recovery = 0;
+  bool get compact => _pressure == 5;
+
+  void record({required bool slow, required bool fast}) {
+    if (compact) {
+      _recovery = fast && !slow ? _recovery + 1 : 0;
+      if (_recovery >= 90) reset();
+    } else if (slow) {
+      _pressure++;
+    } else if (_pressure > 0) {
+      _pressure--;
+    }
+  }
+
+  void reset() {
+    _pressure = 0;
+    _recovery = 0;
+  }
+}

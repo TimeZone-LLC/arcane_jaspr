@@ -1,0 +1,10 @@
+name: arcane_ui_platform
+description: Typed service requests, capability discovery, file streams and lifecycle events for shared Arcane UI applications.
+repository: https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_ui_platform
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dev_dependencies:
+  test: ^1.29.0
+  lints: ^6.1.0

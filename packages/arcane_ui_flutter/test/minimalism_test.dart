@@ -1,0 +1,196 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart' as f;
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets(
+    'minimalism datum and final text fit 320 at double size in all themes',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const f.Size(320, 700);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final services = a.PlatformServices();
+      for (final theme in a.ArcaneTheme.presets) {
+        await tester.pumpWidget(
+          ArcaneApp(
+            services: services,
+            child: a.Theme(
+              data: theme.preferences(reduceMotion: true),
+              child: const a.ArcaneDirection(
+                value: a.ArcaneDirectionValue.rtl,
+                children: [
+                  a.MinimalismDatum(
+                    label: 'Delivery window',
+                    value: 'October 2029',
+                  ),
+                  a.MinimalismReveal(
+                    child: a.MinimalismText('Review ready', cursor: true),
+                  ),
+                  a.MinimalismOrbit(
+                    children: [a.Text('Plan'), a.Text('Meet'), a.Text('Log')],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('DELIVERY WINDOW'), findsOneWidget);
+        expect(find.text('October 2029'), findsOneWidget);
+        expect(find.text('Review ready'), findsOneWidget);
+        expect(find.bySemanticsLabel('+'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+  testWidgets('decoding reserves space and exposes only the complete label', (
+    tester,
+  ) async {
+    const content = '👩‍🔬 e\u0301';
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: a.PlatformServices(),
+        child: const a.Center(
+          child: a.MinimalismText(content, delay: Duration(milliseconds: 100)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.bySemanticsLabel(content), findsOneWidget);
+    final size = tester.getSize(find.byType(f.Text).first);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('+'), findsOneWidget);
+    expect(find.bySemanticsLabel(content), findsOneWidget);
+    expect(find.bySemanticsLabel('+'), findsNothing);
+    expect(tester.getSize(find.byType(f.Text).first), size);
+    await tester.pumpAndSettle();
+    expect(find.text(content), findsOneWidget);
+  });
+  testWidgets(
+    'Tab completes a delayed reveal once and enables keyboard action',
+    (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: a.Center(
+            child: a.MinimalismReveal(
+              delay: const Duration(seconds: 10),
+              child: a.Button(label: 'Open', onPressed: () => taps++),
+            ),
+          ),
+        ),
+      );
+      double opacity() => tester
+          .widget<f.Opacity>(
+            find
+                .ancestor(
+                  of: find.text('Open'),
+                  matching: find.byType(f.Opacity),
+                )
+                .last,
+          )
+          .opacity;
+      expect(opacity(), 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(opacity(), 1);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(taps, 1);
+      f.FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(opacity(), 1);
+    },
+  );
+  testWidgets(
+    'orbit freezes on mouse and keyboard focus and resumes without a time jump',
+    (tester) async {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: a.Center(
+            child: a.SizedBox(
+              width: 320,
+              height: 320,
+              child: a.MinimalismOrbit(
+                duration: const Duration(seconds: 4),
+                children: [a.Button(label: 'Go', onPressed: () {})],
+              ),
+            ),
+          ),
+        ),
+      );
+      final go = find.text('Go');
+      f.Offset position() => tester.getCenter(go);
+      await tester.pump();
+      final origin = position();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(position(), isNot(origin));
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: const f.Offset(1, 1));
+      addTearDown(pointer.removePointer);
+      await pointer.moveTo(position());
+      await tester.pump();
+      final stop = position();
+      await tester.pump(const Duration(seconds: 2));
+      expect(position(), stop);
+      await pointer.moveTo(const f.Offset(1, 1));
+      await tester.pump();
+      await tester.pump();
+      expect(position(), stop);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(position(), isNot(stop));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = position();
+      await tester.pump(const Duration(seconds: 1));
+      expect(position(), focused);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets('offscreen reveal waits for the viewport then stays visible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: a.PlatformServices(),
+        child: const a.SingleChildScrollView(
+          child: a.Column(
+            children: [
+              a.SizedBox(height: 800),
+              a.MinimalismReveal(child: a.Text('Finish')),
+              a.SizedBox(height: 200),
+            ],
+          ),
+        ),
+      ),
+    );
+    final text = find.text('Finish');
+    double opacity() => tester
+        .widget<f.Opacity>(
+          find.ancestor(of: text, matching: find.byType(f.Opacity)).last,
+        )
+        .opacity;
+    await tester.pump(const Duration(seconds: 2));
+    expect(opacity(), 0);
+    await tester.ensureVisible(text);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+    await tester.drag(find.byType(f.Scrollable).first, const f.Offset(0, 700));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(text);
+    await tester.pump();
+    expect(opacity(), 1);
+  });
+}

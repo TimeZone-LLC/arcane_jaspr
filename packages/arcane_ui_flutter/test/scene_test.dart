@@ -1,0 +1,306 @@
+import 'dart:typed_data';
+import 'dart:ui' show FrameTiming, ImageByteFormat;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart' as f;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_test/flutter_test.dart';
+
+class _PaintCount extends a.AsciiFieldController {
+  int paints = 0;
+  @override
+  void attach(a.AsciiGrid grid) {
+    super.attach(grid);
+    paints++;
+  }
+}
+
+void main() {
+  testWidgets(
+    'static scenes retain pixels across label changes and ignore disabled brushes',
+    (tester) async {
+      final services = a.PlatformServices();
+      final first = _PaintCount();
+      final second = _PaintCount();
+      Future<void> render(
+        String label,
+        _PaintCount controller, {
+        double strength = 0,
+        int seed = 42,
+      }) async {
+        await tester.pumpWidget(
+          ArcaneApp(
+            services: services,
+            child: a.AsciiField(
+              controller: controller,
+              speed: 0,
+              strength: strength,
+              seed: seed,
+              label: label,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await render('First', first);
+      final count = first.paints;
+      final grid = first.capture();
+      expect(count, greaterThan(0));
+      expect(grid.trim(), isNotEmpty);
+      await render('Renamed', first);
+      expect(find.bySemanticsLabel('Renamed'), findsOneWidget);
+      expect(first.paints, count);
+      final pointer = await tester.startGesture(const f.Offset(360, 100));
+      await tester.pump();
+      expect(first.paints, count);
+      await render('Renamed', first, strength: 1);
+      expect(first.capture(), isNot(grid));
+      await pointer.cancel();
+      await tester.pump();
+      expect(first.capture(), grid);
+      await render('Renamed', second, strength: 1);
+      expect(first.capture(), isEmpty);
+      expect(second.capture(), grid);
+      await render('Renamed', second, strength: 1, seed: 5);
+      expect(second.capture(), isNot(grid));
+    },
+  );
+
+  testWidgets('switching palettes repaints the same cells as a new field', (
+    tester,
+  ) async {
+    final services = a.PlatformServices();
+    final controller = a.AsciiFieldController();
+    final key = f.GlobalKey();
+    Future<Uint8List> sample(
+      a.AsciiPalette palette, {
+      bool fresh = false,
+    }) async {
+      await tester.pumpWidget(
+        f.RepaintBoundary(
+          key: key,
+          child: ArcaneApp(
+            key: fresh ? f.UniqueKey() : null,
+            services: services,
+            child: a.Center(
+              child: a.SizedBox(
+                width: 240,
+                child: a.AsciiField(
+                  controller: controller,
+                  speed: 0,
+                  height: 120,
+                  palette: palette,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(key),
+      );
+      final image = boundary.toImageSync();
+      try {
+        final bytes = await tester.runAsync(
+          () => image.toByteData(format: ImageByteFormat.rawRgba),
+        );
+        return bytes!.buffer.asUint8List();
+      } finally {
+        image.dispose();
+      }
+    }
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const f.Size(240, 120);
+    addTearDown(tester.view.reset);
+    final first = await sample(a.AsciiPalette.deepSpace);
+    final grid = controller.capture();
+    expect(grid.trim(), isNotEmpty);
+    final switched = await sample(a.AsciiPalette.amberLight);
+    expect(controller.capture(), grid);
+    expect(switched, isNot(orderedEquals(first)));
+    final fresh = await sample(a.AsciiPalette.amberLight, fresh: true);
+    expect(switched, orderedEquals(fresh));
+  });
+
+  testWidgets(
+    'clipped text starts revealing on entry and leaves no active ticker',
+    (tester) async {
+      const label = 'Visible after scrolling';
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: const a.SingleChildScrollView(
+            child: a.Column(
+              children: [
+                a.SizedBox(height: 1200),
+                a.AsciiText(label),
+                a.SizedBox(height: 600),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(label), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      final scroll = f.Scrollable.of(tester.element(find.text(label)));
+      scroll.position.jumpTo(1200);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(find.text(a.decodeAscii(label, 2)), findsOneWidget);
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      scroll.position.jumpTo(0);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text(a.decodeAscii(label, 2)), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      scroll.position.jumpTo(1200);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 420));
+      await tester.pumpAndSettle();
+      expect(find.text(label), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    },
+  );
+
+  testWidgets('a signal requests a frame only when its next sample is due', (
+    tester,
+  ) async {
+    final samples = <double>[];
+    final services = a.PlatformServices();
+    final signal = a.AsciiSignal(
+      label: 'Measured signal',
+      sample: (seconds) {
+        samples.add(seconds);
+        return .5;
+      },
+    );
+    Future<void> render(bool reduce) async {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: services,
+          child: a.Theme(
+            data: a.ArcaneTheme.shadcn.preferences(reduceMotion: reduce),
+            child: signal,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await render(false);
+    expect(samples, [0]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(samples, [0]);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(samples, [0, .1]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await render(true);
+    await tester.pump(const Duration(seconds: 1));
+    expect(samples, [0, .1]);
+    await render(false);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(samples, [0, .1, .2]);
+    await tester.pumpWidget(const f.SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+    expect(samples, [0, .1, .2]);
+  });
+
+  testWidgets('slow scenes sleep between paints and recover full resolution', (
+    tester,
+  ) async {
+    final controller = a.AsciiFieldController();
+    var frame = 100;
+    void report(int count, {required bool slow, int queueUs = 0}) {
+      final cost = slow ? 18000 : 2500;
+      final start = 1000 + queueUs;
+      tester.platformDispatcher.onReportTimings!([
+        for (var n = 0; n < count; n++)
+          FrameTiming(
+            frameNumber: ++frame,
+            vsyncStart: 0,
+            buildStart: 0,
+            buildFinish: 1000,
+            rasterStart: start,
+            rasterFinish: cost + start,
+            rasterFinishWallTime: cost + start,
+          ),
+      ]);
+    }
+
+    Future<void> render({bool reduce = false}) async {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: a.Theme(
+            data: a.ArcaneTheme.shadcn.preferences(reduceMotion: reduce),
+            child: a.AsciiField(controller: controller, height: 240),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 17));
+    }
+
+    int rows() => controller.capture().split('\n').length;
+    await render();
+    final original = rows();
+    expect(original, greaterThan(10));
+    // Spikes expire even if timings are delivered across several batches.
+    report(3, slow: false, queueUs: 14000);
+    report(30, slow: false);
+    for (var i = 0; i < 3; i++) {
+      report(1, slow: false, queueUs: 14000);
+      report(6, slow: false);
+    }
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(rows(), original);
+    report(1, slow: false, queueUs: 14000);
+    await tester.pump(const Duration(milliseconds: 17));
+    final lighter = rows();
+    expect(lighter, lessThan(original));
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    report(89, slow: false);
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(rows(), lighter);
+    report(1, slow: false);
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(rows(), original);
+    report(5, slow: true);
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(rows(), lessThan(lighter));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final resting = controller.capture();
+    final finger = await tester.startGesture(const f.Offset(360, 120));
+    await tester.pump();
+    expect(controller.capture(), isNot(resting));
+    await finger.cancel();
+    await tester.pump();
+    expect(controller.capture(), resting);
+    report(90, slow: false);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(rows(), original);
+    report(5, slow: true);
+    await tester.pump(const Duration(milliseconds: 17));
+    expect(rows(), lessThan(original));
+    await render(reduce: true);
+    expect(rows(), original);
+    final still = controller.capture();
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.capture(), still);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await render();
+    report(5, slow: true);
+    await tester.pump(const Duration(milliseconds: 17));
+    await tester.pumpWidget(const f.SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+    expect(controller.capture(), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}

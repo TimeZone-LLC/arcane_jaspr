@@ -1,0 +1,171 @@
+import 'package:arcane_ui_theme/arcane_ui_theme.dart';
+import 'package:arcane_ui/src/glyph.dart';
+import 'package:arcane_ui/src/icons.dart';
+import 'package:arcane_ui/src/menu.dart';
+import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/screens.dart';
+import 'package:arcane_ui/src/widgets.dart';
+
+class PopupMenu extends StatelessWidget {
+  final Widget child;
+  final List<ArcaneMenuItem> items;
+  const PopupMenu({required this.child, required this.items, super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      ArcaneDropdownMenu(trigger: child, items: items);
+}
+
+class IconButtonMenu extends StatelessWidget {
+  final IconData icon;
+  final List<ArcaneMenuItem> items;
+  final String? semanticLabel;
+  const IconButtonMenu({
+    required this.icon,
+    required this.items,
+    this.semanticLabel,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) => ArcaneDropdownMenu(
+    items: items,
+    trigger: Button.ghost(
+      icon: icon(size: IconSize.md),
+      size: ButtonSize.icon,
+      semanticLabel: semanticLabel ?? 'More actions',
+    ),
+  );
+}
+
+class TextButtonMenu extends PopupMenu {
+  const TextButtonMenu({required super.child, required super.items, super.key});
+}
+
+class OutlineButtonMenu extends StatelessWidget {
+  final String label;
+  final List<ArcaneMenuItem> items;
+  const OutlineButtonMenu({
+    required this.label,
+    required this.items,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) => ArcaneDropdownMenu(
+    items: items,
+    trigger: Button.outline(label: label),
+  );
+}
+
+class DeleteIconButton extends StatelessWidget implements ButtonSource {
+  final VoidCallback? onPressed;
+  const DeleteIconButton({this.onPressed, super.key});
+  IconButton get _icon => IconButton.destructive(
+    icon: ArcaneIcon.trash2(),
+    tooltip: 'Delete',
+    onPressed: onPressed,
+  );
+  @override
+  Button get button => _icon.button;
+  @override
+  Widget build(BuildContext context) => _icon;
+}
+
+class DeleteMenuButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final String label;
+  const DeleteMenuButton({this.onPressed, this.label = 'Delete', super.key});
+  @override
+  Widget build(BuildContext context) => IconButtonMenu(
+    icon: ArcaneIcon.moreHorizontal,
+    items: [
+      MenuItemAction(
+        label: label,
+        destructive: true,
+        onSelect: onPressed,
+        icon: ArcaneIcon.trash2(),
+      ),
+    ],
+  );
+}
+
+class ArcaneMenubarMenu {
+  final String label;
+  final List<ArcaneMenuItem> items;
+  const ArcaneMenubarMenu({required this.label, required this.items});
+}
+
+/// Each trigger is a separate keyboard stop. Wrap onto additional lines
+/// instead of clipping commands when text is enlarged.
+class ArcaneMenubar extends StatelessWidget {
+  final List<ArcaneMenubarMenu> menus;
+  final int? openMenuIndex;
+  final ValueChanged<int?>? onMenuChange;
+
+  const ArcaneMenubar({
+    required this.menus,
+    this.openMenuIndex,
+    this.onMenuChange,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 4,
+    runSpacing: 4,
+    children: [
+      for (final (index, menu) in menus.indexed)
+        ArcaneDropdownMenu(
+          isOpen: onMenuChange == null && openMenuIndex == null
+              ? null
+              : openMenuIndex == index,
+          onOpenChange: (open) {
+            // A late dismissal from a sibling must not clear its replacement.
+            if (open || openMenuIndex == index) {
+              onMenuChange?.call(open ? index : null);
+            }
+          },
+          trigger: Button.ghost(label: menu.label),
+          items: menu.items,
+        ),
+    ],
+  );
+}
+
+class ArcaneMegaMenuSection {
+  final String? title;
+  final List<ArcaneMenuItem> items;
+  const ArcaneMegaMenuSection({this.title, required this.items});
+}
+
+class ArcaneMegaMenu extends StatelessWidget {
+  final String label;
+  final List<ArcaneMegaMenuSection> sections;
+  final Widget? footer;
+  const ArcaneMegaMenu({
+    required this.label,
+    required this.sections,
+    this.footer,
+    super.key,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final entries = <ArcaneMenuItem>[];
+    for (final section in sections) {
+      if (section.items.isEmpty) continue;
+      if (entries.isNotEmpty) entries.add(const MenuItemSeparator());
+      if (section.title != null) {
+        entries.add(MenuItemLabel(label: section.title!));
+      }
+      entries.addAll(section.items);
+    }
+    return ArcaneDropdownMenu(
+      trigger: Button.ghost(
+        label: label,
+        icon: ArcaneIcon.chevronDown(),
+        iconPosition: ButtonIconPosition.trailing,
+      ),
+      width: 420,
+      items: entries,
+      footer: footer,
+    );
+  }
+}

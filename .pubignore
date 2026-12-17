@@ -9,3 +9,7 @@ component-audit.csv
 CONSOLIDATION_PLAN.md
 docs/
 assets/loaders/
+/build/
+/showcase/
+/doc/arcane_ui/
+/packages/arcane_ui*/

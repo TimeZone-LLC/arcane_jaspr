@@ -1,0 +1,22 @@
+name: arcane_web
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  arcane_ui: {path: ../../../packages/arcane_ui}
+  arcane_ui_jaspr: {path: ../../../packages/arcane_ui_jaspr}
+  arcane_app: {path: ../app}
+  web: ^1.1.1
+  jaspr: 0.23.5
+dev_dependencies:
+  test: ^1.29.0
+  jaspr_test: 0.23.5
+  build_runner: ^2.15.0
+  build_web_compilers: ^4.8.5
+  jaspr_builder: 0.23.5
+  arcane_ui_test: {path: ../../../packages/arcane_ui_test}
+  lints: ^6.1.0
+jaspr:
+  mode: static
+  port: 19843

@@ -1,0 +1,10 @@
+name: arcane_app
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  arcane_ui: {path: ../../../packages/arcane_ui}
+dev_dependencies:
+  test: ^1.29.0
+  lints: ^6.1.0

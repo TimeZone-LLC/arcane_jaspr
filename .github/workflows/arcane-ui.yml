@@ -1,0 +1,346 @@
+name: Arcane UI
+on:
+  pull_request:
+  push:
+    branches: [master, arcane-ui/preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.7
+      - name: Resolve the Arcane Jaspr baseline
+        run: |
+          git init -q ../arcane_lexicon
+          git -C ../arcane_lexicon fetch --depth 1 https://github.com/TimeZone-LLC/arcane_lexicon.git 6521eb836e814cabab7db19d63877dde78b80cfc
+          git -C ../arcane_lexicon checkout --detach FETCH_HEAD
+          dart pub get
+          for package in packages/arcane_jaspr*; do (cd "$package" && dart pub get); done
+      - name: Check pure Dart and web packages
+        run: |
+          for package in packages/arcane_ui{,_theme,_platform,_cli,_test,_jaspr} showcase/arcane_ui/app; do
+            (cd "$package" && dart pub get && dart analyze)
+          done
+          (cd packages/arcane_ui && dart test)
+          (cd packages/arcane_ui_test && dart test)
+          (cd packages/arcane_ui_theme && dart run tool/matrix.dart --check)
+          (cd showcase/arcane_ui/app && dart run tool/verify.dart && dart compile js tool/verify.dart -o "$RUNNER_TEMP/app.js")
+          (cd packages/arcane_ui_cli && dart test && dart run tool/icons.dart --check && dart run bin/arcane.dart inventory --check)
+          (cd showcase/arcane_ui && dart ../../packages/arcane_ui_cli/bin/arcane.dart check)
+          # The shared grid adds a drawing adapter in a separate part. Require
+          # every line of the original simulation to remain byte-identical.
+          sed "/^part 'cells[.]dart';$/d" packages/arcane_ui/lib/src/grid.dart |
+            cmp packages/arcane_jaspr_ascii/lib/src/grid.dart -
+          for source in scenes landscapes; do
+            cmp "packages/arcane_jaspr_ascii/lib/src/$source.dart" "packages/arcane_ui/lib/src/$source.dart"
+          done
+      - name: Check migration guidance and widget coverage against the inventories
+        working-directory: doc/arcane_ui
+        shell: python {0}
+        run: |
+          import csv
+          import re
+          from collections import Counter
+          from pathlib import Path
+
+          with open('constructors.csv', encoding='utf-8', newline='') as source:
+              rows = list(csv.DictReader(source))
+          guide = Path('README.md').read_text(encoding='utf-8')
+          for field, heading in [
+              ('removed_arguments', 'Review removed arguments'),
+              ('type_changes', 'Review changed argument types'),
+              ('newly_required', 'Review newly required arguments'),
+              ('default_changes', 'Review differences in default arguments'),
+          ]:
+              if field in ('removed_arguments', 'type_changes'):
+                  expected = Counter({arg for row in rows for arg in row[field].split(', ') if arg})
+              else:
+                  expected = Counter(row['constructor'].removesuffix('()') for row in rows if row[field])
+              section = guide.split(f'### {heading}\n', 1)[1].split('\n### ', 1)[0]
+              documented = Counter(name for row in section.splitlines()
+                                   if row.startswith('| `')
+                                   for name in re.findall(r'`([#\w.]+)`', row.split('|')[1]))
+              if expected != documented:
+                  raise SystemExit(f'{heading}: missing {expected - documented}, extra {documented - expected}')
+              print(f'{heading}: checked {sum(expected.values())} entries')
+
+          def inventory(name):
+              with open(name + '.csv', encoding='utf-8', newline='') as source:
+                  return list(csv.DictReader(source))
+
+          def compare(section, expected, actual):
+              expected, actual = Counter(expected), Counter(actual)
+              if expected != actual:
+                  raise SystemExit(f'{section}: missing {expected - actual}, extra {actual - expected}')
+              print(f'{section}: checked {len(expected)} entries')
+
+          renderers = inventory('renderers')
+          widgets = {row['shared_widget'] for row in renderers}
+          report = inventory('widget_coverage')
+          compare('Coverage inventory', widgets, [row['shared_widget'] for row in report])
+          for row in report:
+              if row['chromium_showcase'] != 'true' or 'true' not in (row['flutter_adapter'], row['flutter_showcase']):
+                  raise SystemExit(f"Missing host evidence for {row['shared_widget']}")
+
+          release = Path('release.md').read_text(encoding='utf-8')
+          def reviewed(heading, column, header):
+              section = release.split(heading + '\n', 1)[1].split('\n## ', 1)[0]
+              return [name for line in section.splitlines()
+                      if line.startswith('| ') and not line.startswith('| ' + header + ' |')
+                      for name in line.split('|')[column].strip().split(', ')]
+
+          stateful = {row['shared_widget'] for row in renderers if row['flutter_dispatch'] == 'StatefulWidget'}
+          original = {row['symbol'] for row in inventory('compatibility')
+                      if row['kind'] == 'CLASS' and '/component/' in row['origin']}
+          compare('Stateful widgets', stateful, reviewed('## Review stateful widgets', 1, 'Widget'))
+          compare('Other widgets', widgets - stateful, reviewed('## Review the other shared widgets', 1, 'Widget'))
+          compare('Indirect components', original - widgets, reviewed('### Compare the original components', 2, 'Entry point'))
+      - name: Keep framework staging out of the Arcane Jaspr release
+        run: |
+          mkdir -p build/prerelease-guard
+          touch build/prerelease-guard/arcane_ui_marker.txt
+          dart pub publish --dry-run > "$RUNNER_TEMP/jaspr-archive.log"
+          if grep -E 'prerelease-|arcane_ui|showcase' "$RUNNER_TEMP/jaspr-archive.log"; then
+            echo "The Arcane Jaspr archive contains preview files."
+            exit 1
+          fi
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: showcase/arcane_ui/web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.13.7
+      - run: dart pub global activate jaspr_cli 0.23.5
+      - run: dart pub get && jaspr build && dart analyze
+      - run: dart test && dart test -p chrome test/dashboard_browser_test.dart
+      - name: Verify hydration and responsive themes
+        run: |
+          cd ../test
+          npm install --ignore-scripts --no-audit --no-fund
+          CHROME_EXECUTABLE="$(which google-chrome)"
+          export CHROME_EXECUTABLE
+          npm test
+          npx playwright install --with-deps webkit
+          npm run test:webkit
+          node performance.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: |
+            showcase/arcane_ui/web/build/jaspr
+            showcase/arcane_ui/web/build/*.png
+            showcase/arcane_ui/web/build/accessibility.json
+            showcase/arcane_ui/web/build/performance.json
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The preview is handed to a separate Windows machine for validation.
+        target: ${{ fromJSON(github.ref == 'refs/heads/arcane-ui/preview' && '["linux","macos","ios","android"]' || '["linux","macos","ios","android","windows"]') }}
+    runs-on: ${{ matrix.target == 'windows' && 'windows-latest' || (matrix.target == 'macos' || matrix.target == 'ios') && 'macos-latest' || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.target == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libstdc++-12-dev at-spi2-core python3-pyatspi xauth xdotool xvfb dbus-x11 libgl1-mesa-dri
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+      - working-directory: packages/arcane_ui_flutter
+        run: flutter pub get && flutter analyze --no-fatal-infos
+      - name: Verify desktop widgets, contrast, layout and theme images
+        if: matrix.target == 'linux' || matrix.target == 'macos' || matrix.target == 'windows'
+        working-directory: packages/arcane_ui_flutter
+        run: flutter test
+      - name: Check Windows review images
+        if: matrix.target == 'windows'
+        working-directory: packages/arcane_ui_flutter
+        shell: python {0}
+        run: |
+          from pathlib import Path
+          from struct import unpack
+
+          def images(folder):
+              sizes = {}
+              for path in Path(folder).glob('*.png'):
+                  header = path.read_bytes()[:24]
+                  if not header.startswith(b'\x89PNG\r\n\x1a\n') or header[12:16] != b'IHDR':
+                      raise ValueError(f'Invalid PNG header in {path}')
+                  sizes[path.name] = unpack('>II', header[16:24])
+              if not sizes:
+                  raise ValueError(f'No theme images in {folder}')
+              return sizes
+
+          reference = images('test/goldens/macos')
+          actual = images('build/theme-review/windows')
+          for name in sorted(reference.keys() | actual.keys()):
+              if actual.get(name) != reference.get(name):
+                  raise ValueError(f'{name} expected {reference.get(name)}, found {actual.get(name)}')
+          print(f'Checked {len(actual)} Windows image names and dimensions')
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.target == 'windows'
+        with:
+          name: windows-theme-review
+          if-no-files-found: error
+          path: packages/arcane_ui_flutter/build/theme-review/windows/*.png
+      - working-directory: showcase/arcane_ui/native
+        run: flutter pub get && flutter analyze --no-fatal-infos
+      - working-directory: showcase/arcane_ui/native
+        if: matrix.target != 'android' && matrix.target != 'ios'
+        run: flutter test --no-pub
+      - if: matrix.target == 'linux'
+        working-directory: showcase/arcane_ui/native
+        run: xvfb-run -a dbus-run-session -- flutter test -d linux integration_test/showcase_test.dart
+      - if: matrix.target == 'macos' || matrix.target == 'windows'
+        working-directory: showcase/arcane_ui/native
+        run: flutter test -d ${{ matrix.target }} integration_test/showcase_test.dart
+      - working-directory: showcase/arcane_ui
+        run: |
+          dart pub get --directory=app
+          dart pub get --directory=../../packages/arcane_ui_cli
+          dart ../../packages/arcane_ui_cli/bin/arcane.dart build ${{ matrix.target }}
+      - name: Preserve Linux executable permissions and shared library links
+        if: matrix.target == 'linux'
+        working-directory: showcase/arcane_ui/native/build
+        run: tar -czf linux.tar.gz -C linux/*/release bundle
+      - name: Preserve Apple application bundles
+        if: matrix.target == 'macos' || matrix.target == 'ios'
+        working-directory: showcase/arcane_ui/native/build
+        run: |
+          if [[ "${{ matrix.target }}" == macos ]]; then
+            ditto -c -k --keepParent macos/Build/Products/Release/*.app macos.zip
+          else
+            ditto -c -k --keepParent ios/iphoneos/Runner.app ios-unsigned.zip
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          if-no-files-found: error
+          path: showcase/arcane_ui/native/build/${{ fromJSON('{"macos":"macos.zip","ios":"ios-unsigned.zip","linux":"linux.tar.gz","android":"app/outputs/flutter-apk/app-release.apk","windows":"windows/*/runner/Release"}')[matrix.target] }}
+      - name: Check Linux keyboard navigation and AT-SPI through the packaged app
+        if: matrix.target == 'linux'
+        timeout-minutes: 3
+        working-directory: showcase/arcane_ui/
+        run: /usr/bin/python3 test/linux_accessibility.py native/build/linux/*/release/bundle/*_native
+      - name: Launch and resize the packaged Windows application
+        if: matrix.target == 'windows'
+        timeout-minutes: 3
+        run: python showcase/arcane_ui/test/windows_release.py
+      - name: Save compact and expanded Windows client images
+        if: always() && matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-frames
+          path: showcase/arcane_ui/native/build/windows-frames/*.bmp
+          if-no-files-found: error
+      - name: Recheck widget coverage on Flutter and Chromium
+        if: matrix.target == 'linux'
+        run: |
+          (cd showcase/arcane_ui/web && dart pub get)
+          cd packages/arcane_ui_cli
+          CHROME_EXECUTABLE="$(which google-chrome)" dart run tool/widget_coverage.dart --check
+      - name: Measure Linux scrolling and animation in profile mode
+        if: matrix.target == 'linux'
+        working-directory: showcase/arcane_ui
+        run: xvfb-run -a dbus-run-session -- dart ../../packages/arcane_ui_cli/bin/arcane.dart profile linux
+      - name: Measure desktop scrolling and animation in profile mode
+        if: matrix.target == 'macos' || matrix.target == 'windows'
+        working-directory: showcase/arcane_ui
+        run: dart ../../packages/arcane_ui_cli/bin/arcane.dart profile ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'linux' || matrix.target == 'macos' || matrix.target == 'windows'
+        with:
+          name: ${{ matrix.target }}-frame-timings
+          if-no-files-found: error
+          path: showcase/arcane_ui/native/build/arcane_profiles/run-*/profile.json
+      - name: Allow the Android emulator to use hardware acceleration
+        if: matrix.target == 'android'
+        run: sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+      - name: Test Android services, process restoration and keyboard accessibility
+        if: matrix.target == 'android'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell wm size 1080x2400
+            adb shell wm density 420
+            (cd showcase/arcane_ui/native && flutter test --no-pub -d "$(adb get-serialno)" integration_test/showcase_test.dart)
+            adb install -r showcase/arcane_ui/native/build/app/outputs/flutter-apk/app-release.apk
+            python3 showcase/arcane_ui/test/android_restoration.py "$(adb get-serialno)"
+            adb shell settings put secure show_ime_with_hard_keyboard 1
+            python3 -B showcase/arcane_ui/test/android_keyboard.py "$(adb get-serialno)"
+      - name: Test iOS services, photo selection, rotation and links
+        if: matrix.target == 'ios'
+        working-directory: showcase/arcane_ui/native
+        run: |
+          simulator=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$simulator" -b
+          flutter test --no-pub -d "$simulator" integration_test/showcase_test.dart
+          flutter build ios --simulator --debug
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios-simulator.zip
+          fixture=ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png
+          xcrun simctl addmedia "$simulator" "$fixture"
+          set -o pipefail
+          TEST_RUNNER_ARCANE_PHOTO_FIXTURE=1 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -destination "platform=iOS Simulator,id=$simulator" -only-testing:RunnerUITests -parallel-testing-enabled NO test | tee "$RUNNER_TEMP/ios-ui.log"
+          grep -E 'Test Case .*testAttachmentInSimulator.* passed' "$RUNNER_TEMP/ios-ui.log"
+          data=$(xcrun simctl get_app_container "$simulator" dev.arcane.arcaneNative data)
+          xcrun swift ../test/ios_attachment.swift "$fixture" "$data/Library/Application Support/arcane-files"
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.target == 'ios'
+        with:
+          name: ios-simulator
+          path: showcase/arcane_ui/native/build/ios-simulator.zip
+          if-no-files-found: error
+
+  distribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+      - run: dart pub get --directory=packages/arcane_ui_cli
+      - name: Validate the staged packages and standalone generator
+        working-directory: packages/arcane_ui_cli
+        run: |
+          dart pub global activate jaspr_cli 0.23.5
+          export PATH="$HOME/.pub-cache/bin:$PATH"
+          stage="$(dart run tool/stage.dart)"
+          CHROME_EXECUTABLE="$(which google-chrome)" dart run tool/verify_stage.dart "$stage" --themes
+          dart run tool/verify_registry.dart "$stage"
+      - name: Verify a newly generated project
+        run: |
+          cli="$GITHUB_WORKSPACE/packages/arcane_ui_cli/bin/arcane.dart"
+          dart "$cli" create "$RUNNER_TEMP/field_notes" --ci --no-pub
+          mkdir "$RUNNER_TEMP/Moved applications"
+          mv "$RUNNER_TEMP/field_notes" "$RUNNER_TEMP/Moved applications/"
+          cd "$RUNNER_TEMP/Moved applications/field_notes"
+          test -s .github/workflows/arcane.yml
+          (cd app && dart pub get && dart run tool/verify.dart)
+          (cd web && dart pub get)
+          (cd native && flutter pub get)
+          dart "$cli" check
+          cd native
+          flutter test

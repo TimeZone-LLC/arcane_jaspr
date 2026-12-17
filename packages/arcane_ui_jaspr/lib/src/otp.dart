@@ -1,0 +1,152 @@
+part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
+
+h.Component _otpSlots(
+  a.OtpSlots slots,
+  _Host host,
+  a.ArcaneTheme theme,
+  a.ArcaneFieldScope? scope,
+) => _WithId(host, (fallback) {
+  final config = slots.config;
+  final control = _Control(scope, fallback, config.error);
+  final disabled = control.disabled || config.disabled;
+  final size = a.ComponentSize.values.byName(config.size.name).buttonSize;
+  final width = math.max(44.0, theme.controlHeight(size));
+
+  void focus(web.HTMLInputElement field, int index) {
+    final root = field.closest('[data-code-fields]');
+    final next =
+        root?.querySelector('[data-digit="$index"]') as web.HTMLInputElement?;
+    if (next == null || next.matches(':disabled')) return;
+    next.focus();
+    next.select();
+  }
+
+  h.Component digit(int i) {
+    void apply(web.HTMLInputElement field, String raw) {
+      if (disabled || field.matches(':disabled') || field.readOnly) return;
+      final result = slots.edit(i, raw);
+      if (result == null) return;
+      if (field.value != result.value) field.value = result.value;
+      if (result.focus case final index?) focus(field, index);
+    }
+
+    // Write the value only after hydration. The server never serializes
+    // the user's digits, even when the editor is configured for clear text.
+    return _Editable(
+      slots.values[i],
+      key: h.ValueKey(i),
+      hydrateValue: true,
+      controlled: true,
+      _el(
+        'span',
+        children: [
+          _el(
+            'input',
+            attrs: {
+              ...control.attributes,
+              if (i > 0) 'id': '${control.id}-$i',
+              'data-digit': '$i',
+              'aria-label': slots.name(i, scope?.label?.text),
+              'type': config.obscure ? 'password' : 'tel',
+              'inputmode': 'numeric',
+              'autocomplete': i == 0 ? 'one-time-code' : 'off',
+              'pattern': '[0-9]',
+              if (disabled) 'disabled': '',
+              if (config.readOnly) 'readonly': '',
+            },
+            css: {
+              ..._controlStyle(theme, size),
+              'text-align': 'center',
+              'width': 'max(${_px(width)}, 2em)',
+              'min-height': _px(width),
+              'padding-inline': '2px',
+            },
+            events: {
+              'focus': (e) => (e.target as web.HTMLInputElement).select(),
+              'click': (e) {
+                final field = e.target as web.HTMLInputElement;
+                // WebKit positions the caret after the touch click finishes.
+                Timer.run(() {
+                  if (field.isConnected && field.matches(':focus')) {
+                    field.select();
+                  }
+                });
+              },
+              'input': (e) {
+                if ((e as web.InputEvent).isComposing) return;
+                final field = e.target as web.HTMLInputElement;
+                apply(field, field.value);
+              },
+              'paste': (e) {
+                final raw = (e as web.ClipboardEvent).clipboardData?.getData(
+                  'text/plain',
+                );
+                if (raw == null) return;
+                e.preventDefault();
+                if (raw.contains(RegExp('[0-9]'))) {
+                  apply(e.target as web.HTMLInputElement, raw);
+                }
+              },
+              'keydown': (e) {
+                final key = e as web.KeyboardEvent;
+                if (key.isComposing ||
+                    key.ctrlKey ||
+                    key.altKey ||
+                    key.metaKey) {
+                  return;
+                }
+                final field = key.target as web.HTMLInputElement;
+                if (disabled || field.matches(':disabled')) return;
+                if (field.value.isNotEmpty &&
+                    !field.readOnly &&
+                    (key.key == 'Backspace' ||
+                        key.key == 'Delete' ||
+                        RegExp(r'^[0-9]$').hasMatch(key.key))) {
+                  field.select();
+                }
+                final delta = switch (key.key) {
+                  'ArrowLeft' => -1,
+                  'ArrowRight' => 1,
+                  'Backspace' when field.value.isEmpty && !field.readOnly => -1,
+                  _ => 0,
+                };
+                if (delta == 0) return;
+                e.preventDefault();
+                focus(field, (i + delta).clamp(0, config.length - 1));
+              },
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  return control.wrap(
+    config.label,
+    _el(
+      'div',
+      attrs: {
+        'data-code-fields': '',
+        'role': 'group',
+        'aria-label': config.label ?? scope?.label?.text ?? 'Verification code',
+      },
+      css: {
+        'display': 'flex',
+        'flex-wrap': 'wrap',
+        'gap': '6px',
+        'align-items': 'center',
+      },
+      children: [
+        for (var i = 0; i < config.length; i++) ...[
+          if (i == config.separatorPosition && config.separator != null)
+            _el(
+              'span',
+              attrs: {'aria-hidden': 'true'},
+              children: [h.Component.text(config.separator!)],
+            ),
+          digit(i),
+        ],
+      ],
+    ),
+  );
+});

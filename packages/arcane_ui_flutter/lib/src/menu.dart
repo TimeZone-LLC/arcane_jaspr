@@ -1,0 +1,550 @@
+import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Let the enclosing action handle taps, long presses and secondary clicks.
+/// A nested SelectionArea can consume those gestures on text.
+class ActionContent extends InheritedWidget {
+  const ActionContent({required super.child, super.key});
+  static bool contains(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ActionContent>() != null;
+  @override
+  bool updateShouldNotify(ActionContent oldWidget) => false;
+}
+
+class NativeMenu extends StatefulWidget {
+  final a.ArcaneDropdownMenu menu;
+  final a.ArcaneTheme theme;
+  final bool disabled;
+  final Widget Function(a.Widget) render;
+  final Widget Function(a.Button, FocusNode, bool) trigger;
+  final a.VoidCallback? Function(a.MenuItemAction) resolve;
+  const NativeMenu({
+    required this.menu,
+    required this.theme,
+    required this.disabled,
+    required this.render,
+    required this.trigger,
+    required this.resolve,
+    super.key,
+  });
+
+  @override
+  State<NativeMenu> createState() => _NativeMenuState();
+}
+
+class _NativeMenuState extends State<NativeMenu> {
+  final anchor = MenuController();
+  final trigger = FocusNode(debugLabel: 'Menu trigger');
+  final first = FocusNode(debugLabel: 'First menu choice');
+  final last = FocusNode(debugLabel: 'Last menu choice');
+
+  bool available(a.ArcaneMenuItem item) => switch (item) {
+    a.MenuItemAction() => widget.resolve(item) != null,
+    a.MenuItemSubmenu() => !item.disabled && item.children.any(available),
+    _ => item.enabled,
+  };
+
+  bool get enabled =>
+      !widget.disabled &&
+      widget.menu.enabled &&
+      widget.menu.items.any(available);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.menu.isOpen ?? widget.menu.initiallyOpen) {
+      syncVisibility(initial: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(NativeMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.menu.isOpen != null ||
+        oldWidget.menu.isOpen != null ||
+        !enabled) {
+      syncVisibility();
+    }
+  }
+
+  bool syncing = false;
+  bool showing = false;
+
+  // MenuController requires a mounted anchor. Resolve the latest request
+  // after layout so an older scheduled open cannot revive a disabled menu.
+  void syncVisibility({bool initial = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final visible =
+          enabled &&
+          (widget.menu.isOpen ?? (initial && widget.menu.initiallyOpen));
+      if (visible == showing) return;
+      syncing = true;
+      try {
+        if (visible) {
+          open();
+        } else {
+          anchor.close();
+        }
+      } finally {
+        syncing = false;
+      }
+    });
+  }
+
+  // The overlay stays mounted until its exit animation completes. Report
+  // the direction change once, before a sibling can take focus.
+  void visibilityChanged(AnimationStatus status) {
+    final visible = status.isForwardOrCompleted;
+    if (visible == showing) return;
+    showing = visible;
+    if (!syncing && mounted) widget.menu.onOpenChange?.call(visible);
+  }
+
+  @override
+  void dispose() {
+    trigger.dispose();
+    first.dispose();
+    last.dispose();
+    super.dispose();
+  }
+
+  void open({bool fromEnd = false, Offset? position}) {
+    if (!enabled) return;
+    trigger.requestFocus();
+    if (!showing || position != null) anchor.open(position: position);
+    // Touch users enter a branch by tapping without moving keyboard focus.
+    if (FocusManager.instance.highlightMode == FocusHighlightMode.touch) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !showing) return;
+      (fromEnd && last.context != null ? last : first).requestFocus();
+    });
+  }
+
+  void toggle() {
+    if (showing) {
+      anchor.close();
+      trigger.requestFocus();
+    } else {
+      open();
+    }
+  }
+
+  double get widthLimit =>
+      (MediaQuery.sizeOf(context).width - 24).clamp(0.0, 480.0);
+
+  MenuStyle style({bool root = false}) {
+    final theme = widget.theme;
+    final width = root ? widget.menu.width : null;
+    final limit = widthLimit;
+    final size = width?.clamp(0.0, limit);
+    return MenuStyle(
+      alignment: !root
+          ? null
+          : switch (widget.menu.alignment) {
+              a.DropdownAlignment.left => Alignment.bottomLeft,
+              a.DropdownAlignment.center => Alignment.bottomCenter,
+              a.DropdownAlignment.right => Alignment.bottomRight,
+            },
+      minimumSize: WidgetStatePropertyAll(Size(size ?? 0, 0)),
+      maximumSize: WidgetStatePropertyAll(Size(size ?? limit, double.infinity)),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(theme.radius),
+        ),
+      ),
+      side: WidgetStatePropertyAll(
+        BorderSide(color: Color(theme.borderColor), width: theme.borderWidth),
+      ),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      backgroundColor: WidgetStatePropertyAll(Color(theme.colors.surface)),
+    );
+  }
+
+  List<Widget> choices(List<a.ArcaneMenuItem> items, {bool root = false}) {
+    final start = items.indexWhere(available);
+    final end = items.lastIndexWhere(available);
+    return [
+      for (final (index, item) in items.indexed)
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: root
+                ? (widget.menu.width ?? widthLimit).clamp(0.0, widthLimit)
+                : widthLimit,
+          ),
+          child: choice(
+            item,
+            !root
+                ? null
+                : index == start
+                ? first
+                : index == end
+                ? last
+                : null,
+          ),
+        ),
+    ];
+  }
+
+  Widget choice(a.ArcaneMenuItem item, FocusNode? node) {
+    if (item is a.MenuItemSeparator) return const Divider(height: 12);
+    if (item is a.MenuItemLabel) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          item.label,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      );
+    }
+    final theme = widget.theme;
+    final colors = theme.colors;
+    final destructive = item is a.MenuItemAction && item.destructive;
+    final buttonStyle = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size.square(theme.targetSize)),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => Color(
+          states.contains(WidgetState.disabled)
+              ? colors.muted
+              : destructive
+              ? colors.textInk(colors.fill(a.ButtonVariant.destructive))
+              : colors.ink,
+        ),
+      ),
+    );
+    final shortcut = switch (item) {
+      a.MenuItemAction(:final shortcut) ||
+      a.MenuItemCheckbox(:final shortcut) => shortcut,
+      _ => null,
+    };
+    final description = item is a.MenuItemAction ? item.description : null;
+    final label = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(item.label),
+        if (shortcut != null)
+          Text(shortcut, style: TextStyle(fontSize: theme.bodySize * .8)),
+        if (description != null)
+          Text(
+            description,
+            style: TextStyle(
+              color: Color(colors.muted),
+              fontSize: theme.bodySize * .875,
+            ),
+          ),
+      ],
+    );
+    final icon = item.icon == null ? null : widget.render(item.icon!);
+    final close = !widget.menu.keepOpenOnAction;
+    final marked = icon == null
+        ? label
+        : Row(
+            children: [
+              icon,
+              const SizedBox(width: 6),
+              Expanded(child: label),
+            ],
+          );
+    return switch (item) {
+      a.MenuItemSubmenu() => _Branch(
+        key: ValueKey(item.id ?? item.label),
+        style: buttonStyle,
+        menuStyle: style(),
+        node: node,
+        items: available(item) ? choices(item.children) : const [],
+        icon: icon,
+        label: label,
+      ),
+      a.MenuItemCheckbox() => CheckboxMenuButton(
+        focusNode: node,
+        style: buttonStyle,
+        value: item.checked,
+        onChanged: item.enabled ? (_) => item.activate() : null,
+        closeOnActivate: close,
+        child: marked,
+      ),
+      a.MenuItemRadio() => RadioMenuButton<String>(
+        focusNode: node,
+        style: buttonStyle,
+        value: item.value,
+        groupValue: item.selected ? item.value : null,
+        onChanged: item.enabled ? (_) => item.activate() : null,
+        closeOnActivate: close,
+        child: marked,
+      ),
+      _ => MenuItemButton(
+        focusNode: node,
+        style: buttonStyle,
+        leadingIcon: icon,
+        closeOnActivate: close,
+        onPressed: item is a.MenuItemAction ? widget.resolve(item) : null,
+        child: item is a.MenuItemAction && item.destination != null
+            ? Semantics(link: true, child: label)
+            : label,
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final menu = widget.menu;
+    final contextual = menu is a.ArcaneContextMenu;
+    final source = menu.trigger;
+    final child = contextual && source is! a.Button
+        ? Focus(
+            focusNode: trigger,
+            canRequestFocus: enabled,
+            child: widget.render(source),
+          )
+        : widget.trigger(
+            menu.triggerButton(toggle),
+            trigger,
+            !enabled && !(contextual && source is a.Button && source.enabled),
+          );
+    return MenuAnchor(
+      controller: anchor,
+      onAnimationStatusChanged: visibilityChanged,
+      crossAxisUnconstrained: false,
+      childFocusNode: trigger,
+      style: style(root: true),
+      menuChildren: [
+        ...choices(menu.items, root: true),
+        if (menu.footer != null)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: widget.render(menu.footer!),
+          ),
+      ],
+      builder: (context, controller, _) => Semantics(
+        expanded: controller.isOpen,
+        child: CallbackShortcuts(
+          bindings: {
+            if (contextual && enabled) ...{
+              const SingleActivator(LogicalKeyboardKey.contextMenu): () =>
+                  open(),
+              const SingleActivator(LogicalKeyboardKey.f10, shift: true): () =>
+                  open(),
+            } else if (!contextual) ...{
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () => open(),
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                  open(fromEnd: true),
+            },
+          },
+          child: contextual && enabled
+              ? GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onSecondaryTapUp: (details) =>
+                      open(position: details.localPosition),
+                  onLongPressStart: (details) =>
+                      open(position: details.localPosition),
+                  child: ActionContent(child: child),
+                )
+              : child,
+        ),
+      ),
+    );
+  }
+}
+
+class _Branch extends StatefulWidget {
+  final MenuStyle menuStyle;
+  final ButtonStyle style;
+  final FocusNode? node;
+  final List<Widget> items;
+  final Widget? icon;
+  final Widget label;
+  const _Branch({
+    required this.style,
+    required this.menuStyle,
+    required this.node,
+    required this.items,
+    required this.icon,
+    required this.label,
+    super.key,
+  });
+
+  @override
+  State<_Branch> createState() => _BranchState();
+}
+
+class _BranchState extends State<_Branch> {
+  final controller = MenuController();
+  final fallback = FocusNode();
+  FocusNode get node => widget.node ?? fallback;
+  @override
+  void dispose() {
+    fallback.dispose();
+    super.dispose();
+  }
+
+  void back() {
+    controller.close();
+    node.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Transfer focus before Flutter opens the branch. An action losing
+    // focus closes its sibling menus, including a newly opened submenu.
+    return Listener(
+      onPointerDown: widget.items.isEmpty
+          ? null
+          : (_) {
+              if (!node.hasFocus) {
+                FocusScope.of(context).focusedChild?.unfocus();
+                FocusManager.instance.applyFocusChangesIfNeeded();
+              }
+            },
+      child: SubmenuButton(
+        controller: controller,
+        style: widget.style,
+        menuStyle: widget.menuStyle,
+        focusNode: node,
+        menuChildren: [
+          for (final item in widget.items)
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.escape): back,
+              },
+              child: item,
+            ),
+        ],
+        leadingIcon: widget.icon,
+        child: widget.label,
+      ),
+    );
+  }
+}
+
+/// A navigation disclosure keeps ordinary tab traversal inside its content.
+class NativeNavDropdown extends StatefulWidget {
+  final a.ArcaneNavDropdown menu;
+  final a.ArcaneTheme theme;
+  final bool disabled;
+  final Widget Function(a.Widget) render;
+  final Widget Function(a.Button, FocusNode) trigger;
+  const NativeNavDropdown({
+    required this.menu,
+    required this.theme,
+    required this.disabled,
+    required this.render,
+    required this.trigger,
+    super.key,
+  });
+  @override
+  State<NativeNavDropdown> createState() => _NativeNavDropdownState();
+}
+
+class _NativeNavDropdownState extends State<NativeNavDropdown> {
+  final controller = MenuController();
+  final trigger = FocusNode();
+  Timer? departure;
+  bool transient = false;
+  @override
+  void dispose() {
+    departure?.cancel();
+    trigger.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(NativeNavDropdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.disabled && controller.isOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.disabled) controller.close();
+      });
+    }
+  }
+
+  void close() {
+    controller.close();
+    trigger.requestFocus();
+  }
+
+  void toggle() {
+    departure?.cancel();
+    if (controller.isOpen && !transient) {
+      close();
+    } else {
+      transient = false;
+      trigger.requestFocus();
+      controller.open();
+    }
+  }
+
+  Widget watch(Widget child, {bool launch = false}) => MouseRegion(
+    onEnter: (event) {
+      departure?.cancel();
+      if (launch &&
+          event.kind == PointerDeviceKind.mouse &&
+          !widget.disabled &&
+          !controller.isOpen) {
+        transient = true;
+        controller.open();
+      }
+    },
+    onExit: (_) {
+      if (!transient) return;
+      departure?.cancel();
+      departure = Timer(const Duration(milliseconds: 180), () {
+        if (mounted && transient && controller.isOpen) controller.close();
+      });
+    },
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.menu;
+    final theme = widget.theme;
+    final width = w.width.clamp(
+      0.0,
+      (MediaQuery.sizeOf(context).width - 24).clamp(0.0, double.infinity),
+    );
+    return MenuAnchor(
+      controller: controller,
+      childFocusNode: trigger,
+      crossAxisUnconstrained: false,
+      style: MenuStyle(
+        alignment: w.alignRight ? Alignment.bottomRight : Alignment.bottomLeft,
+        backgroundColor: WidgetStatePropertyAll(Color(theme.colors.surface)),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(theme.radius),
+          ),
+        ),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: Color(theme.borderColor), width: theme.borderWidth),
+        ),
+      ),
+      menuChildren: [
+        watch(
+          SizedBox(
+            width: width,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Focus(
+                canRequestFocus: false,
+                onFocusChange: (active) {
+                  if (active) transient = false;
+                },
+                child: widget.render(w.panel(close)),
+              ),
+            ),
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => Semantics(
+        expanded: controller.isOpen,
+        child: watch(widget.trigger(w.trigger(toggle), trigger), launch: true),
+      ),
+    );
+  }
+}
