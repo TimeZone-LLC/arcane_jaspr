@@ -82,6 +82,22 @@ void main() {
     },
   );
 
+  test('generated native tests include their local imports', () async {
+    final root = await frameworkRoot();
+    final imports = RegExp(r"^import '([^']+)'", multiLine: true);
+    for (final path in projectFiles.where(
+      (name) => name.startsWith('native/') && name.endsWith('_test.dart'),
+    )) {
+      final source = File(p.join(root, 'showcase/arcane_ui', path));
+      for (final match in imports.allMatches(source.readAsStringSync())) {
+        final uri = Uri.parse(match[1]!);
+        if (uri.hasScheme) continue;
+        final relative = Uri.parse(path).resolveUri(uri).path;
+        expect(projectFiles, contains(relative), reason: 'Imported by $path');
+      }
+    }
+  });
+
   test(
     'generated browser checks ship with the workflow that runs them',
     () async {

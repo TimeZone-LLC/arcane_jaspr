@@ -25,6 +25,7 @@ const projectFiles = [
   'native/android/app/src/main/res/xml/data_extraction_rules.xml',
   'native/lib/main.dart',
   'native/analysis_options.yaml',
+  'native/test/field_finder.dart',
   'native/test/showcase_test.dart',
   'native/test/conformance_test.dart',
   'native/test/toast_test.dart',
