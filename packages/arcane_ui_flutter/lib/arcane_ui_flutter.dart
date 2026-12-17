@@ -2269,6 +2269,7 @@ h.Widget _button(
           t,
           v,
           borderWidth: side?.width ?? 0,
+          fill: terminal ? h.Colors.transparent : null,
           outerEffect: true,
         ),
         backgroundColor:

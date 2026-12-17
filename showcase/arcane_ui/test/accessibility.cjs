@@ -19,11 +19,13 @@ async function run() {
     const themes=await selector.locator('option').allTextContents()
     assert.ok(themes.length>0)
     assert.equal(new Set(themes).size,themes.length)
-    async function checkKeyboardFocus(mode) {
+    async function checkKeyboardFocus(theme, variant = '') {
+      const mode = variant ? theme+' / '+variant : theme
+      const expectedStyle = {Ascii:'dashed', Win95:'dotted'}[theme] || 'solid'
       const reset=button('Reset sessions')
       await button('Add session').focus()
       await page.keyboard.press('Tab')
-      const ring=await reset.evaluate((el,mode)=>{
+      const ring=await reset.evaluate((el,expectedStyle)=>{
         const {Color,getContrast}=window.axe.commons.color
         function color(value) {
           const result=new Color()
@@ -38,11 +40,11 @@ async function run() {
         }
         const style=getComputedStyle(el)
         return {
-          visible:el.matches(':focus-visible') && style.outlineStyle===(mode==='Ascii'?'dashed':mode==='Win95'?'dotted':'solid'),
+          visible:el.matches(':focus-visible') && style.outlineStyle===expectedStyle,
           width:parseFloat(style.outlineWidth),
           ratio:getContrast(surface,color(style.outlineColor)),
         }
-      },mode)
+      },expectedStyle)
       assert.ok(ring.visible && ring.width>=2 && ring.ratio>=3,
         mode+' keyboard focus '+JSON.stringify(ring))
       await page.keyboard.press('Shift+Tab')
@@ -146,12 +148,12 @@ async function run() {
         await page.setViewportSize({width:375,height:830})
         await button('High contrast').click()
         await check(screen,theme+' / high contrast')
-        if(screen==='Dashboard') await checkKeyboardFocus(theme+' / high contrast')
+        if(screen==='Dashboard') await checkKeyboardFocus(theme,'high contrast')
         if(screen==='Gallery') await checkPresence(theme+' / high contrast')
         await button('Normal contrast').click()
         await button('Dark mode').click()
         await check(screen,theme+' / dark mode')
-        if(screen==='Dashboard') await checkKeyboardFocus(theme+' / dark mode')
+        if(screen==='Dashboard') await checkKeyboardFocus(theme,'dark mode')
         if(screen==='Gallery') await checkPresence(theme+' / dark mode')
         assert.equal(await page.evaluate(()=>getComputedStyle(document.body).margin),'0px')
         const darkSurface=await page.locator('.arcane-ui').first().evaluate(root=>getComputedStyle(root).getPropertyValue('--surface'))
@@ -159,7 +161,7 @@ async function run() {
         darkSurfaces.add(darkSurface)
         await button('High contrast').click()
         await check(screen,theme+' / dark mode with high contrast')
-        if(screen==='Dashboard') await checkKeyboardFocus(theme+' / dark mode with high contrast')
+        if(screen==='Dashboard') await checkKeyboardFocus(theme,'dark mode with high contrast')
         if(screen==='Gallery') await checkPresence(theme+' / dark mode with high contrast')
         await button('Normal contrast').click()
         assert.equal(await page.locator('.arcane-ui').first().evaluate(root=>getComputedStyle(root).getPropertyValue('--surface')),darkSurface)
