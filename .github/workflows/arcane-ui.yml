@@ -291,6 +291,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
           # The integration test samples a live scene. A zero animator scale
           # enables Flutter reduced motion, which correctly stops its ticker.
           disable-animations: false
@@ -300,7 +301,9 @@ jobs:
             adb shell settings put global animator_duration_scale 1.0
             (cd showcase/arcane_ui/native && flutter test --no-pub -d "$(adb get-serialno)" integration_test/showcase_test.dart)
             adb install -r showcase/arcane_ui/native/build/app/outputs/flutter-apk/app-release.apk
-            python3 showcase/arcane_ui/test/android_restoration.py "$(adb get-serialno)"
+            adb shell pm grant com.android.camera2 android.permission.CAMERA
+            adb shell pm grant com.android.camera2 android.permission.RECORD_AUDIO
+            python3 showcase/arcane_ui/test/android_restoration.py "$(adb get-serialno)" --camera
             adb shell settings put secure show_ime_with_hard_keyboard 1
             python3 -B showcase/arcane_ui/test/android_keyboard.py "$(adb get-serialno)"
       - name: Test iOS services, photo selection, rotation and links

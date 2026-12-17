@@ -23,7 +23,7 @@ def launch():
 
 
 def locate(label, package=PACKAGE):
-    labels = {}
+    root = ET.Element('hierarchy')
     for _ in range(3):
         dump = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
         if '</hierarchy>' not in dump:
@@ -34,7 +34,10 @@ def locate(label, package=PACKAGE):
                   for node in root.iter('node') if node.get('package') == package}
         if label in labels:
             return map(int, re.findall(r'\d+', labels[label]))
-    raise RuntimeError(f'Missing {label!r} in {list(labels)}')
+    visible = [n.get('text') or n.get('content-desc')
+               for n in root.iter('node') if n.get('package') == package
+               and (n.get('text') or n.get('content-desc'))]
+    raise RuntimeError(f'Missing {label!r} in {package}. Visible controls: {visible}')
 
 
 def press(label, package=PACKAGE):
@@ -59,7 +62,7 @@ def show_attachment():
 
 
 def interrupted_capture():
-    # The optional camera flow targets the English AOSP Camera2 app.
+    # This flow targets the English AOSP Camera2 app.
     # Only the emulator's virtual scene should be used for this check.
     camera = 'com.android.camera2'
     show_attachment()

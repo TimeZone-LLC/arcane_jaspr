@@ -58,6 +58,8 @@ async function checkTouchCarousel(browser,url) {
     await page.waitForFunction(()=>document.querySelector('[data-gallery-tile]').offsetTop>60)
     assert.equal(await move.getAttribute('aria-pressed'),'false')
     await button('Reset positions').tap()
+    // Touch dispatch can finish before the board commits its next layout.
+    await page.waitForFunction(()=>document.querySelector('[data-gallery-tile]')?.offsetTop===4)
     assert.equal(await first.evaluate(el=>el.offsetTop),4)
     assert.deepEqual(errors,[])
   }finally{await page.close()}
