@@ -1100,17 +1100,19 @@ h.Widget _primitive(
           )
         : card;
     if (!w.castsShadow || t.elevation <= 0) return surface;
+    final shadow = h.BoxShadow(
+      color: h.Color(t.shadowColor),
+      blurRadius: t.shadowBlur,
+      spreadRadius: t.shadowSpread,
+    );
+    if (w.background(p) >>> 24 != 0xff) {
+      return h.CustomPaint(
+        painter: OuterCardShadow(radius, shadow),
+        child: surface,
+      );
+    }
     return h.DecoratedBox(
-      decoration: h.BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          h.BoxShadow(
-            color: h.Color(t.shadowColor),
-            blurRadius: t.shadowBlur,
-            spreadRadius: t.shadowSpread,
-          ),
-        ],
-      ),
+      decoration: h.BoxDecoration(borderRadius: radius, boxShadow: [shadow]),
       child: surface,
     );
   }

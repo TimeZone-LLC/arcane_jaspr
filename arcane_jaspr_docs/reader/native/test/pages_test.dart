@@ -7,25 +7,29 @@ import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final page in book.pages) {
-    testWidgets('compact layout for ${page.id}', (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(320, 700);
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        ArcaneApp(
-          child: a.ArcaneThemeProvider(
-            theme: a.ArcaneTheme.shadcn,
-            child: a.ArcaneScrollArea(
-              height: 700,
-              padding: const a.EdgeInsets.all(17),
-              child: Article(page: page, open: (_) {}),
+  for (final theme in a.ArcaneTheme.presets) {
+    for (final page in book.pages) {
+      testWidgets('${theme.name} compact layout for ${page.id}', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 700);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.ArcaneThemeProvider(
+              theme: theme,
+              child: a.ArcaneScrollArea(
+                height: 700,
+                padding: const a.EdgeInsets.all(17),
+                child: Article(page: page, open: (_) {}),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

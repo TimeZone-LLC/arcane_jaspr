@@ -299,7 +299,7 @@ class _ArticleState extends State<Article> {
               fillWidth: true,
               padding: const EdgeInsets.all(18),
               backgroundColor: Color(c.theme.colors.background),
-              borderRadius: 8,
+              borderRadius: c.theme.radius,
               borderColor: Color(c.theme.colors.ink).withAlpha(50),
               child: sample,
             ),
@@ -358,18 +358,25 @@ class _CodeState extends State<_Code> {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xffe3e1f5);
+    final theme = context.theme;
+    final p = theme.colors;
+    final branded = theme.name == 'Arcane Docs' && p != Palette.contrast;
+    final classic = theme.surfaceStyle == SurfaceStyle.classic;
+    final ink = Color(branded ? 0xffe3e1f5 : p.ink);
+    final label = classic ? Color(p.onAccent) : ink;
     return Card(
-      backgroundColor: const Color(0xff1d1c2d),
+      variant: CardVariant.flat,
+      backgroundColor: Color(branded ? 0xff1d1c2d : p.surface),
       fillWidth: true,
-      border: false,
+      border: !branded,
       padding: EdgeInsets.zero,
       clipContent: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          Container(
+            color: classic ? Color(p.accent) : null,
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 3),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -377,13 +384,19 @@ class _CodeState extends State<_Code> {
               children: [
                 Icon.catalogue(
                   ArcaneIcon.codeXml,
-                  tint: const Color(0xffbdaaff),
+                  tint: Color(
+                    branded
+                        ? 0xffbdaaff
+                        : classic
+                        ? p.onAccent
+                        : p.textInk(p.accent),
+                  ),
                   size: IconSize.sm,
                 ),
                 Expanded(
                   child: Text(
                     widget.language,
-                    style: const TextStyle(color: ink),
+                    style: TextStyle(color: label),
                     size: FontSize.sm,
                     weight: FontWeight.w600,
                   ),
@@ -404,12 +417,12 @@ class _CodeState extends State<_Code> {
                     children: [
                       Icon.catalogue(
                         status == 'Copied' ? ArcaneIcon.check : ArcaneIcon.copy,
-                        tint: ink,
+                        tint: label,
                         size: IconSize.sm,
                       ),
                       Text(
                         status ?? 'Copy',
-                        style: const TextStyle(color: ink),
+                        style: TextStyle(color: label),
                         size: FontSize.sm,
                       ),
                     ],
@@ -418,7 +431,10 @@ class _CodeState extends State<_Code> {
               ],
             ),
           ),
-          Container(height: 1, color: const Color(0xff39364a)),
+          Container(
+            height: 1,
+            color: Color(branded ? 0xff39364a : theme.borderColor),
+          ),
           Padding(
             padding: const EdgeInsets.all(18),
             child: SingleChildScrollView(
@@ -430,7 +446,7 @@ class _CodeState extends State<_Code> {
                 size: FontSize.sm,
                 lineHeight: LineHeight.relaxed,
                 whiteSpace: WhiteSpace.pre,
-                style: const TextStyle(color: ink),
+                style: TextStyle(color: ink),
               ),
             ),
           ),

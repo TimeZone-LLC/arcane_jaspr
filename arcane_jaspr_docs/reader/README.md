@@ -4,7 +4,7 @@ Search Arcane Jaspr and Lexicon, save articles, and try 56 interactive component
 
 ## Switch themes
 
-Use **Theme** in the header or open **Browse docs** on narrow screens. Choose ShadCN, Ascii, Minimalism, Neon, Neubrutalism, NeuComic, Win95 or Knowledge base. Choose **Arcane Docs** to restore the original appearance. Both collections share this setting. The reader saves the theme and light or dark mode on the current device.
+Use the **Reader theme** menu beside the palette icon. On narrow screens, open **Browse docs** first. Choose ShadCN, Ascii, Minimalism, Neon, Neubrutalism, NeuComic, Win95 or Knowledge base. Choose **Arcane Docs** to restore the original appearance. Both collections share this setting. The reader saves the theme and light or dark mode on the current device.
 
 Component examples follow the reader by default. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
 
@@ -55,7 +55,7 @@ The mobile builds use Flutter 3.47.9. The macOS release configuration limits Dar
 | `app/` | `dart run tool/book.dart --check` | Bundled book matches its sources |
 | `app/` | `dart test` | Markdown, preview controls and source snippets |
 | `web/` | `dart test` | Server-rendered introduction |
-| `native/` | `flutter test` | Reader navigation and compact article layouts |
+| `native/` | `flutter test` | Navigation, compact layouts and rendered theme contrast |
 | `native/` | `flutter test integration_test/docs_test.dart -d DEVICE_ID` | Search and preview flow on a running target |
 
 After the static build, run the browser checks in `reader/test/` with Node.js and npm. The test starts its own local server.
@@ -66,6 +66,8 @@ npx playwright install chromium webkit
 npm test
 npm test -- --webkit
 ```
+
+The browser suite checks text contrast on the rendered sidebar, tabs, introduction and code panel across all eight presets in light and dark modes. Run `npm test -- --screenshots` to save the desktop captures under `web/build/reader-themes/`. Flutter tests sample navigation pixels and save native captures under `native/build/reader-themes/`.
 
 ## Reader limits
 

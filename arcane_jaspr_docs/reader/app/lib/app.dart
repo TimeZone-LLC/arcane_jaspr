@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:arcane_docs/article.dart';
 import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/layers.dart';
+import 'package:arcane_docs/reader_art.dart';
 import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 
@@ -199,16 +200,15 @@ class _DocsState extends State<DocsApp> {
     onNavigate: (_) => open(_pages[id]!),
     ariaLabel: name,
     border: false,
-    borderRadius: 7,
-    backgroundColor: Color(selected ? p.accent : 0x00000000)
-        .withAlpha(selected ? 29 : 0),
+    variant: CardVariant.ghost,
+    backgroundColor: selected ? Color(p.accent) : null,
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     child: Text(
       name,
       selectable: false,
       size: FontSize.sm,
       weight: FontWeight.w600,
-      color: selected ? TextColor.accent : TextColor.muted,
+      color: selected ? TextColor.onPrimary : TextColor.primary,
     ),
   );
 
@@ -263,7 +263,7 @@ class _DocsState extends State<DocsApp> {
           libraryTab('Jaspr', !lexicon, _start, p),
           libraryTab('Lexicon', lexicon, 'lexicon', p),
           const SizedBox(width: 6),
-          const Text('Theme', size: FontSize.sm, muted: true),
+          ArcaneIcon.palette(),
           SizedBox(width: 178, child: themePicker()),
         ],
         action(
@@ -294,8 +294,8 @@ class _DocsState extends State<DocsApp> {
       onNavigate: (_) => open(item),
       ariaLabel: item.title,
       border: false,
-      borderRadius: 7,
-      backgroundColor: Color(p.accent).withAlpha(active ? 28 : 0),
+      variant: CardVariant.ghost,
+      backgroundColor: active ? Color(p.accent) : null,
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -307,13 +307,13 @@ class _DocsState extends State<DocsApp> {
             size: FontSize.sm,
             lineHeight: LineHeight.normal,
             selectable: false,
-            color: active ? TextColor.accent : TextColor.primary,
+            color: active ? TextColor.onPrimary : TextColor.primary,
             weight: active ? FontWeight.w700 : FontWeight.w500,
           ),
           if (subtitle)
             Text(
               '${item.id.startsWith("lexicon") ? "Lexicon" : "Jaspr"}  /  ${_section(item)}',
-              muted: true,
+              color: active ? TextColor.onPrimary : TextColor.muted,
               size: FontSize.xs,
             ),
         ],
@@ -357,7 +357,7 @@ class _DocsState extends State<DocsApp> {
                 spacing: 12,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const Text('Theme', size: FontSize.sm, muted: true),
+                  ArcaneIcon.palette(),
                   Expanded(child: themePicker()),
                 ],
               ),
@@ -392,21 +392,33 @@ class _DocsState extends State<DocsApp> {
               ariaLabel: 'Saved pages',
               pressed: showSaved,
               onTap: () => setState(() => showSaved = !showSaved),
-              backgroundColor: Color(p.accent).withAlpha(showSaved ? 26 : 0),
+              variant: CardVariant.ghost,
+              backgroundColor: showSaved ? Color(p.accent) : null,
               border: false,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: Row(
                 spacing: 10,
                 children: [
-                  ArcaneIcon.bookmark(size: IconSize.sm),
-                  const Expanded(
+                  Icon.catalogue(
+                    ArcaneIcon.bookmark,
+                    size: IconSize.sm,
+                    tint: Color(showSaved ? p.onAccent : p.ink),
+                  ),
+                  Expanded(
                     child: Text(
                       'Saved',
+                      color: showSaved
+                          ? TextColor.onPrimary
+                          : TextColor.primary,
                       size: FontSize.sm,
                       weight: FontWeight.w600,
                     ),
                   ),
-                  Text('${saved.length}', size: FontSize.sm, muted: true),
+                  Text(
+                    '${saved.length}',
+                    size: FontSize.sm,
+                    color: showSaved ? TextColor.onPrimary : TextColor.muted,
+                  ),
                 ],
               ),
             ),
@@ -472,58 +484,91 @@ class _DocsState extends State<DocsApp> {
     );
   }
 
-  Widget hero(bool art, bool compact) => Card(
-    border: false,
-    fillWidth: true,
-    borderRadius: 16,
-    backgroundColor: const Color(0xff19162f),
-    padding: EdgeInsets.symmetric(
-      horizontal: compact ? 21 : 32,
-      vertical: art ? 8 : 24,
-    ),
-    child: Row(
-      spacing: 12,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              Text(
-                lexicon ? 'ARCANE LEXICON' : 'ARCANE JASPR',
-                size: FontSize.xs,
-                letterSpacing: LetterSpacing.wider,
-                weight: FontWeight.w700,
-                style: const TextStyle(color: Color(0xffc3b4ff)),
-              ),
-              Text(
-                page.title,
-                role: TextRole.title,
-                heading: true,
-                size: compact ? FontSize.xl3 : FontSize.xl4,
-                color: TextColor.white,
-                letterSpacing: LetterSpacing.tight,
-                lineHeight: LineHeight.tight,
-              ),
-              Text(
-                lexicon
-                    ? 'Turn Markdown files into a searchable documentation site.'
-                    : 'Build web interfaces with Dart widgets that render as HTML.',
-                size: FontSize.base,
-                style: const TextStyle(color: Color(0xffddd9f2)),
-                lineHeight: LineHeight.normal,
-              ),
-            ],
+  Widget hero(bool art, bool compact, ArcaneTheme theme) {
+    final p = theme.colors;
+    final branded = readerTheme == _theme && p != Palette.contrast;
+    final classic = theme.surfaceStyle == SurfaceStyle.classic;
+    final ink = classic ? p.onAccent : p.ink;
+    return Card(
+      variant: CardVariant.flat,
+      border: !branded,
+      fillWidth: true,
+      borderRadius: branded ? 16 : theme.radius,
+      backgroundColor: Color(
+        branded
+            ? 0xff19162f
+            : classic
+            ? p.accent
+            : p.surface,
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 21 : 32,
+        vertical: art && branded ? 8 : 24,
+      ),
+      child: Row(
+        spacing: 12,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                Text(
+                  lexicon ? 'ARCANE LEXICON' : 'ARCANE JASPR',
+                  size: FontSize.xs,
+                  letterSpacing: LetterSpacing.wider,
+                  weight: FontWeight.w700,
+                  style: TextStyle(
+                    color: Color(
+                      branded
+                          ? 0xffc3b4ff
+                          : classic
+                          ? ink
+                          : p.textInk(p.accent),
+                    ),
+                  ),
+                ),
+                Text(
+                  page.title,
+                  role: TextRole.title,
+                  heading: true,
+                  size: compact ? FontSize.xl3 : FontSize.xl4,
+                  style: TextStyle(color: Color(branded ? 0xffffffff : ink)),
+                  letterSpacing: LetterSpacing.tight,
+                  lineHeight: LineHeight.tight,
+                ),
+                Text(
+                  lexicon
+                      ? 'Turn Markdown files into a searchable documentation site.'
+                      : 'Build web interfaces with Dart widgets that render as HTML.',
+                  size: FontSize.base,
+                  style: TextStyle(
+                    color: Color(
+                      branded
+                          ? 0xffddd9f2
+                          : classic
+                          ? ink
+                          : p.muted,
+                    ),
+                  ),
+                  lineHeight: LineHeight.normal,
+                ),
+              ],
+            ),
           ),
-        ),
-        if (art) Image.memory(layers, alt: '', height: 192, width: 260),
-      ],
-    ),
-  );
+          if (art)
+            if (branded)
+              Image.memory(layers, alt: '', height: 192, width: 260)
+            else
+              readerArt(theme),
+        ],
+      ),
+    );
+  }
 
-  Widget article(double height, double width, double scale, Palette p) {
+  Widget article(double height, double width, double scale, ArcaneTheme theme) {
     final compact = width < 590 * scale;
     final intro = page.id == _start || page.id == 'lexicon';
     final index = collection.indexOf(page);
@@ -544,7 +589,7 @@ class _DocsState extends State<DocsApp> {
             spacing: 20,
             children: [
               if (intro) ...[
-                hero(width >= 720 * scale, compact),
+                hero(width >= 720 * scale, compact, theme),
                 Wrap(
                   spacing: 12,
                   runSpacing: 8,
@@ -594,7 +639,10 @@ class _DocsState extends State<DocsApp> {
               ],
               Article(key: Key(page.id), page: page, open: open),
               const SizedBox(height: 6),
-              Container(height: 1, color: Color(p.ink).withAlpha(32)),
+              Container(
+                height: 1,
+                color: Color(theme.colors.ink).withAlpha(32),
+              ),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 spacing: 10,
@@ -638,7 +686,7 @@ class _DocsState extends State<DocsApp> {
             final panel = wide
                 ? math.min(314.0, 264 * b.textScale)
                 : b.maxWidth;
-            final top = math.max(62.0, 44 * b.textScale + 16);
+            final top = math.max(wide ? 76.0 : 62.0, 44 * b.textScale + 16);
             final height = math.max(80.0, b.maxHeight - top - 1);
             final p = c.theme.colors;
             return Column(
@@ -673,7 +721,7 @@ class _DocsState extends State<DocsApp> {
                           height,
                           b.maxWidth - panel - 1,
                           b.textScale,
-                          p,
+                          c.theme,
                         ),
                       ),
                     ],
@@ -681,7 +729,7 @@ class _DocsState extends State<DocsApp> {
                 else if (current.browse)
                   sidebar(height, false, p)
                 else
-                  article(height, b.maxWidth, b.textScale, p),
+                  article(height, b.maxWidth, b.textScale, c.theme),
               ],
             );
           },

@@ -55,3 +55,31 @@ class DashedBorder extends Border {
     }
   }
 }
+
+/// Flutter paints a BoxShadow through the entire box. For translucent cards,
+/// keep the exterior shadow and let the actual parent show through inside,
+/// matching an outer CSS box-shadow.
+class OuterCardShadow extends CustomPainter {
+  const OuterCardShadow(this.radius, this.shadow);
+
+  final BorderRadius radius;
+  final BoxShadow shadow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    final shape = radius.toRRect(bounds);
+    final exterior = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(canvas.getLocalClipBounds().expandToInclude(bounds))
+      ..addRRect(shape);
+    canvas.save();
+    canvas.clipPath(exterior);
+    canvas.drawRRect(shape.inflate(shadow.spreadRadius), shadow.toPaint());
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(OuterCardShadow oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.shadow != shadow;
+}
