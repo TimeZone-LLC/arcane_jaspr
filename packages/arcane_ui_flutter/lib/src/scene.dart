@@ -443,6 +443,52 @@ class _Painter extends CustomPainter {
   }
 }
 
+// Paint the fixed grid directly. Fallback fonts on Windows and iOS can give
+// space, full block and upper half block three different advance widths.
+class _LetterPainter extends CustomPainter {
+  final a.AsciiLettering lettering;
+  const _LetterPainter(this.lettering);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = size.height / lettering.rows.length;
+    final cell = line / lettering.lineHeight * .602;
+    final origin = (size.width - cell * lettering.columns) / 2;
+    final paint = Paint()..isAntiAlias = false;
+    for (final (y, row) in lettering.rows.indexed) {
+      var column = 0;
+      for (final (i, run) in row.indexed) {
+        final ink = Color(lettering.inks[i % lettering.inks.length]);
+        paint.color = y == lettering.rows.length - 1
+            ? ink.withValues(alpha: .62)
+            : ink;
+        for (int x = 0; x < run.length; x += 2) {
+          if (run[x] != ' ') {
+            final bottom = y + (run[x] == '▀' ? .5 : 1);
+            canvas.drawRect(
+              Rect.fromLTRB(
+                origin + column * cell,
+                y * line,
+                origin + (column + 2) * cell,
+                bottom * line,
+              ),
+              paint,
+            );
+          }
+          column += 2;
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LetterPainter old) =>
+      !listEquals(old.lettering.inks, lettering.inks) ||
+      !listEquals(
+        old.lettering.rows.expand((row) => row).toList(),
+        lettering.rows.expand((row) => row).toList(),
+      );
+}
+
 class NativeArt extends StatefulWidget {
   final a.AsciiArt art;
   final a.ArcaneTheme theme;
@@ -472,6 +518,28 @@ class _ArtState extends State<NativeArt> {
 
   Widget _content(a.AsciiArt art) {
     final theme = widget.theme;
+    if (art.lettering case final lettering?) {
+      return LayoutBuilder(
+        builder: (context, bounds) {
+          final max = MediaQuery.textScalerOf(context)
+              .scale(lettering.maximumSize);
+          final width = bounds.constrainWidth(
+            max * lettering.columns / lettering.widthFactor,
+          );
+          final size = (width * lettering.widthFactor / lettering.columns)
+              .clamp(0.0, max);
+          return RepaintBoundary(
+            child: CustomPaint(
+              size: Size(
+                width,
+                size * lettering.lineHeight * lettering.rows.length,
+              ),
+              painter: _LetterPainter(lettering),
+            ),
+          );
+        },
+      );
+    }
     final style = TextStyle(
       fontFamily: 'monospace',
       fontSize: art.heading ? 14 : 12,
@@ -540,7 +608,10 @@ class NativeFrame extends StatelessWidget {
     return Stack(
       children: [
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.symmetric(
+            horizontal: frame.horizontalPadding,
+            vertical: 14,
+          ),
           decoration: BoxDecoration(
             border: frame.style == a.AsciiFrameStyle.corners
                 ? null
@@ -652,7 +723,11 @@ class _DecodeState extends State<NativeDecode>
         excludeSemantics: true,
         child: Text(
           a.decodeAscii(widget.text, moving ? reveal.step : 10),
-          style: TextStyle(color: widget.ink, fontFamily: 'monospace'),
+          style: TextStyle(
+            color: widget.ink,
+            fontFamily: 'ArcaneMono',
+            fontFamilyFallback: const ['monospace'],
+          ),
         ),
       ),
     );

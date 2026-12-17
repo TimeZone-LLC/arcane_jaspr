@@ -577,8 +577,10 @@ Widget _inputGroupExample(
   );
 }
 
-Widget _inputOtpExample(String digits, ValueChanged<String> change) =>
-    ArcaneOtpInput.sixDigit(value: digits, onChanged: change);
+Widget _inputOtpExample(
+  List<String> digits,
+  ValueChanged<List<String>> change,
+) => ArcaneOtpInput.indexed(digits: digits, onDigitsChanged: change);
 
 Widget _itemExample(ValueChanged<Uri>? onNavigate) => ArcaneItem(
   href: '#/jaspr/docs',
@@ -842,10 +844,9 @@ Widget _textareaExample(String message, ValueChanged<String> change) =>
       onChanged: change,
     );
 
-Widget _toggleExample(bool bold, ValueChanged<bool> change) =>
-    Center(
-      child: ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change),
-    );
+Widget _toggleExample(bool bold, ValueChanged<bool> change) => Center(
+  child: ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change),
+);
 
 Widget _toggleGroupExample(String alignment, ValueChanged<String> change) =>
     Center(

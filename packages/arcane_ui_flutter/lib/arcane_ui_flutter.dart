@@ -5,6 +5,8 @@ import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:arcane_ui_flutter/src/choice_face.dart';
 import 'package:arcane_ui_flutter/src/calendar.dart';
+import 'package:arcane_ui_flutter/src/pagination.dart';
+import 'package:arcane_ui_flutter/src/disclosure.dart';
 import 'package:arcane_ui_flutter/src/toggle.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
@@ -30,6 +32,8 @@ import 'package:arcane_ui_flutter/src/toast.dart';
 import 'package:arcane_ui_flutter/src/browsing.dart';
 import 'package:arcane_ui_flutter/src/breadcrumbs.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart';
+import 'package:arcane_ui_flutter/src/labels.dart';
+import 'package:arcane_ui_flutter/src/alert.dart';
 import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:arcane_ui_flutter/src/field_face.dart';
 import 'package:flutter/material.dart' as h;
@@ -41,6 +45,8 @@ import 'package:flutter/services.dart'
         FilteringTextInputFormatter,
         LengthLimitingTextInputFormatter;
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/label_face.dart';
+import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:arcane_ui_flutter/src/scene.dart';
@@ -384,7 +390,19 @@ class _MountedState extends h.State<_Mounted> {
   }
 
   @override
-  h.Widget build(h.BuildContext context) => widget.host.render(binding.build());
+  h.Widget build(h.BuildContext context) {
+    final child = widget.host.render(binding.build());
+    // A loose text disclosure fits its longer line. Keep its existing
+    // state binding when switching between text and custom panel bodies.
+    if (widget.node case a.ArcaneDisclosure(
+      summary: a.Text(),
+      child: a.Text(),
+    )) {
+      return h.IntrinsicWidth(child: child);
+    }
+    return child;
+  }
+
   @override
   void dispose() {
     binding.dispose();
@@ -1252,12 +1270,20 @@ h.Widget _primitive(
             ),
     );
   }
-  if (w is a.ArcaneStatusBadge) return statusBadge(w, t, render);
+  if (w is a.ArcaneStatusBadge) {
+    final face = LabelFace.badge(t, w);
+    if (face != null) return themedBadge(w, face, render);
+    return statusBadge(w, t, render);
+  }
   if (w is a.ToastStack) return NativeToastStack(w, render);
   if (w is a.ToastSurface) {
     return NativeToast(w, render(w.content), reducedMotion: t.reducedMotion);
   }
-  if (w is a.AlertBody) return inlineAlert(w, t, render);
+  if (w is a.AlertBody) {
+    final face = AlertFace.resolve(t, w.alert);
+    if (face != null) return themedAlert(w, face, render);
+    return inlineAlert(w, t, render);
+  }
   if (w is a.Badge) {
     return h.Align(
       alignment: h.Alignment.centerLeft,
@@ -1265,6 +1291,8 @@ h.Widget _primitive(
     );
   }
   if (w is a.DisclosureContent) {
+    final tree = t.controls?.buttonStyle != null;
+    final branchWidth = tree ? 12.0 : 14.0;
     return h.Stack(
       fit: h.StackFit.passthrough,
       children: [
@@ -1276,15 +1304,15 @@ h.Widget _primitive(
         ),
         if (w.showTreeLines)
           h.PositionedDirectional(
-            start: 4,
+            start: tree ? 8 : 4,
             top: 0,
             bottom: 0,
-            width: 14,
+            width: branchWidth,
             child: h.IgnorePointer(
               child: h.Center(
                 child: h.ColoredBox(
-                  color: h.Color(p.muted),
-                  child: const h.SizedBox(width: 14, height: 1),
+                  color: h.Color(tree ? p.roles?.border ?? p.muted : p.muted),
+                  child: h.SizedBox(width: branchWidth, height: 1),
                 ),
               ),
             ),
@@ -1293,6 +1321,9 @@ h.Widget _primitive(
     );
   }
   if (w is a.DisclosureTrigger) {
+    if (w.face != null) {
+      return styledDisclosureTrigger(w, t, render, groupDisabled);
+    }
     final filled = w.variant == a.DisclosureVariant.filled;
     return h.MergeSemantics(
       child: h.Semantics(
@@ -1611,6 +1642,8 @@ h.Widget _primitive(
     );
   }
   if (w is a.ArcaneKbd) {
+    final face = LabelFace.keycap(t, w);
+    if (face != null) return themedShortcut(w, face);
     final outlined = w.variant != a.KbdStyle.flat;
     final style = h.TextStyle(
       fontFamily: 'monospace',
@@ -2288,7 +2321,9 @@ h.Widget _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
-  final button = w is CalendarButton
+  final button = w is a.PageButton && w.face != null
+      ? styledPageButton(w, t, render, focusNode, press)
+      : w is CalendarButton
       ? styledCalendarButton(w, t, focusNode, press)
       : w is ToggleFace
       ? styledToggle(w, t, render, focusNode, press)

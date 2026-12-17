@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/feedback.dart';
+import 'package:arcane_ui_flutter/src/field_face.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -131,12 +132,38 @@ class _NativeOtpSlotsState extends State<NativeOtpSlots> {
     final config = widget.slots.config;
     first = widget.scope == null ? null : FieldTarget.of(context);
     final size = a.ComponentSize.values.byName(config.size.name).buttonSize;
+    final face = size == a.ButtonSize.md ? widget.theme.fieldFace(size) : null;
     final side = math.max(44.0, widget.theme.controlHeight(size));
-    final font = widget.theme.controls?.fontSize ?? 16.0;
+    final font = face?.digitSize ?? widget.theme.controls?.fontSize ?? 16.0;
+    final scaled = MediaQuery.textScalerOf(context).scale(font);
     final width = math.max(
-      side,
-      MediaQuery.textScalerOf(context).scale(font) + 20,
+      face?.digitWidth ?? side,
+      scaled + (face == null ? 20 : 6),
     );
+    final height = math.max(face?.digitHeight ?? side, scaled * 1.5);
+    Widget decorate(int index, Widget editor) {
+      if (face == null) return editor;
+      final content = SizedBox(
+        height: height,
+        child: Center(child: editor),
+      );
+      if (face.ascii) return content;
+      final offset = face.digitOffset(widget.slots.values[index].isNotEmpty);
+      final field = StyledField(
+        face: face,
+        enabled: !disabled,
+        invalid: config.error != null || widget.scope?.invalid == true,
+        edgeColor: face.brutal && widget.slots.values[index].isNotEmpty
+            ? Color(face.shadowColor)
+            : null,
+        fillColor: Color(face.digitFill(widget.slots.values[index].isNotEmpty)),
+        child: content,
+      );
+      return offset == 0
+          ? field
+          : Transform.translate(offset: Offset(offset, offset), child: field);
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,7 +171,7 @@ class _NativeOtpSlotsState extends State<NativeOtpSlots> {
       children: [
         if (config.label case final label?) Text(label),
         Wrap(
-          spacing: 6,
+          spacing: face?.digitGap ?? 6,
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
@@ -163,30 +190,53 @@ class _NativeOtpSlotsState extends State<NativeOtpSlots> {
                     onFocusChange: (focused) {
                       if (focused && i < controllers.length) select(i);
                     },
-                    child: TextField(
-                      controller: controllers[i],
-                      focusNode: node(i),
-                      enabled: !disabled,
-                      readOnly: config.readOnly,
-                      onTap: () => select(i),
-                      textAlign: TextAlign.center,
-                      keyboardType: TextInputType.number,
-                      autofillHints: i == 0
-                          ? const [AutofillHints.oneTimeCode]
-                          : null,
-                      obscureText: config.obscure,
-                      enableSuggestions: false,
-                      autocorrect: false,
-                      style: TextStyle(fontSize: font),
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: (text) => change(i, text),
-                      decoration: InputDecoration(
-                        constraints: BoxConstraints(minHeight: side),
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 10,
-                          horizontal: 2,
-                        ),
-                        border: const OutlineInputBorder(),
+                    child: decorate(
+                      i,
+                      TextField(
+                        controller: controllers[i],
+                        focusNode: node(i),
+                        enabled: !disabled,
+                        readOnly: config.readOnly,
+                        onTap: () => select(i),
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        autofillHints: i == 0
+                            ? const [AutofillHints.oneTimeCode]
+                            : null,
+                        obscureText: config.obscure,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                        style: face == null
+                            ? TextStyle(fontSize: font)
+                            : TextStyle(
+                                fontFamily: face.digitFont,
+                                fontSize: font,
+                                color: Color(
+                                  face.digitInk(
+                                    widget.slots.values[i].isNotEmpty,
+                                  ),
+                                ),
+                                fontWeight: FontWeight
+                                    .values[face.digitWeight ~/ 100 - 1],
+                                decoration: face.ascii
+                                    ? TextDecoration.underline
+                                    : null,
+                                letterSpacing: 0,
+                              ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (text) => change(i, text),
+                        decoration: face != null
+                            ? const InputDecoration.collapsed(hintText: null)
+                            : InputDecoration(
+                                constraints: BoxConstraints(minHeight: side),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                  horizontal: 2,
+                                ),
+                                border: const OutlineInputBorder(),
+                              ),
                       ),
                     ),
                   ),

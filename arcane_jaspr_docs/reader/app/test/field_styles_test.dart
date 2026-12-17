@@ -48,4 +48,41 @@ void main() {
       expect(theme.fieldFace(ButtonSize.lg)!.height, greaterThan(input.height));
     }
   });
+
+  test(
+    'grouped fields and six code positions fit the original stylesheets',
+    () {
+      for (final dark in [false, true]) {
+        // Input width, total OTP row width and digit height measured at 1x.
+        final rows = {
+          'ascii': (247, 173, 44),
+          'minimalism': (200, 256, 36),
+          'win95': (dark ? 150 : 167, 187, 32),
+          'neon': (154, 264, 40),
+          'shadcn': (154, 256, 36),
+          'neucomic': (204, 362, 52),
+          'neubrutalism': (175, 362, 52),
+        };
+        for (final style in [...originalStyles, ...lexiconStyles]) {
+          final face = style
+              .themeFor(dark)
+              .preferences(dark: dark)
+              .fieldFace(ButtonSize.md)!;
+          final (width, row, height) = rows[style.id]!;
+          expect(face.groupedWidth, width);
+          expect(6 * face.digitWidth + 5 * face.digitGap, closeTo(row, .5));
+          expect(face.digitHeight, height);
+          if (face.comic) expect(face.digitFill(true), face.palette.muted);
+          if (face.brutal) {
+            expect(face.digitFill(true), face.palette.primary);
+            expect(face.digitFont, 'Hack');
+            expect(face.digitOffset(true), 2);
+            expect(face.digitOffset(false), 0);
+            expect(face.hintWeight, 500);
+          }
+          if (face.ascii) expect(face.digitInk(true), face.palette.primary);
+        }
+      }
+    },
+  );
 }

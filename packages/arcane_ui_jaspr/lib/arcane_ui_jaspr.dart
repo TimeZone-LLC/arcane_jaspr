@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/label_face.dart';
+import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:jaspr/jaspr.dart' as h;
@@ -14,6 +16,8 @@ import 'package:arcane_ui_jaspr/src/stub.dart'
     as browser;
 
 part 'src/avatar.dart';
+part 'src/labels.dart';
+part 'src/alert.dart';
 part 'src/breadcrumbs.dart';
 part 'src/structure.dart';
 part 'src/tables.dart';
@@ -23,6 +27,8 @@ part 'src/gestures.dart';
 part 'src/interactions.dart';
 part 'src/choices.dart';
 part 'src/calendar.dart';
+part 'src/pagination.dart';
+part 'src/disclosure.dart';
 part 'src/toggle.dart';
 part 'src/fields.dart';
 part 'src/floating.dart';
@@ -463,6 +469,8 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _interactionCss +
                 _choiceCss +
                 _calendarCss +
+                _paginationCss +
+                _disclosureCss +
                 _toggleCss +
                 _fieldCss +
                 _screenCss +
@@ -550,6 +558,8 @@ const _css = """
 String _family(String name) => switch (name) {
   'sans-serif' => 'system-ui, sans-serif',
   'monospace' || 'serif' => name,
+  // The bitmap face omits some punctuation, including the page ellipsis.
+  'Pixelated MS Sans Serif' => '"Pixelated MS Sans Serif", "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Segoe UI", sans-serif',
   _ => '"${name.replaceAll(RegExp(r'''[,;{}"'()\\\x00-\x1f]'''), '')}"',
 };
 
@@ -916,7 +926,7 @@ h.Component _primitive(
       children: [render(w.child)],
     );
   }
-  if (w is a.BreadcrumbTrail) return _breadcrumbs(w, host);
+  if (w is a.BreadcrumbTrail) return _breadcrumbs(w, host, t);
   if (w is a.NavigationRegion) {
     return _el(
       'nav',
@@ -1421,6 +1431,8 @@ h.Component _primitive(
     );
   }
   if (w is a.ArcaneStatusBadge) {
+    final face = LabelFace.badge(t, w);
+    if (face != null) return _themedBadge(w, face, render);
     final colors = w.resolve(p);
     return _el(
       'span',
@@ -1461,6 +1473,8 @@ h.Component _primitive(
   if (w is a.ToastStack) return _toastStack(w, host, _ViewInsets.of(context));
   if (w is a.ToastSurface) return _Toast(w, render(w.content), t.reducedMotion);
   if (w is a.AlertBody) {
+    final face = AlertFace.resolve(t, w.alert);
+    if (face != null) return _themedAlert(w, face, render);
     final alert = w.alert,
         colors = alert.resolve(p),
         mark = alert.mark,
@@ -1522,10 +1536,12 @@ h.Component _primitive(
     );
   }
   if (w is a.DisclosureContent) {
+    final tree = t.controls?.buttonStyle != null;
     return _el(
       'div',
       css: {
         'min-width': '0',
+        if (tree) 'display': 'grid',
         if (w.showTreeLines) ...{
           'position': 'relative',
           'padding-inline-start': '1.5rem',
@@ -1539,11 +1555,13 @@ h.Component _primitive(
             attrs: {'aria-hidden': 'true', 'data-disclosure-branch': ''},
             css: {
               'position': 'absolute',
-              'inset-inline-start': '.25rem',
+              'inset-inline-start': tree ? '.5rem' : '.25rem',
               'top': '50%',
-              'width': '.875rem',
+              'width': tree ? '.75rem' : '.875rem',
               'height': '1px',
-              'background': 'var(--muted)',
+              'background': tree
+                  ? _color(p.roles?.border ?? p.muted)
+                  : 'var(--muted)',
               'pointer-events': 'none',
             },
           ),
@@ -1551,6 +1569,7 @@ h.Component _primitive(
     );
   }
   if (w is a.DisclosureTrigger) {
+    if (w.face != null) return _disclosureTrigger(w, t, render);
     return _el(
       'button',
       attrs: {'type': 'button', 'aria-expanded': '${w.expanded}'},
@@ -1718,6 +1737,8 @@ h.Component _primitive(
     );
   }
   if (w is a.ArcaneKbd) {
+    final face = LabelFace.keycap(t, w);
+    if (face != null) return _themedShortcut(w, face);
     return _el(
       'span',
       attrs: {'role': 'group', 'aria-label': w.label},
@@ -2167,6 +2188,61 @@ h.Component _primitive(
     );
   }
   if (w is a.AsciiArt) {
+    if (w.lettering case final letters?) {
+      return _el(
+        'h1',
+        attrs: {'aria-label': w.label!},
+        css: {
+          'margin': '0',
+          'padding': '0',
+          'width': '100%',
+          'max-width': '100%',
+          'container-type': 'inline-size',
+          'text-align': 'center',
+          'font': 'normal 1rem/1 ArcaneMono, Hack, monospace',
+          'letter-spacing': '0',
+          'word-spacing': '0',
+          'white-space': 'pre',
+          'direction': 'ltr',
+          'overflow': 'hidden',
+          'user-select': 'none',
+        },
+        children: [
+          _el(
+            'span',
+            attrs: {'aria-hidden': 'true'},
+            css: {
+              'display': 'block',
+              'font-size':
+                  'min(${letters.maximumSize}px,${100 * letters.widthFactor / letters.columns}cqi)',
+              'line-height': '${letters.lineHeight}',
+            },
+            children: [
+              for (final (y, row) in letters.rows.indexed)
+                _el(
+                  'span',
+                  css: {
+                    'display': 'block',
+                    if (y == letters.rows.length - 1) 'opacity': '.62',
+                  },
+                  children: [
+                    for (final (i, run) in row.indexed)
+                      _el(
+                        'span',
+                        css: {
+                          'color': _color(
+                            letters.inks[i % letters.inks.length],
+                          ),
+                        },
+                        children: [text(run)],
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     final columns =
         w.picture?.columns ??
         w.text
@@ -2233,7 +2309,7 @@ h.Component _primitive(
       'div',
       css: {
         'position': 'relative',
-        'padding': '14px',
+        'padding': '14px ${_px(w.horizontalPadding)}',
         if (w.style != a.AsciiFrameStyle.corners)
           'border': w.style == a.AsciiFrameStyle.heavy
               ? '3px double var(--muted)'
@@ -2821,7 +2897,7 @@ class _DecodeState extends h.State<_Decode> {
   h.Component build(h.BuildContext context) => _el(
     'span',
     attrs: {'aria-label': component.text, 'role': 'img'},
-    css: {'font-family': 'monospace'},
+    css: {'font-family': 'ArcaneMono, Hack, monospace'},
     children: [h.Component.text(a.decodeAscii(component.text, step))],
   );
 }
@@ -3233,9 +3309,11 @@ h.Component _button(
   final p = t.colors;
   const text = h.Component.text;
 
+  final page = w is a.PageButton ? w.face : null;
   final icon = w.loading ? null : w.icon;
   final face =
-      w is! CalendarButton &&
+      page == null &&
+          w is! CalendarButton &&
           w is! ToggleFace &&
           icon == null &&
           w.label != null &&
@@ -3244,6 +3322,7 @@ h.Component _button(
       ? t.buttonFace(w.variant, w.size)
       : null;
   final terminal =
+      page == null &&
       w is! CalendarButton &&
       w is! ToggleFace &&
       t.surfaceStyle == a.SurfaceStyle.terminal &&
@@ -3288,6 +3367,7 @@ h.Component _button(
         'aria-expanded': '${w.expanded}',
         if (w.expanded) 'aria-controls': ?w.dialogId,
       },
+      if (page != null) 'data-page-style': page.style.name,
       if (w is a.PageButton && w.current) 'aria-current': 'page',
       if (w.pressed != null) 'aria-pressed': '${w.pressed}',
       if (terminal ||
@@ -3327,13 +3407,28 @@ h.Component _button(
       },
       ..._controlStyle(t, w.size),
       'min-width': 'min(100%, var(--target))',
-      if (w is CalendarButton)
+      if (w is a.PageButton && page != null)
+        ..._pageButton(w)
+      else if (w is CalendarButton)
         ..._calendarButton(w)
       else if (w is ToggleFace)
         ..._toggleFace(w)
-      else if (face != null)
-        ..._buttonFace(face, t)
-      else if (terminal) ...{
+      else if (face != null) ...{
+        ..._buttonFace(face, t),
+        if (disabled || !w.enabled) ...{
+          'opacity': face.classic || face.terminal ? '1' : '.5',
+          if (face.classic)
+            'color': t.colors.roles!.isDark ? '#aaa' : '#808080',
+          if (face.comic) '--control-rest': 'none',
+        },
+        if (w is a.InputGroupButton && face.terminal) ...{
+          'padding-inline': _px(a.InputGroupButton.paddingX),
+          if (disabled || !w.enabled) ...{
+            'color': _color(p.muted),
+            'opacity': '1',
+          },
+        },
+      } else if (terminal) ...{
         'min-height': w.variant == a.ButtonVariant.primary ? '52px' : '44px',
         'padding': w.variant == a.ButtonVariant.primary
             ? '.95rem 2.4ch'
@@ -3398,7 +3493,12 @@ h.Component _button(
           w.label != null &&
           w.iconPosition == a.ButtonIconPosition.leading)
         text(' '),
-      if (w is CalendarButton)
+      if (w is a.PageButton && page != null)
+        if (page.glyph(w.label!) case final glyph?)
+          render(glyph)
+        else
+          text(page.caption(w))
+      else if (w is CalendarButton)
         text(w.caption)
       else if (w.loading || w.label != null)
         text(w.loading ? 'Loading…' : w.label!)

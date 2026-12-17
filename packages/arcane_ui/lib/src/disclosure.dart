@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:arcane_ui/disclosure_face.dart';
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/feedback.dart';
 import 'package:arcane_ui/src/runtime.dart';
@@ -11,6 +12,7 @@ enum DisclosureVariant { default_, minimal, bordered, filled }
 /// A host button with an accessible expanded state.
 class DisclosureTrigger extends Widget {
   final Widget summary;
+  final DisclosureFace? face;
   final Color? chevronColor;
   int chevronInk(Palette palette) {
     final color = chevronColor;
@@ -24,6 +26,7 @@ class DisclosureTrigger extends Widget {
   final DisclosureVariant variant;
   const DisclosureTrigger({
     required this.summary,
+    this.face,
     required this.expanded,
     required this.onPressed,
     required this.variant,
@@ -47,6 +50,7 @@ class DisclosureContent extends Widget {
 class ArcaneDisclosure extends StatefulWidget {
   final Widget summary, child;
   final bool open, showChevron, showTreeLines;
+  final bool _accordion;
   final Color? chevronColor;
   final DisclosureVariant variant;
   final ValueChanged<bool>? onOpenChange;
@@ -60,7 +64,18 @@ class ArcaneDisclosure extends StatefulWidget {
     this.onOpenChange,
     this.chevronColor,
     super.key,
-  });
+  }) : _accordion = false;
+  const ArcaneDisclosure._row({
+    required this.summary,
+    required this.child,
+    required this.open,
+    required this.onOpenChange,
+    required this.chevronColor,
+    required this.variant,
+    super.key,
+  }) : _accordion = true,
+       showChevron = true,
+       showTreeLines = false;
   const ArcaneDisclosure.minimal({
     required this.summary,
     required this.child,
@@ -70,7 +85,8 @@ class ArcaneDisclosure extends StatefulWidget {
     this.onOpenChange,
     this.chevronColor,
     super.key,
-  }) : variant = DisclosureVariant.minimal;
+  }) : _accordion = false,
+       variant = DisclosureVariant.minimal;
   const ArcaneDisclosure.bordered({
     required this.summary,
     required this.child,
@@ -80,7 +96,8 @@ class ArcaneDisclosure extends StatefulWidget {
     this.onOpenChange,
     this.chevronColor,
     super.key,
-  }) : variant = DisclosureVariant.bordered;
+  }) : _accordion = false,
+       variant = DisclosureVariant.bordered;
   const ArcaneDisclosure.filled({
     required this.summary,
     required this.child,
@@ -90,7 +107,8 @@ class ArcaneDisclosure extends StatefulWidget {
     this.onOpenChange,
     this.chevronColor,
     super.key,
-  }) : variant = DisclosureVariant.filled;
+  }) : _accordion = false,
+       variant = DisclosureVariant.filled;
 
   @override
   State<ArcaneDisclosure> createState() => _DisclosureState();
@@ -109,11 +127,18 @@ class _DisclosureState extends State<ArcaneDisclosure> {
   Widget build(BuildContext context) {
     final change = widget.onOpenChange;
     final expanded = change == null ? local : widget.open;
-    return Collection(
-      gap: 8,
+    final face = DisclosureFace.resolve(
+      context.theme,
+      widget._accordion,
+      widget.variant,
+    );
+    final panel = Collection(
+      gap: face == null ? 8 : 0,
       children: [
         DisclosureTrigger(
-          summary: widget.summary,
+          face: face,
+          summary:
+              face?.typography(widget.summary, summary: true) ?? widget.summary,
           expanded: expanded,
           variant: widget.variant,
           showChevron: widget.showChevron,
@@ -127,12 +152,14 @@ class _DisclosureState extends State<ArcaneDisclosure> {
           },
         ),
         if (expanded)
-          DisclosureContent(
-            child: widget.child,
-            showTreeLines: widget.showTreeLines,
-          ),
+          face?.content(widget.child, widget.showTreeLines) ??
+              DisclosureContent(
+                child: widget.child,
+                showTreeLines: widget.showTreeLines,
+              ),
       ],
     );
+    return face == null || widget._accordion ? panel : face.frame(panel);
   }
 }
 
@@ -324,7 +351,7 @@ class _AccordionState extends State<ArcaneAccordion> {
     final accent = item.accentColor ?? widget.defaultAccentColor;
     final title = item.customTitle ?? Text(item.title);
     final category = item.category;
-    return ArcaneDisclosure(
+    return ArcaneDisclosure._row(
       key: key,
       open: _open.contains(key),
       onOpenChange: (value) => _change(i, key, value),
@@ -332,7 +359,6 @@ class _AccordionState extends State<ArcaneAccordion> {
           ? DisclosureVariant.bordered
           : DisclosureVariant.default_,
       chevronColor: accent,
-      showTreeLines: false,
       summary: widget.variant == AccordionVariant.faq && category != null
           ? Wrap(
               spacing: 8,
@@ -356,10 +382,23 @@ class _AccordionState extends State<ArcaneAccordion> {
   }
 
   @override
-  Widget build(BuildContext context) => Collection(
-    gap: 8,
-    children: [for (final (i, item) in widget.items.indexed) _row(i, item)],
-  );
+  Widget build(BuildContext context) {
+    final face = DisclosureFace.resolve(
+      context.theme,
+      true,
+      widget.bordered ? DisclosureVariant.bordered : DisclosureVariant.default_,
+    );
+    final rows = Collection(
+      gap: face?.gap ?? 8,
+      children: [
+        for (final (i, item) in widget.items.indexed) ...[
+          if (i > 0 && face != null && (face.bold || face.simple)) face.divider,
+          _row(i, item),
+        ],
+      ],
+    );
+    return face?.frame(rows) ?? rows;
+  }
 }
 
 class ArcaneFaqAccordion extends StatelessWidget {

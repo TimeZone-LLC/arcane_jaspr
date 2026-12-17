@@ -1,6 +1,11 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
-h.Component _breadcrumbs(a.BreadcrumbTrail trail, _Host host) {
+h.Component _breadcrumbs(
+  a.BreadcrumbTrail trail,
+  _Host host,
+  a.ArcaneTheme theme,
+) {
+  final face = a.BreadcrumbFace(theme, trail);
   final source = trail.source;
   h.Component item(int index) {
     final entry = trail.entry(index);
@@ -18,19 +23,27 @@ h.Component _breadcrumbs(a.BreadcrumbTrail trail, _Host host) {
         'display': 'flex',
         'align-items': 'center',
         'max-width': '100%',
-        'gap': '8px',
+        'gap': _px(face.gap),
       },
       children: [
         if (index > 0)
           _el(
             'span',
             attrs: {'aria-hidden': 'true', 'inert': ''},
-            css: {'color': 'var(--muted)', 'user-select': 'none'},
+            css: {
+              'color': _color(face.separator),
+              'user-select': 'none',
+              if (face.themed) 'font-weight': '${face.dividerWeight}',
+              if (face.iconDivider && source.customSeparator == null) ...{
+                'font-family': 'ArcaneLucide',
+                'line-height': '1',
+              },
+            },
             children: [
               if (source.customSeparator case final separator?)
                 host.render(separator)
               else
-                h.Component.text(trail.divider),
+                h.Component.text(face.divider),
             ],
           ),
         _el(
@@ -50,11 +63,26 @@ h.Component _breadcrumbs(a.BreadcrumbTrail trail, _Host host) {
             'display': 'flex',
             'align-items': 'center',
             'gap': '6px',
-            'color': entry.current ? 'var(--ink)' : 'var(--muted)',
+            'color': _color(entry.current ? face.current : face.link),
+            if (face.themed) ...{
+              'font-weight': '${face.weight(entry.current)}',
+              'font-size': 'inherit',
+              'text-decoration': 'none',
+            },
             if (interactive) ...{
-              'min-height': 'var(--target)',
-              'min-width': 'var(--target)',
-              'text-decoration': 'underline',
+              'min-height': face.themed ? '0' : 'var(--target)',
+              if (!face.themed) ...{
+                'min-width': 'var(--target)',
+                'text-decoration': 'underline',
+              } else ...{
+                'position': 'relative',
+                '--crumb-hover': _color(
+                  face.compact ? face.current : face.link,
+                ),
+                '--crumb-fill': face.printStyle
+                    ? _color(face.palette!.primary)
+                    : 'transparent',
+              },
               'background': 'transparent',
               'border': 'none',
               'padding': '0',
@@ -77,14 +105,33 @@ h.Component _breadcrumbs(a.BreadcrumbTrail trail, _Host host) {
     'nav',
     attrs: {'aria-label': source.label},
     children: [
+      if (face.themed)
+        _el(
+          'style',
+          children: [
+            const h.Component.text('''
+.arcane-ui [data-trail] :is(a,button):is(:hover,:focus-visible,:active){
+  color:var(--crumb-hover)!important;background:var(--crumb-fill)!important
+}
+.arcane-ui [data-trail] :is(a,button)::after{
+  content:"";position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:max(100%,var(--target))
+}
+'''),
+          ],
+        ),
       _el(
         'ol',
+        attrs: {if (face.themed) 'data-trail': ''},
         css: {
           'display': 'flex',
           'flex-wrap': 'wrap',
           'align-items': 'center',
-          'gap': '8px',
+          'gap': _px(face.gap),
           'list-style': 'none',
+          if (face.themed) ...{
+            'font-family': _family(face.font),
+            'line-height': '${face.height}',
+          },
           'padding': '0',
           'margin': '0',
           'font-size': '${trail.fontSize / 16}rem',

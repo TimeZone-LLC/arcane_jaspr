@@ -246,3 +246,14 @@ $_enabled[data-ascii-label][data-arcane-control=primary]:is(:active,[data-arcane
   $_enabled:is(:active,[data-arcane-held]){outline:2px solid Highlight;outline-offset:-2px}
 }
 ''';
+
+(String, String) _classicBevel(bool dark) {
+  final high = dark ? '#8e8e8e' : '#fff';
+  final low = dark ? '#1c1c1c' : '#808080';
+  final mid = dark ? '#646464' : '#dfdfdf';
+  final up =
+      'inset -1px -1px #000,inset 1px 1px $high,inset -2px -2px $low,inset 2px 2px $mid';
+  final down =
+      'inset -1px -1px $high,inset 1px 1px #000,inset -2px -2px $mid,inset 2px 2px $low';
+  return (up, down);
+}

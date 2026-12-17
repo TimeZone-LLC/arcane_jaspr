@@ -44,6 +44,7 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
     '--field-raised': _px(f.focusShadowOffset),
   },
   '--field-hint': _color(f.hint),
+  '--field-hint-weight': '${f.hintWeight}',
   '--field-edge': _color(f.border),
   '--field-active': _color(f.focusBorder),
   '--field-focus': _color(f.ring),
@@ -73,7 +74,7 @@ final _fieldCss =
 .arcane-ui [data-field] :is(input,textarea,select):focus{
   outline:none;--field-state-edge:var(--field-active)
 }
-.arcane-ui [data-field] :is(input,textarea)::placeholder{color:var(--field-hint)}
+.arcane-ui [data-field] :is(input,textarea)::placeholder{color:var(--field-hint);font-weight:var(--field-hint-weight)}
 .arcane-ui [data-field] :is(input,textarea,select):disabled{opacity:.55;cursor:not-allowed}
 .arcane-ui [data-field] :is(input,textarea,select)[aria-invalid=true]{--field-state-edge:var(--field-error)}
 .arcane-ui [data-field=shadcn] :is(input,textarea,select){box-shadow:0 1px 2px #0000000d}

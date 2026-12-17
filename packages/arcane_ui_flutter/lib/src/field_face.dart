@@ -33,7 +33,10 @@ extension NativeFieldMetrics on a.FieldFace {
     Widget Function(a.Widget) render,
   ) => InputDecoration(
     hintText: input.placeholder,
-    hintStyle: textStyle.copyWith(color: Color(hint)),
+    hintStyle: textStyle.copyWith(
+      color: Color(hint),
+      fontWeight: FontWeight.values[hintWeight ~/ 100 - 1],
+    ),
     prefixIcon: input.prefix == null ? null : render(input.prefix!),
     suffixIcon: input.suffix == null ? null : render(input.suffix!),
     prefixIconConstraints: const BoxConstraints(),
@@ -56,11 +59,14 @@ class StyledField extends StatelessWidget {
     this.helper,
     this.error,
     this.invalid = false,
+    this.fillColor,
+    this.edgeColor,
     this.focusLabel,
     super.key,
   });
 
   final a.FieldFace face;
+  final Color? fillColor, edgeColor;
   final bool enabled, invalid;
   final String? label, helper, error;
   final VoidCallback? focusLabel;
@@ -118,7 +124,8 @@ class StyledField extends StatelessWidget {
                     : null;
                 final edge = invalid || error != null
                     ? alert
-                    : Color(focused ? face.focusBorder : face.border);
+                    : edgeColor ??
+                          Color(focused ? face.focusBorder : face.border);
                 return Opacity(
                   opacity: enabled ? 1 : .55,
                   child: CustomPaint(
@@ -140,7 +147,7 @@ class StyledField extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: radius,
-                        color: Color(face.fill),
+                        color: fillColor ?? Color(face.fill),
                       ),
                       child: Semantics(label: label, child: child),
                     ),

@@ -38,7 +38,11 @@ Widget styledButton(
       tapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       minimumSize: Size(target, height),
-      padding: EdgeInsets.symmetric(horizontal: face.paddingX),
+      padding: EdgeInsets.symmetric(
+        horizontal: button is a.InputGroupButton && face.terminal
+            ? a.InputGroupButton.paddingX
+            : face.paddingX,
+      ),
       animationDuration: reduced ? Duration.zero : theme.motionDuration,
       textStyle: TextStyle(
         fontFamily: face.font,

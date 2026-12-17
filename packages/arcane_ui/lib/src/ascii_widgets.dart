@@ -54,6 +54,7 @@ class AsciiArt extends Widget {
   final String text;
   final String? label;
   final bool heading, clip;
+  final AsciiLettering? lettering;
   final int? percent;
   final AsciiPicture? picture;
   final AsciiPalette palette;
@@ -61,6 +62,7 @@ class AsciiArt extends Widget {
     this.text, {
     this.label,
     this.heading = false,
+    this.lettering,
     this.clip = false,
     this.percent,
     this.picture,
@@ -109,15 +111,87 @@ class AsciiImage extends StatelessWidget {
       AsciiArt(picture.text, label: label, picture: picture, palette: palette);
 }
 
+/// Two display cells per pixel, followed by the half-block stroke below it.
+/// Keep the seven-row copyable banner separate from the display lettering.
+class AsciiLettering {
+  final List<List<String>> rows;
+  final List<int> inks;
+  final bool showcase;
+  int get columns => rows.first.length * 12 - 2;
+  double get maximumSize => showcase ? 18.72 : 24;
+  double get widthFactor => showcase ? 1.50 : 1.55;
+  double get lineHeight => .93;
+  const AsciiLettering._(this.rows, this.inks, this.showcase);
+
+  factory AsciiLettering(
+    String banner,
+    int length,
+    AsciiPalette palette, {
+    bool showcase = false,
+  }) {
+    final lines = banner.split('\n');
+    bool lit(int y, int x) =>
+        y >= 0 && y < lines.length && x < lines[y].length && lines[y][x] == '█';
+    String pixel(int y, int x) => lit(y, x)
+        ? '██'
+        : lit(y - 1, x)
+        ? '▀▀'
+        : '  ';
+    return AsciiLettering._(
+      [
+        for (int y = 0; y < 8; y++)
+          [
+            for (int i = 0; i < length; i++)
+              [
+                if (i > 0) '  ',
+                for (int x = 0; x < 5; x++) pixel(y, i * 6 + x),
+              ].join(),
+          ],
+      ],
+      [
+        palette.cyan,
+        palette.violet,
+        palette.coral,
+        palette.amber,
+        palette.green,
+      ],
+      showcase,
+    );
+  }
+}
+
 class AsciiHeading extends StatelessWidget {
   final String title;
-  const AsciiHeading(this.title, {super.key});
+  final AsciiPalette? palette;
+  final bool showcase;
+  const AsciiHeading(
+    this.title, {
+    this.palette,
+    this.showcase = false,
+    super.key,
+  });
   @override
   Widget build(BuildContext context) {
     final banner = asciiBanner(title);
-    return banner == title
-        ? Text.pageTitle(title)
-        : AsciiArt(banner, label: title, heading: true);
+    if (banner == title) return Text.pageTitle(title);
+    final colors =
+        palette ??
+        (context.theme.colors.roles?.isDark == true
+            ? AsciiPalette.deepSpace
+            : AsciiPalette.porcelain);
+    final lettering = AsciiLettering(
+      banner,
+      title.toUpperCase().length,
+      colors,
+      showcase: showcase,
+    );
+    return AsciiArt(
+      lettering.rows.map((line) => line.join()).join('\n'),
+      label: title,
+      heading: true,
+      lettering: lettering,
+      palette: colors,
+    );
   }
 }
 
@@ -133,9 +207,11 @@ enum AsciiFrameStyle { corners, single, heavy }
 class AsciiFrame extends Widget {
   final Widget child;
   final AsciiFrameStyle style;
+  final double horizontalPadding;
   const AsciiFrame({
     required this.child,
     this.style = AsciiFrameStyle.single,
+    this.horizontalPadding = 14,
     super.key,
   });
   List<String> get corners => style == AsciiFrameStyle.heavy

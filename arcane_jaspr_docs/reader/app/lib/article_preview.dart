@@ -299,8 +299,8 @@ class _PreviewState extends State<_Preview> {
     // which has no equivalent stylesheet in the Jaspr docs.
     final selected = original?.themeFor(brightness == Brightness.dark) ?? theme;
     // The original stage lets layout examples take the available width.
-    // Text tables follow their stylesheet. Only Shadcn and Minimalism
-    // stretch the grid across the entire sample.
+    // Only Shadcn and Minimalism
+    // stretch tables and pagination across the entire sample.
     final maxWidth = switch (widget.component) {
       'accordion' ||
       'alert' ||
@@ -314,7 +314,7 @@ class _PreviewState extends State<_Preview> {
       'slider' ||
       'tabs' ||
       'textarea' => double.infinity,
-      'table' || 'data-table' =>
+      'table' || 'data-table' || 'pagination' =>
         switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
           ButtonStyleId.minimalism || ButtonStyleId.shadcn => double.infinity,
           null => 600.0,

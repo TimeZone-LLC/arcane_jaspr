@@ -2,13 +2,7 @@ part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
 Map<String, String> _calendarButton(CalendarButton button) {
   final face = button.face;
-  final high = face.dark ? '#8e8e8e' : '#fff';
-  final low = face.dark ? '#1c1c1c' : '#808080';
-  final mid = face.dark ? '#646464' : '#dfdfdf';
-  final up =
-      'inset -1px -1px #000,inset 1px 1px $high,inset -2px -2px $low,inset 2px 2px $mid';
-  final down =
-      'inset -1px -1px $high,inset 1px 1px #000,inset -2px -2px $mid,inset 2px 2px $low';
+  final (up, down) = _classicBevel(face.dark);
   return {
     'display': 'inline-flex',
     'box-sizing': 'border-box',

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/pagination_face.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/fields.dart' show ArcaneFieldScope;
 import 'package:arcane_ui/src/glyph.dart';
@@ -545,6 +546,58 @@ class BreadcrumbTrail extends Widget {
   }
 }
 
+/// The navigation trail keeps the active sheet's text metrics and divider,
+/// including when its links are embedded in a differently styled document.
+class BreadcrumbFace {
+  final ArcaneTheme theme;
+  final BreadcrumbTrail trail;
+  const BreadcrumbFace(this.theme, this.trail);
+
+  ButtonStyleId? get style => theme.controls?.buttonStyle;
+  ThemePalette? get palette => theme.colors.roles;
+  bool get themed => style != null && palette != null;
+  bool get classic => style == ButtonStyleId.win95;
+  bool get printStyle =>
+      style == ButtonStyleId.neucomic || style == ButtonStyleId.neubrutalism;
+  bool get compact =>
+      style == ButtonStyleId.minimalism || style == ButtonStyleId.shadcn;
+  bool get iconDivider =>
+      themed &&
+      compact &&
+      trail.source.separator == BreadcrumbSeparator.chevron;
+  String get divider =>
+      iconDivider ? ArcaneIcon.chevronRight().character : trail.divider;
+  String get font => style == ButtonStyleId.ascii ? 'ArcaneMono' : theme.font;
+  double get gap => !themed
+      ? 8
+      : classic
+      ? 11.6
+      : 10;
+  double get height => compact
+      ? 20 / 14
+      : style == ButtonStyleId.neucomic
+      ? 1.5
+      : printStyle
+      ? 1.7
+      : 1.6;
+  int get current => palette?.foreground ?? theme.colors.ink;
+  int get link =>
+      classic ? current : palette?.mutedForeground ?? theme.colors.muted;
+  int get separator => classic
+      ? (palette?.isDark == true ? 0xffaaaaaa : 0xff808080)
+      : printStyle
+      ? current & 0xffffff | 0x99000000
+      : link;
+  int get dividerWeight => printStyle ? 900 : 400;
+  int weight(bool active) => active
+      ? (classic
+            ? 700
+            : compact
+            ? 400
+            : 600)
+      : (printStyle ? 700 : 400);
+}
+
 enum PaginationStyle { outline, filled, ghost, simple }
 
 enum PaginationSize {
@@ -558,8 +611,10 @@ enum PaginationSize {
 
 /// Exposes the current page to each host’s accessibility tree.
 class PageButton extends Button {
+  final PaginationFace? face;
   final bool current;
   const PageButton({
+    this.face,
     required this.current,
     required super.label,
     required super.semanticLabel,
@@ -653,12 +708,16 @@ class ArcanePagination extends StatelessWidget {
   Widget build(BuildContext context) {
     // Renderer lists control the numbers independently of button styling.
     final simple = _pageNumbers == null && variant == PaginationStyle.simple;
+    final face = variant == PaginationStyle.outline && size == PaginationSize.md
+        ? PaginationFace.resolve(context.theme)
+        : null;
     final ends = !simple && showFirstLast && totalPages > 2;
     Widget go(int n, [String? text, String? name]) {
       final current = text == null && n == currentPage;
       final enabled =
           n >= 1 && n <= totalPages && n != currentPage && onPageChange != null;
       return PageButton(
+        face: face,
         current: current,
         label: text ?? '$n',
         semanticLabel: name ?? text ?? 'Page $n',
@@ -678,11 +737,11 @@ class ArcanePagination extends StatelessWidget {
     }
 
     final count = Text('Page $currentPage of $totalPages');
-    return Wrap(
+    final buttons = Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 4,
-      runSpacing: 4,
+      spacing: face?.gap ?? 4,
+      runSpacing: face?.print == true ? 12 : face?.gap ?? 4,
       children: [
         if (ends) go(1, '«', 'First page'),
         if (showPrevNext)
@@ -692,7 +751,7 @@ class ArcanePagination extends StatelessWidget {
             previousText == '←' ? 'Previous page' : null,
           ),
         for (final page in pageNumbers)
-          page == null ? const Text('…') : go(page),
+          page == null ? face?.ellipsis ?? const Text('…') : go(page),
         if (simple && showPageCount) count,
         if (showPrevNext)
           go(currentPage + 1, nextText, nextText == '→' ? 'Next page' : null),
@@ -700,6 +759,13 @@ class ArcanePagination extends StatelessWidget {
         if (!simple && showPageCount) count,
       ],
     );
+    if (face?.print == true) {
+      return Padding(padding: const EdgeInsets.all(4), child: buttons);
+    }
+    if (face?.modern == true) {
+      return SizedBox(width: double.infinity, child: buttons);
+    }
+    return buttons;
   }
 }
 
@@ -1141,20 +1207,72 @@ class ArcaneForm extends StatelessWidget {
   }
 }
 
+/// An inline action retains the original button's link and form handling.
+class InputGroupButton extends Button {
+  InputGroupButton._(Button button)
+    : super(
+        key: button.key,
+        id: button.id,
+        type: button.type,
+        href: button.href,
+        onNavigate: button.onNavigate,
+        label: button.label,
+        semanticLabel: button.semanticLabel,
+        icon: button.icon,
+        iconPosition: button.iconPosition,
+        onPressed: button.onPressed,
+        pressed: button.pressed,
+        preserveDefaultAction: button.preserveDefaultAction,
+        variant: button.variant,
+        size: button.size,
+        disabled: button.disabled,
+        loading: button.loading,
+        fullWidth: button.fullWidth,
+        truncate: button.truncate,
+        child: button.child,
+      );
+
+  // The original Ascii input group uses 1.65ch instead of 2.4ch.
+  static const paddingX = 15.8941;
+}
+
 class ArcaneInputGroup extends StatelessWidget {
   final List<Widget> children;
   final double gap;
   const ArcaneInputGroup({required this.children, this.gap = 8, super.key});
   @override
-  Widget build(BuildContext context) => ResponsiveBuilder(
-    builder: (_, size) => size == WidthClass.compact
-        ? Collection(gap: gap, children: children)
-        : Row(
-            spacing: gap,
-            children: [
-              for (final child in children)
-                Expanded(key: child.key, child: child),
-            ],
-          ),
-  );
+  Widget build(BuildContext context) {
+    final face = context.theme.fieldFace(ButtonSize.md);
+    if (face != null && children.any((child) => child is TextInput)) {
+      // The input has a preferred width, while its action keeps its own
+      // intrinsic size. Only wrap if the actual controls run out of space.
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        crossAxisAlignment: WrapCrossAlignment.start,
+        children: [
+          for (final child in children)
+            if (child is TextInput)
+              Container(key: child.key, width: face.groupedWidth, child: child)
+            else if (face.ascii &&
+                child is Button &&
+                child.runtimeType == Button)
+              InputGroupButton._(child)
+            else
+              child,
+        ],
+      );
+    }
+    return ResponsiveBuilder(
+      builder: (_, size) => size == WidthClass.compact
+          ? Collection(gap: gap, children: children)
+          : Row(
+              spacing: gap,
+              children: [
+                for (final child in children)
+                  Expanded(key: child.key, child: child),
+              ],
+            ),
+    );
+  }
 }

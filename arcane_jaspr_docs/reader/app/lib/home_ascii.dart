@@ -203,6 +203,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
         : 'PORCELAIN';
     return AsciiFrame(
       style: AsciiFrameStyle.corners,
+      horizontalPadding: 4.8,
       child: Collection(
         gap: 10,
         children: [
@@ -239,7 +240,14 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 20,
                 children: [
-                  const SizedBox(width: 248, child: AsciiHeading('ASCII')),
+                  SizedBox(
+                    width: math.min(672, bounds.maxWidth),
+                    child: AsciiHeading(
+                      'ASCII',
+                      palette: palette,
+                      showcase: true,
+                    ),
+                  ),
                   const AsciiText('A universe made of characters.'),
                   Wrap(
                     spacing: 12,
@@ -687,6 +695,6 @@ const field = AsciiMotionScope(
         ),
       ),
       _relay(),
-    ]);
+    ], fullBleed: true);
   }
 }

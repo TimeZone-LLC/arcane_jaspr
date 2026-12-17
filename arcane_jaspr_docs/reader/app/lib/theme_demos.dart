@@ -20,8 +20,9 @@ Widget _surface(
   BuildContext context,
   ArcaneTheme theme,
   bool dark,
-  List<Widget> children,
-) => ArcaneThemeProvider(
+  List<Widget> children, {
+  bool fullBleed = false,
+}) => ArcaneThemeProvider(
   theme: theme,
   brightness: dark ? Brightness.dark : Brightness.light,
   highContrast: ArcaneThemeProvider.of(context)?.highContrast ?? false,
@@ -31,7 +32,7 @@ Widget _surface(
       fillWidth: true,
       border: false,
       backgroundColor: Color(inner.theme.colors.surface),
-      padding: const EdgeInsets.all(16),
+      padding: fullBleed ? EdgeInsets.zero : const EdgeInsets.all(16),
       child: Collection(children: children),
     ),
   ),

@@ -1,7 +1,7 @@
 shared_widget,flutter_adapter,flutter_showcase,chromium_showcase
 AlertBody,true,true,true
-Align,false,true,true
-ArcaneAccordion,false,true,true
+Align,true,true,true
+ArcaneAccordion,true,true,true
 ArcaneActionSheet,false,true,true
 ArcaneAlert,true,true,true
 ArcaneAlertDialog,false,true,true
@@ -68,7 +68,7 @@ ArcaneHoverCard,true,true,true
 ArcaneImageCard,false,true,true
 ArcaneInfiniteCarousel,true,false,true
 ArcaneInlineHeroBanner,false,true,true
-ArcaneInputGroup,false,true,true
+ArcaneInputGroup,true,true,true
 ArcaneItem,true,false,true
 ArcaneKbd,false,true,true
 ArcaneLoadingSpinner,true,true,true
@@ -135,7 +135,7 @@ AsciiArt,true,true,true
 AsciiDivider,false,true,true
 AsciiField,true,true,true
 AsciiFrame,false,true,true
-AsciiHeading,false,true,true
+AsciiHeading,true,true,true
 AsciiImage,true,true,true
 AsciiMotionScope,false,true,true
 AsciiNebula,false,true,true
@@ -207,6 +207,7 @@ IconButton,true,true,true
 IconButtonMenu,true,true,true
 IconCard,false,true,true
 Image,true,true,true
+InputGroupButton,true,false,true
 KeyValueTable,false,true,true
 LayoutBuilder,true,true,true
 ListMarker,true,true,true
@@ -259,7 +260,7 @@ Spacer,false,true,true
 Stack,true,true,true
 StatCard,false,true,true
 StatCardRow,false,true,true
-StaticTable,false,true,true
+StaticTable,true,true,true
 TestimonialCard,false,true,true
 Text,true,true,true
 TextArea,true,true,true

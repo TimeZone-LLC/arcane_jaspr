@@ -1,0 +1,216 @@
+import 'package:arcane_ui/arcane_ui.dart';
+
+/// Panel and text metrics for the original subtle and accent alerts.
+class AlertFace {
+  final ButtonStyleId style;
+  final ThemePalette p;
+  final ArcaneAlert alert;
+  const AlertFace._(this.style, this.p, this.alert);
+
+  static AlertFace? resolve(ArcaneTheme t, ArcaneAlert alert) {
+    final style = t.controls?.buttonStyle, palette = t.colors.roles;
+    if (style == null ||
+        palette == null ||
+        alert.variant == AlertStyle.outline ||
+        alert.variant == AlertStyle.solid) {
+      return null;
+    }
+    return AlertFace._(style, palette, alert);
+  }
+
+  bool get ascii => style == ButtonStyleId.ascii;
+  bool get classic => style == ButtonStyleId.win95;
+  bool get neon => style == ButtonStyleId.neon;
+  bool get comic => style == ButtonStyleId.neucomic;
+  bool get brutal => style == ButtonStyleId.neubrutalism;
+  bool get bold => comic || brutal;
+  bool get simple =>
+      style == ButtonStyleId.minimalism || style == ButtonStyleId.shadcn;
+  bool get accent => alert.variant == AlertStyle.accent;
+
+  int get tone => switch (alert.color) {
+    ColorVariant.info => ascii ? p.primary : p.info,
+    ColorVariant.success => p.success,
+    ColorVariant.warning => p.warning,
+    ColorVariant.destructive => p.destructive,
+    ColorVariant.primary => p.primary,
+    ColorVariant.secondary => p.mutedForeground,
+  };
+  int get fill => simple && accent ? Color(tone).withAlpha(26).value : p.card;
+  int get border => comic
+      ? (p.isDark ? 0xff111315 : 0xff171717)
+      : brutal
+      ? (p.isDark ? 0xff080808 : 0xff000000)
+      : simple && !accent
+      ? p.border
+      : tone;
+  int get titleInk => ascii
+      ? tone
+      : simple
+      ? p.cardForeground
+      : p.foreground;
+  int get bodyInk => simple || neon ? p.mutedForeground : p.foreground;
+  int get markInk => comic
+      ? 0xff171717
+      : brutal
+      ? 0xff000000
+      : neon
+      ? p.foreground
+      : tone;
+  int get high => p.isDark ? 0xff8e8e8e : 0xffffffff;
+  int get low => p.isDark ? 0xff1c1c1c : 0xff808080;
+  int get middle => p.isDark ? 0xff646464 : 0xffdfdfdf;
+  double get shadow => brutal ? (p.isDark ? 3 : 5) : 0;
+  double get radius => style == ButtonStyleId.shadcn
+      ? 8
+      : neon
+      ? 4
+      : 0;
+  double get stroke => ascii || classic
+      ? 0
+      : brutal
+      ? 4
+      : simple && !accent
+      ? 1
+      : 2;
+  double get x => ascii
+      ? 25.6
+      : bold
+      ? 18
+      : 16;
+  double get y => ascii
+      ? 25.6
+      : classic
+      ? 14.4
+      : simple
+      ? 12
+      : 16;
+  double get gap => ascii ? 16 : 12;
+  double get titleGap => simple
+      ? 2
+      : bold
+      ? 4
+      : 0;
+  double get titleSize => simple
+      ? 14
+      : comic
+      ? 14.4
+      : 16;
+  double get bodySize => simple || bold ? 14 : 16;
+  double get titleHeight => simple
+      ? 20 / 14
+      : comic
+      ? 1.4
+      : brutal
+      ? 1.1
+      : 1.6;
+  double get bodyHeight => simple
+      ? 20 / 14
+      : comic
+      ? 1.55
+      : brutal
+      ? 1.5
+      : 1.6;
+  double get tracking => simple
+      ? -.14
+      : brutal
+      ? -.16
+      : 0;
+  int get titleWeight => simple
+      ? 500
+      : brutal
+      ? 900
+      : 700;
+  String get font => ascii
+      ? 'ArcaneMono'
+      : classic && !p.isDark
+      ? 'Pixelated MS Sans Serif'
+      : 'Akzidenz-GroteskPro';
+  String get titleFont => brutal ? 'Space Grotesk' : font;
+  double get markSize => comic
+      ? 26
+      : brutal
+      ? 24
+      : simple
+      ? 16
+      : 32;
+  double get markTop => simple
+      ? 2
+      : bold
+      ? 1
+      : 0;
+  String? get symbol => alert.icon != null || simple || classic
+      ? null
+      : switch (alert.color) {
+          ColorVariant.success => neon ? 'ok' : '✓',
+          ColorVariant.destructive => '×',
+          ColorVariant.warning => '!',
+          _ => bold ? 'ℹ\uFE0E' : 'i',
+        };
+
+  Widget get glyph {
+    if (classic &&
+        alert.icon == null &&
+        (alert.color == ColorVariant.success ||
+            alert.color == ColorVariant.info)) {
+      return _classicMark(alert.color == ColorVariant.success);
+    }
+    return alert.mark!.sized(
+      simple
+          ? IconSize.sm
+          : bold
+          ? IconSize.md
+          : IconSize.xl,
+    );
+  }
+
+  // Win95 message glyphs use a stepped 16-unit disk at double scale.
+  static Widget _classicMark(bool success) {
+    Widget rect(double x, double y, double width, double height, int color) =>
+        Positioned(
+          left: x * 2,
+          top: y * 2,
+          width: width * 2,
+          height: height * 2,
+          child: Container(
+            width: double.infinity,
+            height: double.infinity,
+            color: Color(color),
+          ),
+        );
+    Iterable<Widget> disk(int color, double inset) sync* {
+      final scale = (16 - inset * 2) / 16;
+      for (final (x, y) in const [(0, 5), (1, 3), (2, 2), (3, 1), (5, 0)]) {
+        yield rect(
+          x * scale + inset,
+          y * scale + inset,
+          (16 - 2 * x) * scale,
+          (16 - 2 * y) * scale,
+          color,
+        );
+      }
+    }
+
+    const white = 0xffffffff;
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: Stack(
+        children: [
+          ...disk(0xff101010, 0),
+          ...disk(success ? 0xff008040 : 0xff1242ba, 1),
+          if (success) ...[
+            for (int i = 0; i < 5; i++) rect(2.5 + i, 7.5 + i, 2, 2, white),
+            for (int i = 0; i < 7; i++)
+              rect(6.0 + i, 11.0 - i * 1.2, 2, 2, white),
+          ] else ...[
+            rect(7, 3, 2, 2, white),
+            rect(6, 6, 3, 1, white),
+            rect(7, 7, 2, 5, white),
+            rect(6, 12, 4, 1, white),
+          ],
+        ],
+      ),
+    );
+  }
+}

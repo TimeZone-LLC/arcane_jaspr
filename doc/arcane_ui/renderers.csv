@@ -207,6 +207,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "IconButtonMenu","StatelessWidget","StatelessWidget"
 "IconCard","StatelessWidget","StatelessWidget"
 "Image","Image","Image"
+"InputGroupButton","InputGroupButton","Button"
 "KeyValueTable","KeyValueTable","KeyValueTable"
 "LayoutBuilder","LayoutBuilder","LayoutBuilder"
 "ListMarker","ListMarker","ListMarker"

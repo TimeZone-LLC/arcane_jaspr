@@ -40,4 +40,68 @@ void main() {
     expect(editor, findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('themed accordions and standalone panels toggle independently', (
+    tester,
+  ) async {
+    for (final style in a.ButtonStyleId.values) {
+      final theme = a.ArcaneTheme(
+        style.name,
+        columns: a.ArcaneTheme.grid,
+        controls: a.ControlConfig(buttonStyle: style),
+        colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff059669)),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: theme,
+            child: a.Collection(
+              key: a.ValueKey(style),
+              children: const [
+                a.ArcaneAccordion(
+                  items: [
+                    a.ArcaneAccordionItem(
+                      title: 'One',
+                      content: 'First',
+                      defaultOpen: true,
+                    ),
+                    a.ArcaneAccordionItem(title: 'Two', content: 'Second'),
+                  ],
+                ),
+                a.Center(
+                  child: a.ArcaneDisclosure(
+                    summary: a.Text('Panel'),
+                    child: a.Text('Standalone'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsOneWidget);
+      final trigger = find.widgetWithText(f.TextButton, 'Two');
+      expect(
+        tester.getSize(trigger).height,
+        closeTo(switch (style) {
+          a.ButtonStyleId.win95 => 33.6,
+          a.ButtonStyleId.ascii || a.ButtonStyleId.neon => 61.6,
+          a.ButtonStyleId.neucomic => 58,
+          _ => 52,
+        }, 1.2),
+        reason: style.name,
+      );
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      expect(find.text('First'), findsNothing);
+      expect(find.text('Second'), findsOneWidget);
+      final panel = find.widgetWithText(f.TextButton, 'Panel');
+      expect(tester.getSize(panel).width, lessThan(400));
+      await tester.tap(panel);
+      await tester.pumpAndSettle();
+      expect(find.text('Standalone'), findsOneWidget);
+      expect(find.text('Second'), findsOneWidget);
+    }
+  });
 }

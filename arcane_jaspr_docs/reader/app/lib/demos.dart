@@ -65,7 +65,7 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
       search: '',
       result: '',
     ), (state, change) => _inputGroupExample(state, change, _snippets.keys)),
-    'input-otp' => edit('123456', _inputOtpExample),
+    'input-otp' => edit('123456'.split(''), _inputOtpExample),
     'item' => _itemExample(onNavigate),
     'kbd' => _kbdExample(),
     'menubar' => _menubarExample(),

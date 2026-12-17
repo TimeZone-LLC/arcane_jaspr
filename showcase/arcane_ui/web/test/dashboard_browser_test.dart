@@ -309,6 +309,41 @@ Future<void> Function(double, double, double) _viewport() {
 }
 
 void main() {
+  testClient('ASCII search action stays compact and activates once', (
+    tester,
+  ) async {
+    var presses = 0;
+    final theme = ArcaneTheme(
+      'Search',
+      columns: ArcaneTheme.grid,
+      colors: Palette.fromSeed(const ThemeSeed(primary: 0xff006b80)),
+      controls: const ControlConfig(buttonStyle: ButtonStyleId.ascii),
+    );
+    tester.pumpComponent(
+      ArcaneApp(
+        services: memoryServices(),
+        child: Theme(
+          data: theme,
+          child: ArcaneInputGroup(
+            children: [
+              const TextInput(placeholder: 'Search', fullWidth: true),
+              Button.primary(label: 'Go', onPressed: () => presses++),
+            ],
+          ),
+        ),
+      ),
+    );
+    await pumpEventQueue();
+    final button = BrowserDriver().button('Go');
+    final style = web.window.getComputedStyle(button);
+    expect(
+      double.parse(style.paddingLeft.replaceAll('px', '')),
+      closeTo(15.9, .1),
+    );
+    button.click();
+    await pumpEventQueue();
+    expect(presses, 1);
+  });
   testClient(
     'catalogue checkboxes and switches reflect accepted changes only',
     (tester) async {
@@ -5431,6 +5466,11 @@ void main() {
       ArcaneApp(services: memoryServices(), child: const Showcase()),
     );
     await pumpEventQueue();
-    await dashboardScenario(BrowserDriver());
+    final driver = BrowserDriver();
+    // The scenario starts in light mode even on a dark desktop.
+    if (web.window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      await driver.press('Light mode');
+    }
+    await dashboardScenario(driver);
   });
 }

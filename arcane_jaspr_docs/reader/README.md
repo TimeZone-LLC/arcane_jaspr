@@ -85,11 +85,17 @@ node home.cjs --webkit http://127.0.0.1:19848/reader/
 To compare the original controls with the shared reader across seven stylesheets, serve the combined archive on port 19848. Run these checks from `reader/test/`. Each command also accepts the original site and reader URLs as its first two arguments.
 
 ```sh
-for control in button selection choice field grid; do
+for control in button selection choice field grid component; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
+node lettering.cjs
+node lettering.cjs --dark
 ```
+
+The lettering test compares the eight rows and five colors of the ASCII heading with the original at 1440, 375 and 320 pixels. It checks the font and rendered dimensions in each layout.
+
+The component comparison covers pagination, breadcrumbs, alerts, accordions, collapsible panels, badges, keyboard shortcuts, grouped fields and one-time codes. It checks the original dimensions and exercises navigation, disclosure and search actions. Set `ARCANE_COMPONENT_CAPTURES` to save the paired screenshots.
 
 The grid comparison checks both tables, avatar groups and calendars. It compares example bounds, cell text, type and padding, then exercises the date selection and month controls. Set `ARCANE_GRID_CAPTURES` to a directory to save matched screenshots of each original and reader sample.
 

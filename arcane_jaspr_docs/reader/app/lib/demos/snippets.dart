@@ -71,7 +71,8 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'aspect-ratio': r'''Widget aspectRatioExample() => const ArcaneAspectRatio.video(
+  'aspect-ratio':
+      r'''Widget aspectRatioExample() => const ArcaneAspectRatio.video(
   child: Card(fillWidth: true, child: Center(child: Text('16:9 container'))),
 );''',
   'avatar': r'''Widget avatarExample() => const ArcaneAvatarGroup.toRight(
@@ -155,7 +156,8 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'calendar': r'''Widget calendarExample(DateTime day, ValueChanged<DateTime> select) =>
+  'calendar':
+      r'''Widget calendarExample(DateTime day, ValueChanged<DateTime> select) =>
     ArcaneCalendar(selected: day, onSelect: select);''',
   'card': r'''Widget cardExample() => const Card.elevated(
   children: [
@@ -251,7 +253,8 @@ const _snippets = <String, String>{
       },
       label: 'Framework',
     );''',
-  'command': r'''Widget commandExample(bool open, ValueChanged<bool> show) => Column(
+  'command':
+      r'''Widget commandExample(bool open, ValueChanged<bool> show) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
     Button.secondary(label: 'Open command', onPressed: () => show(true)),
@@ -369,7 +372,8 @@ const _snippets = <String, String>{
   value: ArcaneDirectionValue.rtl,
   children: [Text('Right-to-left direction preview')],
 );''',
-  'drawer': r'''Widget drawerExample(bool open, ValueChanged<bool> show) => Column(
+  'drawer':
+      r'''Widget drawerExample(bool open, ValueChanged<bool> show) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
     Button.secondary(label: 'Open drawer', onPressed: () => show(true)),
@@ -471,7 +475,8 @@ const _snippets = <String, String>{
           onPressed: () => create(true),
         ),
       );''',
-  'field': r'''Widget fieldExample(String email, ValueChanged<String> setEmail) {
+  'field':
+      r'''Widget fieldExample(String email, ValueChanged<String> setEmail) {
   final invalid = email.isNotEmpty && !email.contains('@');
   return ArcaneFieldGroup(
     children: [
@@ -549,8 +554,10 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'input-otp': r'''Widget inputOtpExample(String digits, ValueChanged<String> change) =>
-    ArcaneOtpInput.sixDigit(value: digits, onChanged: change);''',
+  'input-otp': r'''Widget inputOtpExample(
+  List<String> digits,
+  ValueChanged<List<String>> change,
+) => ArcaneOtpInput.indexed(digits: digits, onDigitsChanged: change);''',
   'item': r'''Widget itemExample(ValueChanged<Uri>? onNavigate) => ArcaneItem(
   href: '#/jaspr/docs',
   onNavigate: onNavigate,
@@ -581,7 +588,8 @@ const _snippets = <String, String>{
     ],
   );
 }''',
-  'navigation-menu': r'''Widget navigationMenuExample() => const ArcaneNavDropdown(
+  'navigation-menu':
+      r'''Widget navigationMenuExample() => const ArcaneNavDropdown(
   label: 'Products',
   width: 280,
   content: ArcaneBox(
@@ -592,7 +600,8 @@ const _snippets = <String, String>{
     ),
   ),
 );''',
-  'pagination': r'''Widget paginationExample(int page, ValueChanged<int> turn) =>
+  'pagination':
+      r'''Widget paginationExample(int page, ValueChanged<int> turn) =>
     ArcanePagination(currentPage: page, totalPages: 8, onPageChange: turn);''',
   'popover': r'''Widget popoverExample(bool open, ValueChanged<bool> show) => ArcanePopover(
   isOpen: open,
@@ -629,7 +638,8 @@ const _snippets = <String, String>{
         ],
       ),
     );''',
-  'radio-group': r'''Widget radioGroupExample(String plan, ValueChanged<String> change) =>
+  'radio-group':
+      r'''Widget radioGroupExample(String plan, ValueChanged<String> change) =>
     ArcaneRadioGroup<String>(
       value: plan,
       options: const [
@@ -671,7 +681,8 @@ const _snippets = <String, String>{
   onChanged: change,
 );''',
   'separator': r'''Widget separatorExample() => const ArcaneSeparator.withLabel(label: 'OR');''',
-  'sheet': r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Column(
+  'sheet':
+      r'''Widget sheetExample(bool open, ValueChanged<bool> show) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
     Button.secondary(label: 'Open sheet', onPressed: () => show(true)),
@@ -694,7 +705,8 @@ const _snippets = <String, String>{
   ],
 );''',
   'skeleton': r'''Widget skeletonExample() => const ArcaneSkeletonCard();''',
-  'slider': r'''Widget sliderExample(double volume, ValueChanged<double> change) =>
+  'slider':
+      r'''Widget sliderExample(double volume, ValueChanged<double> change) =>
     ArcaneSlider(label: 'Volume', value: volume, onChanged: change);''',
   'sonner': r'''Widget sonnerExample(ToastManager manager) => Column(
   mainAxisSize: MainAxisSize.min,
@@ -783,7 +795,8 @@ const _snippets = <String, String>{
     ArcaneTabItem(label: 'Billing', content: Text('Billing tab content')),
   ],
 );''',
-  'textarea': r'''Widget textareaExample(String message, ValueChanged<String> change) =>
+  'textarea':
+      r'''Widget textareaExample(String message, ValueChanged<String> change) =>
     TextArea(
       label: 'Message',
       placeholder: 'Type your message',
@@ -791,10 +804,10 @@ const _snippets = <String, String>{
       value: message,
       onChanged: change,
     );''',
-  'toggle': r'''Widget toggleExample(bool bold, ValueChanged<bool> change) =>
-    Center(
-      child: ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change),
-    );''',
+  'toggle':
+      r'''Widget toggleExample(bool bold, ValueChanged<bool> change) => Center(
+  child: ArcaneToggleButton(value: bold, label: 'Bold', onChanged: change),
+);''',
   'toggle-group': r'''Widget toggleGroupExample(String alignment, ValueChanged<String> change) =>
     Center(
       child: ArcaneToggleGroup(
@@ -1085,7 +1098,8 @@ const _snippets = <String, String>{
     ],
   ),
 );''',
-  'slot-counter': r'''Widget slotCounterExample(bool running, ValueChanged<bool> change) =>
+  'slot-counter':
+      r'''Widget slotCounterExample(bool running, ValueChanged<bool> change) =>
     Collection(
       children: [
         ArcaneSlotCounter(
@@ -1128,7 +1142,8 @@ const _snippets = <String, String>{
         ),
       ],
     );''',
-  'scroll-rail': r'''Widget scrollRailExample(int section, ValueChanged<int> change) =>
+  'scroll-rail':
+      r'''Widget scrollRailExample(int section, ValueChanged<int> change) =>
     ArcaneScrollRailLayout(
       railWidth: 140,
       rail: ArcaneScrollArea.vertical(
@@ -1179,7 +1194,8 @@ const _snippets = <String, String>{
   ctaText: 'Select library',
   onTap: () => change(!open),
 );''',
-  'pricing-card': r'''Widget pricingCardExample(bool selected, ValueChanged<bool> change) =>
+  'pricing-card':
+      r'''Widget pricingCardExample(bool selected, ValueChanged<bool> change) =>
     PricingCard(
       title: 'Example plan',
       subtitle: 'A specimen, not a purchasable offer.',
@@ -1203,13 +1219,15 @@ const _snippets = <String, String>{
     ),
   ],
 );''',
-  'testimonial-card': r'''Widget testimonialCardExample() => const TestimonialCard(
+  'testimonial-card':
+      r'''Widget testimonialCardExample() => const TestimonialCard(
   quote: 'A sample quotation to inspect the typography, rating, and author layout.',
   authorName: 'Example author',
   authorTitle: 'Component specimen',
   rating: 4,
 );''',
-  'flexi-cards': r'''Widget flexiCardsExample(String choice, ValueChanged<String> change) {
+  'flexi-cards':
+      r'''Widget flexiCardsExample(String choice, ValueChanged<String> change) {
   final items = [
     FlexiCardItem(
       icon: ArcaneIcon.box(),
@@ -1256,7 +1274,8 @@ const _snippets = <String, String>{
     Text('Large space'),
   ],
 );''',
-  'gallery': r'''Widget galleryExample(String choice, ValueChanged<String> change) =>
+  'gallery':
+      r'''Widget galleryExample(String choice, ValueChanged<String> change) =>
     Collection(
       children: [
         ArcaneGallery(
@@ -1988,12 +2007,14 @@ ArcaneSpecRow(label: 'Storage', value: '128 GB')''',
   'pricing-card': r'''PricingCard(title: 'Example plan', price: '$12', features: ['One workspace'], onButtonClick: selectPlan)''',
   'stat-card': r'''StatCard(label: 'Completed tasks', value: '128', trend: '+12', description: 'Example dataset')''',
   'testimonial-card': r'''TestimonialCard(quote: 'Sample quote for testing type and spacing.', authorName: 'Example author', rating: 4)''',
-  'flexi-cards': r'''import 'package:arcane_jaspr/component/card/flexi_cards.dart';
+  'flexi-cards':
+      r'''import 'package:arcane_jaspr/component/card/flexi_cards.dart';
 
 ArcaneFlexiCards(items: items)
 ArcaneFlexiCardsSimple(items: items)''',
   'flow': r'''Wrap(spacing: 12, runSpacing: 12, children: controls)''',
-  'gutter': r'''Column(children: [Text('Before'), Gutter.large(), Text('After')])''',
+  'gutter':
+      r'''Column(children: [Text('Before'), Gutter.large(), Text('After')])''',
   'gallery': r'''ArcaneGallery(ariaLabel: 'Type studies', tiles: tiles, draggableTiles: true)''',
   'native-select': r'''ArcaneNativeSelect(label: 'Environment', value: value, options: options, onChanged: setValue)''',
   'check-list': r'''ArcaneCheckList(items: ['Keyboard access', 'Light and dark', 'Reduced motion'])''',

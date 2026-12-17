@@ -67,6 +67,69 @@ class FieldFace {
         };
   }
 
+  /// Intrinsic width of a single-line editor next to an action.
+  double get groupedWidth => switch (style) {
+    ButtonStyleId.ascii => 247,
+    ButtonStyleId.minimalism => 200,
+    ButtonStyleId.win95 => _dark ? 150 : 167,
+    ButtonStyleId.neucomic => 204,
+    ButtonStyleId.neubrutalism => 175,
+    ButtonStyleId.shadcn || ButtonStyleId.neon => 154,
+  };
+
+  // Indexed verification inputs have their own pitch, independent of the
+  // width and padding of a normal text editor.
+  double get digitWidth => switch (style) {
+    ButtonStyleId.ascii => 24,
+    ButtonStyleId.win95 => 27.2,
+    ButtonStyleId.neon => 44,
+    ButtonStyleId.neucomic || ButtonStyleId.neubrutalism => 52,
+    ButtonStyleId.minimalism || ButtonStyleId.shadcn => 36,
+  };
+  double get digitHeight => ascii
+      ? 44
+      : classic
+      ? 32
+      : neon
+      ? 40
+      : digitWidth;
+  double get digitGap => switch (style) {
+    ButtonStyleId.ascii => 5.78,
+    ButtonStyleId.win95 => 4.8,
+    ButtonStyleId.neon => 0,
+    ButtonStyleId.neucomic || ButtonStyleId.neubrutalism => 10,
+    ButtonStyleId.minimalism || ButtonStyleId.shadcn => 8,
+  };
+  double get digitSize => classic ? 17.6 : fontSize;
+  String get digitFont => brutal ? 'Hack' : font;
+  double digitOffset(bool filled) => brutal && filled ? 2 : 0;
+  int get hintWeight => !multiline && brutal
+      ? 500
+      : comic
+      ? 400
+      : weight;
+  int get digitWeight => ascii
+      ? 400
+      : classic
+      ? 700
+      : brutal
+      ? 800
+      : neon
+      ? 600
+      : 500;
+  int digitFill(bool filled) {
+    if (ascii) return 0;
+    if (comic) return filled ? palette.muted : palette.card;
+    if (brutal && filled) return palette.primary;
+    return fill;
+  }
+
+  int digitInk(bool filled) => ascii
+      ? palette.primary
+      : brutal && filled
+      ? palette.primaryForeground
+      : ink;
+
   double get paddingX {
     if (ascii) return multiline || select ? 9.6328125 : 6.4;
     if (classic) {

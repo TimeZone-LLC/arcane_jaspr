@@ -10,6 +10,7 @@ h.Component _otpSlots(
   final control = _Control(scope, fallback, config.error);
   final disabled = control.disabled || config.disabled;
   final size = a.ComponentSize.values.byName(config.size.name).buttonSize;
+  final face = size == a.ButtonSize.md ? theme.fieldFace(size) : null;
   final width = math.max(44.0, theme.controlHeight(size));
 
   void focus(web.HTMLInputElement field, int index) {
@@ -55,11 +56,37 @@ h.Component _otpSlots(
               if (config.readOnly) 'readonly': '',
             },
             css: {
-              ..._controlStyle(theme, size),
               'text-align': 'center',
-              'width': 'max(${_px(width)}, 2em)',
-              'min-height': _px(width),
-              'padding-inline': '2px',
+              if (face == null) ...{
+                ..._controlStyle(theme, size),
+                'width': 'max(${_px(width)}, 2em)',
+                'min-height': _px(width),
+                'padding-inline': '2px',
+              } else ...{
+                ..._fieldStyle(face),
+                'display': 'block',
+                'box-sizing': 'border-box',
+                'width': 'max(${_px(face.digitWidth)}, 1.5em)',
+                'min-height': 'max(${_px(face.digitHeight)}, 1.5em)',
+                'height': _px(face.digitHeight),
+                'padding': '0',
+                'font-family': _family(face.digitFont),
+                'font-size': '${face.digitSize / 16}rem',
+                'font-weight': '${face.digitWeight}',
+                if (face.brutal || face.classic) 'line-height': 'normal',
+                if (face.ascii) 'line-height': '1.6',
+                'color': _color(face.digitInk(slots.values[i].isNotEmpty)),
+                'background': _color(
+                  face.digitFill(slots.values[i].isNotEmpty),
+                ),
+                if (face.brutal && slots.values[i].isNotEmpty) ...{
+                  'translate':
+                      '${_px(face.digitOffset(true))} ${_px(face.digitOffset(true))}',
+                  '--field-edge': _color(face.shadowColor),
+                  '--field-active': _color(face.shadowColor),
+                },
+                if (face.ascii) 'text-decoration': 'underline',
+              },
             },
             events: {
               'focus': (e) => (e.target as web.HTMLInputElement).select(),
@@ -127,13 +154,14 @@ h.Component _otpSlots(
       'div',
       attrs: {
         'data-code-fields': '',
+        if (face != null) 'data-field': face.style.name,
         'role': 'group',
         'aria-label': config.label ?? scope?.label?.text ?? 'Verification code',
       },
       css: {
         'display': 'flex',
         'flex-wrap': 'wrap',
-        'gap': '6px',
+        'gap': _px(face?.digitGap ?? 6),
         'align-items': 'center',
       },
       children: [
