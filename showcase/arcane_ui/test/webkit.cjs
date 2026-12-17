@@ -150,17 +150,23 @@ async function run() {
     const orbit=page.locator('.au-orbit')
     await orbit.scrollIntoViewIfNeeded()
     assert.equal(await orbit.locator('.au-track').count(),3)
-    const cycle=await orbit.evaluate(el=>{
+    const measureCycle=()=>orbit.evaluate(el=>{
       const panel=el.parentElement.parentElement.getBoundingClientRect()
       const box=el.getBoundingClientRect()
       const labels=[...el.querySelectorAll('.au-track')].map(n=>n.getBoundingClientRect())
       return {fits:box.left>=panel.left-1 && box.right<=panel.right+1 &&
-        el.scrollWidth<=el.clientWidth+1 && labels.every(r=>r.left>=box.left-1 && r.right<=box.right+1),
+        el.scrollWidth<=el.clientWidth+1 && labels.every(r=>
+          r.left>=box.left-1 && r.right<=box.right+1 && r.top>=box.top-1 && r.bottom<=box.bottom+1),
         separate:labels.every((r,i)=>labels.every((t,j)=>i===j || r.right<=t.left || t.right<=r.left || r.bottom<=t.top || t.bottom<=r.top))}
     })
-    assert.deepEqual(cycle,{fits:true,separate:true})
+    assert.deepEqual(await measureCycle(),{fits:true,separate:true})
+    // Exercise taller font metrics even on systems with compact defaults.
+    const tall=await page.addStyleTag({content:'.au-track{min-height:1.75rem}'})
+    assert.deepEqual(await measureCycle(),{fits:true,separate:true})
     await button('Rotate steps').tap()
     assert.equal(await button('Rotate steps').getAttribute('aria-pressed'),'true')
+    assert.deepEqual(await measureCycle(),{fits:true,separate:true})
+    await tall.evaluate(el=>el.remove())
     await button('Review cycle').tap()
     await link.tap()
     await completed.waitFor()

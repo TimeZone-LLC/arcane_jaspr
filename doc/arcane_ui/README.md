@@ -48,6 +48,8 @@ Widget notesScreen(String name, ValueChanged<String> rename, VoidCallback add) =
 
 ## Move a screen
 
+The inventory counts individual declarations and constructors. The entries marked **native implementation** cover renderer contracts, renderer collections and `JasprAuthService`. For example, you can use a shared button on both hosts even though a custom `ButtonRendererContract` still needs a port. Start with the shared control in [the renderer table](renderers.csv). Move colors and spacing into the theme and use a [platform slot](#extend-an-application) for custom host rendering. For authentication, keep the existing service in the web host and supply [an AuthSource](#account-state-and-guarded-screens) on each host.
+
 1. Start with a copy in the shared app. Keep the original application runnable. Inspect [public symbols](compatibility.csv) and [browser imports](browser.csv). Compare the [constructor parameters](constructors.csv) for removed arguments, newly required arguments, type differences and changed defaults. Positional arguments are numbered from 1. The [renderer list](renderers.csv) maps each shared widget to the branch that handles it in each adapter. A matching name or dispatch branch still needs an interaction review.
 2. Resolve the app with `dart pub get`. For conversions that inspect original constructor arguments, the analyzer also needs a resolved Arcane Jaspr dependency in the source project or the framework checkout.
 3. Run `dart "$cli" migrate app/lib` to preview the directory together, including parts and re-exports. Use `dart "$cli" migrate app/lib/screen.dart` for a single file. Review the proposed source and diagnostics. Repeat with `--write` to apply a proposal that has passed analysis. The tool checks relative imports in a resolved app. Without an app context the checkout preview uses the shared package and cannot resolve application-specific imports.
@@ -1064,7 +1066,7 @@ const metrics = ArcaneSlotCounterRow(
 
 ### Minimalism
 
-Open Gallery → Review cycle. Select Rotate steps to start the orbit. Move the pointer over the diagram to pause it, or focus an interactive child with the keyboard. The labels stay upright. Select Rotate steps again to stop. Motion preferences take precedence over the toggle.
+Open Gallery → Review cycle. Select Rotate steps to start the orbit. Move the pointer over the diagram to pause it, or focus an interactive child with the keyboard. The labels stay upright. Select Rotate steps again to stop. Motion preferences take precedence over the toggle. On the web, static labels stack when the diagram is at most 11 rem wide. This keeps the steps readable with enlarged text. Decorative points stay on the rings.
 
 ```dart
 import 'package:arcane_ui/arcane_ui.dart';
