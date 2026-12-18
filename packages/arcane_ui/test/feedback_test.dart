@@ -1,7 +1,45 @@
+import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('Win95 checkmark has two strokes that join inside the disk', () {
+    final theme = ArcaneTheme(
+      'classic',
+      columns: ArcaneTheme.grid,
+      controls: const ControlConfig(buttonStyle: ButtonStyleId.win95),
+      colors: Palette.fromSeed(const ThemeSeed(primary: 0xff2563eb)),
+    );
+    final face = AlertFace.resolve(
+      theme,
+      const ArcaneAlert.success(title: 'Published'),
+    )!;
+    final glyph = face.glyph as SizedBox;
+    expect((glyph.width, glyph.height), (32, 32));
+    final marks = (glyph.child as Stack).children.cast<Positioned>();
+    final white = <(int, int)>{};
+    for (final mark in marks) {
+      final left = mark.left!, top = mark.top!;
+      final right = left + mark.width!, bottom = top + mark.height!;
+      for (final edge in [left, top, right, bottom]) {
+        expect(edge, inInclusiveRange(0, 32));
+        expect(edge, edge.roundToDouble());
+      }
+      if ((mark.child as Container).color!.value != 0xffffffff) continue;
+      for (var y = top.toInt(); y < bottom; y++) {
+        for (var x = left.toInt(); x < right; x++) {
+          white.add((x, y));
+        }
+      }
+    }
+    // Tip, two separate arms, and the base of the check.
+    expect(white, containsAll([(24, 6), (8, 12), (22, 12), (14, 24)]));
+    expect(white, isNot(contains((14, 12))));
+    for (var x = 6; x <= 20; x++) {
+      expect(white, contains((x, 17)));
+    }
+  });
+
   test(
     'keyboard shortcuts retain literal plus keys and readable separators',
     () {

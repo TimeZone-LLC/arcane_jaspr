@@ -51,7 +51,9 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .arcane-ui div>a[data-arcane-control=card]>span{display:block!important}
 .arcane-ui span>a[data-arcane-control=card]>span{display:inline!important}
 .arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
-.arcane-ui .scroll-area{overscroll-behavior:contain}
+/* Contain the reader panes. Nested previews must allow scrolling the article
+   when their contents fit, including horizontal groups of initials. */
+.arcane-ui .scroll-area:not(.scroll-area .scroll-area){overscroll-behavior:contain}
 .arcane-ui :is(h1,h2,h3,h4,p){margin:0}
 .arcane-ui :is(button,a):focus-visible{outline-offset:-3px}
 '''),

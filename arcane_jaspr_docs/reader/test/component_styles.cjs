@@ -159,6 +159,29 @@ async function run() {
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
         })))
         const name = [id,theme,colorScheme].join('-')
+        if (theme === 'neon' && id === 'accordion') {
+          const frames = await Promise.all(pair.map((el,i)=>el.evaluate((root,reader)=>{
+            const box = reader ? root.firstElementChild : root
+            const icons = box.querySelectorAll(reader ? '[data-disclosure-icon] > span' : '.faq-chevron i')
+            return [getComputedStyle(box).borderRadius,...Array.from(icons,icon=>
+              icon.getBoundingClientRect().top-icon.parentElement.getBoundingClientRect().top)]
+          },i)))
+          assert.equal(frames[0].length,3,name+' two FAQ markers')
+          assert.deepEqual(frames[1],frames[0],name+' corners and icon baselines')
+        }
+        if (id === 'alert' && ['neucomic','neubrutalism'].includes(theme)) {
+          const marks = await Promise.all(pair.map(el=>el.evaluate(root=>
+            [...root.querySelectorAll('*')].filter(node=>/^[ℹ✓]\uFE0E?$/.test(node.textContent))
+              .map(node=>getComputedStyle(node).lineHeight))))
+          assert.equal(marks[0].length,2,name+' information and success icons')
+          assert.deepEqual(marks[1],marks[0],name+' icon line heights')
+        }
+        if (id === 'menubar' && theme === 'shadcn') {
+          const shadows = await Promise.all(pair.map((el,i)=>el.evaluate((root,reader)=>
+            getComputedStyle(reader ? root.firstElementChild : root).boxShadow,i)))
+          assert.notEqual(shadows[0],'none',name+' source shadow')
+          assert.equal(shadows[1],shadows[0],name+' menu shadow')
+        }
         if (theme === 'ascii' && ['card','aspect-ratio','carousel','resizable'].includes(id)) {
           const corners = await Promise.all(pair.map(el=>el.evaluate(n=>
             [...n.querySelectorAll('.ascii-south,[data-edge=bottom]')]

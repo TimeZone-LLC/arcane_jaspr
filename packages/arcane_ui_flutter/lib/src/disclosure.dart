@@ -23,7 +23,10 @@ Widget styledDisclosureTrigger(
       child: Container(
         width: face.intrinsicMarker ? null : face.iconWidth,
         height: face.intrinsicMarker ? null : face.iconHeight,
-        alignment: Alignment.center,
+        alignment: face.iconTopInset > 0
+            ? Alignment.topCenter
+            : Alignment.center,
+        padding: EdgeInsets.only(top: face.iconTopInset),
         decoration: BoxDecoration(
           border: face.bevel ? Border.all(color: low) : null,
           borderRadius: face.comic ? BorderRadius.circular(13) : null,

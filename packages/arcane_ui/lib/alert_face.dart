@@ -139,6 +139,12 @@ class AlertFace {
       : bold
       ? 1
       : 0;
+  double get markLineHeight => switch (style) {
+    ButtonStyleId.neon => 1.6,
+    ButtonStyleId.neucomic => 1.5,
+    ButtonStyleId.neubrutalism => 1.7,
+    _ => 1,
+  };
   String? get symbol => alert.icon != null || simple || classic
       ? null
       : switch (alert.color) {
@@ -153,7 +159,7 @@ class AlertFace {
         alert.icon == null &&
         (alert.color == ColorVariant.success ||
             alert.color == ColorVariant.info)) {
-      return _classicMark(alert.color == ColorVariant.success);
+      return alert.color == ColorVariant.success ? _success : _info;
     }
     return alert.mark!.sized(
       simple
@@ -163,6 +169,9 @@ class AlertFace {
           : IconSize.xl,
     );
   }
+
+  static final _success = _classicMark(true);
+  static final _info = _classicMark(false);
 
   // Win95 message glyphs use a stepped 16-unit disk at double scale.
   static Widget _classicMark(bool success) {
@@ -180,18 +189,43 @@ class AlertFace {
         );
     Iterable<Widget> disk(int color, double inset) sync* {
       final scale = (16 - inset * 2) / 16;
+      // Snap each edge in the glyph's own 32px grid, before the alert is
+      // placed at a fractional page offset. The source SVG uses crispEdges.
+      double edge(int n) => ((n * scale + inset) * 2).round() / 2;
       for (final (x, y) in const [(0, 5), (1, 3), (2, 2), (3, 1), (5, 0)]) {
         yield rect(
-          x * scale + inset,
-          y * scale + inset,
-          (16 - 2 * x) * scale,
-          (16 - 2 * y) * scale,
+          edge(x),
+          edge(y),
+          edge(16 - x) - edge(x),
+          edge(16 - y) - edge(y),
           color,
         );
       }
     }
 
     const white = 0xffffffff;
+    // Fill the original Win95 check path at the center of each pixel row.
+    // Both edges of each stroke stay aligned at the join, even on HiDPI.
+    Iterable<Widget> check() sync* {
+      const points = [(2, 8), (4, 6), (7, 9), (12, 3), (14, 5), (7, 13)];
+      for (var row = 6; row < 26; row++) {
+        final y = (row + .5) / 2;
+        final intersections = <int>[];
+        for (var i = 0; i < points.length; i++) {
+          final (x1, y1) = points[i];
+          final (x2, y2) = points[(i + 1) % points.length];
+          if ((y1 > y) == (y2 > y)) continue;
+          final x = x1 + (x2 - x1) * (y - y1) / (y2 - y1);
+          intersections.add((2 * x).round());
+        }
+        intersections.sort();
+        for (var i = 0; i < intersections.length; i += 2) {
+          final left = intersections[i], right = intersections[i + 1];
+          yield rect(left / 2, row / 2, (right - left) / 2, .5, white);
+        }
+      }
+    }
+
     return SizedBox(
       width: 32,
       height: 32,
@@ -199,11 +233,9 @@ class AlertFace {
         children: [
           ...disk(0xff101010, 0),
           ...disk(success ? 0xff008040 : 0xff1242ba, 1),
-          if (success) ...[
-            for (int i = 0; i < 5; i++) rect(2.5 + i, 7.5 + i, 2, 2, white),
-            for (int i = 0; i < 7; i++)
-              rect(6.0 + i, 11.0 - i * 1.2, 2, 2, white),
-          ] else ...[
+          if (success)
+            ...check()
+          else ...[
             rect(7, 3, 2, 2, white),
             rect(6, 6, 3, 1, white),
             rect(7, 7, 2, 5, white),

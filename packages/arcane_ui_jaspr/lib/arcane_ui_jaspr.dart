@@ -1695,7 +1695,8 @@ h.Component _primitive(
             css: {
               'position': 'absolute',
               'inset-inline-start': tree ? '.5rem' : '.25rem',
-              'top': '50%',
+              // Center the one-pixel rule, matching the native branch.
+              'top': tree ? 'calc(50% - .5px)' : '50%',
               'width': tree ? '.75rem' : '.875rem',
               'height': '1px',
               'background': tree

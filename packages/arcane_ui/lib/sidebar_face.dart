@@ -98,11 +98,11 @@ class SidebarFace {
     if (classic) {
       return Container(
         margin: const EdgeInsets.only(bottom: 4),
-        color: Color(high),
-        padding: const EdgeInsets.only(left: 1, top: 1),
+        color: Color(low),
+        padding: const EdgeInsets.only(right: 1, bottom: 1),
         child: Container(
-          color: Color(low),
-          padding: const EdgeInsets.only(right: 1, bottom: 1),
+          color: Color(high),
+          padding: const EdgeInsets.only(left: 1, top: 1),
           child: Container(
             color: Color(background),
             padding: const EdgeInsets.all(3),
@@ -188,7 +188,7 @@ class SidebarFace {
         color: Color(background),
         child: Stack(
           children: [
-            body,
+            // The inset on the panel is behind the raised header.
             for (final (i, color) in [high, low].indexed)
               Positioned(
                 top: 0,
@@ -198,6 +198,7 @@ class SidebarFace {
                 left: right ? i.toDouble() : null,
                 child: Container(color: Color(color)),
               ),
+            body,
           ],
         ),
       );

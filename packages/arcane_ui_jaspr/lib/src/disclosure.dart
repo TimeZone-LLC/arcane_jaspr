@@ -22,7 +22,8 @@ h.Component _disclosureTrigger(
     attrs: {'aria-hidden': 'true', 'data-disclosure-icon': ''},
     css: {
       'display': 'inline-flex',
-      'align-items': 'center',
+      'align-items': face.iconTopInset > 0 ? 'flex-start' : 'center',
+      if (face.iconTopInset > 0) 'padding-top': _px(face.iconTopInset),
       'justify-content': 'center',
       'flex': 'none',
       'box-sizing': 'border-box',

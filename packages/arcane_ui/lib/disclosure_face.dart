@@ -50,6 +50,8 @@ class DisclosureFace {
   // Standalone glyphs take their advance and line box from the active font.
   bool get intrinsicMarker => !accordion && (ascii || neon || classic);
   double get iconLineHeight => inline ? 1.6 : 1;
+  // The Neon FAQ places the 16px icon on a text baseline in a 25.6px line.
+  double get iconTopInset => neon && accordion ? 2 : 0;
   double get iconWidth => bold
       ? 24
       : classic && !accordion
@@ -156,7 +158,7 @@ class DisclosureFace {
               : 1,
         ),
         borderRadius: neon
-            ? Radius.xs
+            ? Radius.sm
             : radius > 0
             ? Radius.md
             : null,

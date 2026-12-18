@@ -176,6 +176,11 @@ class ArcaneMenubar extends StatelessWidget {
       decoration: BoxDecoration(
         color: modern ? Color(palette.background) : null,
         borderRadius: id == ButtonStyleId.shadcn ? Radius.md : Radius.none,
+        boxShadow: id == ButtonStyleId.shadcn
+            ? const [
+                BoxShadow(color: Color(0x0d000000), offsetY: 1, blurRadius: 2),
+              ]
+            : null,
         border: brutal
             ? Border.all(
                 color: Color(palette.isDark ? 0xff080808 : 0xff000000),

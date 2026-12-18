@@ -54,7 +54,8 @@ h.Component _themedAlert(
               'span',
               attrs: {'aria-hidden': 'true'},
               css: {
-                'display': 'grid',
+                'display': f.brutal ? 'flex' : 'grid',
+                if (f.brutal) 'justify-content': 'center',
                 'place-items': 'center',
                 'flex': 'none',
                 'box-sizing': 'border-box',
@@ -70,7 +71,7 @@ h.Component _themedAlert(
                     : f.ascii
                     ? '700'
                     : '400',
-                'line-height': f.neon ? '1.6' : '1',
+                'line-height': '${f.markLineHeight}',
                 if (!f.neon) ...{
                   'width': _px(f.markSize),
                   'height': _px(f.markSize),

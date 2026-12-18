@@ -21,7 +21,7 @@ Widget _mark(AlertFace f, Widget Function(a.Widget) render) {
                 ? 14
                 : 16,
             color: Color(f.markInk),
-            height: f.neon ? 1.6 : 1,
+            height: f.markLineHeight,
             fontWeight: f.bold
                 ? FontWeight.w900
                 : f.ascii
