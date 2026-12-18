@@ -1,5 +1,90 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
+h.Component _proseTable(a.ProseTable table, _Host host, a.ArcaneTheme theme) {
+  final style = theme.controls?.buttonStyle;
+  final classic = style == a.ButtonStyleId.win95;
+  final records = style == a.ButtonStyleId.ascii && table.fixedColumns;
+  final labels = [
+    if (records && table.rows.isNotEmpty)
+      for (final header in table.rows.first)
+        switch (header.child) {
+          final a.Text text => text.displayed,
+          final a.RichText rich =>
+            rich.children.whereType<a.Text>().map((t) => t.displayed).join(),
+          _ => '',
+        },
+  ];
+
+  String border(double width) =>
+      width == 0 ? 'none' : '${_px(width)} solid ${_color(table.line.value)}';
+
+  h.Component row(int index) {
+    final heading = index == 0;
+    final divider = heading
+        ? table.headingDivider
+        : index == table.rows.length - 1 && !table.collapseBorders && !classic
+        ? 0.0
+        : table.rowDivider;
+    return _el(
+      'tr',
+      children: [
+        for (final (column, cell) in table.rows[index].indexed)
+          _el(
+            heading ? 'th' : 'td',
+            attrs: {
+              if (heading) 'scope': 'col',
+              if (!heading && column < labels.length)
+                'data-label': labels[column],
+            },
+            css: {
+              'padding': _insets(cell.padding!),
+              'text-align': 'start',
+              'vertical-align': 'middle',
+              'border': border(table.cellBorder),
+              'border-bottom': border(divider),
+              if (classic && !heading) 'border-right': border(table.rowDivider),
+              if (heading && table.headingBackground != null)
+                'background': _color(table.headingBackground!.value),
+            },
+            children: [host.render(cell.child!)],
+          ),
+      ],
+    );
+  }
+
+  return _el(
+    'div',
+    css: {'overflow-x': 'auto', 'max-width': '100%'},
+    children: [
+      _el(
+        'table',
+        classes: 'au-prose-table',
+        attrs: {
+          if (table.wrapCode) 'data-wrap-code': 'true',
+          if (records) 'data-records': 'ascii',
+          if (style == a.ButtonStyleId.neucomic) 'data-heading': 'comic',
+        },
+        css: {
+          ..._textStyle(table.textStyle),
+          if (!table.shrinkWrap) 'width': '100%',
+          'table-layout': table.fixedColumns ? 'fixed' : 'auto',
+          'overflow-wrap': table.breakWords ? 'anywhere' : 'normal',
+          'border-collapse': table.collapseBorders ? 'collapse' : 'separate',
+          'border-spacing': '0',
+          if (table.frameWidth > 0) 'border': border(table.frameWidth),
+        },
+        children: [
+          if (table.rows.isNotEmpty) _el('thead', children: [row(0)]),
+          _el(
+            'tbody',
+            children: [for (int i = 1; i < table.rows.length; i++) row(i)],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
 h.Component _table(a.StaticTable table, _Host host, a.ArcaneTheme theme) {
   final text = a.TableLayout.resolve(table, theme);
   if (text != null) return _textTable(text);
@@ -123,7 +208,24 @@ h.Component _keyValues(a.KeyValueTable table, _Host host) {
   );
 }
 
-const _dataTableCss = '''
+final _dataTableCss =
+    '''
+.arcane-ui .au-prose-table[data-wrap-code] code{overflow-wrap:anywhere}
+.arcane-ui .au-prose-table[data-heading=comic] th span{font-family:"Space Grotesk",Arial,sans-serif!important}
+@media(max-width:38rem){
+  .arcane-ui .au-prose-table[data-records=ascii]{
+    display:block;
+    & thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    & tbody,& tr,& td{display:block}
+    & tr{padding-block:.8rem}
+    & tr+tr::before{content:"${'┄' * 100}" / "";display:block;overflow:hidden;white-space:pre;color:var(--muted);margin-bottom:1rem}
+    & td{padding:.25rem 0!important;font-size:.9rem;line-height:1.45}
+    & td::before{content:attr(data-label) " › " / "";color:var(--primary);font-size:.78rem}
+    & td:first-child::before{content:"✦ " attr(data-label) " › " / "";color:var(--accent)}
+    & td span{font-size:inherit!important;line-height:inherit!important}
+    & td code{font-size:.875em!important}
+  }
+}
 .arcane-ui [data-text-table=ascii] :is(th,td){position:relative}
 .arcane-ui [data-text-table=ascii] :is(th,td)+:is(th,td)::before{content:"│ " / "";color:var(--rule);position:absolute;left:0}
 .arcane-ui [data-text-table=ascii] th::after{content:var(--rule-line) / "";position:absolute;bottom:0;left:0;right:0;line-height:1;color:var(--rule);overflow:hidden;white-space:pre}

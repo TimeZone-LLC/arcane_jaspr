@@ -623,6 +623,7 @@ h.Component _primitive(
   const text = h.Component.text;
   h.Component box(a.Widget? child, Map<String, String> css) =>
       _el('div', css: css, children: [if (child != null) render(child)]);
+  if (w is a.ProseTable) return _proseTable(w, host, t);
   if (w is a.LayoutBuilder) return _Layout(host, w);
   if (w is CalendarWeekdays) {
     return _el(

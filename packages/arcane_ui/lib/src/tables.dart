@@ -3,6 +3,36 @@ import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
 import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 
+/// An inline document table with rich cells. The first row labels the
+/// columns. Hosts with intrinsic table layout can use [rows] directly;
+/// the layout builder supplies a bounded, scrollable flex layout elsewhere.
+class ProseTable extends LayoutBuilder {
+  final List<List<Padding>> rows;
+  final TextStyle textStyle;
+  final Color? headingBackground;
+  final Color line;
+  final double frameWidth, cellBorder, rowDivider, headingDivider;
+  final bool fixedColumns, breakWords, wrapCode, shrinkWrap, collapseBorders;
+
+  const ProseTable({
+    required this.rows,
+    required this.textStyle,
+    required this.line,
+    required super.builder,
+    this.headingBackground,
+    this.frameWidth = 0,
+    this.cellBorder = 1,
+    this.rowDivider = 1,
+    this.headingDivider = 1,
+    this.fixedColumns = false,
+    this.breakWords = false,
+    this.wrapCode = false,
+    this.shrinkWrap = false,
+    this.collapseBorders = true,
+    super.key,
+  });
+}
+
 class StaticTable extends Widget {
   final List<String> headers;
   final String label;
