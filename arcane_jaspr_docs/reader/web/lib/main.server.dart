@@ -43,6 +43,12 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document{--pin:var(--toolbar-height);min-height:100dvh}
 .reader-document[data-stylesheet=win95]{--pin:3px}
 .reader-toolbar{position:sticky;top:0;z-index:50}
+/* The shared layout reserves a centered box. Block links otherwise shrink
+   to the text line and leave the bottom of that box outside the target. */
+.reader-toolbar a:is([aria-label="ArcaneJaspr"],[aria-label="Example Docs"]),
+.reader-toolbar a:is([aria-label="ArcaneJaspr"],[aria-label="Example Docs"])>div{
+  height:100%
+}
 /* Toolbar controls already paint their own hard shadows. A second card
    shadow surrounds the empty space in the row and spills onto its divider. */
 .reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic])

@@ -25,6 +25,7 @@ async function geometry(logo) {
       href:link.getAttribute('href'),
       width:hit.width,
       height:hit.height,
+      centerDelta:Math.abs(center - (bar.getBoundingClientRect().top + bar.getBoundingClientRect().height / 2)),
       centerHit:covers(hit.left + hit.width / 2),
       extraHit:next - hit.right > 6 && covers((next + hit.right) / 2),
       overlap:other.some(r => r.left < hit.right - .5 && r.right > hit.left + .5 &&
@@ -52,6 +53,8 @@ async function check(browser,site) {
         const name = [site,theme,width,colorScheme].join(' ') + ' ' + JSON.stringify(box)
         assert.equal(box.href,'#/' + site,name)
         assert.ok(box.width > 0 && box.height > 0 && box.centerHit,name)
+        // Allow for the bottom border, which can be three pixels thick.
+        assert.ok(box.centerDelta <= 2,name + ' off-center logo')
         assert.ok(box.outside <= 1 && !box.overlap && !box.extraHit,name)
         if (['neubrutalism','neucomic'].includes(theme)) {
           assert.ok(box.frameDelta <= 1,name + ' hit area extends beyond the logo frame')
