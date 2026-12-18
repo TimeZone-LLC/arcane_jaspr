@@ -1314,15 +1314,29 @@ void main() {
             f.Size(55, 16),
           ],
         );
-        final pulse = find
-            .ancestor(of: blocks, matching: find.byType(f.FadeTransition))
-            .evaluate()
-            .where(
-              (el) =>
-                  (el.widget as f.FadeTransition).opacity
-                      is f.AnimationController,
-            );
-        expect(pulse.length, reduced ? 0 : 3);
+        // A curved pulse exposes its interpolated opacity.
+        // Check the visible fade of each block, including the static line.
+        for (var i = 0; i < 4; i++) {
+          final fades = tester.widgetList<f.FadeTransition>(
+            find.ancestor(
+              of: blocks.at(i),
+              matching: find.byType(f.FadeTransition),
+            ),
+          );
+          final pulses = fades
+              .map((fade) => fade.opacity)
+              .where((opacity) => opacity.isAnimating)
+              .toList();
+          final animate = !reduced && i < 3;
+          expect(pulses, hasLength(animate ? 1 : 0));
+          if (animate) {
+            final opacity = pulses.single;
+            final before = opacity.value;
+            await tester.pump(const Duration(milliseconds: 100));
+            expect(opacity.value, lessThan(before));
+            expect(opacity.value, inInclusiveRange(.5, 1.0));
+          }
+        }
       }
       await tester.pumpAndSettle();
       await tester.pumpWidget(
