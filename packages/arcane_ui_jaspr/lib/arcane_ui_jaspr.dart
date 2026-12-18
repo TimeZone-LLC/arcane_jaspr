@@ -241,7 +241,7 @@ class _Node extends h.StatelessComponent {
       return scope;
     }
     if (w is a.PlatformSlot) {
-      return host.slots?.resolve(w) ?? host.render(w.fallback);
+      return host.slots?.build(w, host.render) ?? host.render(w.fallback);
     }
     return _primitive(w, host, c, context);
   }

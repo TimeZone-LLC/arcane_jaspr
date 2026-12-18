@@ -352,7 +352,7 @@ h.Component _meterSlider(a.ArcaneSlider s, MeterFace f, h.Component input) {
       '--meter-hover': f.brutal
           ? '${_px(hover)} ${_px(hover)} ${_color(f.edge)}'
           : _color(ascii ? f.p.success : a.Color(f.focus).withAlpha(128).value),
-      '--meter-shadows': '0 1px 3px #0001,0 1px 2px #0000000f',
+      '--meter-shadows': '0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06)',
     },
     children: [
       input,

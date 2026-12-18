@@ -262,9 +262,26 @@ class PlatformSlot<T> extends Widget {
 
 class SlotRegistry<H> {
   final _builders = <Object, H Function(dynamic)>{};
+  final _layouts = <Object, H Function(dynamic, H Function(Widget))>{};
   void register<T>(Slot<T> slot, H Function(T) build) {
+    _layouts.remove(slot);
     _builders[slot] = (dynamic data) => build(data as T);
   }
 
+  /// Compose shared children in a platform layout using the current host.
+  /// This preserves their inherited theme, routing and platform services.
+  void registerLayout<T>(
+    Slot<T> slot,
+    H Function(T data, H Function(Widget) render) build,
+  ) {
+    _builders.remove(slot);
+    _layouts[slot] = (dynamic data, render) => build(data as T, render);
+  }
+
   H? resolve(PlatformSlot slot) => _builders[slot.slot]?.call(slot.data);
+
+  H build(PlatformSlot slot, H Function(Widget) render) =>
+      _layouts[slot.slot]?.call(slot.data, render) ??
+      resolve(slot) ??
+      render(slot.fallback);
 }

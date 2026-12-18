@@ -8,6 +8,7 @@ dependencies:
   arcane_ui_jaspr: {path: ../../../packages/arcane_ui_jaspr}
   arcane_docs: {path: ../app}
   web: ^1.1.1
+  universal_web: ^1.1.1
   jaspr: 0.23.5
 dev_dependencies:
   test: ^1.29.0

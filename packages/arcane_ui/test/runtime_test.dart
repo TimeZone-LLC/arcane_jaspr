@@ -17,6 +17,29 @@ class CounterState extends State<Counter> {
 }
 
 void main() {
+  test(
+    'layout slots render shared children and respect registration order',
+    () {
+      const slot = Slot<Widget>('title');
+      const region = PlatformSlot(
+        slot,
+        Text('Title'),
+        fallback: Text('Default'),
+      );
+      final registry = SlotRegistry<String>();
+      String render(Widget child) => (child as Text).data;
+      expect(registry.build(region, render), 'Default');
+      registry.register(slot, (_) => 'leaf');
+      registry.registerLayout(
+        slot,
+        (child, render) => '<h1>${render(child)}</h1>',
+      );
+      expect(registry.build(region, render), '<h1>Title</h1>');
+      registry.register(slot, (_) => 'new leaf');
+      expect(registry.build(region, render), 'new leaf');
+    },
+  );
+
   test('FAQ identities survive reordering, repeated rows and answer edits', () {
     final context = BuildContext(
       (_) => null,

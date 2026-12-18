@@ -301,6 +301,11 @@ async function run() {
           })))
           assert.deepEqual(readerFrame,sourceFrame,name+' frame')
         }
+        if (id === 'slider' && theme === 'shadcn') {
+          const [originalShadow, readerShadow] = await Promise.all(pair.map(el=>el.evaluate(n=>
+            getComputedStyle(n.querySelector('.arcane-slider-thumb, .meter-thumb')).boxShadow)))
+          assert.equal(readerShadow,originalShadow,name+' thumb shadow')
+        }
         if (id === 'sidebar' && ['neon','win95'].includes(theme)) {
           const [sourceButtons,readerButtons] = await Promise.all(pair.map(el=>el.evaluate(n=>
             Array.from(n.querySelectorAll('button'),(btn,index)=>{

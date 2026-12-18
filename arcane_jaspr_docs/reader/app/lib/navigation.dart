@@ -1040,21 +1040,24 @@ extension _Navigation on _Layout {
         children: [
           Expanded(child: classic ? bevel(article) : article),
           if (tocWidth > 0)
-            SizedBox(
-              width: tocWidth,
-              child: showToc && titles.isNotEmpty
-                  ? ArcaneScrollArea(
-                      height: height,
-                      label: 'Page contents',
-                      padding: EdgeInsets.fromLTRB(
-                        columnGap,
-                        brutal || classic ? 0 : padY,
-                        brutal || classic ? 0 : padX + gutter,
-                        20,
-                      ),
-                      child: toc(titles),
-                    )
-                  : null,
+            _region(
+              readerOutline,
+              SizedBox(
+                width: tocWidth,
+                child: showToc && titles.isNotEmpty
+                    ? ArcaneScrollArea(
+                        height: height,
+                        label: 'Page contents',
+                        padding: EdgeInsets.fromLTRB(
+                          columnGap,
+                          brutal || classic ? 0 : padY,
+                          brutal || classic ? 0 : padX + gutter,
+                          20,
+                        ),
+                        child: toc(titles),
+                      )
+                    : null,
+              ),
             ),
         ],
       ),

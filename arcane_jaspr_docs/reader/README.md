@@ -140,6 +140,13 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
 
+To check document scrolling in Chromium and WebKit, run these commands from `test/` with the shared reader running. Each check visits all seven Jaspr themes, scrolls with Page Down, follows an article heading, opens another page and checks the mobile drawer at 375 pixels.
+
+```sh
+node reader_scroll.cjs http://127.0.0.1:19848/reader/
+node reader_scroll.cjs http://127.0.0.1:19848/reader/ --webkit
+```
+
 ### Compare controls with the original site
 
 Run these from `test/` with the packaged sites running on port 19848. For separate servers, append the original Jaspr and reader root URLs. The browser must have access to the same fonts in both builds for accurate width comparisons.

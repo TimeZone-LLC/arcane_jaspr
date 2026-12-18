@@ -15,6 +15,25 @@ part 'toolbar.dart';
 final _pages = {for (final page in book.pages) page.id: page};
 const _start = 'jaspr/docs';
 
+// Browsers scroll the document and pin these regions to its viewport.
+// Native hosts keep the independently scrollable panes in the same Stack.
+typedef ReaderFrame = ({
+  Widget body,
+  List<Widget> layers,
+  String page,
+  double top,
+  double outer,
+  String stylesheet,
+});
+
+const readerFrame = Slot<ReaderFrame>('reader.frame');
+const readerToolbar = Slot<Widget>('reader.toolbar');
+const readerSidebar = Slot<Widget>('reader.sidebar');
+const readerOutline = Slot<Widget>('reader.outline');
+
+Widget _region(Slot<Widget> slot, Widget child) =>
+    PlatformSlot(slot, child, fallback: child);
+
 class DocsApp extends StatefulWidget {
   const DocsApp({super.key});
   @override
@@ -364,60 +383,68 @@ class _Layout {
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        toolbar(),
+        _region(readerToolbar, toolbar()),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: inset),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (desktop)
-                SizedBox(width: panel, child: sidebar(height, false)),
+                _region(
+                  readerSidebar,
+                  SizedBox(width: panel, child: sidebar(height, false)),
+                ),
               Expanded(child: reader()),
             ],
           ),
         ),
       ],
     );
+    final layers = <Widget>[
+      if (browsing) ...[
+        Positioned(
+          top: top,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: OnGesture.press(
+            action: state.toggleBrowse,
+            child: Container(color: const Color(0x66000000)),
+          ),
+        ),
+        Positioned(
+          top: top,
+          left: classic ? inset : 0,
+          width: math.min(width * .92, classic ? 240.0 : 352.0),
+          child: sidebar(height, true),
+        ),
+      ],
+      if (state.paletteMenu != null) ...[
+        Positioned.fill(
+          child: OnGesture.press(
+            action: () => state.toggleMenu(state.paletteMenu!),
+            child: Container(color: const Color(0x01000000)),
+          ),
+        ),
+        Positioned(
+          top: top,
+          right: menuRight(state.paletteMenu!),
+          width: math.min(220, width - menuRight(state.paletteMenu!) - 12),
+          child: menu(),
+        ),
+      ],
+    ];
     return Container(
       color: Color(css.background),
       padding: EdgeInsets.symmetric(horizontal: outer),
-      child: Stack(
-        children: [
-          content,
-          if (browsing) ...[
-            Positioned(
-              top: top,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: OnGesture.press(
-                action: state.toggleBrowse,
-                child: Container(color: const Color(0x66000000)),
-              ),
-            ),
-            Positioned(
-              top: top,
-              left: classic ? inset : 0,
-              width: math.min(width * .92, classic ? 240.0 : 352.0),
-              child: sidebar(height, true),
-            ),
-          ],
-          if (state.paletteMenu != null) ...[
-            Positioned.fill(
-              child: OnGesture.press(
-                action: () => state.toggleMenu(state.paletteMenu!),
-                child: Container(color: const Color(0x01000000)),
-              ),
-            ),
-            Positioned(
-              top: top,
-              right: menuRight(state.paletteMenu!),
-              width: math.min(220, width - menuRight(state.paletteMenu!) - 12),
-              child: menu(),
-            ),
-          ],
-        ],
-      ),
+      child: PlatformSlot(readerFrame, (
+        body: content,
+        layers: layers,
+        page: state.page.id,
+        top: top,
+        outer: outer,
+        stylesheet: css.id,
+      ), fallback: Stack(children: [content, ...layers])),
     );
   }
 }

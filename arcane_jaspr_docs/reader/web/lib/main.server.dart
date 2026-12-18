@@ -38,6 +38,27 @@ void main() {
           children: [
             RawText('''
 body{margin:0;-webkit-font-smoothing:antialiased}
+/* Keep the article in normal document flow, like the original documentation.
+   The two navigation columns still have their own scrollbars. */
+.reader-document{--pin:var(--toolbar-height);min-height:100dvh}
+.reader-document[data-stylesheet=win95]{--pin:3px}
+.reader-toolbar{position:sticky;top:0;z-index:50}
+[data-stylesheet=win95] .reader-toolbar{position:relative}
+.reader-sidebar,.reader-outline{position:sticky;top:var(--pin);flex:none}
+.reader-sidebar{z-index:30}
+/* ASCII has a transparent preview inside its frame. Composite the glyphs
+   together above the outline and below the sticky navigation. */
+[data-stylesheet=ascii] [aria-label="Article"] .arcane-ui div:has(>section){
+  position:relative;isolation:isolate;z-index:1
+}
+.reader-document [aria-label="Article"]{
+  height:auto!important;min-height:calc(100dvh - var(--toolbar-height));
+  overflow:visible!important
+}
+.reader-document [aria-label="Article"] :not(.scroll-area .scroll-area *){scroll-margin-top:var(--pin)}
+.reader-layers{position:fixed;inset:0 var(--outer);z-index:60;pointer-events:none}
+.reader-layers>div{pointer-events:auto}
+html:has(.reader-layers){overflow:hidden}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
