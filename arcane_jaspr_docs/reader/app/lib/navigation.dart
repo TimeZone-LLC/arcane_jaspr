@@ -392,9 +392,12 @@ extension _Navigation on _Layout {
     LexiconPage entry, {
     bool nested = false,
     bool last = false,
-    bool result = false,
+    String? resultRoute,
   }) {
-    final title = result
+    final id = resultRoute ?? entry.id;
+    final title = resultRoute == 'lexicon'
+        ? 'Arcane Lexicon Home'
+        : resultRoute != null
         ? entry.title
         : entry.id == 'lexicon' || entry.id == 'jaspr'
         ? 'Home'
@@ -403,23 +406,29 @@ extension _Navigation on _Layout {
         : entry.title;
     return navItem(
       title,
-      () => state.open(entry),
-      active: entry == state.page,
+      () => state.openRoute(id),
+      active: id == state.current.id,
       nested: nested,
       last: last,
-      id: entry.id,
+      id: id,
       pageIcon: entry.icon,
     );
   }
 
   Widget sidebar(double height, bool mobile) {
     final filtering = state.query.trim().isNotEmpty || state.showSaved;
-    final results = filtering
-        ? book
-              .search(state.query)
-              .where((p) => !state.showSaved || state.saved.contains(p.id))
-              .toList()
-        : <LexiconPage>[];
+    // Search the Markdown index, but reopen bookmarks at their saved route.
+    final results = <String>[
+      if (filtering)
+        for (final page in book.search(state.query)) ...[
+          if (state.showSaved &&
+              page.id == 'lexicon' &&
+              state.saved.contains(page.id))
+            page.id,
+          if (!state.showSaved || state.saved.contains(_articleRoute(page)))
+            _articleRoute(page),
+        ],
+    ];
     final other = lexicon ? 'Jaspr' : 'Lexicon';
     final left = ascii
         ? 16.0
@@ -453,8 +462,8 @@ extension _Navigation on _Layout {
             padding: const EdgeInsets.all(14),
             child: text('No pages found'),
           ),
-        for (final p in results)
-          entry(p, result: true, last: p == results.last),
+        for (final id in results)
+          entry(_pageFor(id)!, resultRoute: id, last: id == results.last),
       ] else
         for (final group in _groups(lexicon))
           if (!state.collapsed.contains(group.parent)) ...[
@@ -505,38 +514,49 @@ extension _Navigation on _Layout {
           ),
       ],
       navItem(
-        state.saved.contains(state.page.id)
+        state.saved.contains(state.current.id)
             ? 'Unsave this article'
             : 'Save this article',
         state.bookmark,
       ),
-      navItem(
-        'Built with Arcane Lexicon',
-        () => state.open(_pages['lexicon']!),
-      ),
+      if (mobile && lexicon)
+        navItem('Docs', () => state.openRoute(_lexiconDocs), id: _lexiconDocs),
     ];
+    // The tree has a style-specific inset. The footer spans the entire pane.
+    final treeInset = EdgeInsets.fromLTRB(
+      left,
+      ascii
+          ? 18.4
+          : brutal
+          ? 0
+          : classic
+          ? 3
+          : 6,
+      ascii ? 20.6 : left,
+      12,
+    );
     final body = Container(
       color: Color(css.sidebar),
       child: ArcaneScrollArea(
         height: height - (classic ? 4 : 0),
         scrollbarSize: 4,
         label: 'Documentation navigation',
-        padding: EdgeInsets.fromLTRB(
-          left,
-          ascii
-              ? 18.4
-              : brutal
-              ? 0
-              : classic
-              ? 3
-              : 6,
-          ascii ? 20.6 : left,
-          32,
-        ),
+        // Opt out of the standalone NeuComic and NeuBrutalism scroll frame.
+        padding: EdgeInsets.zero,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: links,
+          children: [
+            Padding(
+              padding: treeInset,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: links,
+              ),
+            ),
+            sidebarFooter(),
+          ],
         ),
       ),
     );
@@ -934,16 +954,6 @@ extension _Navigation on _Layout {
         ).whereType<md.Element>())
           if (node.tag == 'h2') node.textContent,
     ];
-    final sequence = [
-      for (final group in _groups(lexicon)) ...[
-        ...group.pages,
-        // Keep the standalone demos in reading order and search, outside Pages.
-        if (!lexicon && group.name == 'Pages')
-          for (final id in ['jaspr/ascii', 'jaspr/minimalism', 'jaspr/styling'])
-            _pages[id]!,
-      ],
-    ];
-    final index = sequence.indexOf(page);
     final inline = ascii && !showToc && titles.isNotEmpty;
     // The two bold styles retain their grid track when the index is hidden.
     final reserve = brutal
@@ -958,17 +968,36 @@ extension _Navigation on _Layout {
         ? math.max(0.0, (available - tocWidth - padX - right - 760) / 2)
         : 0.0;
     final wide = home || page.component != null;
-    final maxText = wide && brutal
+    final maxText = brutal
         ? 760.0
-        : ascii || wide
-        ? double.infinity
-        : lexicon
+        : lexicon && !ascii
         ? 1088.0
-        : css.proseWidth > 0
-        ? css.proseWidth
         : double.infinity;
+    final content = Article(
+      key: Key(state.current.id),
+      page: page,
+      showcase: state.current.id != _lexiconDocs,
+      open: state.open,
+      viewportWidth: width,
+    );
+    // The original limits the prose column, leaving the breadcrumbs,
+    // metadata and pagination free to span the whole article panel.
+    final pageBody = !wide && !ascii && !lexicon && css.proseWidth > 0
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: double.infinity,
+              constraints: BoxConstraints(maxWidth: css.proseWidth),
+              child: content,
+            ),
+          )
+        : content;
     final article = ArcaneScrollArea(
-      key: Key(home || page.id == 'lexicon' ? '${page.id}/${css.id}' : page.id),
+      key: Key(
+        home || page.id == 'lexicon'
+            ? '${state.current.id}/${css.id}'
+            : page.id,
+      ),
       height: height,
       label: 'Article',
       scrollbarSize: 5,
@@ -995,39 +1024,13 @@ extension _Navigation on _Layout {
                 crumbs(),
                 SizedBox(height: classic ? 12 : 16),
               ],
-              ScrollTargets(
-                controller: state.targets,
-                child: Article(
-                  key: Key(page.id),
-                  page: page,
-                  open: state.open,
-                  viewportWidth: width,
-                ),
-              ),
-              const SizedBox(height: 36),
-              Container(height: 1, color: Color(line)),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 16,
-                runSpacing: 12,
-                alignment: WrapAlignment.spaceBetween,
-                children: [
-                  if (index > 0) navItemLink(sequence[index - 1], false),
-                  if (index + 1 < sequence.length)
-                    navItemLink(sequence[index + 1], true),
-                  click(
-                    state.saved.contains(page.id)
-                        ? 'Unsave this article'
-                        : 'Save this article',
-                    icon(
-                      state.saved.contains(page.id)
-                          ? ArcaneIcon.bookmarkCheck
-                          : ArcaneIcon.bookmark,
-                    ),
-                    state.bookmark,
-                  ),
-                ],
-              ),
+              ScrollTargets(controller: state.targets, child: pageBody),
+              if (!home &&
+                  page.id != 'lexicon' &&
+                  page.id != 'jaspr/ascii' &&
+                  page.id != 'jaspr/minimalism')
+                ...footer(page),
+              siteFooter(),
             ],
           ),
         ),
@@ -1063,15 +1066,4 @@ extension _Navigation on _Layout {
       ),
     );
   }
-
-  Widget navItemLink(LexiconPage item, bool next) => click(
-    item.title,
-    text(
-      next ? '${item.title} →' : '← ${item.title}',
-      color: css.link,
-      wrap: true,
-    ),
-    () => state.open(item),
-    id: item.id,
-  );
 }

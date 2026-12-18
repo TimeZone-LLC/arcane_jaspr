@@ -43,6 +43,21 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document{--pin:var(--toolbar-height);min-height:100dvh}
 .reader-document[data-stylesheet=win95]{--pin:3px}
 .reader-toolbar{position:sticky;top:0;z-index:50}
+.reader-skip{
+  position:fixed;top:8px;left:8px;z-index:70;transform:translateY(-150%);
+  background:Canvas;color:CanvasText;padding:12px 16px;font:600 16px/1.4 system-ui
+}
+.reader-skip:focus{transform:none;outline:2px solid currentColor}
+.reader-document :has(> .reader-permalink){position:relative}
+.reader-permalink{
+  position:absolute;left:100%;top:50%;transform:translateY(-50%);
+  box-sizing:border-box;width:16px;text-align:right;padding:4px 0;color:inherit;text-decoration:none;
+  opacity:0;font-size:16px;line-height:1;font-weight:500
+}
+.reader-permalink::before{content:"#"}
+:hover > .reader-permalink,.reader-permalink:focus-visible{opacity:1}
+.reader-permalink:focus-visible{outline:2px solid currentColor}
+@media(hover:none){.reader-permalink{opacity:1}}
 [data-stylesheet=win95] .reader-toolbar{position:relative}
 .reader-sidebar,.reader-outline{position:sticky;top:var(--pin);flex:none}
 .reader-sidebar{z-index:30}
@@ -72,6 +87,28 @@ html:has(.reader-layers){overflow:hidden}
 .arcane-ui div>a[data-arcane-control=card]>span{display:block!important}
 .arcane-ui span>a[data-arcane-control=card]>span{display:inline!important}
 .arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
+.reader-document nav[aria-label="Previous and next page"] a{
+  width:100%;box-shadow:none;outline-offset:2px
+}
+.reader-document a[aria-label="Edit this page"]:hover{text-decoration:underline!important}
+@media(hover:hover){
+  .reader-document[data-stylesheet=neubrutalism] nav[aria-label="Previous and next page"] a:hover{
+    transform:translate(3px,3px)
+  }
+}
+.reader-document[data-stylesheet=win95]{
+  --high:#fff;--light:#dfdfdf;--shade:#808080
+}
+.reader-document[data-stylesheet=win95][data-mode=dark]{
+  --high:#8e8e8e;--light:#646464;--shade:#1c1c1c
+}
+.reader-document[data-stylesheet=win95] nav[aria-label="Previous and next page"] a::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  box-shadow:inset -1px -1px #000,inset 1px 1px var(--high),inset -2px -2px var(--shade),inset 2px 2px var(--light)
+}
+.reader-document[data-stylesheet=win95] nav[aria-label="Previous and next page"] a:is(:active,[data-arcane-held])::after{
+  box-shadow:inset -1px -1px var(--high),inset 1px 1px #000,inset -2px -2px var(--light),inset 2px 2px var(--shade)
+}
 /* Contain the reader panes. Nested previews must allow scrolling the article
    when their contents fit, including horizontal groups of initials. */
 .arcane-ui .scroll-area:not(.scroll-area .scroll-area){overscroll-behavior:contain}

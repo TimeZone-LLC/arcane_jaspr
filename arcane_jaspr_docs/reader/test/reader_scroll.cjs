@@ -51,6 +51,17 @@ async function check() {
       const title = await article.getByText('Advanced Imports',{exact:true}).first().boundingBox()
       assert.ok(Math.abs(title.y-pin)<=1,label+' anchor '+title.y)
       assert.equal(await article.evaluate(el=>el.scrollTop),0,label+' nested scrolling')
+      if (id === 'ascii') {
+        // Scrolling manually should move the active indicator too.
+        const active = title => contents.getByRole('button',{name:title,exact:true})
+          .getByText('→',{exact:true})
+        await active('Advanced Imports').waitFor()
+        await page.evaluate(()=>window.scrollTo(0,0))
+        await active('Primary Import').waitFor()
+        await article.getByRole('heading',{name:'Same UI in Plain Jaspr',exact:true})
+          .evaluate(node=>node.scrollIntoView({block:'start'}))
+        await active('Same UI in Plain Jaspr').waitFor()
+      }
       await nav.getByRole('link',{name:'Installation',exact:true}).click()
       await page.waitForFunction(()=>location.hash.includes('installation') && scrollY===0)
       await nav.getByRole('link',{name:'Overview',exact:true}).click()

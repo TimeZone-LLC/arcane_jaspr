@@ -1,10 +1,246 @@
 part of 'article.dart';
 
-/// Keep the source and its selection in one text run, including indentation.
-/// Highlight text without inserting HTML or changing what Copy returns.
-final _tokens = RegExp(
-  r'''//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\b(?:abstract|as|async|await|break|case|catch|class|const|continue|default|do|else|enum|export|extends|factory|false|final|for|hide|if|implements|import|in|is|late|new|null|on|override|part|required|return|show|static|super|switch|this|throw|true|try|typedef|var|void|while|with|yield)\b|\b\d+(?:\.\d+)?\b|\b([A-Z]\w*|[a-z_]\w*(?=\s*\())\b''',
-);
+// Match strings and comments before identifiers inside them. Every pattern
+// is noncapturing so each outer capture corresponds to exactly one role.
+enum _Ink {
+  plain,
+  comment,
+  string,
+  number,
+  keyword,
+  title,
+  builtIn,
+  variable,
+  parameters,
+  key,
+  literal,
+  tag,
+  script,
+}
+
+class _Grammar {
+  final List<_Ink> roles;
+  final RegExp pattern;
+  _Grammar(Map<_Ink, String> rules)
+    : roles = rules.keys.toList(),
+      pattern = RegExp(
+        rules.values.map((r) => '($r)').join('|'),
+        multiLine: true,
+      );
+
+  _Ink role(RegExpMatch match) {
+    for (var i = 0; i < roles.length; i++) {
+      if (match[i + 1] != null) return roles[i];
+    }
+    return _Ink.plain;
+  }
+}
+
+const _quoted = r'''(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')''';
+const _comment = r'//[^\n]*|/\*[\s\S]*?\*/';
+const _number = r'\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\b';
+const _call = r'\b[A-Za-z_$][\w$]*(?=\s*\()';
+
+final _dart = _Grammar({
+  _Ink.comment: _comment,
+  _Ink.string: _quoted,
+  _Ink.plain: r'@\w+',
+  _Ink.keyword: r'\b(?:abstract|as|async|await|break|case|catch|class|const|continue|default|do|else|enum|export|extends|factory|false|final|for|hide|if|implements|import|in|is|late|new|null|on|part|required|return|show|static|super|switch|this|throw|true|try|typedef|var|void|while|with|yield)\b',
+  _Ink.number: _number,
+  _Ink.title: r'\b[A-Z]\w*\b|' + _call,
+});
+
+final _javascript = _Grammar({
+  _Ink.plain: r'(?<=[(=,])/(?:\\.|[^/\\\n])+/[dgimsuvy]*',
+  _Ink.comment: _comment,
+  _Ink.string: _quoted + r'|`(?:\\.|[^`\\])*`',
+  _Ink.keyword: r'\b(?:async|await|break|case|catch|class|const|continue|default|delete|do|else|export|extends|finally|for|from|function|if|import|in|instanceof|let|new|of|return|switch|throw|try|typeof|var|void|while|yield)\b',
+  _Ink.literal: r'\b(?:true|false|null|undefined)\b',
+  _Ink.parameters:
+      r'(?<=\bfunction[ \t]*[\w$]*\()[\w$]+(?:[ \t]*,[ \t]*[\w$]+)*(?=\))',
+  _Ink.variable: r'\b(?:console|window|document|this|super)\b',
+  _Ink.key: r'\b\w+(?=\s*:)',
+  _Ink.number: _number,
+  _Ink.title: r'(?<!\.)\b[A-Z]\w*\b|=>|' + _call,
+});
+
+final _json = _Grammar({
+  _Ink.comment: _comment,
+  _Ink.key: '(?:$_quoted|[a-zA-Z_][\\w-]*)(?=\\s*:)',
+  _Ink.string: _quoted,
+  _Ink.keyword: r'\b(?:true|false|null)\b',
+  _Ink.number: _number,
+});
+
+final _yaml = _Grammar({
+  _Ink.comment: r'#[^\n]*',
+  _Ink.plain: r'(?:---|\.\.\.|-)(?=\s|$)',
+  _Ink.key:
+      '(?:$_quoted|'
+      r'[\w.-]+):(?=\s|$)',
+  _Ink.literal: r'\b(?:true|false|null)\b(?=[\s,\]}]|$)',
+  _Ink.number: r'[+-]?\d+(?:-\d\d-\d\d|\.\d+)?(?=[\s,\]}]|$)',
+  _Ink.string: _quoted + r'|[^\s,\[\]{}]+',
+});
+
+final _shell = _Grammar({
+  _Ink.comment: r'#[^\n]*',
+  _Ink.string: _quoted,
+  _Ink.variable: r'\$(?:\w+|\{[^}\n]+\})',
+  _Ink.keyword:
+      r'\b(?:if|then|else|elif|fi|for|in|do|done|case|esac|while|function)\b',
+  _Ink.builtIn:
+      r'\b(?:cd|echo|exit|export|printf|pwd|read|set|source|test|unset)\b',
+});
+
+final _css = _Grammar({
+  _Ink.comment: r'/\*[\s\S]*?\*/',
+  _Ink.string: _quoted,
+  _Ink.builtIn: _call,
+  _Ink.key: r'^--[\w-]+',
+  _Ink.number: _number,
+});
+
+// Markdown examples use the same tag and attribute syntax as HTML.
+const _markup = {
+  _Ink.comment: r'<!--[\s\S]*?-->',
+  _Ink.script: r'(?<=<script>)[\s\S]+?(?=</script>)',
+  _Ink.tag: r'(?<=<|</)[a-zA-Z][\w.:-]*',
+  _Ink.key: r'[\w:-]+(?=\s*=)',
+  _Ink.string: '(?<==)(?:$_quoted|\\{[^}\\n]*\\})',
+};
+final _html = _Grammar(_markup);
+final _markdown = _Grammar({
+  _Ink.plain: r'^ {4}[^\n]*(?:\n[^\n]+)*|```[\s\S]*?```|`[^`\n]*`',
+  ..._markup,
+});
+
+_Grammar? _grammar(String language) => switch (language.toLowerCase()) {
+  'dart' => _dart,
+  'javascript' || 'js' => _javascript,
+  'json' || 'json5' => _json,
+  'yaml' || 'yml' => _yaml,
+  'bash' || 'shell' || 'sh' => _shell,
+  'css' => _css,
+  'html' || 'xml' => _html,
+  'markdown' || 'md' => _markdown,
+  _ => null,
+};
+
+/// Build one selectable source run without adding HTML or changing whitespace.
+RichText highlightArticleCode(
+  String source,
+  String language,
+  OriginalChrome style, {
+  required bool lexicon,
+}) {
+  final base = TextStyle(
+    color: Color(style.codeInk),
+    fontFamily: style.codeFont,
+    fontFamilyFallback: _codeFallback(style),
+    fontSize: style.codeSize,
+    // Round upward before the browser converts the ratio to a CSS float.
+    // Otherwise 36/13 loses 1/64 px per line on Windows 95.
+    height: (style.bodyLineHeight / style.codeSize * 1e6).ceil() / 1e6,
+  );
+  final bold = style.id == 'neubrutalism' || style.id == 'neucomic';
+  final dark = style.tokens.isDark;
+  final ascii = style.id == 'ascii';
+  // Neon and Jaspr retain the default GitHub theme for object keys.
+  final github = !lexicon || style.id == 'neon';
+  final classic = bold || !github;
+  TextStyle paint(_Ink role) {
+    final ink = switch (role) {
+      _Ink.comment => style.comment,
+      _Ink.string => style.string,
+      _Ink.number => style.number,
+      _Ink.keyword => style.keyword,
+      _Ink.key when github => dark ? 0xffa5d6ff : 0xff0a3069,
+      _Ink.literal ||
+      _Ink.tag ||
+      _Ink.builtIn when ascii && lexicon => style.keyword,
+      _Ink.title when !(ascii && lexicon) =>
+        dark
+            ? 0xffd2a8ff
+            : classic
+            ? 0xff6f42c1
+            : 0xff8250df,
+      _Ink.builtIn =>
+        dark
+            ? 0xff7ee787
+            : classic
+            ? 0xff22863a
+            : 0xff116329,
+      _Ink.parameters when github => dark ? 0xffffa657 : 0xff953800,
+      _Ink.variable when !ascii =>
+        dark
+            ? 0xffffa657
+            : classic
+            ? 0xffe36209
+            : 0xff953800,
+      _Ink.literal when github => style.number,
+      _Ink.tag when github => dark ? 0xff7ee787 : 0xff116329,
+      _ => style.codeInk,
+    };
+    final weight = !bold
+        ? null
+        : switch (role) {
+            _Ink.string || _Ink.number => FontWeight.w600,
+            _Ink.title || _Ink.keyword || _Ink.builtIn => FontWeight.w700,
+            _ => null,
+          };
+    final italic = role == _Ink.comment && classic && !ascii;
+    if (ink == style.codeInk && weight == null && !italic) return base;
+    return base.copyWith(
+      color: Color(ink),
+      fontWeight: weight,
+      fontStyle: italic ? FontStyle.italic : null,
+    );
+  }
+
+  final ranges = <Text>[];
+  void run(String value, TextStyle style) => ranges.add(
+    Text(
+      value,
+      role: TextRole.code,
+      whiteSpace: WhiteSpace.preWrap,
+      style: style,
+    ),
+  );
+  final grammar = _grammar(language);
+  var offset = 0;
+  if (grammar != null) {
+    final colors = <_Ink, TextStyle>{};
+    for (final match in grammar.pattern.allMatches(source)) {
+      final role = grammar.role(match);
+      if (role == _Ink.script) {
+        if (offset < match.start) {
+          run(source.substring(offset, match.start), base);
+        }
+        final script = highlightArticleCode(
+          match[0]!,
+          'js',
+          style,
+          lexicon: lexicon,
+        );
+        ranges.addAll(script.children.cast<Text>());
+        offset = match.end;
+        continue;
+      }
+      final token = colors.putIfAbsent(role, () => paint(role));
+      if (identical(token, base)) continue;
+      if (offset < match.start) {
+        run(source.substring(offset, match.start), base);
+      }
+      run(match[0]!, token);
+      offset = match.end;
+    }
+  }
+  if (offset < source.length || ranges.isEmpty) {
+    run(source.substring(offset), base);
+  }
+  return RichText(style: base, children: ranges);
+}
 
 // Android and Linux frequently lack the Courier faces used by the original
 // pages. Keep their 0.6-em character advance with the bundled Hack face.
@@ -43,58 +279,6 @@ class _CodeState extends State<_Code> {
   void dispose() {
     timeout?.cancel();
     super.dispose();
-  }
-
-  Widget highlighted(OriginalChrome style) {
-    final base = TextStyle(
-      color: Color(style.codeInk),
-      fontFamily: style.codeFont,
-      fontFamilyFallback: _codeFallback(style),
-      fontSize: style.codeSize,
-      height: style.bodyLineHeight / style.codeSize,
-    );
-    final bold = style.id == 'neubrutalism' || style.id == 'neucomic';
-    final dark = style.tokens.isDark;
-    // The reference uses the GitHub highlight palette for Dart symbols.
-    final symbol = style.id == 'ascii' && style.codeSize == 16
-        ? style.codeInk
-        : dark
-        ? 0xffd2a8ff
-        : bold
-        ? 0xff6f42c1
-        : 0xff8250df;
-    Text run(String value, [int? color, FontWeight? weight]) => Text(
-      value,
-      role: TextRole.code,
-      whiteSpace: WhiteSpace.preWrap,
-      style: color == null
-          ? base
-          : base.copyWith(color: Color(color), fontWeight: weight),
-    );
-    final source = widget.source;
-    if (widget.language != 'dart') return run(source);
-    final ranges = <Widget>[];
-    var offset = 0;
-    for (final match in _tokens.allMatches(source)) {
-      if (offset < match.start) {
-        ranges.add(run(source.substring(offset, match.start)));
-      }
-      final value = match[0]!;
-      final (ink, weight) = switch (value[0]) {
-        '"' || "'" => (style.string, FontWeight.w600),
-        '/' => (style.comment, FontWeight.w400),
-        _ when match[1] != null => (symbol, FontWeight.w700),
-        _ when int.tryParse(value[0]) != null => (
-          style.number,
-          FontWeight.w600,
-        ),
-        _ => (style.keyword, FontWeight.w700),
-      };
-      ranges.add(run(value, ink, bold ? weight : null));
-      offset = match.end;
-    }
-    if (offset < source.length) ranges.add(run(source.substring(offset)));
-    return RichText(style: base, children: ranges);
   }
 
   @override
@@ -152,7 +336,14 @@ class _CodeState extends State<_Code> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [highlighted(s)],
+                children: [
+                  highlightArticleCode(
+                    widget.source,
+                    widget.language,
+                    s,
+                    lexicon: widget.lexicon,
+                  ),
+                ],
               ),
             ),
           ),

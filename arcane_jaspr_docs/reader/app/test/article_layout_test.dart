@@ -1,0 +1,201 @@
+import 'package:arcane_docs/article.dart';
+import 'package:arcane_docs/book.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_ui/arcane_ui.dart';
+import 'package:test/test.dart';
+
+({Column article, Column content, BuildContext context}) render(
+  String slug,
+  String style, {
+  double width = 1440,
+}) {
+  final index = slug == 'lexicon/docs';
+  final page = book.pages.firstWhere(
+    (page) => page.id == (index ? 'lexicon' : slug),
+  );
+  final styles = slug.startsWith('lexicon/') ? lexiconStyles : originalStyles;
+  final preset = styles.firstWhere((s) => s.id == style);
+  final article = Article(
+    page: page,
+    viewportWidth: width,
+    showcase: !index,
+    open: (_) {},
+  );
+  final context = BuildContext(
+    (type) => type == Theme
+        ? Theme(data: preset.themeFor(false), child: article)
+        : null,
+    services: PlatformServices(),
+    confirm: (_, _) async => false,
+    notify: (_) {},
+  );
+  final state = StateBinding(article, context, (apply) => apply());
+  addTearDown(state.dispose);
+  final root = state.build() as Column;
+  final body = root.children.last;
+  final content = body is Align ? (body.child as Container).child : body;
+  return (article: root, content: content as Column, context: context);
+}
+
+void main() {
+  test('Lexicon index uses the article width without the home demo', () {
+    for (final theme in ['shadcn', 'minimalism', 'neon']) {
+      final index = render('lexicon/docs', theme, width: 1160);
+      expect(index.article.children.single, same(index.content));
+      final page = render('lexicon/features/navigation', theme, width: 1160);
+      expect(page.article.children.last, isA<Align>());
+    }
+  });
+
+  test('Lexicon paragraph and list spacing follow the active stylesheet', () {
+    for (final (theme, gap, paragraph) in [
+      ('minimalism', 8, 20),
+      ('shadcn', 8, 20),
+      ('neon', 4, 16),
+      ('ascii', 0, 0),
+      ('neubrutalism', 0, 0),
+    ]) {
+      final view = render('lexicon/features/navigation', theme);
+      final blocks = [
+        for (final child in view.content.children)
+          if (child case Align(child: Container(:final child)))
+            child
+          else
+            child,
+      ];
+      final lists = blocks.whereType<Column>().where(
+        (c) => c.children.first is Row,
+      );
+      expect(lists.map((list) => list.spacing), [gap, gap], reason: theme);
+      final index = blocks.indexOf(lists.last);
+      expect((blocks[index - 1] as SizedBox).height, paragraph, reason: theme);
+    }
+  });
+
+  test('bold subheadings retain inner margins and responsive text size', () {
+    for (final width in [375.0, 1440.0]) {
+      final view = render(
+        'jaspr/docs/installation',
+        'neubrutalism',
+        width: width,
+      );
+      final blocks = view.content.children;
+      final index = blocks.indexWhere(
+        (b) => b is Padding && b.padding?.top == 28,
+      );
+      final wrapper = blocks[index] as Padding;
+      expect(wrapper.padding!.bottom, 12);
+      expect((blocks[index - 1] as SizedBox).height, 16 + 25.6);
+      final line = (wrapper.child as Padding).child as Container;
+      final heading = (line.child as Column).children.single as Text;
+      expect(heading.data, 'Prerequisites');
+      expect(heading.style!.fontSize, width == 375 ? 24 : 32);
+    }
+  });
+
+  test('Lexicon tables reserve the first heading margin and cell padding', () {
+    final view = render('lexicon/features/tables', 'shadcn');
+    final article = view.article.children;
+    expect((article[article.length - 2] as SizedBox).height, 32);
+    final layout = view.content.children.whereType<LayoutBuilder>().first;
+    final scroll = layout.builder(
+      view.context,
+      const BoxConstraints(maxWidth: 520),
+    ) as SingleChildScrollView;
+    final table = scroll.child as Container;
+    expect(table.width, 520);
+    expect(table.decoration!.border!.width, 1);
+    final rows = table.child as Column;
+    final header = (rows.children.first as Container).child as Row;
+    final cell = (header.children.first as Expanded).child as Padding;
+    expect(cell.padding!.top, 12);
+    expect(cell.padding!.bottom, 12);
+  });
+
+  test('demo insets and stage heights follow the original viewport rules', () {
+    for (final (theme, width, expectedHeight, inset) in [
+      ('shadcn', 375.0, 182, 24),
+      ('neucomic', 375.0, 220, 44),
+      ('neubrutalism', 1000.0, 280, 44),
+      ('neubrutalism', 1440.0, 360, 44),
+    ]) {
+      final view = render('jaspr/docs/components/button', theme, width: width);
+      final preview = view.article.children.first as StatefulWidget;
+      final state = StateBinding(preview, view.context, (apply) => apply());
+      addTearDown(state.dispose);
+      Column content() {
+        final panel = state.build() as Container;
+        final padding = (panel.child as Column).children.last as Padding;
+        expect(
+          panel.padding!.left + padding.padding!.left,
+          inset == 24 ? 24 : 20,
+        );
+        return padding.child as Column;
+      }
+
+      final stage = content().children.whereType<ArcaneThemeProvider>().single;
+      final frame = (stage.child as Builder).build(view.context) as Container;
+      expect(frame.constraints!.minHeight, expectedHeight);
+      expect(frame.padding!.left, inset);
+
+      Widget bar(double width) => content().children
+          .whereType<LayoutBuilder>()
+          .single
+          .builder(view.context, BoxConstraints(maxWidth: width));
+      final options = (bar(230) as Wrap).children.whereType<Card>().first;
+      expect(options.ariaLabel, 'Preview options');
+      options.onTap!();
+      final opened = (bar(230) as Column).children.last as Wrap;
+      for (final buttons in [opened, bar(600) as Wrap]) {
+        final selectors = buttons.children.whereType<SizedBox>().map(
+          (box) => box.child as ArcaneSelect,
+        );
+        expect(selectors.map((select) => select.ariaLabel), [
+          'Preview theme',
+          'Code example',
+        ]);
+      }
+    }
+  });
+
+  test('ASCII lists and paragraphs keep the same 76-column measure', () {
+    final sections = render('jaspr/docs', 'ascii').content.children;
+    final measured = sections
+        .whereType<Align>()
+        .map((a) => a.child)
+        .whereType<Container>()
+        .where((box) => box.constraints?.maxWidth == 732.094);
+    expect(measured.where((box) => box.child is Column), hasLength(2));
+    expect(measured.any((box) => box.child is RichText), isTrue);
+  });
+
+  test(
+    'narrow Jaspr tables use equal columns while Lexicon stays intrinsic',
+    () {
+      for (final (slug, width, fixed) in [
+        ('jaspr/docs/concepts/tokens', 721.0, false),
+        ('jaspr/docs/concepts/tokens', 720.0, true),
+        ('jaspr/docs/components-catalog', 375.0, true),
+        ('lexicon/features/tables', 375.0, false),
+      ]) {
+        final view = render(slug, 'shadcn', width: width);
+        final tables = view.content.children.whereType<ProseTable>();
+        expect(tables, isNotEmpty);
+        for (final table in tables) {
+          expect(table.fixedColumns, fixed);
+          expect(table.rows.first.first.padding!.top, 12);
+          expect(table.rows[1].first.padding!.left, 12);
+          final scroll = table.builder(
+            view.context,
+            const BoxConstraints(maxWidth: 335),
+          ) as SingleChildScrollView;
+          final rows = (scroll.child as Container).child as Column;
+          final row = (rows.children.first as Container).child as Row;
+          final columns = row.children.cast<Expanded>();
+          expect(columns.map((c) => c.child), table.rows.first);
+          if (fixed) expect(columns.map((c) => c.flex), everyElement(1));
+        }
+      }
+    },
+  );
+}

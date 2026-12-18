@@ -307,7 +307,7 @@ extension _Toolbar on _Layout {
     onChanged: state.search,
     onSubmitted: (query) {
       final match = book.search(query).firstOrNull;
-      if (match != null) state.open(match);
+      if (match != null) state.openRoute(_articleRoute(match));
     },
   );
 
@@ -348,8 +348,8 @@ extension _Toolbar on _Layout {
 
   Map<String, String> get siteLinks => {
     if (!lexicon) 'Ascii': 'jaspr/ascii',
-    'Docs': lexicon ? 'lexicon' : _start,
-    if (!lexicon) 'Components': 'jaspr/docs/components-catalog',
+    'Docs': lexicon ? _lexiconDocs : _start,
+    if (!lexicon) 'Components': 'jaspr/docs/components/accordion',
     if (!lexicon) 'Styling': 'jaspr/styling',
   };
 
@@ -543,7 +543,7 @@ extension _Toolbar on _Layout {
 
   Widget siteNavigation(Map<String, double> widths) {
     Widget item(String name, String? id) {
-      final active = id == state.page.id;
+      final active = id == state.current.id;
       final ink = active ? css.topbarActiveInk : quiet;
       final child = control(
         text(
@@ -582,7 +582,7 @@ extension _Toolbar on _Layout {
               ],
             )
           : child;
-      return click(name, link, () => state.open(_pages[id]!), id: id);
+      return click(name, link, () => state.openRoute(id), id: id);
     }
 
     return Row(

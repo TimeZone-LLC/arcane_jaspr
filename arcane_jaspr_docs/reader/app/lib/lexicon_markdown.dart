@@ -1,6 +1,86 @@
+import 'package:markdown/markdown.dart' as md;
+
+/// Keep interactive groups as structured nodes. Plain Markdown consumers
+/// can still use [portableMarkdown] to read every panel in document order.
+List<md.Node> lexiconArticleNodes(String source, md.Document document) {
+  final nodes = <md.Node>[];
+  void append(String markdown) {
+    if (markdown.trim().isEmpty) return;
+    for (final node in document.parse(markdown)) {
+      nodes.add(_callout(node));
+    }
+  }
+
+  final tail = _adapt(source, (text, block, restore) {
+    append(restore(text));
+    final element = block.element(document, restore);
+    if (block.name == 'Icon' || block.name == 'Badge') {
+      final row = '${block.name}Row';
+      final last = nodes.lastOrNull;
+      if (last is md.Element && last.attributes['kind'] == row) {
+        last.children!.add(element);
+      } else {
+        nodes.add(md.Element('lexicon', [element])..attributes['kind'] = row);
+      }
+    } else {
+      nodes.add(element);
+    }
+  });
+  append(tail);
+  return nodes;
+}
+
+/// Handle keys and paths in place, retaining the surrounding prose.
+class LexiconInlineSyntax extends md.InlineSyntax {
+  LexiconInlineSyntax() : super(r'<(Kbd|Key|FilePath)>([^<\n]+)</\1>');
+
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    parser.addNode(
+      md.Element.text(match[1] == 'FilePath' ? 'code' : 'kbd', match[2]!),
+    );
+    return true;
+  }
+}
+
+// Read the marker only from the first text node of a real blockquote.
+// This leaves ordinary quotes, inline code and fenced examples alone.
+final _alertHeading = RegExp(
+  r'^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*([^\n]*)\n?',
+);
+
+md.Node _callout(md.Node node) {
+  if (node is! md.Element || node.tag != 'blockquote') return node;
+  final first = node.children?.firstOrNull;
+  if (first is! md.Element || first.tag != 'p') return node;
+  final text = first.children?.firstOrNull;
+  if (text is! md.Text) return node;
+  final marker = _alertHeading.firstMatch(text.textContent);
+  if (marker == null) return node;
+  final type = marker[1]!;
+  final rest = text.textContent.substring(marker.end);
+  final body = [if (rest.isNotEmpty) md.Text(rest), ...first.children!.skip(1)];
+  return md.Element('lexicon', [
+      if (body.isNotEmpty) md.Element('p', body),
+      ...node.children!.skip(1),
+    ])
+    ..attributes.addAll({
+      'kind': type[0] + type.substring(1).toLowerCase(),
+      'title': marker[2]!.trim(),
+    });
+}
+
+typedef _EmitBlock = void Function(
+  String prose,
+  _Block block,
+  String Function(String) restore,
+);
+
 /// Adapt Lexicon's documentation tags to the reader's GitHub Markdown subset.
 /// Preserve source examples exactly, including nested fences in Markdown demos.
-String portableMarkdown(String source) {
+String portableMarkdown(String source) => _adapt(source, null);
+
+String _adapt(String source, _EmitBlock? emit) {
   if (!source.contains('<') &&
       !source.contains('@[') &&
       !source.contains('[!')) {
@@ -38,15 +118,16 @@ String portableMarkdown(String source) {
       .toString()
       .replaceAllMapped(_inlineCode, (match) => protect(match[0]!))
       .replaceAllMapped(_alert, (match) {
+        if (emit != null) return match[0]!;
         final type = match[1]!;
         return '> **${type[0]}${type.substring(1).toLowerCase()}**';
       })
       .replaceAllMapped(_media, _mediaLink);
-  final markdown = _blocks(prose);
-  return markdown.replaceAllMapped(
+  String restore(String markdown) => markdown.replaceAllMapped(
     RegExp('$marker([0-9]+);'),
     (match) => literals[int.parse(match[1]!)],
   );
+  return restore(_blocks(prose, emit, restore));
 }
 
 final _fence = RegExp(r'^[ \t>]*(`{3,}|~{3,})(.*)$');
@@ -109,8 +190,29 @@ final _tag = RegExp(
 );
 
 /// Nested groups are reduced from the inside out. Keep unpaired markup intact.
-String _blocks(String source) {
+String _blocks(
+  String source,
+  _EmitBlock? emit,
+  String Function(String) restore,
+) {
   final stack = [_Block('', '', const {})];
+  void close(_Block block) {
+    final parent = stack.last;
+    if (emit != null && const {'Kbd', 'Key', 'FilePath'}.contains(block.name)) {
+      parent.content.write('${block.opening}${block.content}</${block.name}>');
+      return;
+    }
+    if (emit != null && stack.length == 1 && block.structured) {
+      emit(parent.content.toString(), block, restore);
+      parent.content.clear();
+      return;
+    }
+    if (emit != null && stack.length > 1) parent.children.add(block);
+    parent.content.write(
+      block.render(block.name == 'Step' ? ++parent.step : 0),
+    );
+  }
+
   var offset = 0;
   for (final tag in _tag.allMatches(source)) {
     stack.last.content.write(source.substring(offset, tag.start));
@@ -121,13 +223,11 @@ String _blocks(String source) {
         stack.last.content.write(tag[0]);
         continue;
       }
-      final block = stack.removeLast();
-      final number = name == 'Step' ? ++stack.last.step : 0;
-      stack.last.content.write(block.render(number));
+      close(stack.removeLast());
     } else {
       final block = _Block(name, tag[0]!, _attributes(tag[3]!));
       if (tag[4] == '/') {
-        stack.last.content.write(block.render(0));
+        close(block);
       } else {
         stack.add(block);
       }
@@ -142,9 +242,64 @@ class _Block {
   final String opening;
   final Map<String, String> attributes;
   final content = StringBuffer();
+  final children = <_Block>[];
   int step = 0;
 
   _Block(this.name, this.opening, this.attributes);
+
+  static const groups = {
+    'Steps',
+    'Tree',
+    'Tree.Folder',
+    'AccordionGroup',
+    'Tabs',
+    'CardGroup',
+    'Tiles',
+    'ResourceGrid',
+    'FieldGroup',
+    'Color',
+    'Columns',
+    'Column',
+  };
+
+  bool get structured => groups.contains(name)
+      ? children.isNotEmpty
+      : const {
+          'Accordion',
+          'Expandable',
+          'Note',
+          'Info',
+          'Tip',
+          'Check',
+          'Warning',
+          'Caution',
+          'Important',
+          'Card',
+          'Tile',
+          'Resource',
+          'Panel',
+          'Banner',
+          'Update',
+          'Frame',
+          'View',
+          'Endpoint',
+          'Tooltip',
+          'Icon',
+          'Badge',
+          'CodeGroup',
+          'ParamField',
+          'ResponseField',
+          'Color.Item',
+        }.contains(name);
+
+  md.Element element(md.Document document, String Function(String) restore) {
+    return md.Element('lexicon', [
+      if (groups.contains(name) && children.isNotEmpty)
+        for (final child in children) child.element(document, restore)
+      else
+        ...document.parse(restore(content.toString().trim())),
+    ])..attributes.addAll({...attributes, 'kind': name});
+  }
 
   String render(int number) {
     final a = attributes;

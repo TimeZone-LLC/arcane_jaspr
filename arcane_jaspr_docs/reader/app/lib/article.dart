@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/demos.dart';
 import 'package:arcane_docs/home_landing.dart';
+import 'package:arcane_docs/lexicon_blocks.dart';
 import 'package:arcane_docs/lexicon_markdown.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_docs/theme_demos.dart';
@@ -18,19 +19,25 @@ part 'article_preview.dart';
 /// present, including pages whose navigation title differs from their heading.
 List<md.Node> articleNodes(LexiconPage page) {
   final body = page.body.trim();
-  return md.Document(
+  final document = md.Document(
     extensionSet: md.ExtensionSet.gitHubFlavored,
     encodeHtml: false,
-  ).parse(page.id.startsWith('lexicon') ? portableMarkdown(body) : body);
+    inlineSyntaxes: [if (page.id.startsWith('lexicon')) LexiconInlineSyntax()],
+  );
+  return page.id.startsWith('lexicon')
+      ? lexiconArticleNodes(body, document)
+      : document.parse(body);
 }
 
 class Article extends StatefulWidget {
   final LexiconPage page;
+  final bool showcase;
   final ValueChanged<LexiconPage> open;
   final double viewportWidth;
   const Article({
     required this.page,
     required this.open,
+    this.showcase = true,
     this.viewportWidth = 1440,
     super.key,
   });
@@ -66,6 +73,12 @@ class _ArticleState extends State<Article> {
   OriginalChrome get style => originalChrome(context.theme);
   bool get ascii => style.id == 'ascii';
   bool get classic => style.id == 'win95';
+  bool get lexicon =>
+      widget.page.id.startsWith('lexicon/') ||
+      widget.page.id == 'lexicon' && !widget.showcase;
+  bool get spaciousProse =>
+      lexicon && (style.id == 'minimalism' || style.id == 'shadcn');
+  bool get compactProse => lexicon && (ascii || boldTheme);
   bool get boldTheme => style.id == 'neubrutalism' || style.id == 'neucomic';
   TextStyle get body => TextStyle(
     fontFamily: style.bodyFont,
@@ -135,29 +148,32 @@ class _ArticleState extends State<Article> {
     );
   }
 
-  Widget link(String title, String href) {
+  Widget link(String title, String href, [Widget? child]) {
     final target = book.resolve(widget.page, href);
     final external = linkDestination(href)?.hasScheme == true;
-    if (target == null && !external) return Text(title, style: body);
+    if (target == null && !external) return child ?? Text(title, style: body);
     return Card(
       href: target != null ? '#/${target.id}' : href,
       onNavigate: target == null ? null : (_) => widget.open(target),
       isExternal: external,
       ariaLabel: title,
+      fillWidth: child != null,
       padding: EdgeInsets.zero,
       border: false,
       variant: CardVariant.ghost,
-      child: Text(
-        title,
-        selectable: false,
-        style: body.copyWith(
-          color: Color(style.link),
-          fontWeight: boldTheme ? FontWeight.w700 : body.fontWeight,
-          decoration: boldTheme
-              ? TextDecoration.underline
-              : TextDecoration.none,
-        ),
-      ),
+      child:
+          child ??
+          Text(
+            title,
+            selectable: false,
+            style: body.copyWith(
+              color: Color(style.link),
+              fontWeight: boldTheme ? FontWeight.w700 : body.fontWeight,
+              decoration: boldTheme
+                  ? TextDecoration.underline
+                  : TextDecoration.none,
+            ),
+          ),
     );
   }
 
@@ -172,9 +188,7 @@ class _ArticleState extends State<Article> {
       if (n is md.Text) {
         final value = n.text.replaceAll('\n', ' ');
         if (code) {
-          final lexicon = widget.page.id.startsWith('lexicon/');
-          final plain =
-              lexicon && (style.id == 'minimalism' || style.id == 'shadcn');
+          final plain = spaciousProse;
           final comic = style.id == 'neucomic';
           final size = ascii && lexicon ? 16.0 : style.bodySize * .875;
           yield TextSpan(
@@ -226,6 +240,8 @@ class _ArticleState extends State<Article> {
       } else if (n is md.Element) {
         if (n.tag == 'a') {
           yield link(n.textContent, n.attributes['href'] ?? '');
+        } else if (n.tag == 'kbd') {
+          yield ArcaneKbd(n.textContent, size: ComponentSize.sm);
         } else if (n.tag == 'img') {
           yield link(n.attributes['alt'] ?? 'Image', n.attributes['src'] ?? '');
         } else if (n.tag == 'br') {
@@ -268,6 +284,9 @@ class _ArticleState extends State<Article> {
       1 => style.titleSize,
       2 when boldTheme => (width * .04).clamp(32.0, 56.0),
       2 => style.h2Size,
+      3 when boldTheme => (width * .03).clamp(24.0, 32.0),
+      4 when lexicon && boldTheme => 24.0,
+      4 when lexicon => spaciousProse ? 18.0 : 16.0,
       _ => style.h3Size,
     };
     final (font, weight, height, spacing, role) = switch (level) {
@@ -289,7 +308,7 @@ class _ArticleState extends State<Article> {
         style.h3Font,
         style.h3Weight,
         style.h3LineHeight / style.h3Size,
-        style.h3Spacing,
+        style.h3Spacing * size / style.h3Size,
         level == 3 ? TextRole.subsection : TextRole.minorHeading,
       ),
     };
@@ -313,33 +332,48 @@ class _ArticleState extends State<Article> {
       ),
     );
     if (level == 1) return label;
+    // H2 and H3 share a line with a permalink in the source. Reserve its
+    // advance and the 8px gap, including when a long title wraps.
+    final anchor = switch (style.id) {
+      'ascii' => 9.64,
+      'win95' => style.bodySize * .64,
+      'minimalism' when lexicon => 10.0,
+      'neubrutalism' when lexicon => 10.4,
+      _ => lexicon ? 8.0 : 10.69,
+    };
+    Widget titleRow(Widget child) => Padding(
+      padding: EdgeInsets.only(right: 8 + anchor),
+      child: child,
+    );
     if (level == 2 && !ascii) {
       // Source headings are inline blocks. Size the rule from the actual
       // wrapped title so a font change never leaves a full-column underline.
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.only(bottom: 8 + style.h2BorderWidth),
-              child: label,
-            ),
-            if (style.h2BorderWidth > 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: style.h2BorderWidth,
-                child: Container(
-                  height: style.h2BorderWidth,
-                  color: Color(style.h2Border),
-                ),
+      return titleRow(
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(bottom: 8 + style.h2BorderWidth),
+                child: label,
               ),
-          ],
+              if (style.h2BorderWidth > 0)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: style.h2BorderWidth,
+                  child: Container(
+                    height: style.h2BorderWidth,
+                    color: Color(style.h2Border),
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     }
-    return Column(
+    final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -362,14 +396,23 @@ class _ArticleState extends State<Article> {
           )
         else
           label,
-        if (level == 2 && ascii && widget.page.id.startsWith('lexicon/'))
-          // Lexicon's heading row reserves 32px for the anchor control.
-          const SizedBox(height: 2)
-        else if (level == 2) ...[
+        if (level == 2 && !lexicon) ...[
           const SizedBox(height: 8),
           Container(height: style.h2BorderWidth, color: Color(style.h2Border)),
         ],
       ],
+    );
+    if (level > 3) return content;
+    final minimum = level == 2
+        ? 32.0
+        : style.id == 'neon' && !lexicon
+        ? style.bodyLineHeight.ceilToDouble()
+        : style.bodyLineHeight;
+    return titleRow(
+      Container(
+        constraints: BoxConstraints(minHeight: minimum),
+        child: content,
+      ),
     );
   }
 
@@ -382,53 +425,156 @@ class _ArticleState extends State<Article> {
     ];
     if (rows.isEmpty || rows.first.isEmpty) return const SizedBox.shrink();
     final count = rows.first.length;
-    final widths = [
+    final mono = lexicon && ascii;
+    // Preserve enough space for short, unbroken cells in monospace tables.
+    // Longer inline identifiers can wrap, leaving room for prose columns.
+    int measure(md.Element cell) {
+      final length = cell.textContent.length;
+      if (mono &&
+          cell.children?.singleOrNull is md.Element &&
+          (cell.children!.single as md.Element).tag == 'code') {
+        return math.min(length, 16);
+      }
+      return length;
+    }
+
+    final lengths = [
       for (var i = 0; i < count; i++)
         rows
             .where((r) => r.length > i)
-            .map((r) => r[i].textContent.length)
-            .fold<int>(12, math.max)
-            .clamp(12, 48),
+            .map((r) => measure(r[i]))
+            .fold<int>(0, math.max),
     ];
-    return LayoutBuilder(
+    final natural = [
+      for (final (i, length) in lengths.indexed)
+        (length * 9.64 + (i == 0 ? 24 : 36)).ceil(),
+    ];
+    final naturalWidth = natural.fold<int>(0, (sum, width) => sum + width);
+    final widths = [
+      for (final length in lengths) length.clamp(lexicon ? 13 : 12, 48),
+    ];
+    final fixed = !lexicon && widget.viewportWidth <= 720;
+    final heavy = style.id == 'neubrutalism';
+    final frame = boldTheme || classic;
+    final edge = Color(style.border);
+    final outer = heavy
+        ? 3.0
+        : classic
+        ? 2.0
+        : 1.0;
+    final rowRule = heavy
+        ? 2.0
+        : mono
+        ? 0.0
+        : 1.0;
+    final headingRule = boldTheme
+        ? outer
+        : classic
+        ? 0.0
+        : rowRule;
+    final fill = ascii
+        ? null
+        : Color(boldTheme ? style.tokens.primary : style.tokens.muted);
+    Widget cellText(md.Element cell) {
+      final nodes = cell.children ?? <md.Node>[];
+      if (cell.tag == 'th' && nodes.singleOrNull is md.Text) {
+        return Text(
+          cell.textContent,
+          style: body.copyWith(
+            fontFamily: boldTheme ? style.headingFont : style.bodyFont,
+            fontWeight: boldTheme
+                ? FontWeight.w800
+                : classic
+                ? FontWeight.w700
+                : FontWeight.w600,
+            color: Color(
+              boldTheme ? style.tokens.primaryForeground : style.heading,
+            ),
+          ),
+        );
+      }
+      return RichText(
+        style: body,
+        children: spans(nodes, bold: cell.tag == 'th').toList(),
+      );
+    }
+
+    final cells = [
+      for (final (i, row) in rows.indexed)
+        [
+          for (final (j, cell) in row.take(count).indexed)
+            Padding(
+              padding: classic
+                  ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2)
+                  : ascii
+                  ? EdgeInsets.fromLTRB(
+                      j > 0 ? 24 : 12,
+                      9.6,
+                      12,
+                      i == 0 ? 21.6 : 9.6,
+                    )
+                  : const EdgeInsets.all(12),
+              child: cellText(cell),
+            ),
+        ],
+    ];
+    // The web host sizes columns from the actual font and rendered inline
+    // content. The flex layout below keeps the same cells on native hosts.
+    return ProseTable(
+      rows: cells,
+      textStyle: body,
+      headingBackground: fill,
+      line: edge,
+      frameWidth: frame ? outer : 0,
+      cellBorder: mono || classic || boldTheme && lexicon ? 0 : 1,
+      rowDivider: rowRule,
+      headingDivider: headingRule,
+      collapseBorders: !frame,
+      fixedColumns: fixed,
+      wrapCode: lexicon,
+      breakWords: fixed || ascii && widget.viewportWidth > 720,
+      shrinkWrap: mono && widget.viewportWidth <= 720,
       builder: (_, bounds) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: SizedBox(
+        child: Container(
+          decoration: !mono
+              ? BoxDecoration(
+                  border: Border.all(color: edge, width: outer),
+                )
+              : null,
           width: math.max(
             bounds.maxWidth.isFinite ? bounds.maxWidth : 0.0,
-            count * 140.0,
+            // Keep wide reference tables scrollable instead of squeezing
+            // every column to just a few characters.
+            count * (fixed ? 88.0 : 110.0),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, row) in rows.indexed) ...[
+              for (final (i, row) in cells.indexed) ...[
                 Container(
-                  color: i == 0 && !ascii ? Color(style.codeBackground) : null,
+                  color: i == 0 ? fill : null,
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      for (final (j, cell) in row.take(count).indexed)
+                      for (final (j, cell) in row.indexed)
                         Expanded(
-                          flex: widths[j],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 9.6,
-                              horizontal: 12,
-                            ),
-                            child: prose(
-                              cell.children ?? [],
-                              bold: cell.tag == 'th',
-                            ),
-                          ),
+                          flex: fixed
+                              ? 1
+                              : mono && naturalWidth <= bounds.maxWidth
+                              ? natural[j]
+                              : widths[j],
+                          child: cell,
                         ),
                     ],
                   ),
                 ),
-                Container(
-                  height: i == 0 && boldTheme ? 3 : 1,
-                  color: Color(style.border),
-                ),
+                if (!mono && i < rows.length - 1)
+                  Container(
+                    height: i == 0 ? headingRule : rowRule,
+                    color: edge,
+                  ),
               ],
             ],
           ),
@@ -450,7 +596,13 @@ class _ArticleState extends State<Article> {
         // The two Windows 95 font stacks have different section offsets.
         'h2' when classic => (style.tokens.isDark ? 54.0 : 51.0, 18.0),
         'h2' => (boldTheme ? 68.0 : 32.0, 12.0),
-        'h3' || 'h4' || 'h5' || 'h6' => (24.0, 8.0),
+        'h3' => classic ? (38.4, 14.4) : (25.6, 9.6),
+        'h4' ||
+        'h5' ||
+        'h6' when lexicon => compactProse ? (0.0, 0.0) : (32.0, 16.0),
+        'h4' || 'h5' || 'h6' => (24.0, 8.0),
+        'p' || 'ul' || 'ol' when spaciousProse => (0.0, 20.0),
+        'p' || 'ul' || 'ol' when compactProse => (0.0, 0.0),
         'pre' || 'table' || 'hr' || 'blockquote' => (24.0, 24.0),
         _ => (0.0, 16.0),
       };
@@ -460,12 +612,18 @@ class _ArticleState extends State<Article> {
       }
       // The Ascii code frame has 16px of internal padding above and below
       // the rules. Only its outer 24px margins collapse with nearby headings.
-      final content = ascii && tag == 'pre'
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: block(node),
-            )
-          : block(node);
+      final inset = switch (tag) {
+        'pre' when ascii => const EdgeInsets.symmetric(vertical: 16),
+        // The heading's own margins sit inside the permalink row, so
+        // they do not collapse with the preceding or following block.
+        'h3' when boldTheme => const EdgeInsets.only(top: 28, bottom: 12),
+        'table' when classic => const EdgeInsets.symmetric(vertical: 12),
+        'table' when boldTheme => const EdgeInsets.symmetric(vertical: 24),
+        _ => null,
+      };
+      final content = inset == null
+          ? block(node)
+          : Padding(padding: inset, child: block(node));
       children.add(
         tag == 'h2'
             ? ScrollTarget(id: node.textContent, child: content)
@@ -481,22 +639,27 @@ class _ArticleState extends State<Article> {
     );
   }
 
+  // The ASCII stylesheet limits paragraphs and lists to 76 monospace
+  // columns. Headings and code frames use the full article width.
+  Widget textBlock(Widget child) => ascii
+      ? Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxWidth: 732.094),
+            child: child,
+          ),
+        )
+      : child;
+
   Widget block(md.Node node) {
     if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
+      case 'lexicon':
+        return lexiconBlock(node, style, body, blocks, link: link);
       case 'p':
-        final paragraph = prose(children);
-        if (!ascii) return paragraph;
-        // Ascii limits paragraphs to 76 monospace columns. The surrounding
-        // headings and code frames still span the full article.
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 732.094),
-            child: paragraph,
-          ),
-        );
+        return textBlock(prose(children));
       case 'hr':
         return Container(height: 1, color: Color(style.border));
       case 'pre':
@@ -538,31 +701,38 @@ class _ArticleState extends State<Article> {
       case 'ul':
       case 'ol':
         final start = int.tryParse(node.attributes['start'] ?? '') ?? 1;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
-          children: [
-            for (final (index, item)
-                in children.whereType<md.Element>().indexed)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: style.bodySize * (node.tag == 'ol' ? 1.85 : 1.25),
-                    child: Text(
-                      node.tag == 'ul'
-                          ? (ascii ? '+' : '•')
-                          : '${start + index}.',
-                      style: body.copyWith(
-                        color: Color(ascii ? style.link : style.body),
+        return textBlock(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: compactProse
+                ? 0
+                : spaciousProse
+                ? 8
+                : 4,
+            children: [
+              for (final (index, item)
+                  in children.whereType<md.Element>().indexed)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!(lexicon && boldTheme && node.tag == 'ul'))
+                      SizedBox(
+                        width: ascii ? 2 * 9.64 : 24,
+                        child: Text(
+                          node.tag == 'ul'
+                              ? (ascii ? '+' : '•')
+                              : '${start + index}.',
+                          style: body.copyWith(
+                            color: Color(ascii ? style.link : style.body),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  Expanded(child: block(item)),
-                ],
-              ),
-          ],
+                    Expanded(child: block(item)),
+                  ],
+                ),
+            ],
+          ),
         );
       case 'li':
         const nested = {'p', 'ul', 'ol', 'pre', 'blockquote'};
@@ -647,14 +817,20 @@ class _ArticleState extends State<Article> {
           ],
           if (page.id.startsWith('lexicon/')) ...[
             metadata(page),
-            const SizedBox(height: 24),
+            SizedBox(
+              height:
+                  nodes.firstOrNull is md.Element &&
+                      (nodes.first as md.Element).tag == 'h2'
+                  ? (boldTheme ? 68 : 32)
+                  : 24,
+            ),
           ],
         ],
         if (embedded != null && title) ...[
           embedded,
           const SizedBox(height: 32),
         ],
-        if (page.id == 'lexicon') ...[
+        if (page.id == 'lexicon' && widget.showcase) ...[
           if (ascii)
             themeDemo('jaspr/ascii')!
           else if (style.id == 'minimalism')
@@ -664,7 +840,7 @@ class _ArticleState extends State<Article> {
           const SizedBox(height: 32),
         ],
         // Lexicon places its generated page title outside the prose column.
-        // A component preview and the animated home also span the full panel.
+        // The Lexicon index fills the available article width in both modes.
         if (style.proseWidth > 0 &&
             (demo != null || page.id.startsWith('lexicon/')))
           Align(

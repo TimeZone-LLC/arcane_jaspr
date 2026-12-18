@@ -9,11 +9,18 @@ import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
+part 'footer.dart';
 part 'navigation.dart';
 part 'toolbar.dart';
 
 final _pages = {for (final page in book.pages) page.id: page};
 const _start = 'jaspr/docs';
+// The original Lexicon index and its animated Home share one book entry.
+const _lexiconDocs = 'lexicon/docs';
+String _articleRoute(LexiconPage page) =>
+    page.id == 'lexicon' ? _lexiconDocs : page.id;
+LexiconPage? _pageFor(String route) =>
+    _pages[route == _lexiconDocs ? 'lexicon' : route];
 
 // Browsers scroll the document and pin these regions to its viewport.
 // Native hosts keep the independently scrollable panes in the same Stack.
@@ -21,9 +28,12 @@ typedef ReaderFrame = ({
   Widget body,
   List<Widget> layers,
   String page,
+  int reopens,
   double top,
   double outer,
   String stylesheet,
+  bool dark,
+  void Function(String title) trackSection,
 });
 
 const readerFrame = Slot<ReaderFrame>('reader.frame');
@@ -45,7 +55,8 @@ typedef _Route = ({String id, bool browse});
 class _DocsState extends State<DocsApp> {
   Router<_Route>? router;
   _Route current = (id: _start, browse: false);
-  LexiconPage get page => _pages[current.id]!;
+  int reopens = 0;
+  LexiconPage get page => _pageFor(current.id)!;
   bool get lexicon => current.id.startsWith('lexicon');
   final saved = <String>{};
   String query = '';
@@ -99,7 +110,9 @@ class _DocsState extends State<DocsApp> {
           }
         }
         if (data['saved'] case final List items) {
-          saved.addAll(items.whereType<String>().where(_pages.containsKey));
+          saved.addAll(
+            items.whereType<String>().where((id) => _pageFor(id) != null),
+          );
         }
       });
     } on FormatException {
@@ -149,7 +162,7 @@ class _DocsState extends State<DocsApp> {
       initial: current,
       parse: (uri) {
         final id = uri.path == '/' ? _start : uri.pathSegments.join('/');
-        return _pages.containsKey(id)
+        return _pageFor(id) != null
             ? (id: id, browse: uri.queryParameters['browse'] == '1')
             : null;
       },
@@ -182,11 +195,17 @@ class _DocsState extends State<DocsApp> {
     super.dispose();
   }
 
-  void open(LexiconPage target) {
-    router?.go((
-      id: target.id,
-      browse: false,
-    ), replace: current.browse || current.id == target.id);
+  void open(LexiconPage target) => openRoute(target.id);
+
+  void openRoute(String id) {
+    // Explicitly following the current page's link starts it at the top.
+    // Drawer toggles and in-page section links keep the same reading position.
+    final samePage = current.id == id;
+    if (samePage) {
+      reopens++;
+      selectedHeading = null;
+    }
+    router?.go((id: id, browse: false), replace: current.browse || samePage);
   }
 
   void toggleBrowse() => router?.go((
@@ -209,7 +228,13 @@ class _DocsState extends State<DocsApp> {
 
   void selectHeading(String title) {
     targets.reveal(title);
-    setState(() => selectedHeading = title);
+    trackSection(title);
+  }
+
+  void trackSection(String title) {
+    if (mounted && selectedHeading != title) {
+      setState(() => selectedHeading = title);
+    }
   }
 
   void toggleContents() => setState(() => contentsToggled = !contentsToggled);
@@ -222,7 +247,7 @@ class _DocsState extends State<DocsApp> {
     showSaved = !showSaved;
   });
   void bookmark() => persist(() {
-    if (!saved.remove(page.id)) saved.add(page.id);
+    if (!saved.remove(current.id)) saved.add(current.id);
   });
 
   @override
@@ -394,7 +419,7 @@ class _Layout {
                   readerSidebar,
                   SizedBox(width: panel, child: sidebar(height, false)),
                 ),
-              Expanded(child: reader()),
+              Expanded(key: ValueKey(state.reopens), child: reader()),
             ],
           ),
         ),
@@ -440,10 +465,13 @@ class _Layout {
       child: PlatformSlot(readerFrame, (
         body: content,
         layers: layers,
-        page: state.page.id,
+        page: state.current.id,
+        reopens: state.reopens,
         top: top,
         outer: outer,
         stylesheet: css.id,
+        dark: night,
+        trackSection: state.trackSection,
       ), fallback: Stack(children: [content, ...layers])),
     );
   }

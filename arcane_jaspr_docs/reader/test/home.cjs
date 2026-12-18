@@ -34,6 +34,15 @@ async function main() {
     }
     const shot = async (theme,width) => {
       if (!shots) return
+      // A lab search or a replay control can scroll a long page. Capture
+      // the actual Home entrance after each responsive layout settles.
+      await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}))
+      await settle()
+      assert.equal(await page.evaluate(()=>scrollY),0,theme+' homepage origin')
+      if (theme.startsWith('Ascii')) {
+        // Sample the glyph animation after the tagline has decoded.
+        await article.getByText('A universe made of characters.',{exact:true}).first().waitFor()
+      }
       fs.mkdirSync(shots,{recursive:true})
       await page.screenshot({path:path.join(shots,theme+'-'+width+'.png')})
     }

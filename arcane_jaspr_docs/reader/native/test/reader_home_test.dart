@@ -1,0 +1,104 @@
+import 'dart:convert';
+
+import 'package:arcane_docs/app.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_test_fonts.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadReaderTestFonts);
+
+  for (final id in ['minimalism', 'ascii']) {
+    final ascii = id == 'ascii';
+    final style = originalStyles.firstWhere((s) => s.id == id);
+    for (final width in [320, 375]) {
+      testWidgets(
+        '$id Home opens with visible title and actions at ${width}px',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = Size(width.toDouble(), 800);
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.defaultRouteNameTestValue = '/jaspr';
+          addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+          final services = a.PlatformServices()
+            ..register(
+              a.Operation.read,
+              (_) => a.Result.success(
+                jsonEncode({'Jaspr': style.theme.name, 'dark': false}),
+              ),
+            );
+          await tester.pumpWidget(
+            ArcaneApp(services: services, child: const DocsApp()),
+          );
+          // Let the entrance and ASCII decode finish. The orbit and stars keep
+          // animating, so the entire page will never settle.
+          for (var frame = 0; frame < 8; frame++) {
+            await tester.pump(const Duration(milliseconds: 360));
+          }
+
+          final article = find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == 'Article',
+          );
+          final scroll = find
+              .descendant(of: article, matching: find.byType(Scrollable))
+              .first;
+          expect(tester.state<ScrollableState>(scroll).position.pixels, 0);
+          final viewport = tester.getRect(scroll);
+          Rect visible(Finder finder) {
+            final item = find.descendant(of: article, matching: finder).first;
+            final bounds = tester.getRect(item);
+            expect(bounds.isEmpty, isFalse, reason: finder.toString());
+            expect(
+              bounds.intersect(viewport),
+              bounds,
+              reason: finder.toString(),
+            );
+            final render = tester.renderObject(item);
+            if (render is RenderParagraph) {
+              expect(
+                render.didExceedMaxLines,
+                isFalse,
+                reason: finder.toString(),
+              );
+            }
+            return bounds;
+          }
+
+          final title = visible(
+            ascii
+                ? find.byWidgetPredicate(
+                    (w) =>
+                        w is Semantics &&
+                        w.properties.header == true &&
+                        w.properties.label == 'ASCII',
+                  )
+                : find.text('Minimalism.', findRichText: true),
+          );
+          final tagline = visible(
+            find.text(
+              ascii
+                  ? 'A universe made of characters.'
+                  : 'A lighter kind of interface.',
+              findRichText: true,
+            ),
+          );
+          expect(title.bottom, lessThanOrEqualTo(tagline.top));
+          for (final label
+              in ascii
+                  ? ['Components', 'Source ↗']
+                  : ['Explore components', 'Use this theme']) {
+            final action = find.text(label, findRichText: true);
+            expect(visible(action).top, greaterThanOrEqualTo(tagline.bottom));
+            expect(action.hitTestable(), findsOneWidget);
+          }
+        },
+      );
+    }
+  }
+}

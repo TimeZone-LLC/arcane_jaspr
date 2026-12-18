@@ -6,7 +6,7 @@ extension _ComponentPreview on _ArticleState {
     sample,
     code,
     body,
-    compact: widget.viewportWidth < 420,
+    viewportWidth: widget.viewportWidth,
     key: Key(widget.page.id),
   );
 }
@@ -15,13 +15,14 @@ class _Preview extends StatefulWidget {
   final String component, code;
   final Widget sample;
   final TextStyle body;
-  final bool compact;
+  final double viewportWidth;
+  bool get compact => viewportWidth <= 600;
   const _Preview(
     this.component,
     this.sample,
     this.code,
     this.body, {
-    required this.compact,
+    required this.viewportWidth,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class _Preview extends StatefulWidget {
 class _PreviewState extends State<_Preview> {
   ArcaneTheme? theme;
   bool expanded = false;
+  bool showOptions = false;
   bool shared = false;
   String get sourceText =>
       shared ? widget.code : jasprCode(widget.component) ?? widget.code;
@@ -231,7 +233,10 @@ class _PreviewState extends State<_Preview> {
           child: Container(
             key: const Key('ascii-sample'),
             constraints: const BoxConstraints(minHeight: 256),
-            padding: EdgeInsets.all(widget.compact ? 12 : 32),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 22.4 : 32,
+              vertical: widget.compact ? 27.2 : 32,
+            ),
             alignment: Alignment.center,
             child: sample,
           ),
@@ -303,11 +308,11 @@ class _PreviewState extends State<_Preview> {
     final fullWidth = maxWidth != null;
     // The original sample box has 24px of padding even for intrinsic
     // controls. The two illustrated themes add a 20px outer frame.
-    final inset = widget.compact
-        ? 8.0
-        : bold
-        ? 44.0
-        : 24.0;
+    final inset = bold ? 44.0 : 24.0;
+    // Leave space for the chart's fixed labels and values on small phones.
+    final horizontal = widget.component == 'chart'
+        ? (inset - (375 - widget.viewportWidth) / 2).clamp(12.0, inset)
+        : inset;
     final card = Card(
       fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
@@ -342,13 +347,16 @@ class _PreviewState extends State<_Preview> {
           final box = Container(
             constraints: BoxConstraints(
               minHeight: bold
-                  ? 360
+                  ? (widget.viewportWidth * .28).clamp(220.0, 360.0)
                   : classic
                   ? 180
                   : 182,
             ),
             alignment: Alignment.center,
-            padding: EdgeInsets.all(inset),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontal,
+              vertical: inset,
+            ),
             decoration: frame(background),
             child: sample,
           );
@@ -358,6 +366,8 @@ class _PreviewState extends State<_Preview> {
     );
   }
 
+  double get barHeight => classic ? 46 : 44;
+
   Widget codeBar() {
     Widget action(String name, List<Widget> content, VoidCallback tap) => Card(
       variant: CardVariant.ghost,
@@ -366,8 +376,8 @@ class _PreviewState extends State<_Preview> {
       padding: const EdgeInsets.symmetric(horizontal: 3),
       onTap: tap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: EdgeInsets.symmetric(vertical: (44 - 14 * label.height!) / 2),
+        constraints: BoxConstraints(minHeight: barHeight),
+        alignment: Alignment.center,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 5,
@@ -399,17 +409,37 @@ class _PreviewState extends State<_Preview> {
         ],
       );
     }
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        Text('Code', style: label.copyWith(color: quiet)),
-        selector,
-        sourcePicker,
-        copyButton,
-      ],
+    return LayoutBuilder(
+      builder: (_, bounds) {
+        final narrow = bounds.maxWidth < 540;
+        final bar = Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Text('Code', style: label.copyWith(color: quiet)),
+            if (narrow)
+              action('Preview options', [
+                Text(showOptions ? 'Hide options' : 'Options', style: label),
+              ], () => setState(() => showOptions = !showOptions))
+            else ...[
+              selector,
+              sourcePicker,
+            ],
+            copyButton,
+          ],
+        );
+        if (!narrow || !showOptions) return bar;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            bar,
+            Wrap(spacing: 8, runSpacing: 8, children: [selector, sourcePicker]),
+          ],
+        );
+      },
     );
   }
 
@@ -431,11 +461,7 @@ class _PreviewState extends State<_Preview> {
       color: Color(classic ? style.sidebar : style.tokens.card),
       padding: EdgeInsets.symmetric(
         vertical: ascii ? 12 : 16,
-        horizontal: widget.compact
-            ? 8
-            : ascii
-            ? 22
-            : 16,
+        horizontal: ascii ? (widget.compact ? 9.6 : 22.4) : 16,
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -457,7 +483,9 @@ class _PreviewState extends State<_Preview> {
                   text,
                 ],
               )
-            : text,
+            // Keep the code out of an inline text baseline on the web.
+            // The horizontal viewport has no bounded width to stretch to.
+            : Align(alignment: Alignment.centerLeft, child: text),
       ),
     );
     return classic ? bevel(code) : code;
@@ -474,13 +502,9 @@ class _PreviewState extends State<_Preview> {
         fontSize: 13,
       ),
     );
-    final inset = widget.compact
-        ? 8.0
-        : bold
-        ? 20.0
-        : 0.0;
-    // Center a 44px action row in the original label's 16px vertical margins.
-    final codeGap = (32 + 14 * label.height! - 44) / 2;
+    const inset = 20.0;
+    // Win95 selects are 46px tall. Other action rows have 44px tap targets.
+    final codeGap = (32 + 14 * label.height! - barHeight) / 2;
     final panel = Container(
       padding: EdgeInsets.all(
         ascii || style.id == 'neon'
@@ -489,8 +513,6 @@ class _PreviewState extends State<_Preview> {
             ? 10
             : bold
             ? 0
-            : widget.compact
-            ? 8
             : 24,
       ),
       decoration: ascii || style.id == 'neon'
@@ -573,9 +595,7 @@ class _PreviewState extends State<_Preview> {
                   const SizedBox(height: 8),
                 ],
                 stage(),
-                SizedBox(
-                  height: ascii ? (expanded ? 20 : 6) : codeGap.ceilToDouble(),
-                ),
+                SizedBox(height: ascii ? (expanded ? 20 : 6.4) : codeGap),
                 codeBar(),
                 if (!ascii || expanded) ...[
                   if (ascii)
@@ -585,7 +605,7 @@ class _PreviewState extends State<_Preview> {
                       children: [selector, sourcePicker],
                     )
                   else ...[
-                    SizedBox(height: codeGap.floorToDouble()),
+                    SizedBox(height: codeGap),
                     if (!classic)
                       Container(height: brutal ? 3 : 1, color: edge),
                   ],

@@ -3,13 +3,14 @@ import 'dart:ui' show ImageByteFormat;
 
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/original_styles.dart';
-import 'package:arcane_docs_native/reader_fonts.dart';
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_test_fonts.dart';
 
 // Paint real glyphs instead of the square placeholders in Flutter's test font.
 Future<void> loadFonts() async {
@@ -38,22 +39,7 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
-  for (final (family, asset) in [
-    ('ArcaneMono', 'fonts/ArcaneMono-400.ttf'),
-    ('ArcaneCells', 'fonts/ArcaneCells-400.ttf'),
-    ('Hack', 'fonts/Hack-Regular.ttf'),
-    ('Bangers', 'fonts/Bangers-400.ttf'),
-    ('Syne', 'fonts/Syne-800.ttf'),
-    ('Space Grotesk', 'fonts/SpaceGrotesk-700.ttf'),
-    ('Pixelated MS Sans Serif', 'fonts/PixelatedMSSansSerif-400.ttf'),
-    (
-      'packages/arcane_ui_flutter/ArcaneLucide',
-      'packages/arcane_ui_flutter/lib/fonts/lucide.ttf',
-    ),
-  ]) {
-    final loader = FontLoader(family)..addFont(rootBundle.load(asset));
-    await loader.load();
-  }
+  await loadReaderTestFonts();
 }
 
 const _screen = Key('reader');
@@ -104,10 +90,7 @@ void checkRow(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() async {
-    await loadFonts();
-    await loadReaderFonts();
-  });
+  setUpAll(loadFonts);
   final families = <String, OriginalStyle>{};
   for (final s in originalStyles) {
     families.putIfAbsent(s.id, () => s);

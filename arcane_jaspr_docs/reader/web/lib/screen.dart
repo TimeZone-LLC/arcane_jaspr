@@ -1,9 +1,14 @@
 import 'package:arcane_docs/app.dart';
+import 'package:arcane_docs/article.dart' show articleNodes;
+import 'package:arcane_docs/book.dart' show book;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
 import 'package:jaspr/jaspr.dart';
+import 'package:universal_web/js_interop.dart';
 import 'package:universal_web/web.dart' as web;
+
+part 'article_links.dart';
 
 final _slots = webSlots()
   ..registerLayout(
@@ -38,15 +43,110 @@ class _Document extends StatefulComponent {
 }
 
 class _DocumentState extends State<_Document> {
+  late final _scroll = ((web.Event _) => _trackSection()).toJS;
+  int? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    if (const bool.fromEnvironment('dart.library.js_interop')) {
+      _syncArticle(initial: true);
+      web.window.addEventListener('scroll', _scroll);
+      web.window.addEventListener('resize', _scroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (const bool.fromEnvironment('dart.library.js_interop')) {
+      web.window.removeEventListener('scroll', _scroll);
+      web.window.removeEventListener('resize', _scroll);
+      if (_pending case final frame?) web.window.cancelAnimationFrame(frame);
+    }
+    super.dispose();
+  }
+
+  // The original Ascii rail follows the most recent heading above 140px.
+  // Check once per paint and keep the rail visible without scrolling the page.
+  void _trackSection() {
+    if (_pending != null || component.frame.stylesheet != 'ascii') return;
+    _pending = web.window.requestAnimationFrame(
+      ((num _) {
+        _pending = null;
+        if (!mounted || component.frame.stylesheet != 'ascii') return;
+        final outline = web.document.querySelector(
+          '[aria-label="Page contents"]',
+        );
+        if (outline == null) return;
+        final headings = web.document.querySelectorAll(
+          '[aria-label="Article"] h2',
+        );
+        final buttons = outline.querySelectorAll('button[aria-label]');
+        final links = <String, web.Element>{};
+        for (int i = 0; i < buttons.length; i++) {
+          final link = buttons.item(i) as web.Element;
+          links[link.getAttribute('aria-label')!] = link;
+        }
+        String? current;
+        for (int i = 0; i < headings.length; i++) {
+          final heading = headings.item(i) as web.Element;
+          final title = heading.textContent?.trim();
+          if (title == null || !links.containsKey(title)) continue;
+          if (current != null && heading.getBoundingClientRect().top > 140) {
+            break;
+          }
+          current = title;
+        }
+        if (current == null) return;
+        final item = links[current]!.getBoundingClientRect();
+        final rail = outline.getBoundingClientRect();
+        if (item.top < rail.top) {
+          outline.scrollTop -= rail.top - item.top + 16;
+        } else if (item.bottom > rail.bottom) {
+          outline.scrollTop += item.bottom - rail.bottom + 16;
+        }
+        component.frame.trackSection(current);
+      }).toJS,
+    );
+  }
+
+  // Ignore headings inside live controls and showcase examples. Only the
+  // Markdown article blocks reserve the inline space for a section link.
+  String? _source;
+  Set<String> _blocks = {};
+
+  void _syncArticle({bool initial = false, bool changed = false}) {
+    context.binding.addPostFrameCallback(() {
+      if (!mounted) return;
+      if (changed) web.document.scrollingElement?.scrollTop = 0;
+      final frame = component.frame;
+      final source = switch (frame.page) {
+        'lexicon/docs' => 'lexicon',
+        'jaspr' => 'jaspr/${frame.stylesheet}',
+        _ => frame.page,
+      };
+      if (_source != source) {
+        _source = source;
+        final page = book.pages.where((item) => item.id == source).firstOrNull;
+        _blocks = page == null
+            ? {}
+            : articleNodes(page).map((node) => node.textContent.trim()).toSet();
+      }
+      _linkHeadings(frame.page, _blocks, restore: initial || changed);
+    });
+  }
+
   @override
   void didUpdateComponent(_Document oldComponent) {
     super.didUpdateComponent(oldComponent);
-    // Opening the drawer also changes the URL. Only a new article starts at
-    // the top. Picking a palette or closing a menu preserves reading position.
-    if (component.frame.page != oldComponent.frame.page) {
-      context.binding.addPostFrameCallback(() {
-        if (mounted) web.document.scrollingElement?.scrollTop = 0;
-      });
+    // Opening the drawer also changes the URL. Only article navigation
+    // should reset the document, including links back to the current page.
+    if (const bool.fromEnvironment('dart.library.js_interop')) {
+      final before = oldComponent.frame;
+      final after = component.frame;
+      _syncArticle(
+        changed: after.page != before.page || after.reopens != before.reopens,
+      );
     }
   }
 
@@ -56,7 +156,10 @@ class _DocumentState extends State<_Document> {
     final render = component.render;
     return dom.div(
       classes: 'reader-document',
-      attributes: {'data-stylesheet': frame.stylesheet},
+      attributes: {
+        'data-stylesheet': frame.stylesheet,
+        'data-mode': frame.dark ? 'dark' : 'light',
+      },
       styles: dom.Styles(
         raw: {
           '--toolbar-height': '${frame.top}px',
@@ -64,6 +167,7 @@ class _DocumentState extends State<_Document> {
         },
       ),
       [
+        _skipLink(frame.page),
         render(frame.body),
         if (frame.layers.isNotEmpty)
           dom.div(classes: 'reader-layers', frame.layers.map(render).toList()),

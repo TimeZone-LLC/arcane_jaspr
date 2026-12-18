@@ -10,6 +10,10 @@ The style registry in `app/lib/original_styles.dart` comes from the computed CSS
 
 Each collection has one **Home** link under **Pages**. Search for **Ascii**, **Minimalism** or **Styling** to open the standalone demos. The showcases start in the reader’s color mode. A local paper or ink choice lasts until you change the reader’s mode.
 
+In Lexicon, **Docs** opens the original documentation index at `#/lexicon/docs`. **Home** opens the animated showcase at `#/lexicon`. They share a palette and can be saved separately. In **Saved pages**, choose **Arcane Lexicon** for the index or **Arcane Lexicon Home** for the showcase. Search results for the index open **Docs**.
+
+Article footers follow the original reading order. Choosing the current page again returns you to the top. **Edit this page** opens the matching Markdown file in the preview branch on GitHub.
+
 Open **Pages → Home** and switch stylesheets to see the selected theme in motion. Ascii offers 15 animated backgrounds, 23 interactive illustrations, lettering and a station console. Minimalism has an orbit, editable type specimens and replay controls. Neon, Windows 95, Shadcn, NeuComic and NeuBrutalism open on live examples in their own styles. Use the motion controls to pause playback. System reduced motion takes priority.
 
 The Jaspr reader includes 83 examples. There are 66 documented examples and 17 more in the component lab. In a component preview, choose **Arcane Jaspr** for the original source or **Arcane UI** for the shared implementation. In Ascii, expand **View code** first.
@@ -101,6 +105,14 @@ node palette_styles.cjs
 node palette_styles.cjs --dark
 node article_spacing.cjs
 node article_spacing.cjs --dark
+node article_spacing.cjs --tables
+node article_spacing.cjs --tables --dark
+node article_footer.cjs
+node article_footer.cjs --dark
+node reader_links.cjs
+node reader_links.cjs --webkit
+node lexicon_blocks.cjs
+node lexicon_blocks.cjs --dark
 ```
 
 The preview origin test compares fractional positions and sizes of the preview frame and its contents. The skeleton motion test samples opacity at seven points in the original animation cycle.
@@ -141,6 +153,8 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 ### Compare reader layout with the original site
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
+
+The article checks compare heading positions after code samples, lists and tables in both collections. Use `--tables` for long reference pages, including the stacked Ascii records on narrow screens. The footer checks cover previous and next links and the responsive layout of the article footer. The Lexicon checks exercise interactive Markdown examples, keyboard navigation, bookmarks and syntax highlighting. Use the original site and reader roots as the first and second arguments when serving the builds on different ports. The link checks take only the reader root.
 
 To check document scrolling in Chromium and WebKit, run these commands from `test/` with the shared reader running. Each check visits all seven Jaspr themes, scrolls with Page Down, follows an article heading, opens another page and checks the mobile drawer at 375 pixels.
 
