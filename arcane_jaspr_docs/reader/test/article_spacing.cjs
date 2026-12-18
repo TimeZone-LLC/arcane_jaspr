@@ -14,6 +14,7 @@ const referenceTables = [
 const articles = [
   ['jaspr/docs', 7],
   ['jaspr/docs/installation', 4],
+  ['jaspr/docs/why-jaspr', 8],
   ['jaspr/docs/components/button', 1],
   [indexSlug, 3],
   ['lexicon/guide/basics/installation', 3],

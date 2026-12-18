@@ -116,12 +116,22 @@ node ascii_rules.cjs
 node ascii_rules.cjs --dark
 node toolbar_spacing.cjs
 node toolbar_spacing.cjs --dark
+node sidebar_spacing.cjs
+node sidebar_spacing.cjs --dark
+node contents_spacing.cjs
+node contents_spacing.cjs --dark
+node navigation_feedback.cjs
+node navigation_feedback.cjs --dark
 node code_geometry.cjs
 node code_geometry.cjs --dark
 node lexicon_columns.cjs
 node lexicon_columns.cjs --dark
 node lexicon_breadcrumbs.cjs
 node lexicon_breadcrumbs.cjs --dark
+node lexicon_prose.cjs
+node lexicon_prose.cjs --dark
+node lexicon_steps.cjs
+node lexicon_steps.cjs --dark
 node article_spacing.cjs
 node article_spacing.cjs --dark
 node article_spacing.cjs --tables
@@ -133,6 +143,8 @@ node reader_links.cjs --webkit
 node lexicon_blocks.cjs
 node lexicon_blocks.cjs --dark
 ```
+
+The navigation checks compare sidebar rows and hover and press styles with the original sites. They also check touch cancellation, keyboard activation and navigation to repeated headings. The Lexicon prose check measures the distance between headings around lists, quotes, callouts and a theme reference table at 375 and 1440 pixels.
 
 The lab checks compare the Ascii example list and reset control and the expanded Minimalism index at 320, 375 and 1440 pixels. The Windows 95 hourglass check compares all 15 frames and their durations with the original GIF and APNG at 1×, 2× and 3× display densities.
 

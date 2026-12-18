@@ -19,6 +19,7 @@ Component _skipLink(String page) => dom.a(
 );
 
 final _separator = RegExp(r'[^\p{L}\p{N}_]+', unicode: true);
+final _hexChip = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
 /// The browser sees the whole hash as the fragment. The reader parses its
 /// contents as a URI, so /page#section keeps /page as the application route.
@@ -26,6 +27,18 @@ final _separator = RegExp(r'[^\p{L}\p{N}_]+', unicode: true);
 void _linkHeadings(String page, Set<String> blocks, {required bool restore}) {
   final article = _article;
   if (article == null) return;
+  // Lexicon's GFM renderer emits an empty inline swatch after hex codes.
+  // Its boundary lets the trailing padding hang without breaking the code.
+  if (page.startsWith('lexicon/')) {
+    final codes = article.querySelectorAll('td code');
+    for (int i = 0; i < codes.length; i++) {
+      final code = codes.item(i) as web.Element;
+      code.classList.toggle(
+        'gfm-color_chip',
+        _hexChip.hasMatch(code.textContent ?? ''),
+      );
+    }
+  }
   final prefix = '/$page#';
   article.id = '${prefix}article-start';
   final used = {'article-start'};

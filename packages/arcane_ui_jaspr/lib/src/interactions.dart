@@ -154,6 +154,39 @@ final _touchEvents = <String, h.EventCallback>{
     },
 };
 
+// Keep the anchor or button mounted so presses, pointer capture and focus
+// survive a change of face. Touch has no persistent hover after release.
+class _FeedbackCard extends h.StatefulComponent {
+  final h.Component Function(bool, Map<String, h.EventCallback>) builder;
+  const _FeedbackCard(this.builder);
+
+  @override
+  h.State<_FeedbackCard> createState() => _FeedbackCardState();
+}
+
+class _FeedbackCardState extends h.State<_FeedbackCard> {
+  bool showing = false;
+
+  void show(bool value) {
+    if (mounted && showing != value) setState(() => showing = value);
+  }
+
+  @override
+  h.Component build(h.BuildContext context) => component.builder(showing, {
+    'pointerenter': (e) {
+      if ((e as web.PointerEvent).pointerType != 'touch') show(true);
+    },
+    'pointerleave': (_) => show(false),
+    'pointerdown': (e) {
+      if ((e as web.PointerEvent).isPrimary) show(true);
+    },
+    'pointerup': (e) {
+      if ((e as web.PointerEvent).pointerType == 'touch') show(false);
+    },
+    'pointercancel': (_) => show(false),
+  });
+}
+
 const _actions =
     '.arcane-ui :is(button,[role=button],summary,[data-arcane-control])';
 const _enabled =
@@ -174,6 +207,16 @@ $_actions{
 /* A child painted edge to edge covers inset shadows on the card itself.
    Repeat the ring above its content without intercepting pointer events. */
 .arcane-ui [data-arcane-control=card]{position:relative;box-shadow:var(--card-shadow,none)}
+.arcane-ui [data-custom-feedback]{
+  --control-hover:none;--control-pressed:none;--control-lift:none;--card-push:none;
+  --control-pressed-opacity:1;--control-pressed-filter:none
+}
+.arcane-ui [data-custom-feedback]>:first-child{pointer-events:none}
+@media (prefers-reduced-motion:no-preference){
+  .arcane-ui [data-custom-feedback]>:first-child{
+    translate:var(--feedback-offset,0) var(--feedback-offset,0)
+  }
+}
 .arcane-ui [data-arcane-control=card]:is(:hover,:active,[data-arcane-held])::after{
   content:"";position:absolute;inset:0;pointer-events:none;
   border-radius:inherit;box-shadow:inherit

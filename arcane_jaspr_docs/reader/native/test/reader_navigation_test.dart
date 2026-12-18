@@ -123,18 +123,31 @@ void main() {
       of: _label('Documentation navigation'),
       matching: _label(title),
     );
-    final row = tester.getRect(link);
+    final target = tester.getRect(link);
     final label = tester.getRect(
       find.descendant(of: link, matching: find.text(title)),
     );
-    final divider = tester.getRect(
+    Rect stroke({required bool horizontal}) => tester.getRect(
       find.descendant(
         of: link,
         matching: find.byWidgetPredicate(
-          (w) => w is Container && w.color == Color(style.light.controlBorder),
+          (w) =>
+              w is Container &&
+              w.color == Color(style.light.controlBorder) &&
+              (w.constraints?.maxHeight == 3) == horizontal,
         ),
       ),
     );
+    final divider = stroke(horizontal: true);
+    final rail = stroke(horizontal: false);
+
+    // The selected face moves down and right inside a stationary tap target.
+    expect(divider.left - target.left, closeTo(2, .1));
+    expect(rail.top - target.top, closeTo(2, .1));
+    final row = target.shift(const Offset(2, 2));
+    expect(rail.width, closeTo(6, .1));
+    expect(rail.right, closeTo(row.right, .1));
+    expect(rail.bottom, closeTo(divider.top, .1));
     expect(
       label.height,
       greaterThan(style.light.navSize * 1.5),

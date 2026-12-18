@@ -214,6 +214,7 @@ class _DocsState extends State<DocsApp> {
   ), replace: current.browse);
 
   void choose(OriginalStyle value) => persist(() {
+    if (value.id != selections[value.site]?.id) selectedHeading = null;
     selections[value.site] = value;
     paletteMenu = null;
   });
@@ -375,7 +376,15 @@ class _Layout {
     VoidCallback action, {
     String? id,
     double radius = 0,
+    ValueGetter<Widget>? feedbackChild,
+    bool currentPage = false,
+    double restingOffset = 0,
+    double feedbackOffset = 0,
   }) => Card(
+    feedbackChild: feedbackChild,
+    currentPage: currentPage,
+    restingOffset: restingOffset,
+    feedbackOffset: feedbackOffset,
     variant: CardVariant.ghost,
     ariaLabel: label,
     padding: EdgeInsets.zero,

@@ -9,6 +9,81 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final reduced in [false, true]) {
+    testWidgets('Custom ghost card feedback (reduced motion: $reduced)', (
+      tester,
+    ) async {
+      int taps = 0;
+      int builds = 0;
+      a.Widget face(String label) => a.Container(
+        width: 180,
+        height: 48,
+        alignment: a.Alignment.centerLeft,
+        child: a.Text(label),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: a.ArcaneTheme.neuComic.preferences(reduceMotion: reduced),
+            child: a.Center(
+              child: a.Card(
+                variant: a.CardVariant.ghost,
+                padding: a.EdgeInsets.zero,
+                border: false,
+                onTap: () => taps++,
+                restingOffset: 2,
+                feedbackOffset: -4,
+                feedbackChild: () {
+                  builds++;
+                  return face('Active');
+                },
+                child: face('Rest'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(builds, 0);
+      final target = find.byType(InkWell);
+      final bounds = tester.getRect(target);
+      final rest = tester.getTopLeft(find.text('Rest'));
+      final delta = reduced ? Offset.zero : const Offset(-6, -6);
+      Future<void> expectActive() async {
+        await tester.pumpAndSettle();
+        expect(find.text('Rest'), findsNothing);
+        expect(tester.getTopLeft(find.text('Active')), rest + delta);
+        expect(tester.getRect(target), bounds);
+      }
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(bounds.center);
+      await expectActive();
+      await mouse.down(bounds.center);
+      await expectActive();
+      await mouse.up();
+      await expectActive();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      expect(find.text('Rest'), findsOneWidget);
+      final finger = await tester.startGesture(bounds.center);
+      await expectActive();
+      await finger.cancel();
+      await tester.pumpAndSettle();
+      expect(find.text('Rest'), findsOneWidget);
+      expect(taps, 1);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final paint = find
+          .descendant(of: target, matching: find.byType(CustomPaint))
+          .first;
+      expect(tester.widget<CustomPaint>(paint).foregroundPainter, isNotNull);
+      expect(find.text('Rest'), findsOneWidget);
+    });
+  }
+
   for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
     for (final reduced in [false, true]) {
       testWidgets(

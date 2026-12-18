@@ -160,17 +160,6 @@ class _DocumentState extends State<_Document> {
       if (!mounted) return;
       if (changed) web.document.scrollingElement?.scrollTop = 0;
       final frame = component.frame;
-      final nav = web.document.querySelector(
-        '[aria-label="Documentation navigation"]',
-      );
-      if (nav != null) {
-        final previous = nav.querySelector('a[aria-current="page"]');
-        final current = nav.querySelector('a[href="#/${frame.page}"]');
-        if (current != previous) {
-          previous?.removeAttribute('aria-current');
-          current?.setAttribute('aria-current', 'page');
-        }
-      }
       final source = switch (frame.page) {
         'lexicon/docs' => 'lexicon',
         'jaspr' => 'jaspr/${frame.stylesheet}',

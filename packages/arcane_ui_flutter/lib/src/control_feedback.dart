@@ -74,6 +74,9 @@ class SurfaceAction extends StatefulWidget {
     this.onLongPress,
     this.excludeFromSemantics = false,
     this.card,
+    this.feedbackChild,
+    this.restingOffset = 0,
+    this.feedbackOffset = 0,
     this.borderRadius,
     this.fill,
     super.key,
@@ -84,6 +87,9 @@ class SurfaceAction extends StatefulWidget {
   final VoidCallback? onTap, onDoubleTap, onSecondaryTap, onLongPress;
   final bool excludeFromSemantics;
   final a.CardVariant? card;
+  final ValueGetter<Widget>? feedbackChild;
+  final double restingOffset;
+  final double feedbackOffset;
   final BorderRadius? borderRadius;
   final Color? fill;
 
@@ -119,6 +125,9 @@ class _SurfaceActionState extends State<SurfaceAction> {
         a.ButtonVariant.ghost,
         fill: widget.fill,
         card: widget.card,
+        feedbackChild: widget.feedbackChild,
+        restingOffset: widget.restingOffset,
+        feedbackOffset: widget.feedbackOffset,
         radius: widget.borderRadius?.topLeft.x,
       ),
       child: widget.child,
@@ -214,6 +223,9 @@ ButtonLayerBuilder buttonFeedback(
   double? radius,
   bool field = false,
   a.CardVariant? card,
+  ValueGetter<Widget>? feedbackChild,
+  double restingOffset = 0,
+  double feedbackOffset = 0,
   bool outerEffect = false,
 }) => (context, states, child) {
   final enabled = !states.contains(WidgetState.disabled);
@@ -229,6 +241,22 @@ ButtonLayerBuilder buttonFeedback(
   final edge = radius ?? theme.radius;
   final motion =
       !theme.reducedMotion && !MediaQuery.disableAnimationsOf(context);
+  if (feedbackChild != null) {
+    // A custom face owns the whole hover and press treatment. Keep the
+    // keyboard ring and hit testing anchored to the original target.
+    final active = held || hover;
+    final delta = motion ? (active ? feedbackOffset : restingOffset) : 0.0;
+    return CustomPaint(
+      foregroundPainter: focused
+          ? _ControlEdge(theme, ring, edge, borderWidth, false, false, true)
+          : null,
+      child: Transform.translate(
+        offset: Offset(delta, delta),
+        transformHitTests: false,
+        child: active ? feedbackChild() : child,
+      ),
+    );
+  }
   // A ghost card wraps a control that paints its own surface. Keep the
   // keyboard ring without painting a second face across its hit target.
   final ghost = style == a.SurfaceStyle.bold && card == a.CardVariant.ghost;

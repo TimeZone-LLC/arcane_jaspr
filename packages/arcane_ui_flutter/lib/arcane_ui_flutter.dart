@@ -1276,17 +1276,13 @@ h.Widget _primitive(
     // also need to reserve that inset when they specify their own colors.
     final insetBorder =
         style != null || (stylesheet && w.variant == a.CardVariant.flat);
-    final content = h.Padding(
-      padding: insetBorder ? padding + h.EdgeInsets.all(borderWidth) : padding,
-      child: render(style?.content(w) ?? w.content),
-    );
-    final face = h.Material(
+    final textStyle = stylesheet
+        ? h.Theme.of(context).textTheme.bodyMedium?.copyWith(letterSpacing: 0)
+        : null;
+    h.Widget buildFace(a.Widget content) => h.Material(
       // The component stylesheets specify normal tracking for card labels.
       // Retain Material's default tracking outside those stylesheets.
-      textStyle: !stylesheet
-          ? null
-          : h.Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(letterSpacing: 0),
+      textStyle: textStyle,
       clipBehavior: w.clipContent ? h.Clip.antiAlias : h.Clip.none,
       color: fill,
       shape: h.RoundedRectangleBorder(
@@ -1300,12 +1296,20 @@ h.Widget _primitive(
                 width: borderWidth,
               ),
       ),
-      child: content,
+      child: h.Padding(
+        padding: insetBorder
+            ? padding + h.EdgeInsets.all(borderWidth)
+            : padding,
+        child: render(content),
+      ),
     );
+    final face = buildFace(style?.content(w) ?? w.content);
+    final feedback = w.feedbackChild;
     final card = action == null && w.ariaLabel == null
         ? face
         : h.Semantics(
             link: w.destination != null,
+            selected: w.currentPage ? true : null,
             button: action != null && w.destination == null,
             toggled: w.pressed,
             label: w.labelInContent ? null : w.ariaLabel,
@@ -1315,6 +1319,11 @@ h.Widget _primitive(
                     theme: t,
                     fill: fill,
                     card: w.variant,
+                    feedbackChild: feedback == null
+                        ? null
+                        : () => ActionContent(child: buildFace(feedback())),
+                    restingOffset: w.restingOffset,
+                    feedbackOffset: w.feedbackOffset,
                     onTap: action,
                     borderRadius: radius,
                     child: ActionContent(child: face),

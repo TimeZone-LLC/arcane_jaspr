@@ -329,16 +329,23 @@ class _ArticleState extends State<Article> {
     }
   }
 
-  Widget prose(List<md.Node> children, {bool bold = false}) {
+  Widget prose(
+    List<md.Node> children, {
+    bool bold = false,
+    FontWeight? paragraphWeight,
+  }) {
+    final style = paragraphWeight == null
+        ? body
+        : body.copyWith(fontWeight: paragraphWeight);
     if (!bold && children.length == 1 && children.first is md.Text) {
       return Text(
         children.first.textContent.replaceAll('\n', ' '),
         role: TextRole.paragraph,
-        style: body,
+        style: style,
       );
     }
     return RichText(
-      style: body,
+      style: style,
       children: spans(children, bold: bold).toList(),
     );
   }
@@ -486,14 +493,26 @@ class _ArticleState extends State<Article> {
       ],
     );
     if (level > 3) return content;
-    final minimum = level == 2
-        ? 32.0
-        : style.id == 'neon' && !lexicon
-        ? style.bodyLineHeight.ceilToDouble()
-        : style.bodyLineHeight;
+    final minimum = switch (style.id) {
+      _ when level == 2 => 32.0,
+      // Neon Lexicon's permalink descends 2px below the H3 line box.
+      'neon' when lexicon => style.bodyLineHeight + 2,
+      'neon' => style.bodyLineHeight.ceilToDouble(),
+      _ => style.bodyLineHeight,
+    };
+    // The source aligns the heading and its permalink by their baselines.
+    // The offset fits inside the row's existing minimum height.
+    final baseline = switch (style.id) {
+      'shadcn' when level == 3 && !lexicon => 3.0,
+      'win95' when level == 3 => style.tokens.isDark ? 10.0 : 7.0,
+      'neon' when level == 3 && !lexicon => 1.0,
+      'ascii' when level == 3 && lexicon => 1.0,
+      _ => 0.0,
+    };
     return titleRow(
       Container(
         constraints: BoxConstraints(minHeight: minimum),
+        padding: baseline == 0 ? null : EdgeInsets.only(top: baseline),
         child: content,
       ),
     );
@@ -724,7 +743,7 @@ class _ArticleState extends State<Article> {
 
   // Adjacent block margins collapse. A section heading followed by a code
   // block, for instance, leaves the larger of the two margins between them.
-  Widget blocks(List<md.Node> nodes) {
+  Widget blocks(List<md.Node> nodes, {FontWeight? paragraphWeight}) {
     final children = <Widget>[];
     final ids = HeadingIds();
     double after = 0;
@@ -744,8 +763,17 @@ class _ArticleState extends State<Article> {
         'h4' || 'h5' || 'h6' => (24.0, 8.0),
         'p' || 'ul' || 'ol' when spaciousProse => (0.0, 20.0),
         'p' || 'ul' || 'ol' when compactProse => (0.0, 0.0),
-        'blockquote' when ascii => (16.0, 16.0),
-        'pre' || 'table' || 'hr' || 'blockquote' => (24.0, 24.0),
+        'blockquote' when ascii => lexicon ? (0.0, 0.0) : (16.0, 16.0),
+        'blockquote' when lexicon && style.id == 'neon' => (16.0, 16.0),
+        'hr' when ascii && lexicon => (0.0, 0.0),
+        'hr' => (32.0, 32.0),
+        'lexicon'
+            when node is md.Element &&
+                node.attributes.containsKey('richCallout') =>
+          node.attributes['richCallout'] == 'true'
+              ? (20.0, 20.0)
+              : (16.0, 16.0),
+        'pre' || 'table' || 'blockquote' => (24.0, 24.0),
         _ => (0.0, 16.0),
       };
       if (children.isNotEmpty) {
@@ -760,9 +788,10 @@ class _ArticleState extends State<Article> {
         'table' when boldTheme => const EdgeInsets.symmetric(vertical: 24),
         _ => null,
       };
+      final rendered = block(node, paragraphWeight: paragraphWeight);
       final content = inset == null
-          ? block(node)
-          : Padding(padding: inset, child: block(node));
+          ? rendered
+          : Padding(padding: inset, child: rendered);
       children.add(
         tag == 'h2' || tag == 'h3'
             ? ScrollTarget(id: ids.next(node.textContent), child: content)
@@ -791,7 +820,11 @@ class _ArticleState extends State<Article> {
         )
       : child;
 
-  Widget block(md.Node node) {
+  Widget block(
+    md.Node node, {
+    bool hasNextItem = false,
+    FontWeight? paragraphWeight,
+  }) {
     if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
@@ -805,10 +838,13 @@ class _ArticleState extends State<Article> {
           link: link,
         );
       case 'p':
-        return textBlock(prose(children));
+        return textBlock(prose(children, paragraphWeight: paragraphWeight));
       case 'hr':
         if (ascii) return asciiRule(style);
-        return Container(height: 1, color: Color(style.border));
+        return Container(
+          height: style.id == 'neubrutalism' ? 3 : 1,
+          color: Color(style.border),
+        );
       case 'pre':
         final tag = children
             .whereType<md.Element>()
@@ -830,6 +866,16 @@ class _ArticleState extends State<Article> {
       case 'h6':
         return heading(node.textContent, int.parse(node.tag[1]));
       case 'blockquote':
+        if (lexicon && !ascii) {
+          return lexiconBlockquote(
+            node,
+            style,
+            (nodes) => blocks(
+              nodes,
+              paragraphWeight: boldTheme ? FontWeight.w600 : null,
+            ),
+          );
+        }
         if (ascii) {
           Widget marker(String glyphs) => Text(
             glyphs,
@@ -869,6 +915,7 @@ class _ArticleState extends State<Article> {
       case 'ul':
       case 'ol':
         final start = int.tryParse(node.attributes['start'] ?? '') ?? 1;
+        final items = children.whereType<md.Element>().toList();
         return textBlock(
           Column(
             mainAxisSize: MainAxisSize.min,
@@ -879,24 +926,28 @@ class _ArticleState extends State<Article> {
                 ? 8
                 : 4,
             children: [
-              for (final (index, item)
-                  in children.whereType<md.Element>().indexed)
+              for (final (index, item) in items.indexed)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (!(lexicon && boldTheme && node.tag == 'ul'))
                       SizedBox(
-                        width: ascii ? 2 * 9.64 : 24,
+                        width: ascii && node.tag == 'ul' ? 2 * 9.64 : 24,
                         child: Text(
                           node.tag == 'ul'
                               ? (ascii ? '+' : '•')
                               : '${start + index}.',
                           style: body.copyWith(
-                            color: Color(ascii ? style.link : style.body),
+                            color: node.tag == 'ol'
+                                ? Color(style.body)
+                                      .withOpacity(boldTheme ? .72 : .7)
+                                : Color(ascii ? style.link : style.body),
                           ),
                         ),
                       ),
-                    Expanded(child: block(item)),
+                    Expanded(
+                      child: block(item, hasNextItem: index + 1 < items.length),
+                    ),
                   ],
                 ),
             ],
@@ -908,13 +959,23 @@ class _ArticleState extends State<Article> {
           (n) => n is md.Element && nested.contains(n.tag),
         );
         if (first >= 0) {
+          final nestedList =
+              lexicon &&
+              switch ((children[first] as md.Element).tag) {
+                'ul' || 'ol' => true,
+                _ => false,
+              };
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: nestedList ? 0 : 8,
             children: [
               if (first > 0) prose(children.take(first).toList()),
               blocks(children.sublist(first)),
+              // A trailing nested list shares the enclosing list's margin.
+              // Only a following sibling needs extra space beyond the item gap.
+              if (nestedList && hasNextItem && !compactProse)
+                const SizedBox(height: 12),
             ],
           );
         }

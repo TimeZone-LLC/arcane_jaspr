@@ -13,9 +13,13 @@ List<md.Element> blocks(String path) =>
         .where((n) => n.tag == 'lexicon')
         .toList();
 
-Widget render(md.Element node, {double viewportWidth = 1440}) => lexiconBlock(
+Widget render(
+  md.Element node, {
+  double viewportWidth = 1440,
+  OriginalChrome? style,
+}) => lexiconBlock(
   node,
-  lexiconStyles.first.light,
+  style ?? lexiconStyles.first.light,
   const TextStyle(),
   (nodes) => Text(nodes.map((n) => n.textContent).join()),
   viewportWidth: viewportWidth,
@@ -144,9 +148,11 @@ void main() {
     expect(notes[5].attributes, {
       'kind': 'Warning',
       'title': 'Java 21 Required',
+      'richCallout': 'false',
     });
     expect(notes[5].textContent, startsWith('Arcane Lexicon tooling'));
     expect(notes.last.attributes['title'], 'Tag Important');
+    expect(notes.last.attributes['richCallout'], 'true');
     expect(notes.last.textContent, 'Important style variant.');
     expect(notes.map(render), everyElement(isA<Column>()));
     final parsed = lexiconArticleNodes(
@@ -157,6 +163,66 @@ void main() {
     final p = parsed[1].children!.single as md.Element;
     expect(p.children!.whereType<md.Element>().single.tag, 'strong');
     expect(parsed.last.textContent, contains('Literal'));
+  });
+
+  test(
+    'Markdown alerts and rich callouts follow their own spacing and frames',
+    () {
+      final notes = blocks('features/callouts');
+      final minimal = lexiconStyles
+          .firstWhere((s) => s.id == 'minimalism')
+          .light;
+      final bold = lexiconStyles.firstWhere((s) => s.id == 'neubrutalism').dark;
+      for (final (node, rich) in [(notes.first, false), (notes[6], true)]) {
+        final edges = render(node, style: minimal) as Column;
+        final panel = edges.children[1] as Padding;
+        expect(panel.padding!.top, rich ? 14.4 : 11.2);
+        final content = panel.child as Column;
+        expect(content.spacing, rich ? 10.4 : 20);
+        final description = content.children.last as Text;
+        expect(description.style!.fontSize, 14);
+        expect(description.style!.height, rich ? 1.625 : 1.55);
+        final card = render(node, style: bold) as Container;
+        final decoration = card.decoration!;
+        expect(decoration.border!.width, rich ? 3 : 4);
+        expect(
+          decoration.border!.color.value,
+          rich ? bold.controlBorder : bold.tokens.info,
+        );
+        expect(decoration.boxShadow!.single.offsetX, rich ? 5 : 3);
+        expect(card.padding!.left, rich ? 17.6 : 0);
+      }
+    },
+  );
+
+  test('quotes keep paragraphs, themed borders and inline emphasis', () {
+    final quote = articleNodes(
+      book.pages.singleWhere((p) => p.id == 'lexicon/features/typography'),
+    ).whereType<md.Element>().singleWhere((n) => n.tag == 'blockquote');
+    late List<md.Node> rendered;
+    Widget make(String id) => lexiconBlockquote(
+      quote,
+      lexiconStyles.firstWhere((s) => s.id == id).light,
+      (nodes) {
+        rendered = nodes;
+        return Text(nodes.map((n) => n.textContent).join());
+      },
+    );
+    final minimal = make('minimalism') as Container;
+    expect(minimal.padding!.bottom, 36);
+    expect(minimal.decoration!.border!.width, 1);
+    final bold = make('neubrutalism') as Container;
+    expect(bold.decoration!.border!.width, 3);
+    expect(bold.decoration!.color!.value, 0xff74b9ff);
+    for (final id in ['neon', 'shadcn']) {
+      final italic = make(id) as Stack;
+      expect((italic.children.last as Positioned).width, 4);
+      expect(rendered, hasLength(2));
+      for (final p in rendered.cast<md.Element>()) {
+        expect((p.children!.single as md.Element).tag, 'em');
+      }
+      expect(rendered.map((n) => n.textContent).join(), quote.textContent);
+    }
   });
 
   test('links wrap the entire row and leave static tiles alone', () {

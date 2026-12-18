@@ -1394,7 +1394,8 @@ h.Component _primitive(
         destination != null && !destination.hasScheme && w.onNavigate != null;
     final interactive = destination != null || w.onTap != null;
     final borderWidth = w.outlineWidth(t);
-    return _el(
+    final feedback = interactive ? w.feedbackChild : null;
+    h.Component card(bool showing, Map<String, h.EventCallback> events) => _el(
       destination != null
           ? 'a'
           : w.onTap == null
@@ -1404,6 +1405,8 @@ h.Component _primitive(
         if (style != null) 'data-card-style': style.style.name,
         if (w.onTap != null) 'type': 'button',
         if (interactive) 'data-arcane-control': 'card',
+        if (feedback != null) 'data-custom-feedback': '',
+        if (w.currentPage) 'aria-current': 'page',
         if (w.pressed != null) 'aria-pressed': '${w.pressed}',
         'aria-label': ?w.ariaLabel,
         if (destination != null) 'href': destination.toString(),
@@ -1435,17 +1438,23 @@ h.Component _primitive(
           (interactive ? '--card-shadow' : 'box-shadow'):
               '0 0 ${t.shadowBlur}px ${t.shadowSpread}px ${_color(t.shadowColor)}',
         if (style != null) ..._cardStyle(style, w, interactive),
+        if (feedback != null && !t.reducedMotion)
+          '--feedback-offset': _px(
+            showing ? w.feedbackOffset : w.restingOffset,
+          ),
         if (w.child is a.Align) 'display': 'grid',
       },
       events: {
         if (local) 'click': _localNavigation(destination, w.onNavigate!),
         if (w.onTap != null) 'click': (_) => w.onTap!(),
+        ...events,
       },
       children: [
         if (style?.ascii == true) _frameEdges(),
-        render(style?.content(w) ?? w.content),
+        render(showing ? feedback!() : style?.content(w) ?? w.content),
       ],
     );
+    return feedback == null ? card(false, const {}) : _FeedbackCard(card);
   }
   if (w is a.ArcaneFieldSet) {
     final legend = w.legend;

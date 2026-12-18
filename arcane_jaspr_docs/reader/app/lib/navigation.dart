@@ -117,145 +117,7 @@ extension _Navigation on _Layout {
     final pages = heading && label == 'Pages';
     final open = !state.collapsed.contains(label);
     final groupFill = standard && heading && !pages && open;
-    final color = active
-        ? css.activeInk
-        : pages && standard
-        ? css.tokens.mutedForeground
-        : groupFill
-        ? css.tokens.foreground
-        : heading && ascii
-        ? accent
-        : css.navInk;
-    final name = heading && !ascii && !nested && !pages
-        ? label.toUpperCase()
-        : label;
-    final border = standard && (active || groupFill);
-    final double indent = menu
-        ? 10
-        : classic
-        ? (pages
-              ? 4
-              : heading
-              ? 10
-              : 6)
-        : ascii
-        ? 0
-        : brutal
-        ? (nested
-              ? 30.4
-              : pages
-              ? 18
-              : toolbarPadding)
-        : pages
-        ? 8
-        : border
-        ? 9
-        : 10;
     final withIcon = !ascii && pageIcon != null;
-    final topAligned = withIcon && standard && !neon;
-    final row = Row(
-      crossAxisAlignment: topAligned
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
-      spacing: ascii
-          ? 6.743
-          : classic
-          ? 6
-          : withIcon && neon
-          ? 3.5
-          : (withIcon || pages) && brutal
-          ? 9.6
-          : 8,
-      children: [
-        if (ascii)
-          text(
-            heading
-                ? (pages
-                      ? '[#]'
-                      : open
-                      ? '[−]'
-                      : '[+]')
-                : active
-                ? '└▶'
-                : last
-                ? '└─'
-                : '├─',
-            decorative: true,
-            color: heading || active ? css.link : asciiRuleColor(css).value,
-            size: 14,
-            weight: active || heading ? 700 : 400,
-          )
-        else if (classic && heading)
-          _treeExpander(open)
-        else if (pages)
-          icon(ArcaneIcon.fileText, ink: color)
-        else if (menu && active)
-          icon(ArcaneIcon.check, ink: color)
-        else if (withIcon)
-          Padding(
-            padding: EdgeInsets.only(top: topAligned ? 2 : 0),
-            child: icon(
-              _pageIcons[pageIcon.trim().toLowerCase()] ?? ArcaneIcon.fileText,
-              ink: color,
-            ),
-          ),
-        Expanded(
-          child: text(
-            pages && !classic && !ascii ? 'PAGES' : name,
-            family: pages && brutal && !comic ? css.headingFont : null,
-            color: color,
-            wrap: true,
-            size: !heading || ascii
-                ? css.navSize
-                : classic
-                ? 16.5
-                : brutal
-                ? (pages ? 12.8 : 14.4)
-                : pages
-                ? 11
-                : 12,
-            letterSpacing: !heading || ascii || nested
-                ? null
-                : pages
-                ? (classic
-                      ? null
-                      : brutal
-                      ? .384
-                      : .88)
-                : classic
-                ? .4125
-                : brutal
-                ? .36
-                : .3,
-            height: classic
-                ? (heading ? 16 / 16.5 : 17 / 16)
-                : brutal
-                ? 1.2
-                : ascii
-                ? 1.4
-                : neon || pages
-                ? 1.6
-                : 1.5,
-            weight: active
-                ? css.activeWeight
-                : !heading
-                ? css.navWeight
-                : ascii || pages && classic
-                ? 700
-                : brutal
-                ? (pages ? 900 : 800)
-                : pages
-                ? 600
-                : 500,
-          ),
-        ),
-        if (heading && !pages && !ascii && !classic)
-          icon(
-            open ? ArcaneIcon.chevronDown : ArcaneIcon.chevronRight,
-            ink: color,
-          ),
-      ],
-    );
     // Neon sizes undecorated links from the line box and 6px vertical
     // padding. The taller Lexicon icon must only affect rows that have one.
     final linkHeight = neon && !withIcon ? 32.8 : css.navHeight;
@@ -305,65 +167,240 @@ extension _Navigation on _Layout {
             nested && !heading && !ascii ? 12 : 0,
             !standard || menu || nested && heading && !neon && open ? 0 : 4,
           );
-    // Preserve both insets when the label wraps beyond the minimum height.
-    // The active border occupies one pixel inside each inset.
-    final inset = heading || menu
-        ? 0.0
-        : ascii
-        ? 4.48
-        : classic
-        ? 1.0
-        : (neon ? 6.0 : 8.0) - (border ? 1 : 0);
-    final item = Container(
-      constraints: BoxConstraints(minHeight: height),
-      padding: EdgeInsets.fromLTRB(
-        indent,
-        inset,
-        classic || ascii ? 2 : (border ? 9 : 10),
-        inset,
-      ),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: Color(
-          active || groupFill
-              ? css.active
-              : pages && brutal
-              ? css.tokens.muted
-              : css.sidebar,
-        ),
-        borderRadius: css.navRadius == 6
-            ? Radius.sm
-            : css.navRadius > 0
-            ? Radius.xs
-            : Radius.none,
-        border: border ? Border(color: edge) : null,
-      ),
-      child: row,
-    );
-    final cell = brutal
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                constraints: BoxConstraints(minHeight: height - stroke),
-                child: rowWithPadding(
-                  row,
-                  indent,
-                  active,
-                  pages,
-                  height - stroke,
-                ),
+    Widget face(bool feedback) {
+      final color = active
+          ? css.activeInk
+          : feedback && ascii
+          ? css.link
+          : feedback && brutal
+          ? css.activeInk
+          : feedback
+          ? css.tokens.foreground
+          : pages && standard
+          ? css.tokens.mutedForeground
+          : groupFill
+          ? css.tokens.foreground
+          : heading && ascii
+          ? accent
+          : css.navInk;
+      final name = heading && !ascii && !nested && !pages
+          ? label.toUpperCase()
+          : label;
+      final border = standard && (active || groupFill || feedback);
+      final double indent = menu
+          ? 10
+          : classic
+          ? (pages
+                ? 4
+                : heading
+                ? 10
+                : 6)
+          : ascii
+          ? 0
+          : brutal
+          ? (nested
+                ? 30.4
+                : pages
+                ? 18
+                : toolbarPadding)
+          : pages
+          ? 8
+          : border
+          ? 9
+          : 10;
+      final topAligned = withIcon && standard && !neon;
+      final row = Row(
+        crossAxisAlignment: topAligned
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        spacing: ascii
+            ? 6.743
+            : classic
+            ? 6
+            : withIcon && neon
+            ? 3.5
+            : (withIcon || pages) && brutal
+            ? 9.6
+            : 8,
+        children: [
+          if (ascii)
+            text(
+              heading
+                  ? (pages
+                        ? '[#]'
+                        : open
+                        ? '[−]'
+                        : '[+]')
+                  : active || feedback
+                  ? '└▶'
+                  : last
+                  ? '└─'
+                  : '├─',
+              decorative: true,
+              color: heading || active || feedback
+                  ? css.link
+                  : asciiRuleColor(css).value,
+              size: 14,
+              weight: active || heading || feedback ? 700 : 400,
+            )
+          else if (classic && heading)
+            _treeExpander(open)
+          else if (pages)
+            icon(ArcaneIcon.fileText, ink: color)
+          else if (menu && active)
+            icon(ArcaneIcon.check, ink: color)
+          else if (withIcon)
+            Padding(
+              padding: EdgeInsets.only(top: topAligned ? 2 : 0),
+              child: icon(
+                _pageIcons[pageIcon.trim().toLowerCase()] ??
+                    ArcaneIcon.fileText,
+                ink: color,
               ),
-              rule(),
-            ],
-          )
-        : item;
+            ),
+          Expanded(
+            child: text(
+              pages && !classic && !ascii ? 'PAGES' : name,
+              family: pages && brutal && !comic ? css.headingFont : null,
+              color: color,
+              wrap: true,
+              size: !heading || ascii
+                  ? css.navSize
+                  : classic
+                  ? 16.5
+                  : brutal
+                  ? (pages ? 12.8 : 14.4)
+                  : pages
+                  ? 11
+                  : 12,
+              letterSpacing: !heading || ascii || nested
+                  ? null
+                  : pages
+                  ? (classic
+                        ? null
+                        : brutal
+                        ? .384
+                        : .88)
+                  : classic
+                  ? .4125
+                  : brutal
+                  ? .36
+                  : .3,
+              height: classic
+                  ? (heading ? 16 / 16.5 : 17 / 16)
+                  : brutal
+                  ? 1.2
+                  : ascii
+                  ? 1.4
+                  : neon || pages
+                  ? 1.6
+                  : 1.5,
+              weight: active || feedback && ascii
+                  ? css.activeWeight
+                  : !heading
+                  ? css.navWeight
+                  : ascii || pages && classic
+                  ? 700
+                  : brutal
+                  ? (pages ? 900 : 800)
+                  : pages
+                  ? 600
+                  : 500,
+            ),
+          ),
+          if (heading && !pages && !ascii && !classic)
+            icon(
+              open ? ArcaneIcon.chevronDown : ArcaneIcon.chevronRight,
+              ink: color,
+            ),
+        ],
+      );
+      // Preserve both insets when the label wraps beyond the minimum height.
+      // The active border occupies one pixel inside each inset.
+      final inset = heading || menu
+          ? 0.0
+          : ascii
+          ? 4.48
+          : classic
+          ? 1.0
+          : (neon ? 6.0 : 8.0) - (border ? 1 : 0);
+      final item = Container(
+        constraints: BoxConstraints(minHeight: height),
+        padding: EdgeInsets.fromLTRB(
+          indent,
+          inset,
+          classic || ascii ? 2 : (border ? 9 : 10),
+          inset,
+        ),
+        alignment: Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: Color(
+            feedback && !ascii && !(active && (classic || neon && !lexicon))
+                ? css.tokens.muted
+                : active || groupFill
+                ? css.active
+                : pages && brutal
+                ? css.tokens.muted
+                : css.sidebar,
+          ),
+          borderRadius: css.navRadius == 6
+              ? Radius.sm
+              : css.navRadius > 0
+              ? Radius.xs
+              : Radius.none,
+          border: border ? Border(color: edge) : null,
+        ),
+        child: row,
+      );
+      if (!brutal) return item;
+      final tile = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            constraints: BoxConstraints(minHeight: height - stroke),
+            child: rowWithPadding(
+              row,
+              indent,
+              active || feedback,
+              pages,
+              height - stroke,
+            ),
+          ),
+          rule(),
+        ],
+      );
+      if (!active) return tile;
+      return Stack(
+        children: [
+          tile,
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: stroke,
+            width: 6,
+            child: Container(color: Color(line)),
+          ),
+        ],
+      );
+    }
+
+    final cell = face(false);
     final link = Padding(
       padding: margin,
       child: pages
           ? cell
-          : click(label, cell, tap, id: id, radius: css.navRadius),
+          : click(
+              label,
+              cell,
+              tap,
+              id: id,
+              radius: css.navRadius,
+              feedbackChild: menu ? null : () => face(true),
+              currentPage: id == state.current.id,
+              restingOffset: brutal && active && !menu ? 2 : 0,
+              feedbackOffset: brutal ? 2 : 0,
+            ),
     );
     if (!classic || !nested || menu) return link;
     final ink = Color(css.border);
@@ -810,8 +847,8 @@ extension _Navigation on _Layout {
       final selected = state.selectedHeading == null
           ? ascii && index == 0
           : state.selectedHeading == id;
-      final color = selected
-          ? (classic ? css.activeInk : css.link)
+      final restingInk = selected
+          ? (classic || brutal ? css.activeInk : css.link)
           : ascii
           ? css.tokens.mutedForeground
           : css.body;
@@ -846,18 +883,29 @@ extension _Navigation on _Layout {
           ? 11
           : 8;
       final terminalIndex = ascii && lexicon;
-      final caption = text(
-        title,
-        wrap: !classic || bounds.textScale > 1,
-        size: size,
-        height: leading,
-        weight: brutal ? 800 : 400,
-        underline: terminalIndex,
-        color: color,
-      );
-      final link = click(
-        title,
-        Container(
+      Widget face(bool feedback) {
+        final color = !feedback || classic
+            ? restingInk
+            : ascii
+            ? css.link
+            : brutal
+            ? css.activeInk
+            : css.tokens.foreground;
+        final caption = text(
+          title,
+          wrap: !classic || bounds.textScale > 1,
+          size: size,
+          height: leading,
+          weight: brutal ? 800 : 400,
+          underline: terminalIndex,
+          color: color,
+        );
+        return Container(
+          color: !feedback || ascii || classic
+              ? null
+              : neon
+              ? Color(css.tokens.primary).withAlpha(31)
+              : Color(css.active),
           constraints: ascii && inline
               ? const BoxConstraints(minHeight: 40)
               : null,
@@ -886,8 +934,15 @@ extension _Navigation on _Layout {
               ),
             ],
           ),
-        ),
+        );
+      }
+
+      final link = click(
+        title,
+        face(false),
         () => state.selectHeading(id),
+        feedbackChild: () => face(true),
+        feedbackOffset: brutal ? 2 : 0,
       );
       if (classic && selected) {
         return Container(color: Color(css.active), child: link);

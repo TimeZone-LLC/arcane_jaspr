@@ -2,6 +2,58 @@ import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:markdown/markdown.dart' as md;
 
+/// Ordinary quotes retain the article's Markdown layout and inline links.
+/// The ASCII renderer supplies its own terminal markers.
+Widget lexiconBlockquote(
+  md.Element node,
+  OriginalChrome style,
+  Widget Function(List<md.Node>) blocks,
+) {
+  final children = node.children ?? const <md.Node>[];
+  final edge = Color(style.border);
+  if (style.id == 'minimalism' || style.id == 'neubrutalism') {
+    final bold = style.id == 'neubrutalism';
+    // Minimalism's border encloses the last paragraph's bottom margin.
+    final trailing = children.lastOrNull;
+    final bottom = trailing is md.Element && trailing.tag == 'p' ? 20.0 : 0.0;
+    return Container(
+      padding: bold
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 12)
+          : EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
+      decoration: BoxDecoration(
+        color: bold ? Color(style.tokens.info) : null,
+        border: bold
+            ? Border(color: Color(style.controlBorder), width: 3)
+            : Border(color: edge.withOpacity(.45)),
+      ),
+      child: blocks(children),
+    );
+  }
+  return Stack(
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 20),
+        child: blocks([
+          for (final child in children)
+            if (child is md.Element && child.tag == 'p')
+              md.Element('p', [md.Element('em', child.children)])
+            else
+              child,
+        ]),
+      ),
+      Positioned(
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 4,
+        child: Container(
+          color: style.id == 'shadcn' ? edge.withOpacity(.38) : edge,
+        ),
+      ),
+    ],
+  );
+}
+
 /// Render the multi-part documentation examples using the same controls as
 /// the component demos. Body content still goes through the article renderer.
 Widget lexiconBlock(
@@ -461,41 +513,90 @@ Widget lexiconBlock(
         ],
       );
     default:
-      final icon = switch (kind) {
-        'Tip' || 'Check' => ArcaneIcon.lightbulb,
-        'Warning' => ArcaneIcon.triangleAlert,
-        'Caution' => ArcaneIcon.octagonAlert,
-        'Important' => ArcaneIcon.circleAlert,
-        _ => ArcaneIcon.info,
+      final rich = attrs['richCallout'] == 'true';
+      final brutal = style.id == 'neubrutalism';
+      final colors = style.tokens;
+      final (icon, accent) = switch (kind) {
+        'Tip' || 'Check' => (ArcaneIcon.lightbulb, colors.success),
+        'Warning' => (ArcaneIcon.triangleAlert, colors.warning),
+        'Caution' => (ArcaneIcon.octagonAlert, colors.destructive),
+        'Important' => (ArcaneIcon.circleAlert, colors.primary),
+        _ => (ArcaneIcon.info, colors.info),
       };
       final label = attrs['title'] ?? '';
+      // In a GitHub alert, adjacent paragraph margins collapse. A rich
+      // callout has a separate title row and a padded content region.
+      final gap = rich
+          ? 10.4
+          : switch (style.id) {
+              'minimalism' || 'shadcn' => 20.0,
+              'neon' => 16.0,
+              _ => 8.0,
+            };
+      final header = Text(
+        label.isEmpty ? kind : label,
+        transform: rich ? null : TextTransform.uppercase,
+        style: title.copyWith(
+          fontFamily: brutal ? style.headingFont : style.bodyFont,
+          fontWeight: brutal ? FontWeight.w900 : FontWeight.w700,
+          fontSize: 14,
+          height: rich ? 1.25 : 1.55,
+        ),
+      );
+      final inner = column([
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          spacing: rich ? 8 : 7.2,
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: Center(
+                child: Icon.catalogue(
+                  icon,
+                  size: IconSize.sm,
+                  label: label.isEmpty || label == kind ? null : kind,
+                  tint: Color(accent),
+                ),
+              ),
+            ),
+            Expanded(child: column([header])),
+          ],
+        ),
+        if (children.isNotEmpty)
+          content(
+            node,
+            (rich && colors.isDark ? muted : body).copyWith(
+              fontSize: 14,
+              height: rich ? 1.625 : 1.55,
+            ),
+          ),
+      ], gap: gap);
+      if (brutal) {
+        final edge = Color(style.controlBorder);
+        final offset = rich ? 5.0 : 3.0;
+        return Container(
+          padding: rich
+              ? const EdgeInsets.symmetric(vertical: 16, horizontal: 17.6)
+              : const EdgeInsets.symmetric(vertical: 11.2),
+          decoration: BoxDecoration(
+            color: Color(colors.card),
+            border: Border(
+              color: rich ? edge : Color(accent),
+              width: rich ? 3 : 4,
+            ),
+            boxShadow: [
+              BoxShadow(color: edge, offsetX: offset, offsetY: offset),
+            ],
+          ),
+          child: inner,
+        );
+      }
       return column([
         rule,
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14.4),
-          child: column([
-            Row(
-              spacing: 8,
-              children: [
-                Icon.catalogue(
-                  icon,
-                  label: label.isEmpty || label == kind ? null : kind,
-                  tint: ink,
-                ),
-                Expanded(
-                  child: Text(
-                    label.isEmpty ? kind : label,
-                    style: title.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (children.isNotEmpty) content(node),
-          ], gap: 10.4),
+          padding: EdgeInsets.symmetric(vertical: rich ? 14.4 : 11.2),
+          child: inner,
         ),
         rule,
       ]);

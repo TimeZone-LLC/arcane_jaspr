@@ -52,12 +52,18 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 /* Toolbar controls already paint their own hard shadows. A second card
    shadow surrounds the empty space in the row and spills onto its divider. */
 .reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic])
-  :is(.reader-toolbar,.reader-sidebar) [data-arcane-control=card]{
+  :is(.reader-toolbar,.reader-sidebar) [data-arcane-control=card]:not([data-custom-feedback]){
   --control-hover:none;--control-lift:-1px -1px
+}
+/* The shared font weight enum stops at 900. */
+.reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic])
+  .reader-sidebar a[aria-current=page][data-custom-feedback] span:not([aria-hidden]){
+  font-weight:950!important
 }
 .reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
 .reader-listing>span{display:block;width:max-content;min-width:100%}
 .reader-listing code{line-height:var(--code-leading)!important}
+.reader-document td code.gfm-color_chip::after{content:""}
 .reader-listing-frame[data-site=jaspr] button[aria-label="Copy code"] [aria-hidden=true]{font-size:14px!important}
 @media(hover:hover){
   .reader-listing-frame[data-site=jaspr] button{opacity:0}

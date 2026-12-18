@@ -38,6 +38,44 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  test('horizontal rules keep both margins and the stylesheet thickness', () {
+    for (final (theme, thickness) in [('shadcn', 1), ('neubrutalism', 3)]) {
+      final blocks = render('jaspr/docs/why-jaspr', theme).content.children;
+      final next = blocks.indexWhere(
+        (b) => b is ScrollTarget && b.id == 'SEO and Discoverability',
+      );
+      expect((blocks[next - 3] as SizedBox).height, 32);
+      expect((blocks[next - 2] as Container).height, thickness);
+      expect(
+        (blocks[next - 1] as SizedBox).height,
+        theme == 'shadcn' ? 32 : 68,
+      );
+    }
+  });
+
+  test('ASCII numbered lists leave space after the period', () {
+    final blocks = render('jaspr/docs/why-jaspr', 'ascii').content.children;
+    final next = blocks.indexWhere(
+      (b) => b is ScrollTarget && b.id == 'Keeping Both',
+    );
+    final list =
+        ((blocks[next - 2] as Align).child as Container).child as Column;
+    final number = (list.children.first as Row).children.first as SizedBox;
+    expect((number.child as Text).data, '1.');
+    expect(number.width, 24);
+  });
+
+  test('subheadings follow their permalink baseline within the line', () {
+    for (final (theme, top) in [('shadcn', 3), ('neon', 1), ('win95', 7)]) {
+      final blocks = render('jaspr/docs/installation', theme).content.children;
+      final target = blocks.whereType<ScrollTarget>().singleWhere(
+        (b) => b.id == 'Prerequisites',
+      );
+      final line = (target.child as Padding).child as Container;
+      expect(line.padding!.top, top);
+    }
+  });
+
   test('repeated Usage headings have independent scroll targets', () {
     final blocks = render('jaspr/docs/styles/typography', 'ascii').content;
     final targets = blocks.children.whereType<ScrollTarget>().map((e) => e.id);

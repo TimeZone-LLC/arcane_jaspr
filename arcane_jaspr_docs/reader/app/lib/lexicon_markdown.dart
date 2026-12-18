@@ -67,6 +67,7 @@ md.Node _callout(md.Node node) {
     ..attributes.addAll({
       'kind': type[0] + type.substring(1).toLowerCase(),
       'title': marker[2]!.trim(),
+      'richCallout': 'false',
     });
 }
 
@@ -264,41 +265,50 @@ class _Block {
 
   bool get structured => groups.contains(name)
       ? children.isNotEmpty
-      : const {
-          'Accordion',
-          'Expandable',
-          'Note',
-          'Info',
-          'Tip',
-          'Check',
-          'Warning',
-          'Caution',
-          'Important',
-          'Card',
-          'Tile',
-          'Resource',
-          'Panel',
-          'Banner',
-          'Update',
-          'Frame',
-          'View',
-          'Endpoint',
-          'Tooltip',
-          'Icon',
-          'Badge',
-          'CodeGroup',
-          'ParamField',
-          'ResponseField',
-          'Color.Item',
-        }.contains(name);
+      : callouts.contains(name) ||
+            const {
+              'Accordion',
+              'Expandable',
+              'Card',
+              'Tile',
+              'Resource',
+              'Panel',
+              'Banner',
+              'Update',
+              'Frame',
+              'View',
+              'Endpoint',
+              'Tooltip',
+              'Icon',
+              'Badge',
+              'CodeGroup',
+              'ParamField',
+              'ResponseField',
+              'Color.Item',
+            }.contains(name);
+
+  static const callouts = {
+    'Note',
+    'Info',
+    'Tip',
+    'Check',
+    'Warning',
+    'Caution',
+    'Important',
+  };
 
   md.Element element(md.Document document, String Function(String) restore) {
     return md.Element('lexicon', [
-      if (groups.contains(name) && children.isNotEmpty)
-        for (final child in children) child.element(document, restore)
-      else
-        ...document.parse(restore(content.toString().trim())),
-    ])..attributes.addAll({...attributes, 'kind': name});
+        if (groups.contains(name) && children.isNotEmpty)
+          for (final child in children) child.element(document, restore)
+        else
+          ...document.parse(restore(content.toString().trim())),
+      ])
+      ..attributes.addAll({
+        ...attributes,
+        'kind': name,
+        if (callouts.contains(name)) 'richCallout': 'true',
+      });
   }
 
   String render(int number) {

@@ -573,6 +573,16 @@ enum CardVariant { elevated, flat, outlined, ghost, interactive }
 
 class Card extends Widget {
   final CardVariant variant;
+
+  /// A ghost card can paint its own hover and press state without the host
+  /// adding its default shadow, opacity or movement. Keep both faces the
+  /// same size so the hit area stays fixed.
+  final ValueGetter<Widget>? feedbackChild;
+  final double restingOffset;
+  final double feedbackOffset;
+
+  /// Marks a navigation link to the currently displayed page.
+  final bool currentPage;
   final Color? backgroundColor;
   final bool fillWidth;
   final Widget? child;
@@ -596,6 +606,10 @@ class Card extends Widget {
   final double? borderRadius;
   const Card({
     this.variant = CardVariant.elevated,
+    this.feedbackChild,
+    this.restingOffset = 0,
+    this.feedbackOffset = 0,
+    this.currentPage = false,
     this.backgroundColor,
     this.fillWidth = false,
     this.child,
@@ -613,7 +627,9 @@ class Card extends Widget {
     this.borderColor,
     this.borderRadius,
     super.key,
-  }) : assert(child == null || children == null),
+  }) : assert(feedbackChild == null || variant == CardVariant.ghost),
+       assert(!currentPage || href != null),
+       assert(child == null || children == null),
        assert(href == null || onTap == null),
        assert(pressed == null || onTap != null),
        assert(
@@ -708,6 +724,10 @@ class Card extends Widget {
        );
 
   const Card.ghost({
+    ValueGetter<Widget>? feedbackChild,
+    double restingOffset = 0,
+    double feedbackOffset = 0,
+    bool currentPage = false,
     Widget? child,
     List<Widget>? children,
     EdgeInsets? padding,
@@ -722,6 +742,10 @@ class Card extends Widget {
     Key? key,
   }) : this(
          variant: CardVariant.ghost,
+         feedbackChild: feedbackChild,
+         restingOffset: restingOffset,
+         feedbackOffset: feedbackOffset,
+         currentPage: currentPage,
          child: child,
          children: children,
          padding: padding,
