@@ -59,6 +59,8 @@ async function main() {
         const fitted = theme==='neucomic'||theme==='neubrutalism'
         if (!(phone && theme==='win95')) compare('title',['x'])
         if (!fitted && (!phone || theme!=='win95')) compare('title',['y','height'])
+        // A compact label must not inherit an extra line of body leading.
+        if (phone && theme==='neucomic') compare('title',['y'])
         if (!phone || theme==='neon' || theme==='shadcn' || theme==='neucomic') {
           // The heading rule is a sibling in the reader and a CSS border
           // on the original h2. Compare text origin and available width.

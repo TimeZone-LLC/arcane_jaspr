@@ -825,10 +825,11 @@ h.Component _primitive(
                   '${_px(s.offsetX)} ${_px(s.offsetY)} ${_px(s.blurRadius)} ${_px(s.spreadRadius)} ${_color(s.color.value)}',
             )
             .join(', '),
-      // Give a nested alignment widget the full height of a bounded box.
-      if (w.height != null &&
-          w.alignment == null &&
-          (child is a.Align || autoMargin))
+      // Keep compact collections out of the parent's text line box. Its
+      // leading would otherwise enlarge short labels inside a border.
+      if (w.alignment == null &&
+          ((child is a.Collection && !child.fillWidth) ||
+              (w.height != null && (child is a.Align || autoMargin))))
         'display': 'grid',
       if (w.alignment != null) ..._alignment(w.alignment!),
       if (b != null) ...{

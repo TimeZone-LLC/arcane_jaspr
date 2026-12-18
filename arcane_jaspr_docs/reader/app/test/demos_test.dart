@@ -32,7 +32,7 @@ Map<String, String> _examples() {
 Map<String, String> _jasprExamples() {
   final registry = File(
     '../../arcane_jaspr_docs_web/lib/components/demo_registry.dart',
-  ).readAsStringSync();
+  ).readAsStringSync().replaceAll('\r\n', '\n');
   final definitions = RegExp(
     r"componentType: '([^']+)',.*?code:\s*'''(.*?)''',\s*previewBuilder:",
     dotAll: true,
