@@ -79,7 +79,17 @@ async function measure(page,reference) {
       (x.classList.contains('sidebar-icon') || getComputedStyle(x).fontFamily.includes('ArcaneLucide')) &&
       x.getBoundingClientRect().width > 0)
     const iconWidth = glyph ? Math.round(glyph.getBoundingClientRect().width) : 0
+    const date = [...root.querySelectorAll('div,span')].findLast(el=>
+      el.textContent.includes('2025-01-11'))
+    const digits = [getComputedStyle(title).fontVariantNumeric]
+    if (date) {
+      const run = [...date.childNodes].find(n=>n.textContent.includes('2025-01-11'))
+      const range = document.createRange()
+      range.selectNodeContents(run)
+      digits.push(getComputedStyle(date).fontVariantNumeric,range.getBoundingClientRect().width)
+    }
     return {
+      digits,
       title:text(title), body:text(body), fill:fill(title), iconWidth,
       contents:[label.innerText.trim(),toc.fontSize,toc.lineHeight,parseFloat(toc.letterSpacing)||0],
       inline:[inline.textContent,code.fontSize,code.padding,code.borderTopWidth,code.borderRadius],

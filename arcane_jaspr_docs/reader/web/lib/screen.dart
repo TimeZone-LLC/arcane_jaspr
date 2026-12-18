@@ -1,5 +1,6 @@
 import 'package:arcane_docs/app.dart';
-import 'package:arcane_docs/article.dart' show articleNodes;
+import 'package:arcane_docs/article.dart'
+    show articleListing, articleNodes, listingFrame;
 import 'package:arcane_docs/book.dart' show book;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
@@ -23,6 +24,43 @@ final _slots = webSlots()
     readerOutline,
     (child, render) => dom.aside(classes: 'reader-outline', [render(child)]),
   )
+  ..registerLayout(
+    listingFrame,
+    (frame, render) => dom.div(
+      classes: 'reader-listing-frame',
+      attributes: {
+        'data-site': frame.lexicon ? 'lexicon' : 'jaspr',
+        if (frame.feedback) 'data-feedback': '',
+      },
+      [render(frame.child)],
+    ),
+  )
+  ..registerLayout(articleListing, (listing, render) {
+    final s = listing.style;
+    // The original pre establishes the baseline at body size. Its inline
+    // code runs have smaller glyphs, with a separate line height.
+    return dom.pre(
+      classes: 'reader-listing',
+      styles: dom.Styles(
+        raw: {
+          'padding':
+              '${s.codePaddingTop}px ${listing.trailing}px ${s.codePaddingTop}px ${s.codePadding}px',
+          '--code-leading': '${s.codeLineHeight / s.codeSize}',
+        },
+      ),
+      [
+        render(
+          a.RichText(
+            style: listing.text.style!.copyWith(
+              fontSize: s.bodySize,
+              height: s.bodyLineHeight / s.bodySize,
+            ),
+            children: listing.text.children,
+          ),
+        ),
+      ],
+    );
+  })
   ..registerLayout(readerFrame, (frame, render) => _Document(frame, render));
 
 @client

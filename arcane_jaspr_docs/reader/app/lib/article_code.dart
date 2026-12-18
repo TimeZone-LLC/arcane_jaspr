@@ -247,6 +247,18 @@ RichText highlightArticleCode(
 List<String>? _codeFallback(OriginalChrome style) =>
     style.codeFont.startsWith('Courier') ? const ['Hack', 'monospace'] : null;
 
+// The web host supplies a native pre element with the original line box.
+// Each host renders the same highlighted text and scrollable edge insets.
+typedef ArticleListing = ({
+  RichText text,
+  OriginalChrome style,
+  double trailing,
+});
+const articleListing = Slot<ArticleListing>('reader.listing');
+const listingFrame = Slot<({Widget child, bool lexicon, bool feedback})>(
+  'reader.listingFrame',
+);
+
 class _Code extends StatefulWidget {
   final String source, language;
   final bool lexicon, compact;
@@ -287,86 +299,92 @@ class _CodeState extends State<_Code> {
     final ascii = s.id == 'ascii';
     final brutal = s.id == 'neubrutalism';
     final comic = s.id == 'neucomic';
-    final inRule = ascii && widget.lexicon;
-    final outlined = widget.lexicon && !ascii;
-    final revealOnHover = !widget.lexicon && !widget.compact;
+    final lexicon = widget.lexicon;
+    final outlined = !ascii && (lexicon || s.id == 'neon');
+    final revealOnHover = !lexicon && !widget.compact;
     final visible = !revealOnHover || hovering || tooltipOpen || status != null;
+    final tint = visible
+        ? Color(
+            status == 'Copied'
+                ? s.tokens.success
+                : ascii
+                ? s.link
+                : s.tokens.mutedForeground,
+          )
+        : const Color(0);
     final button = Card(
-      variant: outlined ? CardVariant.outlined : CardVariant.ghost,
+      variant: CardVariant.ghost,
       ariaLabel: 'Copy code',
       onTap: copy,
-      border: outlined,
+      border: false,
       borderRadius: s.radiusXs,
-      borderColor: Color(s.codeBorder),
-      backgroundColor: outlined ? Color(s.codeBackground) : null,
-      padding: inRule ? EdgeInsets.zero : EdgeInsets.all(outlined ? 11 : 10),
-      child: inRule
-          ? Text(
-              '[ ${status ?? 'Copy'} ]',
-              selectable: false,
-              style: TextStyle(
-                fontFamily: s.codeFont,
-                fontSize: 16,
-                height: 1,
-                color: Color(s.link),
+      padding: EdgeInsets.zero,
+      child: Container(
+        width: ascii ? null : 40,
+        height: ascii ? 44 : 40,
+        padding: ascii && !lexicon ? const EdgeInsets.all(6) : null,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: visible && (ascii || outlined) ? Color(s.background) : null,
+          border: outlined && visible
+              ? Border.all(color: Color(s.border))
+              : null,
+          borderRadius: Radius.xs,
+        ),
+        child: ascii
+            ? Text(
+                status == 'Copied' ? '[ ✓ ]' : '[ ${status ?? 'Copy'} ]',
+                selectable: false,
+                style: TextStyle(
+                  fontFamily: s.bodyFont,
+                  fontSize: 16,
+                  height: 1,
+                  color: tint,
+                ),
+              )
+            : Icon.catalogue(
+                status == 'Copied'
+                    ? ArcaneIcon.check
+                    : status == null
+                    ? ArcaneIcon.copy
+                    : ArcaneIcon.x,
+                tint: tint,
+                size: IconSize.sm,
               ),
-            )
-          : Icon.catalogue(
-              status == 'Copied'
-                  ? ArcaneIcon.check
-                  : status == null
-                  ? ArcaneIcon.copy
-                  : ArcaneIcon.x,
-              tint: visible ? Color(s.tokens.mutedForeground) : const Color(0),
-              size: IconSize.sm,
-            ),
+      ),
     );
-    final content = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
+
+    final text = highlightArticleCode(
+      widget.source,
+      widget.language,
+      s,
+      lexicon: lexicon,
+    );
+    // Scroll the padding with the listing. Copy floats over the first few
+    // lines, so the remaining lines can use the full width of the panel.
+    final trailing = ascii && lexicon
+        ? 56.0
+        : !lexicon && !brutal && !comic
+        ? 50.0
+        : s.codePadding;
+    final content = PlatformSlot(
+      articleListing,
+      (text: text, style: s, trailing: trailing),
+      fallback: SizedBox(
+        width: double.infinity,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: Padding(
             padding: EdgeInsets.only(
               top: s.codePaddingTop,
               bottom: s.codePaddingTop,
               left: s.codePadding,
+              right: trailing,
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  highlightArticleCode(
-                    widget.source,
-                    widget.language,
-                    s,
-                    lexicon: widget.lexicon,
-                  ),
-                ],
-              ),
-            ),
+            child: text,
           ),
         ),
-        if (!inRule)
-          Padding(
-            // Jaspr reserves 50px for Copy except in the illustrated themes.
-            // The button and its outside margin already occupy 44px.
-            padding: EdgeInsets.only(
-              left: widget.lexicon || brutal || comic ? 0 : 6,
-              right: 8,
-              top: 8,
-            ),
-            // Keep the copy control focusable even before pointer entry.
-            child: ArcaneHoverCard(
-              trigger: button,
-              textContent: status ?? 'Copy code',
-              showArrow: false,
-              closeOnPress: true,
-              onOpenChange: (open) => setState(() => tooltipOpen = open),
-            ),
-          ),
-      ],
+      ),
     );
     // Classic cards have a two-pixel bevel. The original code block instead
     // uses a single flat border with the width supplied by the stylesheet.
@@ -411,26 +429,50 @@ class _CodeState extends State<_Code> {
           children: [
             Text(top ? '╭─\u00a0' : '╰', style: ink, selectable: false),
             Expanded(child: Container(height: 1, color: ink.color)),
-            if (inRule && top) ...[
-              button,
-              Container(width: 12, height: 1, color: ink.color),
-            ],
           ],
         ),
       );
     }
 
-    final block = ascii
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [rule(top: true), panel, rule(top: false)],
+    // The illustrated themes put the border on the positioning container.
+    final inset =
+        (lexicon ? 8.0 : 20.0) + (comic || brutal ? s.codeBorderWidth : 0.0);
+    final block = Stack(
+      children: [
+        if (ascii)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [rule(top: true), panel, rule(top: false)],
+            ),
           )
-        : panel;
-    if (!revealOnHover) return block;
-    return OnHover(
-      action: (value) => setState(() => hovering = value),
-      child: block,
+        else
+          panel,
+        Positioned(
+          top: ascii ? (lexicon ? 6.4 : 18.4) : inset,
+          right: ascii ? (lexicon ? 12 : 24) : inset,
+          child: ArcaneHoverCard(
+            trigger: button,
+            textContent: status ?? 'Copy code',
+            showArrow: false,
+            closeOnPress: true,
+            onOpenChange: (open) => setState(() => tooltipOpen = open),
+          ),
+        ),
+      ],
     );
+    final interactive = revealOnHover
+        ? OnHover(
+            action: (value) => setState(() => hovering = value),
+            child: block,
+          )
+        : block;
+    return PlatformSlot(listingFrame, (
+      child: interactive,
+      lexicon: lexicon,
+      feedback: status != null,
+    ), fallback: interactive);
   }
 }

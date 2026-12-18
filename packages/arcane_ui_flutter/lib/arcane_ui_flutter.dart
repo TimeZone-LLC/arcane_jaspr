@@ -484,6 +484,10 @@ class _ThemedSurfaceState extends h.State<_ThemedSurface> {
           textStyle: data.textTheme.bodyLarge?.copyWith(
             color: h.Color(p.ink),
             fontSize: theme.bodySize,
+            fontFeatures:
+                theme.controls?.buttonStyle == a.ButtonStyleId.minimalism
+                ? const [FontFeature.tabularFigures()]
+                : null,
           ),
           child: widget.child,
         ),
@@ -551,6 +555,11 @@ h.TextStyle _textStyle(a.TextStyle s, {bool paintBackground = true}) =>
           : h.FontStyle.italic,
       letterSpacing: s.letterSpacing,
       wordSpacing: s.wordSpacing,
+      fontFeatures: switch (s.tabularFigures) {
+        true => const [FontFeature.tabularFigures()],
+        false => const [FontFeature.disable('tnum')],
+        null => null,
+      },
       height: s.height == 0 ? null : s.height,
       decoration: switch (s.decoration) {
         a.TextDecoration.none => h.TextDecoration.none,
@@ -1084,9 +1093,7 @@ h.Widget _primitive(
           : h.TextAlign.values.byName(w.textAlign!.name),
       maxLines: w.maxLines,
       softWrap: w.wrap,
-      style: a.ArcaneChart.usesTabularFigures(w)
-          ? type.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
-          : type,
+      style: type,
     );
     final content = h.Semantics(
       header: w.heading,

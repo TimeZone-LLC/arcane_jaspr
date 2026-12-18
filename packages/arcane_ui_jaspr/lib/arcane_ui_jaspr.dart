@@ -477,6 +477,10 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
         '--control-label-gap': 'initial',
       'font-family': _family(t.font),
       'font-size': '${t.bodySize / 16}rem',
+      'font-variant-numeric':
+          t.controls?.buttonStyle == a.ButtonStyleId.minimalism
+          ? 'tabular-nums'
+          : 'normal',
       'color': _color(p.ink),
       'background': _color(p.background),
     },
@@ -620,6 +624,8 @@ Map<String, String> _textStyle(a.TextStyle s) => {
   if (s.height != null) 'line-height': s.height == 0 ? 'normal' : '${s.height}',
   if (s.letterSpacing != null) 'letter-spacing': _px(s.letterSpacing!),
   if (s.wordSpacing != null) 'word-spacing': _px(s.wordSpacing!),
+  if (s.tabularFigures case final tabular?)
+    'font-variant-numeric': tabular ? 'tabular-nums' : 'normal',
   if (s.decoration != null)
     'text-decoration': s.decoration == a.TextDecoration.lineThrough
         ? 'line-through'
@@ -1224,8 +1230,6 @@ h.Component _primitive(
       css: {
         'margin': '0',
         ..._textStyle(style),
-        if (a.ArcaneChart.usesTabularFigures(w))
-          'font-variant-numeric': 'tabular-nums',
         if (w is a.TextSpan && w.decorated) ...{
           if (w.padding != null) 'padding': _insets(w.padding!),
           if (w.border case final edge?)

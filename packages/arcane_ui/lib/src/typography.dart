@@ -284,6 +284,9 @@ class TextStyle {
   final List<String>? fontFamilyFallback;
   final double? letterSpacing;
   final double? wordSpacing;
+
+  /// Use equal-width digits when available. A null value inherits the setting.
+  final bool? tabularFigures;
   final double? height;
   final TextDecoration? decoration;
   final Color? decorationColor;
@@ -300,6 +303,7 @@ class TextStyle {
     this.fontFamilyFallback,
     this.letterSpacing,
     this.wordSpacing,
+    this.tabularFigures,
     this.height,
     this.decoration,
     this.decorationColor,
@@ -317,6 +321,7 @@ class TextStyle {
     List<String>? fontFamilyFallback,
     double? letterSpacing,
     double? wordSpacing,
+    bool? tabularFigures,
     double? height,
     TextDecoration? decoration,
     Color? decorationColor,
@@ -332,6 +337,7 @@ class TextStyle {
     fontFamilyFallback: fontFamilyFallback ?? this.fontFamilyFallback,
     letterSpacing: letterSpacing ?? this.letterSpacing,
     wordSpacing: wordSpacing ?? this.wordSpacing,
+    tabularFigures: tabularFigures ?? this.tabularFigures,
     height: height ?? this.height,
     decoration: decoration ?? this.decoration,
     decorationColor: decorationColor ?? this.decorationColor,
@@ -352,6 +358,7 @@ class TextStyle {
       fontFamilyFallback: other.fontFamilyFallback,
       letterSpacing: other.letterSpacing,
       wordSpacing: other.wordSpacing,
+      tabularFigures: other.tabularFigures,
       height: other.height,
       decoration: other.decoration,
       decorationColor: other.decorationColor,

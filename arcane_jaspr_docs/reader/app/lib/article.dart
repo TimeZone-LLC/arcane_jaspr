@@ -670,10 +670,7 @@ class _ArticleState extends State<Article> {
         final extra = boldTheme && previousTag == 'h2' ? 16.0 : 0.0;
         children.add(SizedBox(height: math.max(after, before) + extra));
       }
-      // The Ascii code frame has 16px of internal padding above and below
-      // the rules. Only its outer 24px margins collapse with nearby headings.
       final inset = switch (tag) {
-        'pre' when ascii => const EdgeInsets.symmetric(vertical: 16),
         // The heading's own margins sit inside the permalink row, so
         // they do not collapse with the preceding or following block.
         'h3' when boldTheme => const EdgeInsets.only(top: 28, bottom: 12),

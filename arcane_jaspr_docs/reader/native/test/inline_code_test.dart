@@ -42,6 +42,21 @@ void main() {
               for (final value in ['Arcane Arts', '2025-01-11']) {
                 final field = find.text(value);
                 expect(field, findsOneWidget);
+                final text = tester
+                    .widget<RichText>(
+                      find.descendant(
+                        of: field,
+                        matching: find.byType(RichText),
+                      ),
+                    )
+                    .text;
+                expect(
+                  text.style?.fontFeatures?.contains(
+                        const FontFeature.tabularFigures(),
+                      ) ??
+                      false,
+                  style.id == 'minimalism',
+                );
                 final bounds = tester.getRect(field);
                 expect(bounds.left, greaterThanOrEqualTo(0));
                 expect(bounds.right, lessThanOrEqualTo(320));

@@ -607,7 +607,37 @@ extension _Navigation on _Layout {
         ? css.navInk
         : ascii
         ? accent
+        : lexicon
+        ? css.tokens.foreground
         : css.body;
+    // Lexicon's links share one treatment at every depth. Its separator
+    // is regular text, even when sidebar entries use a heavier weight.
+    Widget destination(String label, LexiconPage target, {bool root = false}) {
+      final emphasized = brutal && (lexicon || root);
+      return click(
+        label,
+        text(
+          label,
+          size: 14,
+          height: lineHeight,
+          color: emphasized
+              ? css.body
+              : ascii || classic && !root
+              ? css.link
+              : css.tokens.mutedForeground,
+          weight: lexicon
+              ? (brutal ? 700 : 400)
+              : root
+              ? (brutal ? 800 : 400)
+              : css.navWeight,
+          underline: emphasized,
+          wrap: !root,
+        ),
+        () => state.open(target),
+        id: target.id,
+      );
+    }
+
     // Keep a breadcrumb separator with its destination across line breaks.
     Widget crumb(Widget label) => Row(
       mainAxisSize: MainAxisSize.min,
@@ -617,6 +647,7 @@ extension _Navigation on _Layout {
         text(
           ascii ? '/' : '›',
           size: 14,
+          weight: lexicon ? 400 : css.navWeight,
           height: lineHeight,
           color: css.tokens.mutedForeground,
         ),
@@ -631,7 +662,7 @@ extension _Navigation on _Layout {
         ),
       ],
     );
-    return Container(
+    final trail = Container(
       color: classic ? Color(css.sidebar) : null,
       padding: classic
           ? const EdgeInsets.symmetric(horizontal: 6, vertical: 3)
@@ -640,40 +671,9 @@ extension _Navigation on _Layout {
         spacing: 8,
         runSpacing: ascii && scaled <= 1024 ? 5.6 : 0,
         children: [
-          click(
-            'Home',
-            text(
-              'Home',
-              color: ascii
-                  ? css.link
-                  : brutal
-                  ? css.body
-                  : css.tokens.mutedForeground,
-              size: 14,
-              height: lineHeight,
-              weight: brutal ? 800 : 400,
-              underline: brutal,
-            ),
-            () => state.open(_pages[home]!),
-            id: home,
-          ),
+          destination('Home', _pages[home]!, root: true),
           for (final (label, parent) in parents)
-            crumb(
-              click(
-                label,
-                text(
-                  label,
-                  color: ascii || classic
-                      ? css.link
-                      : css.tokens.mutedForeground,
-                  size: 14,
-                  height: lineHeight,
-                  wrap: true,
-                ),
-                () => state.open(parent),
-                id: parent.id,
-              ),
-            ),
+            crumb(destination(label, parent)),
           crumb(
             text(
               page.title,
@@ -687,6 +687,9 @@ extension _Navigation on _Layout {
         ],
       ),
     );
+    return lexicon
+        ? NavigationRegion(label: 'Breadcrumb', child: trail)
+        : trail;
   }
 
   Widget toc(List<String> titles, {bool inline = false}) {

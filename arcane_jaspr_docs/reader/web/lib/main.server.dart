@@ -43,6 +43,19 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document{--pin:var(--toolbar-height);min-height:100dvh}
 .reader-document[data-stylesheet=win95]{--pin:3px}
 .reader-toolbar{position:sticky;top:0;z-index:50}
+.reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
+.reader-listing>span{display:block;width:max-content;min-width:100%}
+.reader-listing code{line-height:var(--code-leading)!important}
+.reader-listing-frame[data-site=jaspr] button[aria-label="Copy code"] [aria-hidden=true]{font-size:14px!important}
+@media(hover:hover){
+  .reader-listing-frame[data-site=jaspr] button{opacity:0}
+  .reader-listing-frame[data-site=jaspr]:hover button{opacity:.7}
+  .reader-listing-frame[data-site=jaspr] button:is(:hover,:focus-visible),
+  .reader-listing-frame[data-site=jaspr][data-feedback] button{opacity:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .reader-listing-frame[data-site=jaspr] button{transition:opacity .15s ease}
+}
 .reader-skip{
   position:fixed;top:8px;left:8px;z-index:70;transform:translateY(-150%);
   background:Canvas;color:CanvasText;padding:12px 16px;font:600 16px/1.4 system-ui
@@ -87,6 +100,20 @@ html:has(.reader-layers){overflow:hidden}
 .arcane-ui div>a[data-arcane-control=card]>span{display:block!important}
 .arcane-ui span>a[data-arcane-control=card]>span{display:inline!important}
 .arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
+.reader-document[data-stylesheet=neubrutalism] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]>span{
+  text-underline-offset:3px;text-decoration-thickness:2px!important
+}
+@media(hover:hover){
+  .reader-document nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
+    color:var(--ink)!important;text-decoration-line:underline!important
+  }
+  .reader-document[data-stylesheet=ascii] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
+    color:var(--accent)!important;text-underline-offset:.25em
+  }
+  .reader-document[data-stylesheet=neubrutalism] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
+    color:black!important;background:var(--accent)
+  }
+}
 .reader-document nav[aria-label="Previous and next page"] a{
   width:100%;box-shadow:none;outline-offset:2px
 }

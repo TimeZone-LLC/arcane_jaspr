@@ -184,6 +184,24 @@ void main() {
     expect(() => Wrap.gaps(gap: -1), throwsA(isA<AssertionError>()));
   });
 
+  test('tabular figures inherit and accept explicit overrides', () {
+    const digits = TextStyle(tabularFigures: true);
+    expect(const TextStyle().tabularFigures, isNull);
+    expect(digits.copyWith(fontSize: 14).tabularFigures, isTrue);
+    expect(digits.merge(const TextStyle(fontSize: 14)).tabularFigures, isTrue);
+    expect(
+      digits.merge(const TextStyle(tabularFigures: false)).tabularFigures,
+      isFalse,
+    );
+    expect(
+      digits.merge(const TextStyle(inherit: false)).tabularFigures,
+      isNull,
+    );
+    const label = Text('1908', style: digits);
+    expect(label.resolve(ArcaneTheme.shadcn).tabularFigures, isTrue);
+    expect(ArcaneChart.usesTabularFigures(label), isTrue);
+  });
+
   test(
     'font roles and radii survive theme preferences and allow overrides',
     () {

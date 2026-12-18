@@ -112,6 +112,10 @@ node lettering.cjs
 node lettering.cjs --dark
 node palette_styles.cjs
 node palette_styles.cjs --dark
+node code_geometry.cjs
+node code_geometry.cjs --dark
+node lexicon_breadcrumbs.cjs
+node lexicon_breadcrumbs.cjs --dark
 node article_spacing.cjs
 node article_spacing.cjs --dark
 node article_spacing.cjs --tables
@@ -168,6 +172,8 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` for the other five homepages and `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
+
+The code checks compare line positions, syntax colors, horizontal scroll range and Copy controls in both collections. The breadcrumb checks compare Lexicon links and separators on wide and narrow screens.
 
 The article checks compare heading positions after code samples, lists and tables in both collections. Use `--tables` for long reference pages, including the stacked Ascii records on narrow screens. The footer checks cover previous and next links and the responsive layout of the article footer. The Lexicon checks exercise interactive Markdown examples, keyboard navigation, bookmarks and syntax highlighting. Use the original site and reader roots as the first and second arguments when serving the builds on different ports. The link checks take only the reader root.
 

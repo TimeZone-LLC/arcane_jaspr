@@ -1,10 +1,5 @@
 part of 'package:arcane_ui/src/components.dart';
 
-class _TabularChartValue extends Text {
-  const _TabularChartValue(super.data, {required super.style})
-    : super(textAlign: TextAlign.end);
-}
-
 /// Match the original sheets' row labels, bars and value columns.
 Widget _chartLayout(
   ArcaneChart chart,
@@ -51,17 +46,15 @@ Widget _chartLayout(
       fontWeight: weight,
       color: color ?? ink,
       letterSpacing: heading && bold ? .64 : 0,
+      tabularFigures: end && (minimal || classic || bold) ? true : null,
     );
     return Collection(
       children: [
-        if (end && (minimal || classic || bold))
-          _TabularChartValue(value, style: typography)
-        else
-          Text(
-            value,
-            textAlign: end ? TextAlign.end : TextAlign.start,
-            style: typography,
-          ),
+        Text(
+          value,
+          textAlign: end ? TextAlign.end : TextAlign.start,
+          style: typography,
+        ),
       ],
     );
   }
