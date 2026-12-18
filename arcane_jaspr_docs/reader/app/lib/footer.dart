@@ -63,46 +63,80 @@ extension _Footer on _Layout {
     );
   }
 
-  Widget siteFooter() => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SizedBox(height: 48),
-      if (!ascii) Container(height: stroke, color: Color(line)),
-      const SizedBox(height: 32),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 32,
-        runSpacing: 8,
+  Widget siteFooter() {
+    final links = NavigationRegion(
+      label: 'Footer',
+      child: Wrap(
+        spacing: 24,
         children: [
-          if (lexicon)
-            text(
-              'Built with Arcane Lexicon',
-              size: 14,
-              height: _leading,
-              color: css.tokens.mutedForeground,
-              wrap: true,
+          for (final e in siteLinks.entries)
+            click(
+              e.key,
+              _footerLabel(e.key),
+              () => state.openRoute(e.value),
+              id: e.value,
             ),
-          NavigationRegion(
-            label: 'Footer',
-            child: Wrap(
-              spacing: 24,
-              children: [
-                for (final e in siteLinks.entries)
-                  click(
-                    e.key,
-                    _footerLabel(e.key),
-                    () => state.openRoute(e.value),
-                    id: e.value,
-                  ),
-                if (lexicon) github(_footerLabel('GitHub')),
-              ],
-            ),
-          ),
+          if (lexicon) github(_footerLabel('GitHub')),
         ],
       ),
-    ],
-  );
+    );
+    // Lexicon wraps the links when its 18rem credit and nav no longer
+    // fit on one line. The footer spans both the article and its outline.
+    final horizontal = neon ? padX : 32.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!lexicon) const SizedBox(height: 48),
+        if (!ascii) Container(height: lexicon ? 1 : stroke, color: Color(line)),
+        if (lexicon)
+          Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxWidth: 1440),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontal,
+                vertical: neon && !desktop ? 24 : 32,
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 32,
+                runSpacing: 8,
+                children: [
+                  SizedBox(
+                    width: math.min(
+                      288.0,
+                      math.max(0.0, available - 2 * horizontal),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        text(
+                          'Built with Arcane Lexicon',
+                          size: 14,
+                          weight: 400,
+                          height: _leading,
+                          color: css.tokens.mutedForeground,
+                          wrap: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                  links,
+                ],
+              ),
+            ),
+          )
+        else ...[
+          const SizedBox(height: 32),
+          Wrap(children: [links]),
+        ],
+      ],
+    );
+  }
 
   double get _leading => comic
       ? 1.5

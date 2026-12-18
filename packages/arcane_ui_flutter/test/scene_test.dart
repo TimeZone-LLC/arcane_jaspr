@@ -405,6 +405,44 @@ void main() {
     },
   );
 
+  testWidgets('ASCII decode sleeps between steps and retimes a pending step', (
+    tester,
+  ) async {
+    const label = 'A universe made of characters.';
+    final services = a.PlatformServices();
+    Future<void> show(double intensity) async {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: services,
+          child: a.AsciiMotionScope(
+            intensity: intensity,
+            child: const a.AsciiText(label),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await show(.1);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(label), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    // 300 ms at 10% leaves 25 ms to the first character change.
+    await show(1);
+    await tester.pump(const Duration(milliseconds: 24));
+    expect(find.text(label), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.text(a.decodeAscii(label, 1)), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(find.text(a.decodeAscii(label, 3)), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 365));
+    expect(find.text(label), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets(
     'clipped text starts revealing on entry and leaves no active ticker',
     (tester) async {

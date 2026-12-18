@@ -142,6 +142,7 @@ class _Landing {
         fontWeight: weight,
         fontSize: size,
         color: Color(color ?? ink),
+        decoration: link && print ? TextDecoration.underline : null,
         letterSpacing: role == TextRole.section
             ? style.h2Spacing * (print ? size / style.h2Size : 1)
             : role == TextRole.title
@@ -371,7 +372,9 @@ class _Landing {
         kicker('Arcane Lexicon'),
         Container(
           constraints: BoxConstraints(
-            maxWidth: print
+            // Bangers needs the same two-line measure on tablets as on
+            // phones. The small allowance keeps the final period attached.
+            maxWidth: print && !comic
                 ? available.clamp(1.0, double.infinity)
                 : size * titleEm,
           ),

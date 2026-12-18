@@ -62,10 +62,16 @@ mixin VisibleAnimation<T extends StatefulWidget>
         _ticker.start();
       }
     } else {
-      _wake?.cancel();
-      _wake = null;
-      if (_ticker.isActive) _ticker.stop();
+      stopSampling();
     }
+  }
+
+  // Stop inside the final tick so Flutter does not request an empty frame
+  // before the finished widget gets a chance to rebuild.
+  void stopSampling() {
+    _wake?.cancel();
+    _wake = null;
+    if (_ticker.isActive) _ticker.stop();
   }
 
   @override

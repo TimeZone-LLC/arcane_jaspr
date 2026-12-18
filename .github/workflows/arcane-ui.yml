@@ -29,6 +29,7 @@ jobs:
             (cd "$package" && dart pub get && dart analyze)
           done
           (cd packages/arcane_ui && dart test)
+          (cd packages/arcane_ui_jaspr && dart test)
           (cd packages/arcane_ui_test && dart test)
           (cd packages/arcane_ui_theme && dart run tool/matrix.dart --check)
           (cd showcase/arcane_ui/app && dart run tool/verify.dart && dart compile js tool/verify.dart -o "$RUNNER_TEMP/app.js")

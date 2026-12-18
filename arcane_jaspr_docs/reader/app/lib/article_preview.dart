@@ -399,30 +399,88 @@ class _PreviewState extends State<_Preview> {
         ),
       ),
     );
-    final copyButton = action('Copy code', [
-      if (ascii && !widget.compact) glyph('[', violet),
-      Text(
-        '${ascii && !widget.compact ? '▣ ' : ''}${status ?? 'Copy'}',
-        style: label,
-        selectable: false,
-      ),
-      if (ascii && !widget.compact) glyph(']', violet),
-    ], copy);
     if (ascii) {
       final toggle = expanded ? 'Hide code' : 'View code';
-      return Row(
-        spacing: 8,
-        children: [
-          if (!widget.compact) glyph('╭─', cyan),
-          action(toggle, [
-            if (!widget.compact) glyph(expanded ? '[−]' : '[+]', cyan),
-            Text(toggle, style: label, selectable: false),
-          ], () => setState(() => expanded = !expanded)),
-          rule,
-          copyButton,
-        ],
+      final caption = status ?? 'Copy';
+      return LayoutBuilder(
+        builder: (_, bounds) {
+          // Both actions and the frame corner fit at 320px. Fall back to
+          // plain captions only when text scaling leaves too few cells.
+          final room = bounds.maxWidth / math.max(1, bounds.textScale);
+          final framed = room >= 246 + (caption.length - 4) * 8.43;
+          Widget button(String name, bool export, VoidCallback tap) {
+            Widget face(bool active) => Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 5.9,
+                children: [
+                  if (framed && !export) glyph(expanded ? '[−]' : '[+]', cyan),
+                  if (framed && export) ...[
+                    glyph('[', violet),
+                    SizedBox(
+                      width: 16,
+                      child: Center(
+                        child: glyph(
+                          status == 'Copied' ? '✓' : '▣',
+                          active ? violet : Color(style.tokens.foreground),
+                        ),
+                      ),
+                    ),
+                  ],
+                  Text(
+                    export ? caption : toggle,
+                    style: label.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                      color: active ? violet : Color(style.tokens.foreground),
+                    ),
+                    selectable: false,
+                  ),
+                  if (framed && export) glyph(']', violet),
+                ],
+              ),
+            );
+            return Card.ghost(
+              ariaLabel: name,
+              padding: const EdgeInsets.symmetric(horizontal: 2.95),
+              onTap: tap,
+              feedbackChild: () => face(true),
+              child: face(false),
+            );
+          }
+
+          final disclosure = button(
+            toggle,
+            false,
+            () => setState(() => expanded = !expanded),
+          );
+          final clipboard = button('Copy code', true, copy);
+          if (!framed) {
+            // At large text sizes, even plain captions can outgrow one row
+            // when the clipboard reports an error.
+            return Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [disclosure, clipboard],
+            );
+          }
+          return Row(
+            spacing: 8.29,
+            children: [
+              glyph('╭─', cyan, size: 13.76),
+              disclosure,
+              rule,
+              clipboard,
+            ],
+          );
+        },
       );
     }
+    final copyButton = action('Copy code', [
+      Text(status ?? 'Copy', style: label, selectable: false),
+    ], copy);
     return LayoutBuilder(
       builder: (_, bounds) {
         final narrow = bounds.maxWidth < 540;

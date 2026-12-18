@@ -8,6 +8,9 @@ enum SliderVariant { primary, success, warning, error }
 
 class ArcaneSlider extends StatelessWidget {
   final double value, min, max;
+
+  /// Line-height multiplier for the label and value on themed sliders.
+  final double? labelHeight;
   final double? step, rangeMin, rangeMax;
   final String? id, label, ariaLabel, ariaValueText, valuePrefix, valueSuffix;
   final int valueDecimals;
@@ -31,6 +34,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.variant = SliderVariant.primary,
     this.size = ComponentSize.md,
     this.showSteps = false,
@@ -60,6 +64,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.variant = SliderVariant.primary,
     this.size = ComponentSize.md,
     this.showSteps = false,
@@ -98,6 +103,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.variant = SliderVariant.primary,
     this.size = ComponentSize.md,
     this.showSteps = false,
@@ -131,6 +137,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.size = ComponentSize.md,
     this.showSteps = false,
     this.disabled = false,
@@ -158,6 +165,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.size = ComponentSize.md,
     this.showSteps = false,
     this.disabled = false,
@@ -185,6 +193,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.size = ComponentSize.md,
     this.showSteps = false,
     this.disabled = false,
@@ -212,6 +221,7 @@ class ArcaneSlider extends StatelessWidget {
     this.valuePrefix,
     this.valueSuffix,
     this.valueDecimals = 0,
+    this.labelHeight,
     this.size = ComponentSize.md,
     this.showSteps = false,
     this.disabled = false,

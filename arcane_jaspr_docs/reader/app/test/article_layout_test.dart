@@ -118,6 +118,36 @@ void main() {
     }
   });
 
+  test('Lexicon index Tip keeps alert metrics on both inline links', () {
+    for (final theme in ['neon', 'shadcn', 'minimalism', 'ascii']) {
+      final view = render('lexicon/docs', theme, width: 375);
+      final alert = view.content.children.last as Column;
+      final inner = (alert.children[1] as Padding).child as Column;
+      final paragraph = (inner.children.last as Column).children.single;
+      final tip =
+          (paragraph is Align
+                  ? (paragraph.child as Container).child
+                  : paragraph)
+              as RichText;
+      final links = tip.children.whereType<Card>();
+      expect(links.map((link) => link.href), [
+        '#/lexicon/guide/basics/installation',
+        '#/lexicon/features/rich-markdown',
+      ]);
+      for (final part in tip.children) {
+        final text = (part is Card ? part.child : part) as Text;
+        expect(text.style!.fontSize, 14, reason: theme);
+        expect(text.style!.height, 1.55, reason: theme);
+        if (part is Card) {
+          expect(
+            text.style!.decoration,
+            theme == 'neon' ? TextDecoration.none : TextDecoration.underline,
+          );
+        }
+      }
+    }
+  });
+
   test(
     'Lexicon Home keeps the index intro before the showcase and sections',
     () {

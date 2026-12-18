@@ -15,6 +15,7 @@ class AsciiButton extends Button {
     super.variant,
     super.onPressed,
     super.semanticLabel,
+    super.fullWidth,
     super.pressed,
     super.href,
     super.disabled,
@@ -69,9 +70,15 @@ class AsciiMotionScope extends InheritedWidget {
 /// Time spent decoding visible text. Hosts supply only active time so an
 /// offscreen label resumes where it left off without a burst of missed steps.
 class AsciiReveal {
+  static const _stepMs = 55;
   double _elapsedMs = 0;
-  int get step => (_elapsedMs ~/ 55).clamp(0, 10);
+  int get step => (_elapsedMs ~/ _stepMs).clamp(0, 10);
   bool get complete => step == 10;
+
+  /// Remaining animation time. Divide by the current intensity for wall time.
+  double get millisecondsUntilStep =>
+      complete ? 0 : (step + 1) * _stepMs - _elapsedMs;
+
   bool advance(double milliseconds, double intensity) {
     if (complete || milliseconds <= 0) return false;
     final before = step;

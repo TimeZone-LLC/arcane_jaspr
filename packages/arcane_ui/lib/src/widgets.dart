@@ -1169,6 +1169,7 @@ class TextInput extends Widget {
   final bool borderless;
   final TextInputType type;
   final ComponentSize size;
+  final FieldLabelMetrics? labelMetrics;
   final Widget? prefix, suffix;
   final String? placeholder, value, label, name, id, error, helperText;
   final ValueChanged<String>? onChanged, onSubmitted;
@@ -1184,6 +1185,7 @@ class TextInput extends Widget {
     this.placeholder,
     this.value,
     this.label,
+    this.labelMetrics,
     this.name,
     this.id,
     this.error,
@@ -1493,6 +1495,7 @@ class ArcaneSelect extends Widget {
   final List<ArcaneSelectOption> options;
   final String? value, placeholder, label, ariaLabel, error, name, id;
   final ComponentSize size;
+  final FieldLabelMetrics? labelMetrics;
   final bool disabled, required, fullWidth;
   final ValueChanged<String>? onChanged;
   const ArcaneSelect({
@@ -1505,6 +1508,7 @@ class ArcaneSelect extends Widget {
     this.name,
     this.id,
     this.label,
+    this.labelMetrics,
     this.ariaLabel,
     this.error,
     this.invalid = false,
@@ -1519,6 +1523,7 @@ class ArcaneSelect extends Widget {
     required List<String> options,
     required String value,
     required String label,
+    FieldLabelMetrics? labelMetrics,
     ValueChanged<String>? onChanged,
     Key? key,
   }) => ArcaneSelect(
@@ -1529,6 +1534,7 @@ class ArcaneSelect extends Widget {
     ],
     value: value,
     label: label,
+    labelMetrics: labelMetrics,
     onChanged: onChanged,
     fullWidth: true,
   );

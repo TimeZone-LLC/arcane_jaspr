@@ -96,7 +96,11 @@ for control in button selection choice field grid component; do
   node "${control}_styles.cjs" --dark
 done
 node home_geometry.cjs
+node home_geometry.cjs --dark
+node ascii_studies.cjs
+node ascii_studies.cjs --dark
 node landing_geometry.cjs
+node landing_geometry.cjs --dark
 node home_labs.cjs
 node home_labs.cjs --dark
 node image_study.cjs
@@ -130,6 +134,8 @@ node lexicon_breadcrumbs.cjs
 node lexicon_breadcrumbs.cjs --dark
 node lexicon_prose.cjs
 node lexicon_prose.cjs --dark
+node lexicon_index.cjs
+node lexicon_index.cjs --dark
 node lexicon_steps.cjs
 node lexicon_steps.cjs --dark
 node article_spacing.cjs

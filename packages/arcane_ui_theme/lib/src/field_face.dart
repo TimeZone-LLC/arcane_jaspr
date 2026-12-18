@@ -1,5 +1,9 @@
 part of '../arcane_ui_theme.dart';
 
+/// Typography and spacing for a stylesheet field's fixed label. All values
+/// are logical pixels, including the absolute height of one line of text.
+typedef FieldLabelMetrics = ({double size, double lineHeight, double gap});
+
 /// Field metrics from the original stylesheets. Heights describe the visible
 /// control. Hosts can keep a larger touch target and expand for scaled text.
 class FieldFace {
@@ -8,6 +12,7 @@ class FieldFace {
   final String font, labelFont;
   final ButtonSize size;
   final bool multiline, select, scenePicker;
+  final FieldLabelMetrics? labelMetrics;
   const FieldFace._(
     this.style,
     this.palette,
@@ -17,6 +22,7 @@ class FieldFace {
     this.multiline,
     this.select,
     this.scenePicker,
+    this.labelMetrics,
   );
 
   bool get ascii => style == ButtonStyleId.ascii;
@@ -193,6 +199,7 @@ class FieldFace {
   int get descriptionInk => classic ? ink : palette.mutedForeground;
 
   double get labelSize {
+    if (labelMetrics case final metrics?) return metrics.size;
     if (comic) return 12;
     if (select && brutal) return 14;
     return _compact || (!multiline && !select) ? 14 : 16;
@@ -212,18 +219,23 @@ class FieldFace {
         : 500;
   }
 
-  double get labelLineHeight => _compact
-      ? 20
-      : comic
-      ? 16.8
-      : brutal && select
-      ? 23.8
-      : labelSize == 14
-      ? 17.5
-      : brutal
-      ? 27.2
-      : 25.6;
+  double get labelLineHeight {
+    if (labelMetrics case final metrics?) return metrics.lineHeight;
+    return _compact
+        ? 20
+        : comic
+        ? 16.8
+        : brutal && select
+        ? 23.8
+        : labelSize == 14
+        ? 17.5
+        : brutal
+        ? 27.2
+        : 25.6;
+  }
+
   double get labelGap {
+    if (labelMetrics case final metrics?) return metrics.gap;
     if (_compact) return 8;
     if (comic || brutal) return select ? 8 : 10;
     if (select) return classic ? 4.8 : 4;
@@ -303,7 +315,17 @@ extension StylesheetFields on ArcaneTheme {
     bool multiline = false,
     bool select = false,
     bool scenePicker = false,
+    FieldLabelMetrics? labelMetrics,
   }) {
+    assert(
+      labelMetrics == null ||
+          (labelMetrics.size.isFinite &&
+              labelMetrics.size > 0 &&
+              labelMetrics.lineHeight.isFinite &&
+              labelMetrics.lineHeight > 0 &&
+              labelMetrics.gap.isFinite &&
+              labelMetrics.gap >= 0),
+    );
     final style = controls?.buttonStyle;
     final palette = colors.roles;
     if (style == null || palette == null) return null;
@@ -322,6 +344,7 @@ extension StylesheetFields on ArcaneTheme {
       multiline,
       select,
       select && style == ButtonStyleId.ascii && scenePicker,
+      labelMetrics,
     );
   }
 }

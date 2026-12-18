@@ -2090,7 +2090,11 @@ h.Component _primitive(
       final multiline = w is a.TextArea;
       final face = w.borderless || w is a.OtpField
           ? null
-          : t.fieldFace(w.size.buttonSize, multiline: multiline);
+          : t.fieldFace(
+              w.size.buttonSize,
+              multiline: multiline,
+              labelMetrics: w.labelMetrics,
+            );
       final field = _el(
         multiline ? 'textarea' : 'input',
         css: {
@@ -2321,6 +2325,7 @@ h.Component _primitive(
       w.size.buttonSize,
       select: true,
       scenePicker: w is a.AsciiSceneSelect,
+      labelMetrics: w.labelMetrics,
     );
     final scope = a.ArcaneFieldScope.forControl(c, w);
     return _WithId(host, (fallback) {

@@ -1037,13 +1037,37 @@ class _DecodeState extends State<NativeDecode>
   final reveal = a.AsciiReveal();
 
   @override
+  void didUpdateWidget(NativeDecode oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.intensity != widget.intensity && tickerActive) {
+      // Credit the time already spent asleep at the previous intensity.
+      if (last != null) _advance(Duration.zero, oldWidget.intensity);
+      resumeSampling();
+    }
+  }
+
+  bool _advance(Duration firstTick, double intensity) {
+    final stamp = SchedulerBinding.instance.currentFrameTimeStamp;
+    final elapsed = last == null ? firstTick : stamp - last!;
+    last = stamp;
+    return reveal.advance(elapsed.inMicroseconds / 1000, intensity);
+  }
+
+  @override
   void onTick(Duration now) {
     if (!moving) return;
-    final elapsed = now - (last ?? Duration.zero);
-    last = now;
-    if (reveal.advance(elapsed.inMicroseconds / 1000, widget.intensity)) {
-      setState(() {});
+    if (_advance(now, widget.intensity)) setState(() {});
+    if (reveal.complete) {
+      stopSampling();
+      return;
     }
+
+    // Wake one refresh early to catch the first frame at the new step.
+    // Late frames advance the shared clock directly, skipping missed steps.
+    final hz = View.of(context).display.refreshRate;
+    final refreshMs = 1000 / (hz > 0 ? hz : 60);
+    final waitMs = reveal.millisecondsUntilStep / widget.intensity;
+    deferSample(Duration(milliseconds: (waitMs - refreshMs).floor()));
   }
 
   @override

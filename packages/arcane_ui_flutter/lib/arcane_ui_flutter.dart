@@ -2099,6 +2099,7 @@ h.Widget _primitive(
       w.size.buttonSize,
       select: true,
       scenePicker: scenePicker,
+      labelMetrics: w.labelMetrics,
     );
     final menu = h.DropdownButtonHideUnderline(
       child: h.DropdownButton<String>(
@@ -2351,7 +2352,11 @@ class _InputState extends h.State<_Input> {
     final controls = widget.theme.controls;
     final face = w.borderless || w is a.OtpField
         ? null
-        : widget.theme.fieldFace(w.size.buttonSize, multiline: w is a.TextArea);
+        : widget.theme.fieldFace(
+            w.size.buttonSize,
+            multiline: w is a.TextArea,
+            labelMetrics: w.labelMetrics,
+          );
     final enabled = !w.disabled && !widget.disabled;
     final node = widget.focusNode ?? localFocus;
     final editor = h.TextField(

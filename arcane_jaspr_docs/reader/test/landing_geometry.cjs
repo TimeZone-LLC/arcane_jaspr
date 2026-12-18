@@ -18,7 +18,12 @@ async function measure(page, source, width) {
       const {x,y,width,height} = el.getBoundingClientRect()
       return {x,y,width,height}
     }
-    const action = label => rect([...root.querySelectorAll('a')].find(el=>el.textContent.trim()===label))
+    const action = label => {
+      const link = [...root.querySelectorAll('a')].find(el=>el.textContent.trim()===label)
+      const underline = [link,...link.querySelectorAll('*')].some(el =>
+        getComputedStyle(el).textDecorationLine.includes('underline'))
+      return {...rect(link),underline}
+    }
     const title = root.querySelector('h1')
     return {
       title:rect(title),
@@ -43,7 +48,7 @@ async function main() {
         await page.setViewportSize({width:1440,height:920})
         await select(page,theme,i===0)
       }))
-      for (const width of [1440,375,320]) {
+      for (const width of [1440,768,375,320]) {
         const [expected,actual] = await Promise.all(pages.map((page,i)=>measure(page,i===0,width)))
         const label = [theme,colorScheme,width].join('-')
         assert.ok(actual.titleOverflow<=1 && actual.pageOverflow<=1,label+' horizontal overflow')
@@ -53,24 +58,29 @@ async function main() {
             if (Math.abs(a-b)>0.1) differences.push([label,name,key,a,b])
           }
         }
-        // The original Win95 phone rail and wide Syne heading extend past
-        // the viewport. Keep those reader layouts inside the article.
-        const phone = width<700
-        const fitted = theme==='neucomic'||theme==='neubrutalism'
-        if (!(phone && theme==='win95')) compare('title',['x'])
-        if (!fitted && (!phone || theme!=='win95')) compare('title',['y','height'])
-        // A compact label must not inherit an extra line of body leading.
-        if (phone && theme==='neucomic') compare('title',['y'])
-        if (!phone || theme==='neon' || theme==='shadcn' || theme==='neucomic') {
+        const stacked = width <= 1100
+        const bold = theme==='neucomic'||theme==='neubrutalism'
+        // The original Win95 rail crowds the mobile article. Syne extends
+        // beyond its column. Compare fitted layouts by bounds and order.
+        const fitted = stacked && (theme==='win95'||theme==='neubrutalism')
+        if (!(stacked && theme==='win95')) compare('title',['x'])
+        if ((!bold && !fitted) || (stacked && theme==='neucomic')) compare('title',['y','height'])
+        if (!fitted) {
           // The heading rule is a sibling in the reader and a CSS border
           // on the original h2. Compare text origin and available width.
           compare('resources',['x','y','width'])
-        }
-        if (!phone || theme==='neon' || theme==='shadcn') {
           for (const key of ['author','render','theme']) compare(key,['x','y','width','height'])
-          for (const key of ['explore','browse']) compare(key,fitted ? ['width','height'] : ['x','y','width','height'])
         }
-        if (phone) {
+        for (const key of ['explore','browse']) {
+          compare(key,['width','height'])
+          if (!fitted && (stacked || !bold)) compare(key,['x','y'])
+          if (bold) assert.equal(actual[key].underline,expected[key].underline,label+' '+key)
+        }
+        if (stacked) {
+          for (const key of ['title','explore','browse','author','render','theme','resources']) {
+            const box = actual[key]
+            assert.ok(box.x>=0 && box.x+box.width<=width+1,label+' '+key+' offscreen')
+          }
           assert.ok(actual.author.y>=actual.browse.y+actual.browse.height,label+' action overlap')
         } else {
           assert.ok(actual.title.x+actual.title.width<=actual.author.x,label+' terminal overlap')

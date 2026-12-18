@@ -211,10 +211,18 @@ class _ArticleState extends State<Article> {
     );
   }
 
-  Widget link(String title, String href, [Widget? child]) {
+  Widget link(
+    String title,
+    String href, [
+    Widget? child,
+    TextStyle? paragraphStyle,
+  ]) {
+    final labelStyle = paragraphStyle ?? body;
     final target = book.resolve(widget.page, href);
     final external = linkDestination(href)?.hasScheme == true;
-    if (target == null && !external) return child ?? Text(title, style: body);
+    if (target == null && !external) {
+      return child ?? Text(title, style: labelStyle);
+    }
     return Card(
       href: target != null ? '#/${target.id}' : href,
       onNavigate: target == null ? null : (_) => widget.open(target),
@@ -229,10 +237,12 @@ class _ArticleState extends State<Article> {
           Text(
             title,
             selectable: false,
-            style: body.copyWith(
+            style: labelStyle.copyWith(
               color: Color(style.link),
-              fontWeight: boldTheme ? FontWeight.w700 : body.fontWeight,
-              decoration: boldTheme
+              fontWeight: boldTheme ? FontWeight.w700 : labelStyle.fontWeight,
+              decoration:
+                  boldTheme ||
+                      (paragraphStyle != null && lexicon && style.id != 'neon')
                   ? TextDecoration.underline
                   : TextDecoration.none,
             ),
@@ -246,6 +256,7 @@ class _ArticleState extends State<Article> {
     bool italic = false,
     bool code = false,
     bool strike = false,
+    TextStyle? paragraphStyle,
   }) sync* {
     for (final n in nodes) {
       if (n is md.Text) {
@@ -292,7 +303,7 @@ class _ArticleState extends State<Article> {
         } else {
           yield Text(
             value,
-            style: body.copyWith(
+            style: (paragraphStyle ?? body).copyWith(
               fontStyle: italic ? FontStyle.italic : null,
               decoration: strike ? TextDecoration.lineThrough : null,
               fontWeight: switch (style.id) {
@@ -307,7 +318,12 @@ class _ArticleState extends State<Article> {
         }
       } else if (n is md.Element) {
         if (n.tag == 'a') {
-          yield link(n.textContent, n.attributes['href'] ?? '');
+          yield link(
+            n.textContent,
+            n.attributes['href'] ?? '',
+            null,
+            paragraphStyle,
+          );
         } else if (n.tag == 'kbd') {
           yield ArcaneKbd(n.textContent, size: ComponentSize.sm);
         } else if (n.tag == 'img') {
@@ -323,6 +339,7 @@ class _ArticleState extends State<Article> {
             italic: italic || n.tag == 'em',
             code: code || n.tag == 'code',
             strike: strike || n.tag == 'del',
+            paragraphStyle: paragraphStyle,
           );
         }
       }
@@ -332,11 +349,9 @@ class _ArticleState extends State<Article> {
   Widget prose(
     List<md.Node> children, {
     bool bold = false,
-    FontWeight? paragraphWeight,
+    TextStyle? paragraphStyle,
   }) {
-    final style = paragraphWeight == null
-        ? body
-        : body.copyWith(fontWeight: paragraphWeight);
+    final style = paragraphStyle ?? body;
     if (!bold && children.length == 1 && children.first is md.Text) {
       return Text(
         children.first.textContent.replaceAll('\n', ' '),
@@ -346,7 +361,11 @@ class _ArticleState extends State<Article> {
     }
     return RichText(
       style: style,
-      children: spans(children, bold: bold).toList(),
+      children: spans(
+        children,
+        bold: bold,
+        paragraphStyle: paragraphStyle,
+      ).toList(),
     );
   }
 
@@ -743,7 +762,7 @@ class _ArticleState extends State<Article> {
 
   // Adjacent block margins collapse. A section heading followed by a code
   // block, for instance, leaves the larger of the two margins between them.
-  Widget blocks(List<md.Node> nodes, {FontWeight? paragraphWeight}) {
+  Widget blocks(List<md.Node> nodes, {TextStyle? paragraphStyle}) {
     final children = <Widget>[];
     final ids = HeadingIds();
     double after = 0;
@@ -788,7 +807,7 @@ class _ArticleState extends State<Article> {
         'table' when boldTheme => const EdgeInsets.symmetric(vertical: 24),
         _ => null,
       };
-      final rendered = block(node, paragraphWeight: paragraphWeight);
+      final rendered = block(node, paragraphStyle: paragraphStyle);
       final content = inset == null
           ? rendered
           : Padding(padding: inset, child: rendered);
@@ -823,7 +842,7 @@ class _ArticleState extends State<Article> {
   Widget block(
     md.Node node, {
     bool hasNextItem = false,
-    FontWeight? paragraphWeight,
+    TextStyle? paragraphStyle,
   }) {
     if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
@@ -836,9 +855,11 @@ class _ArticleState extends State<Article> {
           blocks,
           viewportWidth: widget.viewportWidth,
           link: link,
+          alertBody: (nodes, textStyle) =>
+              blocks(nodes, paragraphStyle: textStyle),
         );
       case 'p':
-        return textBlock(prose(children, paragraphWeight: paragraphWeight));
+        return textBlock(prose(children, paragraphStyle: paragraphStyle));
       case 'hr':
         if (ascii) return asciiRule(style);
         return Container(
@@ -872,7 +893,9 @@ class _ArticleState extends State<Article> {
             style,
             (nodes) => blocks(
               nodes,
-              paragraphWeight: boldTheme ? FontWeight.w600 : null,
+              paragraphStyle: boldTheme
+                  ? body.copyWith(fontWeight: FontWeight.w600)
+                  : null,
             ),
           );
         }

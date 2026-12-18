@@ -1,5 +1,27 @@
 part of 'theme_demos.dart';
 
+const _studyLabel = (size: 16.0, lineHeight: 24.8, gap: 4.0);
+const _alphabetLabel = (size: 16.0, lineHeight: 22.4, gap: 10.0);
+
+// The original copy action has a separate 16px icon. Reserve its space
+// even when the fallback font paints the copy glyph as a narrow cell.
+Widget _asciiCopy(String label, VoidCallback? action, {bool compact = false}) {
+  final cell = (compact ? 14 : 16) * .60205;
+  final decoration = compact ? 68.75 : 76.27;
+  return SizedBox(
+    width: decoration + cell * label.length,
+    child: AsciiButton(
+      variant: ButtonVariant.secondary,
+      appearance: compact ? AsciiAction.compactCopy : null,
+      fullWidth: true,
+      label: '▣ $label',
+      semanticLabel: label,
+      onPressed: action,
+      disabled: action == null,
+    ),
+  );
+}
+
 class _AsciiShowcase extends StatefulWidget {
   final double? viewportWidth;
   final double viewportHeight;
@@ -467,25 +489,23 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     };
     return _section('01   The alphabet', [
       _pair(
-        Container(
-          padding: const EdgeInsets.only(top: 4.9),
-          child: TextInput(
-            label: 'Banner text',
-            value: _lettering,
-            fullWidth: true,
-            placeholder: 'Max 10 characters',
-            error: valid ? null : 'Use A–Z, numbers or spaces.',
-            onChanged: (v) => setState(() => _lettering = v),
-          ),
+        TextInput(
+          label: 'Banner text',
+          labelMetrics: _alphabetLabel,
+          value: _lettering,
+          fullWidth: true,
+          placeholder: (widget.viewportWidth ?? 0) < 360
+              ? 'Max 10 characters'
+              : 'Up to 10 letters or digits',
+          error: valid ? null : 'Use A–Z, numbers or spaces.',
+          onChanged: (v) => setState(() => _lettering = v),
         ),
-        Container(
-          padding: const EdgeInsets.only(top: 2.8),
-          child: ArcaneSelect.strings(
-            label: 'Character family',
-            value: _family,
-            options: asciiFamilies.keys.toList(),
-            onChanged: (v) => setState(() => _family = v),
-          ),
+        ArcaneSelect.strings(
+          label: 'Character family',
+          labelMetrics: _alphabetLabel,
+          value: _family,
+          options: asciiFamilies.keys.toList(),
+          onChanged: (v) => setState(() => _family = v),
         ),
       ),
       const SizedBox(height: 16),
@@ -526,8 +546,8 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: size * .602,
-                runSpacing: size * .602,
+                spacing: 9.63281,
+                runSpacing: 9.63281,
                 children: [
                   Text(
                     sample,
@@ -537,12 +557,12 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                       height: 1.55,
                     ),
                   ),
-                  AsciiButton(
-                    variant: ButtonVariant.secondary,
-                    appearance: compact ? AsciiAction.compactCopy : null,
-                    label: '▣ Copy art',
-                    semanticLabel: 'Copy art',
-                    onPressed: _copy(this, 'art', () => banner).onPressed,
+                  _asciiCopy(
+                    'Copy art',
+                    banner.isEmpty
+                        ? null
+                        : _copy(this, 'art', () => banner).onPressed,
+                    compact: compact,
                   ),
                 ],
               ),
@@ -624,6 +644,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     double step = 10,
   }) => ArcaneSlider(
     label: label,
+    labelHeight: 1.55,
     value: value,
     min: min,
     max: max,
@@ -651,26 +672,23 @@ const field = AsciiMotionScope(
   ),
 );''';
 
-  Button _export(
+  Widget _export(
     String label,
     String Function() source,
     ValueChanged<String?> fallback,
-  ) => Button.outline(
-    label: label,
-    onPressed: () async {
-      final text = source();
-      if (text.isEmpty) {
-        context.notify('No frame to copy yet.');
-        return;
-      }
-      final result = await context.services.call(Operation.copy, text);
-      if (!mounted) return;
-      setState(() => fallback(result.ok ? null : text));
-      context.notify(
-        result.ok ? 'Copied to clipboard.' : 'Select and copy the text below.',
-      );
-    },
-  );
+  ) => _asciiCopy(label, () async {
+    final text = source();
+    if (text.isEmpty) {
+      context.notify('No frame to copy yet.');
+      return;
+    }
+    final result = await context.services.call(Operation.copy, text);
+    if (!mounted) return;
+    setState(() => fallback(result.ok ? null : text));
+    context.notify(
+      result.ok ? 'Copied to clipboard.' : 'Select and copy the text below.',
+    );
+  });
 
   Widget _illustrations() {
     final patterns = AsciiEffect.values.where(
@@ -686,6 +704,7 @@ const field = AsciiMotionScope(
               if (compact)
                 ArcaneSelect(
                   label: 'Illustration',
+                  labelMetrics: _studyLabel,
                   value: _effect.name,
                   fullWidth: true,
                   options: [
@@ -708,36 +727,64 @@ const field = AsciiMotionScope(
           );
         },
       ),
-      _pair(
-        _slider('Speed', _speed, 200, (v) => setState(() => _speed = v)),
-        _slider('Density', _density, 150, (v) => setState(() => _density = v)),
-      ),
-      _pair(
-        ArcaneSelect.strings(
-          label: 'Characters',
-          options: [for (final glyphs in AsciiGlyphs.values) glyphs.name],
-          value: _glyphs.name,
-          onChanged: (name) =>
-              setState(() => _glyphs = AsciiGlyphs.values.byName(name)),
-        ),
-        ArcaneSelect.strings(
-          label: 'Pointer',
-          options: [for (final brush in AsciiInteraction.values) brush.name],
-          value: _brush.name,
-          onChanged: (name) =>
-              setState(() => _brush = AsciiInteraction.values.byName(name)),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: _pair(
+          _slider('Speed', _speed, 200, (v) => setState(() => _speed = v)),
+          _slider(
+            'Density',
+            _density,
+            150,
+            (v) => setState(() => _density = v),
+          ),
         ),
       ),
-      _pair(
-        _slider(
-          'Interaction strength',
-          _strength,
-          100,
-          (v) => setState(() => _strength = v),
-          min: 0,
-          step: 5,
+      // The paint controls use a 20px row gap in a two-column grid.
+      // The single-column phone layout uses 16px between every control.
+      LayoutBuilder(
+        builder: (_, bounds) => Collection(
+          gap: (widget.viewportWidth ?? bounds.maxWidth) <= 720 ? 16 : 20,
+          children: [
+            _pair(
+              ArcaneSelect.strings(
+                label: 'Characters',
+                labelMetrics: _studyLabel,
+                options: [for (final glyphs in AsciiGlyphs.values) glyphs.name],
+                value: _glyphs.name,
+                onChanged: (name) =>
+                    setState(() => _glyphs = AsciiGlyphs.values.byName(name)),
+              ),
+              ArcaneSelect.strings(
+                label: 'Pointer',
+                labelMetrics: _studyLabel,
+                options: [
+                  for (final brush in AsciiInteraction.values) brush.name,
+                ],
+                value: _brush.name,
+                onChanged: (name) => setState(
+                  () => _brush = AsciiInteraction.values.byName(name),
+                ),
+              ),
+            ),
+            _pair(
+              _slider(
+                'Interaction strength',
+                _strength,
+                100,
+                (v) => setState(() => _strength = v),
+                min: 0,
+                step: 5,
+              ),
+              _slider(
+                'Motion intensity',
+                _intensity,
+                100,
+                _saveIntensity,
+                step: 5,
+              ),
+            ),
+          ],
         ),
-        _slider('Motion intensity', _intensity, 100, _saveIntensity, step: 5),
       ),
       Text(
         enabled
@@ -746,38 +793,49 @@ const field = AsciiMotionScope(
             ? 'Your device requests reduced motion. The illustration stays still.'
             : 'Motion is paused. You can still change the illustration.',
         muted: true,
+        style: const TextStyle(fontSize: 15.04, height: 1.55),
       ),
-      _row([
-        _export(
-          'Copy frame',
-          _controller.capture,
-          (text) => _manualFrame = text,
-        ),
-        _export('Copy Dart', _fieldSource, (text) => _manualCode = text),
-        if (_scenes.containsKey(_effect))
-          Button.ghost(
-            label: 'Set as background',
-            pressed: _scene == _effect,
-            onPressed: () => setState(() => _scene = _effect),
+      Wrap(
+        spacing: (widget.viewportWidth ?? 0) <= 720 ? 12 : 16,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _export(
+            'Copy frame',
+            _controller.capture,
+            (text) => _manualFrame = text,
           ),
-      ]),
-      _row([
-        _picker(
-          'Palette',
-          [for (final item in AsciiScheme.values) item.label],
-          scheme.label,
-          (name) => setState(
-            () =>
-                scheme = AsciiScheme.values.firstWhere((s) => s.label == name),
+          _export('Copy Dart', _fieldSource, (text) => _manualCode = text),
+          if (_scenes.containsKey(_effect))
+            Button.ghost(
+              label: 'Set as background',
+              pressed: _scene == _effect,
+              onPressed: () => setState(() => _scene = _effect),
+            ),
+        ],
+      ),
+      // Jaspr Home already provides a palette picker and motion control.
+      // Embedded examples can run without the Ascii reader toolbar.
+      if (widget.viewportWidth == null ||
+          context.theme.controls?.buttonStyle != ButtonStyleId.ascii)
+        _row([
+          _picker(
+            'Palette',
+            [for (final item in AsciiScheme.values) item.label],
+            scheme.label,
+            (name) => setState(
+              () => scheme = AsciiScheme.values.firstWhere(
+                (s) => s.label == name,
+              ),
+            ),
           ),
-        ),
-        ArcaneToggleSwitch(
-          label: 'Motion',
-          value: enabled,
-          disabled: context.theme.reducedMotion,
-          onChanged: (v) => setState(() => motion = v),
-        ),
-      ]),
+          ArcaneToggleSwitch(
+            label: 'Motion',
+            value: enabled,
+            disabled: context.theme.reducedMotion,
+            onChanged: (v) => setState(() => motion = v),
+          ),
+        ]),
       for (final text in [_manualFrame, _manualCode].whereType<String>())
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,

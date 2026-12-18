@@ -1093,6 +1093,48 @@ extension _Navigation on _Layout {
             ),
           )
         : content;
+    final body = Container(
+      alignment: asciiLanding ? Alignment.topCenter : Alignment.centerLeft,
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(maxWidth: maxText),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (inline) ...[
+              toc(titles, inline: true),
+              const SizedBox(height: 12),
+            ],
+            if (!asciiLanding &&
+                page.id != 'lexicon' &&
+                page.id != 'jaspr') ...[
+              crumbs(),
+              SizedBox(height: classic ? 12 : 16),
+            ],
+            ScrollTargets(controller: state.targets, child: pageBody),
+            if (!home &&
+                page.id != 'lexicon' &&
+                page.id != 'jaspr/ascii' &&
+                page.id != 'jaspr/minimalism')
+              ...footer(page),
+            if (!lexicon) siteFooter(),
+          ],
+        ),
+      ),
+    );
+    final padding = EdgeInsets.fromLTRB(
+      asciiLanding ? landingInset : padX + gutter + centered,
+      asciiLanding ? landingInset : padY,
+      right + centered,
+      lexicon
+          ? (brutal && !desktop ? 40 : padY) + (page.id == 'lexicon' ? 16 : 0)
+          : 52,
+    );
+    // Browsers scroll the entire page. Native panes scroll separately, so
+    // the footer belongs inside the article's scroll area on those hosts.
+    const native = bool.fromEnvironment('dart.library.ui');
+    final inside = lexicon && native;
     final article = ArcaneScrollArea(
       key: Key(
         home || page.id == 'lexicon'
@@ -1102,71 +1144,53 @@ extension _Navigation on _Layout {
       height: height,
       label: 'Article',
       scrollbarSize: 5,
-      padding: EdgeInsets.fromLTRB(
-        asciiLanding ? landingInset : padX + gutter + centered,
-        asciiLanding ? landingInset : padY,
-        right + centered,
-        52,
-      ),
-      child: Container(
-        alignment: asciiLanding ? Alignment.topCenter : Alignment.centerLeft,
-        child: Container(
-          width: double.infinity,
-          constraints: BoxConstraints(maxWidth: maxText),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (inline) ...[
-                toc(titles, inline: true),
-                const SizedBox(height: 12),
+      padding: inside ? null : padding,
+      child: inside
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(padding: padding, child: body),
+                siteFooter(),
               ],
-              if (!asciiLanding &&
-                  page.id != 'lexicon' &&
-                  page.id != 'jaspr') ...[
-                crumbs(),
-                SizedBox(height: classic ? 12 : 16),
-              ],
-              ScrollTargets(controller: state.targets, child: pageBody),
-              if (!home &&
-                  page.id != 'lexicon' &&
-                  page.id != 'jaspr/ascii' &&
-                  page.id != 'jaspr/minimalism')
-                ...footer(page),
-              siteFooter(),
-            ],
+            )
+          : body,
+    );
+    final panels = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: classic ? bevel(article) : article),
+        if (tocWidth > 0)
+          _region(
+            readerOutline,
+            SizedBox(
+              width: tocWidth,
+              child: showToc && titles.isNotEmpty
+                  ? ArcaneScrollArea(
+                      height: height,
+                      label: 'Page contents',
+                      padding: EdgeInsets.fromLTRB(
+                        columnGap,
+                        brutal || classic ? 0 : padY,
+                        brutal || classic ? 0 : padX + gutter,
+                        20,
+                      ),
+                      child: toc(titles),
+                    )
+                  : null,
+            ),
           ),
-        ),
-      ),
+      ],
     );
     return Container(
       color: Color(css.articleBackground),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: classic ? bevel(article) : article),
-          if (tocWidth > 0)
-            _region(
-              readerOutline,
-              SizedBox(
-                width: tocWidth,
-                child: showToc && titles.isNotEmpty
-                    ? ArcaneScrollArea(
-                        height: height,
-                        label: 'Page contents',
-                        padding: EdgeInsets.fromLTRB(
-                          columnGap,
-                          brutal || classic ? 0 : padY,
-                          brutal || classic ? 0 : padX + gutter,
-                          20,
-                        ),
-                        child: toc(titles),
-                      )
-                    : null,
-              ),
-            ),
-        ],
-      ),
+      child: lexicon && !inside
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [panels, siteFooter()],
+            )
+          : panels,
     );
   }
 }

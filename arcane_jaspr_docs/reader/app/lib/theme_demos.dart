@@ -138,6 +138,9 @@ class _LaboratoryState extends State<_Laboratory> {
             Expanded(
               child: ArcaneSelect(
                 label: '${examples.length} examples',
+                labelMetrics: width <= 720
+                    ? (size: 14.0, lineHeight: 21.7, gap: 4.0)
+                    : _studyLabel,
                 ariaLabel: 'Component',
                 fullWidth: true,
                 value: component,
@@ -295,12 +298,14 @@ class _ImageStudyState extends State<_ImageStudy> {
     final choices = [
       ArcaneSelect.strings(
         label: 'Shading',
+        labelMetrics: _studyLabel,
         options: ramps.keys.toList(),
         value: shading,
         onChanged: (value) => setState(() => shading = value),
       ),
       ArcaneSelect.strings(
         label: 'Color',
+        labelMetrics: _studyLabel,
         options: colors.keys.toList(),
         value: color,
         onChanged: (value) => setState(() => color = value),
@@ -377,6 +382,7 @@ class _ImageStudyState extends State<_ImageStudy> {
                   ),
             ArcaneSlider(
               label: 'Columns',
+              labelHeight: 1.55,
               value: columns,
               min: 24,
               max: 144,
@@ -393,16 +399,10 @@ class _ImageStudyState extends State<_ImageStudy> {
                 pressed: invert,
                 onPressed: () => setState(() => invert = !invert),
               ),
-              // Reserve the original icon gap even in fonts with a narrow ▣.
-              Container(
-                constraints: BoxConstraints(minWidth: compact ? 153 : 172.6),
-                child: AsciiButton(
-                  appearance: action,
-                  variant: ButtonVariant.secondary,
-                  label: '▣ Copy image',
-                  semanticLabel: 'Copy image',
-                  onPressed: _copy(this, 'image', () => picture.text).onPressed,
-                ),
+              _asciiCopy(
+                'Copy image',
+                _copy(this, 'image', () => picture.text).onPressed,
+                compact: compact,
               ),
             ]),
           ],

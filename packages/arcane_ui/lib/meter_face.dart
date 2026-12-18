@@ -241,7 +241,7 @@ class MeterFace {
                               ? 14
                               : 16,
                           fontFamily: font,
-                          height: line,
+                          height: s.labelHeight ?? line,
                           letterSpacing: bold ? .96 : 0,
                           fontWeight: bold
                               ? FontWeight.w600
@@ -264,7 +264,7 @@ class MeterFace {
                         ? 12.8
                         : 16,
                     fontFamily: bold ? 'Hack' : font,
-                    height: classic ? 1.2 : line,
+                    height: s.labelHeight ?? (classic ? 1.2 : line),
                     fontWeight: bold
                         ? FontWeight.w600
                         : simple

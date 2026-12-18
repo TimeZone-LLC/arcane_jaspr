@@ -5,6 +5,50 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('field label overrides leave editor and menu heights intact', (
+    tester,
+  ) async {
+    const metrics = (size: 15.0, lineHeight: 24.0, gap: 7.5);
+    final theme = a.ArcaneTheme(
+      'shadcn',
+      columns: a.ArcaneTheme.grid,
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.shadcn),
+    );
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: a.Collection(
+            children: [
+              const a.TextInput(label: 'Email', labelMetrics: metrics),
+              a.ArcaneSelect.strings(
+                label: 'Plan',
+                labelMetrics: metrics,
+                options: const ['Basic', 'Pro'],
+                value: 'Basic',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (label, control) in [
+      ('Email', find.byType(TextField)),
+      ('Plan', find.byType(DropdownButton<String>)),
+    ]) {
+      final title = find.text(label);
+      final style = tester.widget<Text>(title).style!;
+      expect(style.fontSize, metrics.size);
+      expect(style.height, metrics.lineHeight / metrics.size);
+      expect(
+        tester.getTopLeft(control).dy - tester.getBottomLeft(title).dy,
+        closeTo(metrics.gap, .1),
+      );
+      expect(tester.getSize(control).height, closeTo(36, .1));
+    }
+  });
+
   testWidgets('ASCII date keeps separate ink-free open and clear targets', (
     tester,
   ) async {

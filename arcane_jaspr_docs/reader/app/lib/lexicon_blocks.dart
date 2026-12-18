@@ -63,6 +63,7 @@ Widget lexiconBlock(
   Widget Function(List<md.Node>) blocks, {
   required double viewportWidth,
   Widget Function(String, String, Widget)? link,
+  Widget Function(List<md.Node>, TextStyle)? alertBody,
 }) {
   final attrs = node.attributes;
   final kind = attrs['kind']!;
@@ -92,6 +93,7 @@ Widget lexiconBlock(
     blocks,
     viewportWidth: viewportWidth,
     link: link,
+    alertBody: alertBody,
   );
   Widget linked(Widget child) {
     final href = attrs['href'];
@@ -106,6 +108,12 @@ Widget lexiconBlock(
         text.textContent,
         style: textStyle ?? body.copyWith(fontSize: 14.4, height: 1.55),
       );
+    }
+    // Preserve the alert typography through Markdown links and emphasis.
+    if (attrs.containsKey('richCallout') &&
+        alertBody != null &&
+        textStyle != null) {
+      return alertBody(nodes, textStyle);
     }
     return blocks(nodes);
   }
