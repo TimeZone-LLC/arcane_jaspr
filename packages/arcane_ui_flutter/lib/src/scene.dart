@@ -143,6 +143,7 @@ class SceneSampling extends a.AsciiSampling {
   int _headroom = 0;
   bool _lighter = false;
   int _overload = 0;
+  bool _throttled = false;
   int _periodUs = 0;
   int _dueUs = 0;
 
@@ -156,7 +157,7 @@ class SceneSampling extends a.AsciiSampling {
     required int frameAgeUs,
   }) {
     final hz = refreshRate > 0 ? refreshRate : 60.0;
-    final rate = _overload >= 3 ? 20 : 30;
+    final rate = _throttled ? 20 : 30;
     final frames = (hz / rate).round().clamp(1, 12);
     final vsyncUs = 1000000 / hz;
     final periodUs = (frames * vsyncUs).round();
@@ -188,6 +189,7 @@ class SceneSampling extends a.AsciiSampling {
     // Keep the 60 Hz targets on slower or unknown displays. Faster displays
     // need the same proportion of their shorter frame for recovery headroom.
     final hz = refreshRate.isFinite && refreshRate > 60 ? refreshRate : 60.0;
+    final budgetUs = (1000000 / hz).round();
     final budgetScale = 60 / hz;
     final raster = frame.rasterDuration.inMicroseconds;
     final build = frame.buildDuration.inMicroseconds;
@@ -200,12 +202,16 @@ class SceneSampling extends a.AsciiSampling {
       // This limit protects the 30 Hz sample cadence on every display.
       final overloaded = raster > 28000 || build > 28000 || span > 45000;
       _overload = (_overload + (overloaded ? 1 : -1)).clamp(0, 12);
+      // Let the backlog clear before retrying 30 Hz. One marginal frame
+      // should not switch cadence and reanchor the next wakeup.
+      if (_overload >= 3) _throttled = true;
+      if (_overload == 0) _throttled = false;
     }
+    // Build and raster can overlap across frames. A long pipeline span
+    // warrants a lighter grid, while either stage missing its deadline
+    // or a backlog beyond two refreshes warrants slower sampling.
     record(
-      slow:
-          raster > 12000 * budgetScale ||
-          build > 12000 * budgetScale ||
-          span > 33000 * budgetScale,
+      slow: raster > budgetUs || build > budgetUs || span > 2 * budgetUs,
       fast: fast,
     );
     if (_lighter) {
@@ -219,7 +225,7 @@ class SceneSampling extends a.AsciiSampling {
     while (_misses.isNotEmpty && _sample - _misses.first >= 30) {
       _misses.removeFirst();
     }
-    if (span > (1000000 / hz).round()) _misses.addLast(_sample);
+    if (span > budgetUs) _misses.addLast(_sample);
     _lighter = _misses.length >= 4;
   }
 
@@ -230,6 +236,7 @@ class SceneSampling extends a.AsciiSampling {
     _sample = 0;
     _headroom = 0;
     _overload = 0;
+    _throttled = false;
     _periodUs = 0;
     _lighter = false;
   }

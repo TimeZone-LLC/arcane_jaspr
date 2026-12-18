@@ -18,6 +18,15 @@ class _PaintCount extends a.AsciiFieldController {
   }
 }
 
+FrameTiming _timing(int buildUs, int rasterUs) => FrameTiming(
+  vsyncStart: 0,
+  buildStart: 0,
+  buildFinish: buildUs,
+  rasterStart: buildUs,
+  rasterFinish: buildUs + rasterUs,
+  rasterFinishWallTime: buildUs + rasterUs,
+);
+
 void main() {
   for (final effect in [a.AsciiEffect.nebula, a.AsciiEffect.terrain]) {
     testWidgets(
@@ -483,6 +492,65 @@ void main() {
     expect(samples, [0, .1, .2]);
   });
 
+  for (final hz in [60.0, 90.0, 120.0]) {
+    test('scene retains $hz Hz cadence when each phase fits the display', () {
+      final budget = 1000000 / hz;
+      for (final buildHeavy in [false, true]) {
+        final sampling = SceneSampling();
+        void report(double major, double minor) {
+          final longer = (major * budget).round();
+          final shorter = (minor * budget).round();
+          final timing = buildHeavy
+              ? _timing(longer, shorter)
+              : _timing(shorter, longer);
+          for (var i = 0; i < 30; i++) {
+            sampling.observe(timing, refreshRate: hz);
+          }
+        }
+
+        report(.78, .12);
+        expect(sampling.scale, 1, reason: 'Every frame finishes early');
+        // Flutter can pipeline build and raster. Reduce the grid for latency
+        // without slowing playback when both stages finish within budget.
+        report(.78, .45);
+        expect(sampling.scale, 1.5);
+        expect(sampling.compact, isFalse);
+        report(1.1, .1);
+        expect(sampling.compact, isTrue);
+      }
+    });
+  }
+
+  test('compact scenes avoid alternating 20 and 30 Hz near the limit', () {
+    final sampling = SceneSampling();
+    for (var i = 0; i < 8; i++) {
+      sampling.observe(_timing(1000, 30000), refreshRate: 60);
+    }
+    expect(sampling.compact, isTrue);
+    var time = Duration.zero;
+    Duration sample(int rasterUs) {
+      sampling.observe(_timing(1000, rasterUs), refreshRate: 60);
+      final delay = sampling.delay(
+        60,
+        time,
+        resumed: time == Duration.zero,
+        frameAgeUs: 0,
+      );
+      // The timer wakes halfway between display refreshes.
+      time += delay + const Duration(microseconds: 8333);
+      return delay;
+    }
+
+    for (var i = 0; i < 10; i++) {
+      expect(sample(27500), greaterThan(const Duration(milliseconds: 40)));
+      expect(sample(28500), greaterThan(const Duration(milliseconds: 40)));
+    }
+    for (var i = 0; i < 12; i++) {
+      sample(18000);
+    }
+    expect(sample(18000), lessThan(const Duration(milliseconds: 30)));
+  });
+
   for (final hz in [90, 120]) {
     testWidgets('scene adapts to the $hz Hz display budget', (tester) async {
       tester.view.display.refreshRate = hz.toDouble();
@@ -524,9 +592,17 @@ void main() {
       expect(lighter, lessThan(full));
       expect(tester.binding.hasScheduledFrame, isTrue);
 
-      // Sustained work above the refresh budget selects the compact grid.
-      // Both timings would fit the old 60 Hz thresholds.
-      report(5, hz == 120 ? 9000 : 10000, 2000);
+      // A 10 ms build and 2 ms raster can pipeline at 90 Hz.
+      if (hz == 90) {
+        report(5, 10000, 2000);
+        await tester.pump(interval);
+        expect(rows(), lighter);
+        expect(tester.binding.hasScheduledFrame, isTrue);
+      }
+
+      // Sustained build overruns select the compact grid. Both durations
+      // would fit the 60 Hz build budget.
+      report(5, hz == 120 ? 9000 : 11500, 2000);
       await tester.pump(interval);
       expect(rows(), lessThan(lighter));
       expect(tester.binding.hasScheduledFrame, isFalse);
