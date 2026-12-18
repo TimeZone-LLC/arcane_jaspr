@@ -995,25 +995,29 @@ const field = AsciiMotionScope(
     final style = originalStyles.firstWhere(
       (s) => s.id == 'ascii' && s.palette == scheme.name,
     );
-    return _surface(context, style.themeFor(dark), dark, [
-      _hero(),
-      _alphabetStudy(),
-      _illustrations(),
-      _section('03   Image to text', [_ImageStudy(palette: palette)]),
-      ScrollTargets(
-        controller: _targets,
-        child: ScrollTarget(
-          id: 'component-lab',
-          child: _section('04   Component laboratory', [
-            LayoutBuilder(
-              builder: (_, bounds) => _Laboratory(
-                viewportWidth: widget.viewportWidth ?? bounds.maxWidth,
+    return AsciiMotionScope(
+      enabled: enabled,
+      intensity: _intensity / 100,
+      child: _surface(context, style.themeFor(dark), dark, [
+        _hero(),
+        _alphabetStudy(),
+        _illustrations(),
+        _section('03   Image to text', [_ImageStudy(palette: palette)]),
+        ScrollTargets(
+          controller: _targets,
+          child: ScrollTarget(
+            id: 'component-lab',
+            child: _section('04   Component laboratory', [
+              LayoutBuilder(
+                builder: (_, bounds) => _Laboratory(
+                  viewportWidth: widget.viewportWidth ?? bounds.maxWidth,
+                ),
               ),
-            ),
-          ]),
+            ]),
+          ),
         ),
-      ),
-      _relay(),
-    ], fullBleed: true);
+        _relay(),
+      ], fullBleed: true),
+    );
   }
 }

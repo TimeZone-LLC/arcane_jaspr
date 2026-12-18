@@ -76,7 +76,11 @@ class _DocsState extends State<DocsApp> {
   bool edited = false;
   bool contentsToggled = false;
   bool motionPaused = false;
-  void toggleMotion() => setState(() => motionPaused = !motionPaused);
+  bool get systemReduced => context.systemAppearance.reduceMotion;
+  void toggleMotion() {
+    if (!systemReduced) setState(() => motionPaused = !motionPaused);
+  }
+
   String? selectedHeading;
   bool? paletteMenu;
   Future<void> pending = Future.value();

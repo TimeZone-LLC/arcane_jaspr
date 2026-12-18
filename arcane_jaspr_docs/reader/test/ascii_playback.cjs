@@ -79,6 +79,27 @@ async function run() {
       const el = document.querySelector('pre[data-scene^=nebula][data-animating]')
       return el && el.textContent !== previous
     },cells)
+    // The OS owns this setting. Its temporary override must not save
+    // a manual pause or leave an active pause control in the toolbar.
+    await page.emulateMedia({reducedMotion:'reduce'})
+    await hero('Reduced motion').waitFor()
+    assert.equal(await toolbar('Pause motion').count(),0)
+    assert.equal(await toolbar('Resume motion').count(),0)
+    await page.emulateMedia({reducedMotion:'no-preference'})
+    await live.waitFor()
+    await toolbar('Pause motion').waitFor()
+
+    // Lexicon embeds this showcase without a global ASCII toolbar.
+    await page.goto(reader+'#/lexicon',{waitUntil:'networkidle'})
+    await select(page,'ascii',false)
+    await hero('Pause motion').click()
+    await hero('Play motion').waitFor()
+    await frame.scrollIntoViewIfNeeded()
+    assert.equal((await railTiming(edge)).iterations,'1')
+    await hero('Play motion').click()
+    await frame.scrollIntoViewIfNeeded()
+    await frame.and(page.locator('[data-motion-visible]')).waitFor()
+    assert.deepEqual(await railTiming(edge),expected)
     assert.deepEqual(errors,[])
     console.log('Ascii rail, Minimalism orbit and shared playback controls passed ('+colorScheme+').')
   } finally {

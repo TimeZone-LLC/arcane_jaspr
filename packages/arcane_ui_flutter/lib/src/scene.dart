@@ -942,7 +942,8 @@ class _RailStarState extends State<_RailStar>
   double seconds = 0;
 
   // The original rail travels in 16 one-second steps, then reverses.
-  int get step => 16 - (16 - seconds.floor() % 32).abs();
+  // CSS applies steps() after reversing the second half of the cycle.
+  int get step => (16 - (16 - seconds % 32).abs()).floor();
 
   @override
   void didUpdateWidget(_RailStar oldWidget) {
@@ -966,7 +967,10 @@ class _RailStarState extends State<_RailStar>
     final previous = step;
     final speed = widget.motion.intensity;
     _advance(speed);
-    final wait = (1 - seconds % 1) / speed;
+    // The endpoint lasts one display frame. Sample immediately after each
+    // exact reverse boundary, then sleep for the rest of that second.
+    final reverseBoundary = seconds % 32 >= 16 && seconds % 1 == 0;
+    final wait = reverseBoundary ? 0.0 : (1 - seconds % 1) / speed;
     deferSample(Duration(milliseconds: (wait * 1000).ceil()));
     if (previous != step) setState(() {});
   }

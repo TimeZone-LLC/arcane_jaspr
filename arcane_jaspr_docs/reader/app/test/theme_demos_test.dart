@@ -43,9 +43,14 @@ Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
     }
   }
 
-  final provider = binding.build() as ArcaneThemeProvider;
+  final root = binding.build();
+  final provider =
+      (root is AsciiMotionScope ? root.child : root) as ArcaneThemeProvider;
   final content = provider.child as Builder;
-  return items(content.build(binding.context));
+  return [
+    if (root is AsciiMotionScope) root,
+    ...items(content.build(binding.context)),
+  ];
 }
 
 void _tap(StateBinding binding, String label) {
@@ -99,7 +104,7 @@ void main() {
         .singleWhere((w) => w.label == 'Motion')
         .onChanged!(false);
     final scopes = _preview(binding).whereType<AsciiMotionScope>();
-    expect(scopes, hasLength(3));
+    expect(scopes, hasLength(4));
     expect(scopes.every((s) => !s.enabled && s.intensity == .65), isTrue);
     _tap(binding, 'Play');
     expect(

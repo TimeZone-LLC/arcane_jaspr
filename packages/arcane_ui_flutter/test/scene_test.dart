@@ -394,7 +394,9 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tester.pump(const Duration(seconds: 15));
     expect(top(), closeTo(end, .01));
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(top(), closeTo(end - step, .01));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(top(), closeTo(end - step, .01));
 
     await show(visible: false);

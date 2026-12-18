@@ -742,17 +742,20 @@ extension _Toolbar on _Layout {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (ascii && !lexicon)
-              click(
-                state.motionPaused ? 'Resume motion' : 'Pause motion',
-                control(
-                  icon(
-                    state.motionPaused ? ArcaneIcon.play : ArcaneIcon.pause,
-                    ink: css.tokens.warning,
+              if (state.systemReduced)
+                control(icon(ArcaneIcon.pause, ink: quiet), width: button)
+              else
+                click(
+                  state.motionPaused ? 'Resume motion' : 'Pause motion',
+                  control(
+                    icon(
+                      state.motionPaused ? ArcaneIcon.play : ArcaneIcon.pause,
+                      ink: css.tokens.warning,
+                    ),
+                    width: button,
                   ),
-                  width: button,
+                  state.toggleMotion,
                 ),
-                state.toggleMotion,
-              ),
             click(
               night ? 'Light mode' : 'Dark mode',
               control(
