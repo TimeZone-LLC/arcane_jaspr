@@ -49,6 +49,39 @@ async function main() {
       await page.setViewportSize({width:1440,height:920})
       await role('Reader theme').waitFor()
     }
+    // Recheck the same home after switching modes without reloading it.
+    // The toolbar can change its label while the article keeps the old colors.
+    const checkModeSwitch = async (name, dark) => {
+      const background = () => article.evaluate(el => {
+        for (; el; el = el.parentElement) {
+          const color = getComputedStyle(el).backgroundColor
+          if (color !== 'rgba(0, 0, 0, 0)') return color
+        }
+        return null
+      })
+      const before = await background()
+      const toggle = dark ? 'Dark mode' : 'Light mode'
+      const restore = dark ? 'Light mode' : 'Dark mode'
+      await role(toggle).click()
+      await role(restore).waitFor()
+      await settle()
+      assert.notEqual(await background(),before,name+' article colors')
+      if (name.endsWith('Ascii')) {
+        await button(dark ? 'Light' : 'Dark').waitFor()
+        await article.locator('pre[data-scene][data-animating]').first().waitFor()
+      } else if (name.endsWith('Minimalism')) {
+        await article.locator('.au-orbit[data-animate]').waitFor()
+      } else {
+        await article.getByText('83 live examples',{exact:true}).waitFor()
+      }
+      const variant = name+(dark ? '-dark' : '-light')
+      await shot(variant,1440)
+      await checkPhone(variant)
+      await role(restore).click()
+      await role(toggle).waitFor()
+      await settle()
+      assert.equal(await background(),before,name+' restored colors')
+    }
     await page.goto(base+'#/jaspr/docs',{waitUntil:'networkidle'})
     await page.getByRole('region',{name:'Documentation navigation'})
       .getByRole('link',{name:'Home',exact:true}).click()
@@ -150,7 +183,8 @@ async function main() {
         }
       }
       await checkPhone(name)
-      console.log(name+' home passed')
+      await checkModeSwitch(name,true)
+      console.log(name+' light and dark home passed')
     }
     await choose('Ascii')
     await role('Dark mode').click()
@@ -174,7 +208,8 @@ async function main() {
       }
       await shot('Lexicon-'+name,1440)
       await checkPhone('Lexicon-'+name)
-      console.log('Lexicon '+name+' dark home passed')
+      await checkModeSwitch('Lexicon-'+name,false)
+      console.log('Lexicon '+name+' dark and light home passed')
     }
     await page.goto(base+'#/jaspr')
     await page.emulateMedia({reducedMotion:'reduce'})

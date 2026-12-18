@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:ui' show SemanticsRole, SemanticsValidationResult;
+import 'dart:ui' show FontFeature, SemanticsRole, SemanticsValidationResult;
 
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
@@ -1048,6 +1048,7 @@ h.Widget _primitive(
   if (w is a.Text) {
     final style = w.resolve(t);
     final decorated = w is a.TextSpan && w.decorated;
+    final type = _textStyle(style, paintBackground: !decorated);
     final text = h.Text(
       w.displayed,
       textAlign: w.textAlign == null
@@ -1055,7 +1056,9 @@ h.Widget _primitive(
           : h.TextAlign.values.byName(w.textAlign!.name),
       maxLines: w.maxLines,
       softWrap: w.wrap,
-      style: _textStyle(style, paintBackground: !decorated),
+      style: a.ArcaneChart.usesTabularFigures(w)
+          ? type.copyWith(fontFeatures: const [FontFeature.tabularFigures()])
+          : type,
     );
     final content = h.Semantics(
       header: w.heading,

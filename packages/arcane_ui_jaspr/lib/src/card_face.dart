@@ -32,7 +32,7 @@ Map<String, String> _cardStyle(CardFace face, a.Card card, bool interactive) {
 final _cardCss =
     '''
 .arcane-ui [data-card-style=ascii]>[data-ascii-frame]{
-  --tl:"╭─ ✦ ";--tr:"╮";--bl:"╰";--br:"╯";
+  --tl:"╭─ ✦ ";--tr:"╮";--bl:"╰";--br:"─╯";
   --across:"${'─' * 200}";--down:"${'│' * 100}";color:var(--card-edge)
 }
 ''';
@@ -43,6 +43,7 @@ h.Component _emptyIllustration(EmptyIllustration art, a.ArcaneTheme theme) =>
       attrs: {'aria-hidden': 'true'},
       css: {
         'margin': '0',
+        'align-self': 'stretch',
         'max-width': '100%',
         'overflow': 'hidden',
         'font': '16px/1 ArcaneMono, monospace',

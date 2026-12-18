@@ -278,11 +278,22 @@ Widget _grip(ResizeFace face, bool across, bool show, double width) {
                     : null,
               ),
               child: face.ascii
-                  ? Flex(
-                      direction: across ? Axis.horizontal : Axis.vertical,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 2,
-                      children: [dots(), dots()],
+                  ? Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 2),
+                      child: ExcludeSemantics(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '⣿',
+                            style: TextStyle(
+                              fontFamily: 'ArcaneMono',
+                              height: 1,
+                              fontSize: 16,
+                              color: Color(face.dot),
+                            ),
+                          ),
+                        ),
+                      ),
                     )
                   : dots(),
             ),

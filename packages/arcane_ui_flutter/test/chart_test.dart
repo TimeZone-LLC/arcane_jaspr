@@ -1,9 +1,51 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('only the chart value column uses the theme digit spacing', (
+    tester,
+  ) async {
+    for (final id in [
+      a.ButtonStyleId.shadcn,
+      a.ButtonStyleId.minimalism,
+      a.ButtonStyleId.neucomic,
+      a.ButtonStyleId.neubrutalism,
+      a.ButtonStyleId.win95,
+    ]) {
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: a.ArcaneTheme(
+              id.name,
+              columns: a.ArcaneTheme.grid,
+              controls: a.ControlConfig(buttonStyle: id),
+              colors: a.Palette.fromSeed(
+                const a.ThemeSeed(primary: 0xff059669),
+              ),
+            ),
+            child: const a.ArcaneChart(
+              points: [a.ArcaneChartPoint(label: 'Sample', value: 18)],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      bool tabular(String value) =>
+          tester
+              .widget<f.Text>(find.text(value))
+              .style
+              ?.fontFeatures
+              ?.contains(const FontFeature.tabularFigures()) ??
+          false;
+      expect(tabular('Sample'), isFalse, reason: id.name);
+      expect(tabular('18'), id != a.ButtonStyleId.shadcn, reason: id.name);
+    }
+  });
+
   testWidgets(
     'bounds change without replacing the editor or clipping a narrow parent',
     (tester) async {

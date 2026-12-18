@@ -1,5 +1,10 @@
 part of 'package:arcane_ui/src/components.dart';
 
+class _TabularChartValue extends Text {
+  const _TabularChartValue(super.data, {required super.style})
+    : super(textAlign: TextAlign.end);
+}
+
 /// Match the original sheets' row labels, bars and value columns.
 Widget _chartLayout(
   ArcaneChart chart,
@@ -38,22 +43,29 @@ Widget _chartLayout(
     FontWeight weight = FontWeight.w400,
     bool end = false,
     bool heading = false,
-  }) => Collection(
-    children: [
-      Text(
-        value,
-        textAlign: end ? TextAlign.end : TextAlign.start,
-        style: TextStyle(
-          fontSize: size,
-          height: heading && classic ? 1.3 : leading,
-          fontFamily: heading && brutal ? theme.fonts?.headingOrSans : font,
-          fontWeight: weight,
-          color: color ?? ink,
-          letterSpacing: heading && bold ? .64 : 0,
-        ),
-      ),
-    ],
-  );
+  }) {
+    final typography = TextStyle(
+      fontSize: size,
+      height: heading && classic ? 1.3 : leading,
+      fontFamily: heading && brutal ? theme.fonts?.headingOrSans : font,
+      fontWeight: weight,
+      color: color ?? ink,
+      letterSpacing: heading && bold ? .64 : 0,
+    );
+    return Collection(
+      children: [
+        if (end && (minimal || classic || bold))
+          _TabularChartValue(value, style: typography)
+        else
+          Text(
+            value,
+            textAlign: end ? TextAlign.end : TextAlign.start,
+            style: typography,
+          ),
+      ],
+    );
+  }
+
   Widget row(int i) {
     final point = points[i];
     final fraction = peak == 0 ? 0.0 : values[i].abs() / peak;
@@ -200,11 +212,11 @@ Widget _chartLayout(
     final dark = palette.isDark;
     // Two one-pixel inset edges, included in the original 12px padding.
     Widget inset(Widget child, int shadow, int highlight) => Container(
-      color: Color(shadow),
-      padding: const EdgeInsets.only(top: 1, left: 1),
+      color: Color(highlight),
+      padding: const EdgeInsets.only(bottom: 1, right: 1),
       child: Container(
-        color: Color(highlight),
-        padding: const EdgeInsets.only(bottom: 1, right: 1),
+        color: Color(shadow),
+        padding: const EdgeInsets.only(top: 1, left: 1),
         child: child,
       ),
     );

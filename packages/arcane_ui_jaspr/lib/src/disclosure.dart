@@ -27,7 +27,8 @@ h.Component _disclosureTrigger(
       'flex': 'none',
       'box-sizing': 'border-box',
       if (!face.intrinsicMarker) ...{
-        'width': _px(face.iconWidth),
+        // The terminal marker is a text cell. Use its actual font advance.
+        'width': face.ascii ? 'auto' : _px(face.iconWidth),
         'height': _px(face.iconHeight),
       },
       'color': _color(ink),

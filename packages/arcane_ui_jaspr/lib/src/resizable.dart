@@ -77,11 +77,7 @@ class _SplitHandleState extends h.State<_SplitHandle> {
     final width = face?.width(layout.config) ?? layout.extent;
     final alignment = ResizeFace.alignment(layout, i);
     final overlap = (layout.extent - width) / 2;
-    final columns = !across
-        ? 3
-        : face?.ascii == true
-        ? 2
-        : 1;
+    final columns = across ? 1 : 3;
     final thickness = _px(layout.config.handleSize);
     return _el(
       'div',
@@ -181,7 +177,26 @@ class _SplitHandleState extends h.State<_SplitHandle> {
                     '${_px(face.leadingEdge)} solid ${_color(face.outline)}',
             },
             children: [
-              if (layout.config.showGrip)
+              if (layout.config.showGrip && face.ascii)
+                _el(
+                  'span',
+                  attrs: {'aria-hidden': 'true'},
+                  css: {
+                    'box-sizing': 'border-box',
+                    'display': 'flex',
+                    'align-items': 'center',
+                    'justify-content': 'center',
+                    'width': _px(across ? face.breadth : face.length),
+                    'height': _px(across ? face.length : face.breadth),
+                    // The original grip reserves a hidden column beside ⣿.
+                    'padding-inline-end': '2px',
+                    'background': _color(face.fill),
+                    'color': _color(face.dot),
+                    'font': '16px/1.6 ArcaneMono,Hack,monospace',
+                  },
+                  children: const [h.Component.text('⣿')],
+                )
+              else if (layout.config.showGrip)
                 _el(
                   'span',
                   css: {
@@ -200,7 +215,7 @@ class _SplitHandleState extends h.State<_SplitHandle> {
                       'box-shadow': '2px 2px ${_color(face.edge)}',
                   },
                   children: [
-                    for (var i = 0; i < (face.ascii ? 6 : 3); i++)
+                    for (var i = 0; i < 3; i++)
                       _el(
                         'span',
                         css: {

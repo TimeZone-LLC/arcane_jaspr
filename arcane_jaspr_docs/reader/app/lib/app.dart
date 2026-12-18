@@ -44,7 +44,7 @@ class _DocsState extends State<DocsApp> {
   };
   final targets = ScrollTargetController();
   bool edited = false;
-  bool contentsOpen = false;
+  bool contentsToggled = false;
   bool motionPaused = false;
   void toggleMotion() => setState(() => motionPaused = !motionPaused);
   String? selectedHeading;
@@ -144,7 +144,7 @@ class _DocsState extends State<DocsApp> {
         paletteMenu = null;
         if (changed) {
           selectedHeading = null;
-          contentsOpen = false;
+          contentsToggled = false;
         }
         if (changed || !r.browse) {
           query = '';
@@ -193,7 +193,7 @@ class _DocsState extends State<DocsApp> {
     setState(() => selectedHeading = title);
   }
 
-  void toggleContents() => setState(() => contentsOpen = !contentsOpen);
+  void toggleContents() => setState(() => contentsToggled = !contentsToggled);
   void search(String text) => setState(() {
     query = text;
     showSaved = false;

@@ -853,13 +853,15 @@ class ArcaneBox extends StatelessWidget {
         border == BorderPreset.accentThick ||
         border == BorderPreset.brandThick ||
         border == BorderPreset.focus;
-    final ascii =
-        theme.controls?.buttonStyle == ButtonStyleId.ascii && stroke != null;
+    final style = theme.controls?.buttonStyle;
+    final ascii = style == ButtonStyleId.ascii && stroke != null;
+    final dark = colors.roles?.isDark ?? false;
     final content = child ?? Collection(children: children!);
     // The original structural shadows use neutral ink and two offset layers.
     BoxShadow shade(double y, double blur, int alpha) =>
         BoxShadow(color: Color(alpha << 24), offsetY: y, blurRadius: blur);
-    final minimal = theme.controls?.buttonStyle == ButtonStyleId.minimalism
+    // Minimalism uses a fine rule on paper and layered shadows on dark surfaces.
+    final minimal = style == ButtonStyleId.minimalism && !dark
         ? colors.roles
         : null;
     final shadows = switch (shadow) {
@@ -902,7 +904,9 @@ class ArcaneBox extends StatelessWidget {
       padding: ascii ? null : padding?.insets,
       decoration: BoxDecoration(
         color: ascii || fill == null ? null : Color(fill),
-        borderRadius: borderRadius,
+        borderRadius: style == ButtonStyleId.neucomic && dark
+            ? Radius.none
+            : borderRadius,
         border: stroke == null
             ? null
             : Border.all(

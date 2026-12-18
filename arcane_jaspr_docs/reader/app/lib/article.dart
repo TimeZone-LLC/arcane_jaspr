@@ -87,10 +87,15 @@ class _ArticleState extends State<Article> {
       spacing: 6,
       children: [
         if (ascii)
-          Text(
-            glyph,
-            selectable: false,
-            style: label.copyWith(fontSize: 16, height: 1),
+          SizedBox(
+            width: 16,
+            child: Center(
+              child: Text(
+                glyph,
+                selectable: false,
+                style: label.copyWith(fontSize: 16, height: 1),
+              ),
+            ),
           )
         else
           Icon.catalogue(icon, size: IconSize.sm, tint: ink),
@@ -357,7 +362,8 @@ class _ArticleState extends State<Article> {
           )
         else
           label,
-        if (level == 2) ...[
+        if (level == 2 &&
+            !(ascii && widget.page.id.startsWith('lexicon/'))) ...[
           const SizedBox(height: 8),
           Container(height: style.h2BorderWidth, color: Color(style.h2Border)),
         ],
@@ -432,6 +438,7 @@ class _ArticleState extends State<Article> {
   // Adjacent block margins collapse. A section heading followed by a code
   // block, for instance, leaves the larger of the two margins between them.
   Widget blocks(List<md.Node> nodes) {
+    final terminalDocs = ascii && widget.page.id.startsWith('lexicon/');
     final children = <Widget>[];
     double after = 0;
     String? previousTag;
@@ -439,6 +446,7 @@ class _ArticleState extends State<Article> {
       final tag = node is md.Element ? node.tag : '';
       final (before, bottom) = switch (tag) {
         'h1' => (0.0, boldTheme ? 24.0 : 16.0),
+        'h2' when terminalDocs => (32.0, 14.0),
         'h2' => (
           boldTheme
               ? 68.0

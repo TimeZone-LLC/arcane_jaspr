@@ -146,6 +146,34 @@ async function compare(browser,route,hash,count) {
       if (Object.keys(differences).length) failures.push({key,differences})
       console.log(key,JSON.stringify(differences))
     }
+    if (hash.startsWith('lexicon/')) {
+      const headers = await Promise.all(pages.map(async (page,i)=>{
+        await page.setViewportSize({width:375,height:900})
+        await page.evaluate(async()=>{
+          await document.fonts.ready
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+        })
+        const title = page.locator(i?'[aria-label=Article] h1':'.kb-style-slot-active h1').first()
+        const bounds = await title.boundingBox()
+        assert.ok(bounds, id+' phone title')
+        return bounds
+      }))
+      for (const key of ['x','y','width','height']) {
+        if (Math.abs(headers[0][key]-headers[1][key])>1) {
+          failures.push({id,phone:key,headers})
+        }
+      }
+      if (id === 'ascii') {
+        const row = app.getByRole('button',{name:'Add Dependencies',exact:true})
+        await row.waitFor()
+        const toggle = app.getByRole('button',{name:'On this page',exact:true})
+        await toggle.click()
+        await row.waitFor({state:'hidden'})
+        await toggle.click()
+        await row.waitFor()
+      }
+      await Promise.all(pages.map(page=>page.setViewportSize({width:1440,height:920})))
+    }
   }
   await Promise.all(pages.map(page=>page.close()))
   assert.deepEqual(failures,[])

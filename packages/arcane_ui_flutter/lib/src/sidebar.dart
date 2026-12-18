@@ -85,7 +85,6 @@ Widget styledSidebarButton(
                 child: Text(
                   hover ? '└▶' : w.prefix,
                   style: TextStyle(
-                    fontWeight: FontWeight.normal,
                     color: Color(
                       w.selected || hover
                           ? face.colors.primary

@@ -671,7 +671,9 @@ extension _Navigation on _Layout {
 
   Widget toc(List<String> titles, {bool inline = false}) {
     final minimal = css.id == 'minimalism';
-    final open = inline ? state.contentsOpen : !state.contentsOpen;
+    // Lexicon keeps the ASCII table of contents expanded on phones.
+    final expandedByDefault = !inline || (ascii && lexicon);
+    final open = expandedByDefault != state.contentsToggled;
     final frame = comic ? 2.0 : 4.0;
     final headingHeight = inline
         ? 44.0
@@ -787,12 +789,27 @@ extension _Navigation on _Layout {
           ? 1
           : brutal
           ? 11.52
+          : ascii && inline
+          ? 8
           : inline
           ? 11
           : 8;
+      final terminalIndex = ascii && lexicon;
+      final caption = text(
+        title,
+        wrap: !classic || bounds.textScale > 1,
+        size: size,
+        height: leading,
+        weight: brutal ? 800 : 400,
+        underline: terminalIndex,
+        color: color,
+      );
       final link = click(
         title,
-        Padding(
+        Container(
+          constraints: ascii && inline
+              ? const BoxConstraints(minHeight: 40)
+              : null,
           padding: EdgeInsets.fromLTRB(x, y, standard ? 12 : x, y),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -800,21 +817,21 @@ extension _Navigation on _Layout {
             children: [
               if (ascii)
                 text(
-                  selected ? '→ ' : (index + 1).toString().padLeft(2, '0'),
+                  selected ? '→\u00a0' : (index + 1).toString().padLeft(2, '0'),
                   size: size,
                   weight: 400,
                   height: leading,
+                  underline: terminalIndex,
                   color: color,
                 ),
               Expanded(
-                child: text(
-                  title,
-                  wrap: !classic || bounds.textScale > 1,
-                  size: size,
-                  height: leading,
-                  weight: brutal ? 800 : 400,
-                  color: color,
-                ),
+                child: ascii
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [caption],
+                      )
+                    : caption,
               ),
             ],
           ),

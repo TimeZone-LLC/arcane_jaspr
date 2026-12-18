@@ -167,7 +167,9 @@ class SceneSampling extends a.AsciiSampling {
     // miss the intended 33 ms frame. Use the engine's monotonic clock here,
     // ignoring unrelated epochs (synthetic frames) and suspend-sized gaps.
     final age = frameAgeUs > 0 && frameAgeUs < 1000000 ? frameAgeUs : 0;
-    final sleep = waitUs.clamp(periodUs ~/ 2, periodUs) - age;
+    // A late sample can leave just one refresh before the next deadline.
+    // Sleeping half the full sample period would miss that refresh again.
+    final sleep = waitUs.clamp((vsyncUs / 2).round(), periodUs) - age;
     // A zero delay keeps the existing ticker alive for the next vsync.
     return sleep > 0 ? Duration(microseconds: sleep) : Duration.zero;
   }
@@ -225,11 +227,12 @@ class _GlyphCache {
 
   bool _fixedBraille = false;
 
-  // Only warm when a new tile already requires an upload. Once the font
-  // has proved it can shape a whole row at a time, three rows cost at most
-  // four layouts even from a partial row. Keep the smaller fallback budget.
+  // After the first frame confirms monospaced Braille, use the next
+  // upload to finish the eight rows. Otherwise each newly encountered
+  // dot pattern can trigger another full texture copy mid-animation.
+  // Keep the smaller per-frame budget for individually shaped fallbacks.
   void _warmBraille(int previous) {
-    final batch = _fixedBraille ? 3 * _stride : 24;
+    final batch = _fixedBraille ? 255 : 24;
     while (_nextBraille <= 0x28ff && _tiles.length < previous + batch) {
       final code = _nextBraille++;
       _tiles[code] ??= _append(code);

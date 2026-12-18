@@ -781,6 +781,8 @@ class ArcaneChartPoint {
 }
 
 class ArcaneChart extends StatelessWidget {
+  static bool usesTabularFigures(Text text) => text is _TabularChartValue;
+
   final List<ArcaneChartPoint> points;
   final String? title, description;
   final Color? color;

@@ -311,7 +311,7 @@ const _rangeCss = '''
   display:grid;place-items:center;position:absolute;top:50%;transform:translate(-50%,-50%);white-space:nowrap
 }
 .arcane-ui [data-meter] input:focus-visible~.meter-thumb{outline:var(--meter-focus);outline-offset:var(--meter-offset)}
-.arcane-ui [data-meter=ascii] .meter-thumb{min-width:3ch;place-content:center}
+.arcane-ui [data-meter=ascii] .meter-thumb{line-height:1.6;place-content:center;align-items:normal}
 .arcane-ui [data-meter=ascii] .meter-thumb::before{content:"[◆]";background:var(--meter-paper)}
 .arcane-ui [data-meter=ascii] input:enabled:hover~.meter-thumb::before{content:"<◆>";color:var(--meter-hover)}
 .arcane-ui [data-meter=neubrutalism] input:enabled:hover~.meter-thumb{transform:translate(-50%,calc(-50% - 1px));box-shadow:var(--meter-hover)!important}
@@ -334,7 +334,8 @@ h.Component _meterSlider(a.ArcaneSlider s, MeterFace f, h.Component input) {
     css: {
       'position': 'relative',
       'height': _px(f.sliderHeight),
-      'margin-inline': _px(f.sliderInset),
+      'margin-inline': ascii ? '1.625ch' : _px(f.sliderInset),
+      if (ascii) 'width': 'calc(100% - 3.25ch)',
       'display': 'flex',
       'align-items': 'center',
       'font-family': 'ArcaneMono,monospace',

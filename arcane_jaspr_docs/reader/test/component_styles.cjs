@@ -151,7 +151,7 @@ async function run() {
         }
         await Promise.all(pair.map(el=>el.evaluate(async root=>{
           // A nested theme can introduce new font faces after fonts.ready.
-          await Promise.all(Array.from(root.querySelectorAll('button,h3,h4,p'),node=>{
+          await Promise.all(Array.from(root.querySelectorAll('button,h3,h4,p,[data-avatar] span,.arcane-avatar'),node=>{
             const s = getComputedStyle(node)
             return document.fonts.load(s.fontWeight+' '+s.fontSize+' '+s.fontFamily,node.textContent)
           }))
@@ -159,6 +159,18 @@ async function run() {
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
         })))
         const name = [id,theme,colorScheme].join('-')
+        if (theme === 'ascii' && ['card','aspect-ratio','carousel','resizable'].includes(id)) {
+          const corners = await Promise.all(pair.map(el=>el.evaluate(n=>
+            [...n.querySelectorAll('.ascii-south,[data-edge=bottom]')]
+              .map(edge=>getComputedStyle(edge,'::after').content))))
+          assert.ok(corners[0].length, name+' card frame')
+          assert.deepEqual(corners[1],corners[0], name+' lower right stroke')
+        }
+        if (theme === 'ascii' && id === 'sidebar') {
+          const marks = await Promise.all(pair.map(el=>el.evaluate(n=>
+            [...n.querySelectorAll('button')].map(button=>getComputedStyle(button,'::before').fontWeight))))
+          assert.deepEqual(marks[1],marks[0],name+' tree marker weight')
+        }
         if (id.startsWith('concepts-')) {
           const [expected, actual] = await Promise.all(pair.map(el=>el.evaluate(n=>{
             const root = n.getBoundingClientRect()

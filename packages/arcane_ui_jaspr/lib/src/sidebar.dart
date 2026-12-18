@@ -61,7 +61,7 @@ const _sidebarCss = '''
   outline-color:currentColor
 }
 .arcane-ui [data-sidebar-tree]::before{
-  content:var(--tree-mark) / "";color:var(--tree-color);white-space:pre;font-weight:400
+  content:var(--tree-mark) / "";color:var(--tree-color);white-space:pre
 }
 @media(hover:hover){
   .arcane-ui [data-sidebar-tree]:not(:disabled):hover{

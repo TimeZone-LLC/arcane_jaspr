@@ -1188,6 +1188,8 @@ h.Component _primitive(
       css: {
         'margin': '0',
         ..._textStyle(style),
+        if (a.ArcaneChart.usesTabularFigures(w))
+          'font-variant-numeric': 'tabular-nums',
         if (w is a.TextSpan && w.decorated) ...{
           if (w.padding != null) 'padding': _insets(w.padding!),
           if (w.border case final edge?)
@@ -1304,6 +1306,12 @@ h.Component _primitive(
           'font-family': 'ArcaneLucide',
           'font-weight': 'normal',
           'line-height': '1',
+        } else if (t.controls?.buttonStyle == a.ButtonStyleId.ascii) ...{
+          'display': 'inline-grid',
+          'place-items': 'center',
+          'min-width': '1em',
+          'line-height': '1',
+          'user-select': 'none',
         },
         if (w.size != null) 'font-size': _px(w.size!),
         if (ink != null) 'color': _color(ink),
@@ -1993,6 +2001,8 @@ h.Component _primitive(
             css: {
               'width': w.indeterminate ? '40%' : '${w.value * 100}%',
               'height': '100%',
+              if (t.controls?.buttonStyle == a.ButtonStyleId.shadcn)
+                'border-radius': 'inherit',
               'background': _color(w.indicatorColor ?? p.progressInk(p.accent)),
             },
           ),

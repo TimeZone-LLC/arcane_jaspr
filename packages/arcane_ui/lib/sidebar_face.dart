@@ -26,6 +26,8 @@ class SidebarFace {
       ? (dark ? 0xff111315 : 0xff171717)
       : brutal
       ? (dark ? 0xff080808 : 0xff000000)
+      : shadcn
+      ? (dark ? 0xff262626 : 0xffe5e5e5)
       : colors.border;
   int get ink => shadcn ? (dark ? 0xfffafafa : 0xff0a0a0a) : colors.foreground;
   int get background => switch (style) {

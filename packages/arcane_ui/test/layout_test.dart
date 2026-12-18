@@ -2,6 +2,40 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('box shadows and corners follow the active light or dark palette', () {
+    BoxDecoration decoration(ButtonStyleId style, bool dark, Shadow shadow) {
+      final theme = ArcaneTheme(
+        style.name,
+        columns: ArcaneTheme.grid,
+        controls: ControlConfig(buttonStyle: style),
+        colors: Palette.fromSeed(ThemeSeed(primary: 0xff2563eb, isDark: dark)),
+      );
+      final box = ArcaneBox(
+        borderRadius: Radius.md,
+        shadow: shadow,
+        child: const Text('Sample'),
+      );
+      final context = BuildContext(
+        (_) => Theme(data: theme, child: box),
+        services: PlatformServices(),
+        confirm: (_, _) async => false,
+        notify: (_) {},
+      );
+      return (box.build(context) as Container).decoration!;
+    }
+
+    const minimal = ButtonStyleId.minimalism;
+    const comic = ButtonStyleId.neucomic;
+    expect(decoration(minimal, false, Shadow.sm).boxShadow, isNull);
+    expect(decoration(minimal, false, Shadow.md).boxShadow, hasLength(1));
+    expect(decoration(minimal, false, Shadow.lg).boxShadow, hasLength(1));
+    for (final shadow in [Shadow.sm, Shadow.md, Shadow.lg]) {
+      expect(decoration(minimal, true, shadow).boxShadow, hasLength(2));
+    }
+    expect(decoration(comic, false, Shadow.none).borderRadius, Radius.md);
+    expect(decoration(comic, true, Shadow.none).borderRadius, Radius.none);
+  });
+
   test('box colors resolve across compact and generated palettes', () {
     final generated = Palette.fromSeed(const ThemeSeed(primary: 0xff2563eb));
     final roles = generated.roles!;

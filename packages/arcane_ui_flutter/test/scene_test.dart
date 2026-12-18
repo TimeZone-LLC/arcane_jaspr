@@ -66,7 +66,7 @@ void main() {
           );
         }
         // Directly count image identities instead of timing a busy CI host.
-        expect(atlases.length, inInclusiveRange(2, 5));
+        expect(atlases.length, inInclusiveRange(1, 2));
         expect(distinct.length, greaterThan(55));
         await tester.pumpWidget(const f.SizedBox.shrink());
       },
@@ -424,6 +424,32 @@ void main() {
         expect(resume(-1000), resume(0));
         expect(resume(100000000), resume(0));
       }
+    }
+  });
+
+  test('compact scenes catch the next deadline after a missed refresh', () {
+    for (final hz in [60, 90, 120]) {
+      final sampling = SceneSampling();
+      final refresh = 1000000 / hz;
+      final period = (hz / 30 * refresh).round();
+      sampling.delay(
+        hz.toDouble(),
+        Duration.zero,
+        resumed: true,
+        frameAgeUs: 0,
+      );
+      // A delayed callback leaves exactly one refresh to the original
+      // deadline. The engine must be asked for that vsync before it passes.
+      final late = (2 * period - refresh).round();
+      final age = (refresh * .25).round();
+      final wait = sampling.delay(
+        hz.toDouble(),
+        Duration(microseconds: late),
+        resumed: false,
+        frameAgeUs: age,
+      );
+      expect(wait.inMicroseconds + age, lessThan(refresh));
+      expect(wait, greaterThan(Duration.zero));
     }
   });
 
