@@ -37,8 +37,13 @@ Widget styledSidebarButton(
         final press = states.contains(WidgetState.pressed);
         final focus = states.contains(WidgetState.focused);
         final border = hover && face.bold ? Color(face.edge) : Color(w.edge);
-        final high = Color(face.dark ? 0xffffffff : 0xffaaaaaa);
-        final low = Color(face.dark ? 0xffaaaaaa : 0xff555555);
+        final selectedNeon = face.neon && w.selected;
+        final high = selectedNeon
+            ? border
+            : Color(face.dark ? 0xffffffff : 0xffaaaaaa);
+        final low = selectedNeon
+            ? const Color(0xff9e9e9e)
+            : Color(face.dark ? 0xffaaaaaa : 0xff555555);
         final top = BorderSide(color: press ? low : high, width: 2);
         final bottom = BorderSide(color: press ? high : low, width: 2);
         return DecoratedBox(
@@ -56,7 +61,10 @@ Widget styledSidebarButton(
           ),
           child: face.classic && w.selected
               ? CustomPaint(
-                  foregroundPainter: const Win95SelectionOutline(3),
+                  foregroundPainter: Win95SelectionOutline(
+                    3,
+                    color: Color(face.high),
+                  ),
                   child: child,
                 )
               : face.neon && w.selected && !focus
@@ -117,13 +125,14 @@ Widget styledSidebarButton(
 
 /// One-pixel alternating dots around selected sidebar items and dates.
 class Win95SelectionOutline extends CustomPainter {
-  const Win95SelectionOutline(this.inset);
+  const Win95SelectionOutline(this.inset, {this.color = Colors.white});
   final double inset;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = color
       ..isAntiAlias = false;
     final bounds = (Offset.zero & size).deflate(inset - 1);
     if (bounds.isEmpty) return;
@@ -139,5 +148,5 @@ class Win95SelectionOutline extends CustomPainter {
 
   @override
   bool shouldRepaint(Win95SelectionOutline oldDelegate) =>
-      inset != oldDelegate.inset;
+      inset != oldDelegate.inset || color != oldDelegate.color;
 }

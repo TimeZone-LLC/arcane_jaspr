@@ -77,10 +77,22 @@ async function exercise(id, sample, name) {
   } else if (id === 'accordion' || id === 'collapsible') {
     const trigger = sample.locator('button[aria-expanded]').first()
     const initial = await trigger.getAttribute('aria-expanded')
+    async function checkCorners() {
+      if (id !== 'collapsible' || await trigger.getAttribute('data-disclosure') !== 'shadcn') return
+      const corners = await trigger.evaluate(button=>{
+        const style = getComputedStyle(button)
+        return [style.borderTopLeftRadius, style.borderBottomLeftRadius]
+      })
+      const expanded = await trigger.getAttribute('aria-expanded') === 'true'
+      assert.deepEqual(corners,['8px',expanded ? '0px' : '8px'],name+' trigger corners')
+    }
+    await checkCorners()
     await trigger.click()
     assert.notEqual(await trigger.getAttribute('aria-expanded'),initial,name)
+    await checkCorners()
     await trigger.press('Enter')
     assert.equal(await trigger.getAttribute('aria-expanded'),initial,name)
+    await checkCorners()
   } else if (id === 'input-group') {
     const field = sample.locator('input')
     const button = sample.getByRole('button',{name:'Go',exact:true})
@@ -291,9 +303,12 @@ async function run() {
         }
         if (id === 'sidebar' && ['neon','win95'].includes(theme)) {
           const [sourceButtons,readerButtons] = await Promise.all(pair.map(el=>el.evaluate(n=>
-            Array.from(n.querySelectorAll('button'),btn=>getComputedStyle(btn).backgroundColor))))
+            Array.from(n.querySelectorAll('button'),(btn,index)=>{
+              const style = getComputedStyle(btn)
+              return [style.backgroundColor,style.color,index === 0 ? style.outlineColor : null]
+            }))))
           assert.equal(sourceButtons.length,3,name)
-          assert.deepEqual(readerButtons,sourceButtons,name+' backgrounds')
+          assert.deepEqual(readerButtons,sourceButtons,name+' fills, text and selection outline')
         }
         if (id === 'typography' || id === 'spinner' || guides.includes(page)) {
           const [sourceType,readerType] = await Promise.all(pair.map(el=>el.evaluate((n,theme)=>

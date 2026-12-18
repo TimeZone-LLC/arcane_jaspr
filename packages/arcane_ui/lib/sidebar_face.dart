@@ -123,6 +123,7 @@ class SidebarFace {
       margin: neon ? const EdgeInsets.only(bottom: 8) : null,
       decoration: neon
           ? BoxDecoration(
+              color: Color(colors.card),
               border: Border(color: Color(edge)),
               borderRadius: Radius.sm,
             )
@@ -304,18 +305,26 @@ class SidebarButton extends Button {
       : raised
       ? (face.dark ? 0xff6b6b6b : 0xffefefef)
       : 0;
+  bool get mutedLabel => face.neon && !selected;
+  static const labelWeight = .78;
   int get ink => selected && face.classic
       ? 0xffffffff
       : selected && face.ascii
       ? face.colors.primary
       : selected && face.brutal
       ? face.colors.primaryForeground
-      : face.neon && !selected
-      ? (face.dark ? 0xffeaeaea : 0xff161616)
+      : mutedLabel
+      ? PaletteGenerator.blendColors(
+          face.ink,
+          face.colors.mutedForeground,
+          labelWeight,
+        )
       : face.shadcn && selected && !face.dark
       ? 0xff171717
       : face.ink;
-  int get edge => raised
+  int get edge => selected && face.neon
+      ? 0xffeeeeee
+      : raised
       ? face.ink
       : !selected
       ? 0

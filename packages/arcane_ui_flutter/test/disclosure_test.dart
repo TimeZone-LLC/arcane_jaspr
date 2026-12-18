@@ -97,9 +97,23 @@ void main() {
       expect(find.text('First'), findsNothing);
       expect(find.text('Second'), findsOneWidget);
       final panel = find.widgetWithText(f.TextButton, 'Panel');
+      f.BorderRadiusGeometry panelCorners() {
+        final shape = tester.widget<f.TextButton>(panel).style!.shape!;
+        return (shape.resolve({}) as f.RoundedRectangleBorder).borderRadius;
+      }
+
+      if (style == a.ButtonStyleId.shadcn) {
+        expect(panelCorners(), f.BorderRadius.circular(8));
+      }
       expect(tester.getSize(panel).width, lessThan(400));
       await tester.tap(panel);
       await tester.pumpAndSettle();
+      if (style == a.ButtonStyleId.shadcn) {
+        expect(
+          panelCorners(),
+          const f.BorderRadius.vertical(top: f.Radius.circular(8)),
+        );
+      }
       expect(find.text('Standalone'), findsOneWidget);
       expect(find.text('Second'), findsOneWidget);
     }

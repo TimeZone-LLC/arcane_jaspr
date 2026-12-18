@@ -72,6 +72,8 @@ class DisclosureFace {
       : iconWidth;
   double get iconSize => classic ? (accordion ? 14.4 : 11.2) : 16;
   double get radius => style == ButtonStyleId.shadcn ? 8 : 0;
+  bool roundTopOnly(bool expanded) =>
+      expanded && !accordion && !minimal && style == ButtonStyleId.shadcn;
   double get horizontal => minimal
       ? 0
       : comic

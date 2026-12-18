@@ -12,7 +12,9 @@ Widget styledDisclosureTrigger(
   final mark = face.mark(w.expanded);
   final high = Color(face.high);
   final low = Color(face.low);
-  final corners = BorderRadius.circular(face.radius);
+  final corners = face.roundTopOnly(w.expanded)
+      ? BorderRadius.vertical(top: Radius.circular(face.radius))
+      : BorderRadius.circular(face.radius);
   final iconColor = Color(
     w.chevronColor == null ? face.iconInk : w.chevronInk(theme.colors),
   );

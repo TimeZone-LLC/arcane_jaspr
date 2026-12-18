@@ -5,6 +5,44 @@ import 'package:flutter/material.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('Win95 sidebar dots follow the highlight on mode change', (
+    tester,
+  ) async {
+    Win95SelectionOutline? previous;
+    for (final dark in [false, true]) {
+      final theme = a.ArcaneTheme(
+        'win95',
+        columns: a.ArcaneTheme.grid,
+        controls: a.ControlConfig(buttonStyle: a.ButtonStyleId.win95),
+        colors: a.Palette.fromSeed(
+          a.ThemeSeed(primary: 0xff000080, isDark: dark),
+        ),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: theme,
+            child: const a.Center(
+              child: a.ArcaneSidebar(
+                showCollapseToggle: false,
+                children: [a.ArcaneSidebarItem(label: 'Home', selected: true)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final outline = tester
+          .widgetList<f.CustomPaint>(find.byType(f.CustomPaint))
+          .map((paint) => paint.foregroundPainter)
+          .whereType<Win95SelectionOutline>()
+          .single;
+      expect(outline.color, f.Color(dark ? 0xff8e8e8e : 0xffffffff));
+      if (previous != null) expect(outline.shouldRepaint(previous), isTrue);
+      previous = outline;
+    }
+  });
+
   testWidgets('sidebar uses the sheet density and keeps link actions', (
     tester,
   ) async {

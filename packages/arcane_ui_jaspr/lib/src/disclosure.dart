@@ -80,7 +80,9 @@ h.Component _disclosureTrigger(
       'background': _color(face.fill),
       'color': _color(face.colors.foreground),
       'border': 'none',
-      'border-radius': _px(face.radius),
+      'border-radius': face.roundTopOnly(w.expanded)
+          ? '${_px(face.radius)} ${_px(face.radius)} 0 0'
+          : _px(face.radius),
       'cursor': 'pointer',
       '--disclosure-hover': _color(face.hoverFill),
       '--disclosure-primary': _color(face.colors.primary),

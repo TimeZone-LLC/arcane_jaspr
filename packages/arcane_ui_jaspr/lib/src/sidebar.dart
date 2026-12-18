@@ -24,7 +24,9 @@ Map<String, String> _sidebarButton(SidebarButton w) {
     'font-weight': '${w.weight}',
     'line-height': '${w.line}',
     'letter-spacing': 'normal',
-    'color': _color(w.ink),
+    'color': w.mutedLabel
+        ? 'color-mix(in srgb, ${_color(face.ink)} ${SidebarButton.labelWeight * 100}%, ${_color(face.colors.mutedForeground)})'
+        : _color(w.ink),
     'opacity': w.disabled ? '.45' : '1',
     'background-color': _color(w.fill),
     'border':
@@ -41,6 +43,7 @@ Map<String, String> _sidebarButton(SidebarButton w) {
       ),
     },
     '--sidebar-hover': _color(w.selectedFill),
+    if (face.classic) '--sidebar-highlight': _color(face.high),
     '--sidebar-edge': _color(face.edge),
     '--control-rest': 'none',
     '--control-hover': 'none',
@@ -52,7 +55,7 @@ Map<String, String> _sidebarButton(SidebarButton w) {
 
 const _sidebarCss = '''
 .arcane-ui [data-sidebar-item=win95][data-sidebar-selected]:not(:focus-visible){
-  outline:1px dotted white;outline-offset:-3px
+  outline:1px dotted var(--sidebar-highlight);outline-offset:-3px
 }
 .arcane-ui [data-sidebar-item=neon][data-sidebar-selected]:not(:focus-visible){
   outline:1px solid currentColor;outline-offset:-1px
