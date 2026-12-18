@@ -38,6 +38,9 @@ void main() {
     expect(samples.last, closeTo(.025, .001));
     await advance();
     await advance();
+    // At quarter intensity the first 100 ms step takes 400 ms of active time.
+    expect(find.text('Character reveal'), findsOneWidget);
+    await advance();
     expect(find.text('Character reveal'), findsNothing);
     expect(find.bySemanticsLabel('Character reveal'), findsOneWidget);
     await press('Full intensity');
