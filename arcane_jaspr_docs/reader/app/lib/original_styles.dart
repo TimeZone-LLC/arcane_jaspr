@@ -145,6 +145,7 @@ class OriginalChrome {
     required this.number,
     required this.comment,
   });
+  double get proseWidth => _layout.proseWidth;
   double get topbarHeight => _layout.topbarHeight;
   double get sidebarWidth => _layout.sidebarWidth;
   double get articleWidth => _layout.articleWidth;
@@ -205,6 +206,7 @@ class OriginalChrome {
 }
 
 class _Layout {
+  final double proseWidth;
   final double topbarHeight;
   final double sidebarWidth;
   final double articleWidth;
@@ -263,6 +265,7 @@ class _Layout {
   final String slow;
   final String slower;
   const _Layout({
+    required this.proseWidth,
     required this.topbarHeight,
     required this.sidebarWidth,
     required this.articleWidth,
@@ -2650,7 +2653,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette25,
-      _layout10,
+      _layout11,
       topbar: 0xff0a0a0a,
       topbarInk: 0xfff7f4ec,
       sidebar: 0xff0a0a0a,
@@ -2715,7 +2718,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette27,
-      _layout10,
+      _layout11,
       topbar: 0xff18181b,
       topbarInk: 0xffffffff,
       sidebar: 0xff18181b,
@@ -2780,7 +2783,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette29,
-      _layout10,
+      _layout11,
       topbar: 0xff1d1712,
       topbarInk: 0xffffffff,
       sidebar: 0xff1d1712,
@@ -2845,7 +2848,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette31,
-      _layout10,
+      _layout11,
       topbar: 0xff12151c,
       topbarInk: 0xffffffff,
       sidebar: 0xff12151c,
@@ -2910,7 +2913,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette33,
-      _layout10,
+      _layout11,
       topbar: 0xff180a10,
       topbarInk: 0xffffffff,
       sidebar: 0xff180a10,
@@ -2975,7 +2978,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette35,
-      _layout10,
+      _layout11,
       topbar: 0xff120a1f,
       topbarInk: 0xffffffff,
       sidebar: 0xff120a1f,
@@ -3040,7 +3043,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette37,
-      _layout10,
+      _layout11,
       topbar: 0xff06140e,
       topbarInk: 0xffffffff,
       sidebar: 0xff06140e,
@@ -3105,7 +3108,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette39,
-      _layout10,
+      _layout11,
       topbar: 0xff06131d,
       topbarInk: 0xffffffff,
       sidebar: 0xff06131d,
@@ -3170,7 +3173,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette41,
-      _layout10,
+      _layout11,
       topbar: 0xff1b1007,
       topbarInk: 0xffffffff,
       sidebar: 0xff1b1007,
@@ -3235,7 +3238,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "shadcn",
       _palette43,
-      _layout10,
+      _layout11,
       topbar: 0xff061514,
       topbarInk: 0xffffffff,
       sidebar: 0xff061514,
@@ -3271,7 +3274,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neon",
       _palette44,
-      _layout11,
+      _layout12,
       topbar: 0xfff7f7f6,
       topbarInk: 0xff000000,
       sidebar: 0xfff7f7f6,
@@ -3300,7 +3303,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neon",
       _palette45,
-      _layout12,
+      _layout13,
       topbar: 0xff0b0b0b,
       topbarInk: 0xffffffff,
       sidebar: 0xff0b0b0b,
@@ -3336,7 +3339,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette48,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3365,7 +3368,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette49,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3401,7 +3404,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette50,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3430,7 +3433,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette51,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3466,7 +3469,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette52,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3495,7 +3498,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette53,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3531,7 +3534,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette54,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3560,7 +3563,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette55,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3596,7 +3599,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette56,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3625,7 +3628,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette57,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3661,7 +3664,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette58,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3690,7 +3693,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette59,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3726,7 +3729,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette60,
-      _layout13,
+      _layout14,
       topbar: 0xfff6ffe8,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3755,7 +3758,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette61,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3791,7 +3794,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette62,
-      _layout13,
+      _layout14,
       topbar: 0xfffffdf5,
       topbarInk: 0xff000000,
       sidebar: 0xffffffff,
@@ -3820,7 +3823,7 @@ final List<OriginalStyle> lexiconStyles = [
     OriginalChrome._(
       "neubrutalism",
       _palette63,
-      _layout13,
+      _layout14,
       topbar: 0xff191917,
       topbarInk: 0xfff3f0e7,
       sidebar: 0xff282824,
@@ -3850,6 +3853,7 @@ final List<OriginalStyle> lexiconStyles = [
 ];
 
 const _layout0 = _Layout(
+  proseWidth: 0,
   topbarHeight: 56,
   sidebarWidth: 280,
   articleWidth: 847.859,
@@ -3909,6 +3913,7 @@ const _layout0 = _Layout(
   slower: "300ms ease",
 );
 const _layout1 = _Layout(
+  proseWidth: 606.32,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -3968,6 +3973,7 @@ const _layout1 = _Layout(
   slower: "560ms cubic-bezier(0.22, 1, 0.36, 1)",
 );
 const _layout2 = _Layout(
+  proseWidth: 850.84,
   topbarHeight: 50,
   sidebarWidth: 240,
   articleWidth: 954,
@@ -4027,6 +4033,7 @@ const _layout2 = _Layout(
   slower: "0s",
 );
 const _layout3 = _Layout(
+  proseWidth: 909.48,
   topbarHeight: 50,
   sidebarWidth: 240,
   articleWidth: 954,
@@ -4086,6 +4093,7 @@ const _layout3 = _Layout(
   slower: "0s",
 );
 const _layout4 = _Layout(
+  proseWidth: 606.32,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4145,6 +4153,7 @@ const _layout4 = _Layout(
   slower: "300ms ease",
 );
 const _layout5 = _Layout(
+  proseWidth: 606.32,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4204,6 +4213,7 @@ const _layout5 = _Layout(
   slower: "300ms ease",
 );
 const _layout6 = _Layout(
+  proseWidth: 606.32,
   topbarHeight: 70,
   sidebarWidth: 280,
   articleWidth: 760,
@@ -4263,6 +4273,7 @@ const _layout6 = _Layout(
   slower: "300ms ease",
 );
 const _layout7 = _Layout(
+  proseWidth: 606.32,
   topbarHeight: 70,
   sidebarWidth: 280,
   articleWidth: 760,
@@ -4322,6 +4333,7 @@ const _layout7 = _Layout(
   slower: "300ms ease",
 );
 const _layout8 = _Layout(
+  proseWidth: 0,
   topbarHeight: 56,
   sidebarWidth: 280,
   articleWidth: 847.859,
@@ -4381,6 +4393,7 @@ const _layout8 = _Layout(
   slower: "300ms ease",
 );
 const _layout9 = _Layout(
+  proseWidth: 655.078,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4440,6 +4453,67 @@ const _layout9 = _Layout(
   slower: "560ms cubic-bezier(0.22, 1, 0.36, 1)",
 );
 const _layout10 = _Layout(
+  proseWidth: 520,
+  topbarHeight: 57,
+  sidebarWidth: 280,
+  articleWidth: 732.812,
+  tocWidth: 272,
+  articlePadding: 0,
+  articlePaddingTop: 0,
+  contentPadding: 56,
+  contentPaddingTop: 43.2,
+  navHeight: 36,
+  navSize: 13,
+  navRadius: 6,
+  navWeight: 400,
+  activeWeight: 500,
+  searchHeight: 36,
+  searchWidth: 400,
+  radius: 8,
+  radiusXs: 4,
+  radiusSm: 6,
+  radiusMd: 8,
+  bodySize: 16,
+  bodyLineHeight: 28,
+  bodyWeight: 400,
+  bodyFont: "serif",
+  headingFont: "serif",
+  h2Font: "serif",
+  h3Font: "serif",
+  codeFont: "serif",
+  titleSize: 30,
+  titleLineHeight: 34.5,
+  titleWeight: 700,
+  titleSpacing: 0,
+  titleUppercase: false,
+  h2Size: 24,
+  h2LineHeight: 30,
+  h2Weight: 600,
+  h2Spacing: 0,
+  h2BorderWidth: 1,
+  h3Size: 20,
+  h3LineHeight: 25,
+  h3Weight: 600,
+  h3Spacing: 0,
+  codeSize: 14,
+  codeLineHeight: 24.5,
+  codeRadius: 8,
+  codeBorderWidth: 1,
+  codePadding: 20,
+  codePaddingTop: 16,
+  heightSm: 32,
+  heightMd: 40,
+  heightLg: 48,
+  paddingX: 12,
+  controlSize: 14,
+  labelGap: 8,
+  transition: "150ms ease",
+  fast: "100ms ease",
+  slow: "200ms ease",
+  slower: "300ms ease",
+);
+const _layout11 = _Layout(
+  proseWidth: 655.078,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4498,7 +4572,8 @@ const _layout10 = _Layout(
   slow: "200ms ease",
   slower: "300ms ease",
 );
-const _layout11 = _Layout(
+const _layout12 = _Layout(
+  proseWidth: 520,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4521,11 +4596,11 @@ const _layout11 = _Layout(
   bodySize: 16,
   bodyLineHeight: 25.6,
   bodyWeight: 400,
-  bodyFont: "sans-serif",
-  headingFont: "sans-serif",
-  h2Font: "sans-serif",
-  h3Font: "sans-serif",
-  codeFont: "Courier",
+  bodyFont: "serif",
+  headingFont: "serif",
+  h2Font: "serif",
+  h3Font: "serif",
+  codeFont: "serif",
   titleSize: 30,
   titleLineHeight: 34.5,
   titleWeight: 700,
@@ -4557,7 +4632,8 @@ const _layout11 = _Layout(
   slow: "200ms ease",
   slower: "300ms ease",
 );
-const _layout12 = _Layout(
+const _layout13 = _Layout(
+  proseWidth: 655.078,
   topbarHeight: 57,
   sidebarWidth: 280,
   articleWidth: 732.812,
@@ -4616,7 +4692,8 @@ const _layout12 = _Layout(
   slow: "200ms ease",
   slower: "300ms ease",
 );
-const _layout13 = _Layout(
+const _layout14 = _Layout(
+  proseWidth: 0,
   topbarHeight: 70,
   sidebarWidth: 280,
   articleWidth: 760,

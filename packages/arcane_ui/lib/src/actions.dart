@@ -136,6 +136,7 @@ class ArcaneMenubar extends StatelessWidget {
     if (neon) {
       return Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final item in items)
             Container(
@@ -155,24 +156,33 @@ class ArcaneMenubar extends StatelessWidget {
       children: items,
     );
     if (id == null || palette == null || ascii) return group;
+    if (classic) {
+      // The command bar uses the thin raised edge, unlike the pop-up panel.
+      return Container(
+        color: Color(palette.isDark ? 0xff1c1c1c : 0xff808080),
+        padding: const EdgeInsets.only(right: 1, bottom: 1),
+        child: Container(
+          color: Color(palette.isDark ? 0xff8e8e8e : 0xffffffff),
+          padding: const EdgeInsets.only(left: 1, top: 1),
+          child: Container(color: Color(palette.card), child: group),
+        ),
+      );
+    }
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: classic ? 1 : 4,
-        vertical: classic
-            ? 1
-            : modern || brutal
-            ? 3
-            : 4,
+        horizontal: 4,
+        vertical: modern || brutal ? 3 : 4,
       ),
       decoration: BoxDecoration(
-        color: classic
-            ? Color(palette.card)
-            : modern
-            ? Color(palette.background)
-            : null,
+        color: modern ? Color(palette.background) : null,
         borderRadius: id == ButtonStyleId.shadcn ? Radius.md : Radius.none,
-        border: modern || brutal
-            ? Border.all(color: Color(palette.border), width: brutal ? 2 : 1)
+        border: brutal
+            ? Border.all(
+                color: Color(palette.isDark ? 0xff080808 : 0xff000000),
+                width: 2,
+              )
+            : modern
+            ? Border.all(color: Color(palette.border))
             : null,
       ),
       child: group,

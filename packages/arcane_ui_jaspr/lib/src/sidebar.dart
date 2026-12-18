@@ -26,7 +26,7 @@ Map<String, String> _sidebarButton(SidebarButton w) {
     'letter-spacing': 'normal',
     'color': _color(w.ink),
     'opacity': w.disabled ? '.45' : '1',
-    'background': _color(w.fill),
+    'background-color': _color(w.fill),
     'border':
         '${_px(w.border)} ${w.raised ? 'outset' : 'solid'} ${_color(w.edge)}',
     'border-radius': _px(w.radius),

@@ -122,7 +122,7 @@ class SidebarFace {
       decoration: neon
           ? BoxDecoration(
               border: Border(color: Color(edge)),
-              borderRadius: Radius.xs,
+              borderRadius: Radius.sm,
             )
           : null,
       padding: comic && !compact

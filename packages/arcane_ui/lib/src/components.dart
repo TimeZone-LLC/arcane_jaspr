@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:arcane_ui/src/art.dart' show asciiWaveform;
 
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/card_face.dart' show CardFace;
 import 'package:arcane_ui/pagination_face.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/fields.dart' show ArcaneFieldScope;
@@ -1218,28 +1219,7 @@ class ArcaneForm extends StatelessWidget {
 
 /// An inline action retains the original button's link and form handling.
 class InputGroupButton extends Button {
-  InputGroupButton._(Button button)
-    : super(
-        key: button.key,
-        id: button.id,
-        type: button.type,
-        href: button.href,
-        onNavigate: button.onNavigate,
-        label: button.label,
-        semanticLabel: button.semanticLabel,
-        icon: button.icon,
-        iconPosition: button.iconPosition,
-        onPressed: button.onPressed,
-        pressed: button.pressed,
-        preserveDefaultAction: button.preserveDefaultAction,
-        variant: button.variant,
-        size: button.size,
-        disabled: button.disabled,
-        loading: button.loading,
-        fullWidth: button.fullWidth,
-        truncate: button.truncate,
-        child: button.child,
-      );
+  InputGroupButton._(super.button) : super.from();
 
   // The original Ascii input group uses 1.65ch instead of 2.4ch.
   static const paddingX = 15.8941;

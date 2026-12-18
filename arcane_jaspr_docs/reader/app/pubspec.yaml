@@ -8,7 +8,7 @@ dependencies:
     git:
       url: https://github.com/TimeZone-LLC/arcane_lexicon.git
       path: packages/arcane_lexicon_core
-      ref: 8a90e08f98b50b7fda0e6023e7bc5cd44e560e44
+      ref: 37baba846599d9cebb26a78b85af386326c3bc96
   arcane_ui: {path: ../../../packages/arcane_ui}
   markdown: ^7.3.0
 dev_dependencies:

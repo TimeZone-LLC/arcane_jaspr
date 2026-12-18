@@ -158,9 +158,13 @@ Widget nativeAvatar(
     color: Color(style.ink),
     fontSize: style.fontSize,
     fontWeight: FontWeight.values[style.weight ~/ 100 - 1],
-    fontFamily: style.ascii ? 'ArcaneMono' : null,
+    fontFamily: style.ascii
+        ? 'ArcaneMono'
+        : style.classic || style.bold
+        ? theme.font
+        : null,
     letterSpacing: style.bold ? style.fontSize * .04 : null,
-    height: 1,
+    height: style.lineHeight,
   );
   final fallback = Padding(
     padding: EdgeInsets.all(style.ascii ? 0 : style.diameter * .10),

@@ -146,7 +146,10 @@ async function measure(roles) {
   const body = css('.prose p'), inline = css('.prose p code'), mono = getComputedStyle(code)
   const pre = css('.prose pre'), wrapper = root.querySelector('.code-block-wrapper')
   const frame = wrapper && px(getComputedStyle(wrapper).borderTopWidth) ? getComputedStyle(wrapper) : pre
+  // The Jaspr prose measure uses ch, which changes with the active face.
+  const proseWidth = css('.prose').maxWidth
   const chrome = {
+    proseWidth: proseWidth.endsWith('px') ? px(proseWidth) : 0,
     topbar: background(find('.kb-topbar')), topbarInk: argb(top.color),
     sidebar: background(find('.kb-sidebar-panel')), background: background(find('.kb-main-area')),
     articleBackground: background(find('.kb-article-panel')), border: colors.border,
@@ -212,8 +215,11 @@ function emit(jaspr, lexicon) {
     const metrics = {...chrome}
     if (metrics.codeFont === 'Fixedsys') metrics.codeFont = 'Courier New'
     if (site === 'Lexicon' && ['minimalism','shadcn','neon'].includes(id)) {
-      for (const key of ['bodyFont','headingFont','h2Font','h3Font']) metrics[key] = 'sans-serif'
-      metrics.codeFont = 'Courier'
+      // The light Neon and Shadcn pages specify a single, unavailable
+      // family. Chromium falls back to its default serif in this case.
+      const serif = !dark && id !== 'minimalism'
+      for (const key of ['bodyFont','headingFont','h2Font','h3Font']) metrics[key] = serif ? 'serif' : 'sans-serif'
+      metrics.codeFont = serif ? 'serif' : 'Courier'
     }
     const layout = intern(layouts, 'layout', '_Layout(' +
       layoutKeys.map(k => k + ': ' + literal(metrics[k])).join(',') + ',)')

@@ -39,6 +39,17 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Add session"].waitForExistence(timeout: 30))
         // A Flutter scroll can still be decelerating when XCTest reports idle.
         func press(_ button: XCUIElement) {
+            // Flutter exposes offscreen controls in the accessibility tree.
+            // Scroll to the actual target, which may move after photo selection.
+            for _ in 0..<3 {
+                if button.waitForExistence(timeout: 2) && button.isHittable { break }
+                if button.exists && !button.frame.isEmpty && button.frame.midY < app.frame.midY {
+                    app.swipeDown(velocity: .slow)
+                } else {
+                    app.swipeUp(velocity: .slow)
+                }
+            }
+            XCTAssertTrue(button.waitForExistence(timeout: 10))
             var lastFrame = CGRect.zero
             var stillSince = Date()
             let stable = NSPredicate { _, _ in
@@ -58,9 +69,7 @@ final class NavigationTests: XCTestCase {
             button.tap()
         }
         let choose = app.buttons["Choose image"]
-        if !choose.isHittable { app.swipeUp() }
         let camera = app.buttons["Take photo"]
-        XCTAssertTrue(camera.waitForExistence(timeout: 10))
         press(camera)
         let unavailable = app.staticTexts["This image source is unavailable on this device"]
         XCTAssertTrue(unavailable.waitForExistence(timeout: 10))
@@ -80,7 +89,6 @@ final class NavigationTests: XCTestCase {
         tapPickerItem(photo)
         let save = app.buttons["Save image"]
         XCTAssertTrue(save.waitForExistence(timeout: 20))
-        if !save.isHittable { app.swipeUp() }
         press(save)
         XCTAssertTrue(app.staticTexts["Image saved"].waitForExistence(timeout: 10))
         let preview = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -104,7 +112,6 @@ final class NavigationTests: XCTestCase {
         device.orientation = .portrait
         waitForRotation(landscape: false)
         XCTAssertTrue(save.waitForExistence(timeout: 10))
-        if !save.isHittable { app.swipeUp() }
         XCTAssertTrue(save.isEnabled)
         press(save)
         XCTAssertTrue(app.staticTexts["Image saved"].waitForExistence(timeout: 10))

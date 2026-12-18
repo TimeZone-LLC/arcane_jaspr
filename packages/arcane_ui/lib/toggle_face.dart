@@ -198,6 +198,10 @@ class ToggleFace extends Button {
       : active
       ? palette.accent
       : 0;
+  // Windows 95 paints an outset border on the grouped browser controls.
+  int get bevelLight => dark ? 0xffffffff : 0xffa8a8a8;
+  int get bevelDark => dark ? 0xffababab : 0xff545454;
+
   int get borderInk => plain
       ? palette.foreground
       : comic

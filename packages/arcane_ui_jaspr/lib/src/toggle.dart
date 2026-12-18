@@ -54,10 +54,14 @@ Map<String, String> _toggleFace(ToggleFace face) {
     } else ...{
       'border-radius': _px(face.corner),
       'border': face.plain
-          ? '2px outset currentColor'
+          ? '2px solid ${_color(face.bevelLight)}'
           : face.borderSize == 0
           ? 'none'
           : '${_px(face.borderSize)} solid ${_color(face.borderInk)}',
+      if (face.plain) ...{
+        'border-right-color': _color(face.bevelDark),
+        'border-bottom-color': _color(face.bevelDark),
+      },
       'background': _color(face.fill),
       'background-color': _color(face.fill),
     },
@@ -73,9 +77,6 @@ const _toggleCss = '''
 }
 .arcane-ui button[data-toggle]::before{
  content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,var(--target));transform:translateY(-50%)
-}
-.arcane-ui button[data-toggle=ascii][aria-pressed=true]:not([data-grouped]){
- text-decoration:underline;text-underline-offset:3px
 }
 .arcane-ui button[data-toggle=ascii]:hover{color:var(--accent)!important}
 .arcane-ui [role=group]>div:has(>button[data-toggle=plain][data-grouped]){

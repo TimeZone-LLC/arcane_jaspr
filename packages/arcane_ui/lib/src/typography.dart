@@ -724,10 +724,18 @@ class Text extends Widget {
         (size == null && heading
             ? theme.headingSize
             : theme.bodySize * (size?.scale ?? 1));
+    // The Win95 sheet uses window text for body paragraphs, including
+    // secondary copy. Muted labels and explicit styles keep their own ink.
+    final windowText =
+        sheet == ButtonStyleId.win95 &&
+        role == TextRole.paragraph &&
+        color == TextColor.muted;
     final base = TextStyle(
       color: Color(
-        color?.resolve(theme.colors) ??
-            (muted ? theme.colors.muted : theme.colors.ink),
+        windowText
+            ? theme.colors.ink
+            : color?.resolve(theme.colors) ??
+                  (muted ? theme.colors.muted : theme.colors.ink),
       ),
       fontSize: pixels,
       fontWeight: weight ?? (heading ? FontWeight.bold : FontWeight.normal),

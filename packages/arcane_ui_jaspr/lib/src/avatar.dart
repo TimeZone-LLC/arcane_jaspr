@@ -106,6 +106,10 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
       children: [h.Component.text(avatar.fallback)],
     );
   }
+  // A single painted edge keeps the ink and paper on the same curve.
+  // Photos and status badges still need the overlaid frame.
+  final framedInitials =
+      style.bold && badge == null && (image == null || image.isEmpty);
   final dimension = _px(style.diameter);
   final radius = _px(avatar.radius(theme));
   final target = action == null
@@ -139,8 +143,13 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
           'width': dimension,
           'height': dimension,
           'position': 'relative',
-          'display': 'grid',
-          'place-items': 'center',
+          'display': 'flex',
+          'align-items': 'center',
+          'justify-content': 'center',
+          if (framedInitials) ...{
+            'box-sizing': 'border-box',
+            'border': '${_px(style.borderWidth)} solid ${_color(style.border)}',
+          },
           'background': _color(style.fill),
           'color': _color(style.ink),
           'border-radius': radius,
@@ -151,7 +160,7 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
             'box-shadow':
                 '${_px(style.shadow)} ${_px(style.shadow)} ${_color(style.border)}',
           if (style.ascii) 'font-family': 'ArcaneMono, monospace',
-          'line-height': '1',
+          'line-height': '${style.lineHeight}',
         },
         children: [
           _el(
@@ -177,20 +186,21 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
             ],
           ),
           if (image != null && image.isNotEmpty) _AvatarPicture(image),
-          _el(
-            'span',
-            css: {
-              'position': 'absolute',
-              'inset': '0',
-              'border-radius': 'inherit',
-              if (style.classic && avatar.borderColor == null)
-                'box-shadow':
-                    'inset 1px 1px ${_color(style.highlight)}, inset -1px -1px ${_color(style.shade)}'
-              else if (style.borderWidth > 0)
-                'border':
-                    '${_px(style.borderWidth)} solid ${_color(style.border)}',
-            },
-          ),
+          if (!framedInitials)
+            _el(
+              'span',
+              css: {
+                'position': 'absolute',
+                'inset': '0',
+                'border-radius': 'inherit',
+                if (style.classic && avatar.borderColor == null)
+                  'box-shadow':
+                      'inset -1px -1px ${_color(style.shade)}, inset 1px 1px ${_color(style.highlight)}'
+                else if (style.borderWidth > 0)
+                  'border':
+                      '${_px(style.borderWidth)} solid ${_color(style.border)}',
+              },
+            ),
           if (badge != null) _avatarBadge(badge, theme, attached: true),
         ],
       ),

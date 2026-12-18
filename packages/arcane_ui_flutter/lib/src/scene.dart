@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:developer' show Timeline;
 import 'dart:io' show Platform;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -59,6 +60,12 @@ class _Scene extends State<NativeScene>
           View.of(context).display.refreshRate,
           now,
           resumed: last == null,
+          frameAgeUs:
+              Timeline.now -
+              SchedulerBinding
+                  .instance
+                  .currentSystemFrameTimeStamp
+                  .inMicroseconds,
         ),
       );
     }
@@ -120,7 +127,7 @@ class _Scene extends State<NativeScene>
 
 /// Pipeline latency can exceed one refresh interval even if build and raster
 /// both run quickly. Lower grid density before slowing the animation clock.
-class _SceneSampling extends a.AsciiSampling {
+class SceneSampling extends a.AsciiSampling {
   final _misses = ListQueue<int>();
   int _sample = 0;
   int _headroom = 0;
@@ -132,7 +139,12 @@ class _SceneSampling extends a.AsciiSampling {
   // Wake between display frames so the requested vsync lands near 30 Hz.
   // Only fall back to 20 Hz when even the smaller grid is over budget.
   // Pointer input repaints independently and never waits for this timer.
-  Duration delay(double refreshRate, Duration now, {required bool resumed}) {
+  Duration delay(
+    double refreshRate,
+    Duration now, {
+    required bool resumed,
+    required int frameAgeUs,
+  }) {
     final hz = refreshRate > 0 ? refreshRate : 60.0;
     final rate = _overload >= 3 ? 20 : 30;
     final frames = (hz / rate).round().clamp(1, 12);
@@ -148,7 +160,14 @@ class _SceneSampling extends a.AsciiSampling {
     }
     _dueUs += periodUs;
     final waitUs = _dueUs - currentUs - (vsyncUs / 2).round();
-    return Duration(microseconds: waitUs.clamp(periodUs ~/ 2, periodUs));
+    // The ticker is stamped at vsync, but Timer starts when Dart actually
+    // receives the callback. A 12 ms dispatch delay plus a 25 ms sleep would
+    // miss the intended 33 ms frame. Use the engine's monotonic clock here,
+    // ignoring unrelated epochs (synthetic frames) and suspend-sized gaps.
+    final age = frameAgeUs > 0 && frameAgeUs < 1000000 ? frameAgeUs : 0;
+    final sleep = waitUs.clamp(periodUs ~/ 2, periodUs) - age;
+    // A zero delay keeps the existing ticker alive for the next vsync.
+    return sleep > 0 ? Duration(microseconds: sleep) : Duration.zero;
   }
 
   double get scale => compact ? 1.75 : (_lighter ? 1.5 : 1);
@@ -195,7 +214,7 @@ class _SceneSampling extends a.AsciiSampling {
 class _GlyphCache {
   a.AsciiGrid? grid;
   a.AsciiTransition transition = a.AsciiTransition();
-  final sampling = _SceneSampling();
+  final sampling = SceneSampling();
   double deltaMs = 0;
   final _tiles = <int, int>{};
   static const _stride = 32;
@@ -237,7 +256,9 @@ class _GlyphCache {
   )..layout();
   static const _style = TextStyle(
     fontSize: 12,
-    fontFamily: 'monospace',
+    // The scene face gives Braille, blocks and spaces the same advance.
+    fontFamily: 'ArcaneMono',
+    fontFamilyFallback: ['Hack', 'SFMono-Regular', 'Consolas', 'monospace'],
     height: 1,
     color: Colors.white,
   );

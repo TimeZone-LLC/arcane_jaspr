@@ -455,7 +455,9 @@ class _MenuState extends h.State<_Menu> {
             location: destination,
             attributes: {
               ...attributes,
-              if (menu.inMenubar) 'data-menubar-trigger': '',
+              if (menu.inMenubar)
+                'data-menubar-trigger':
+                    component.theme.controls?.buttonStyle?.name ?? '',
             },
             events: events,
           ),
@@ -512,8 +514,16 @@ class _MenuState extends h.State<_Menu> {
   }
 }
 
+const _menubarCss = '''
+.arcane-ui button[data-menubar-trigger=win95]::first-letter{text-decoration:underline}
+''';
+
 Map<String, String> _menuTriggerStyle(MenuFace f) => {
-  'display': f.neon && !f.nav ? 'inline-block' : 'flex',
+  'display': f.neon && !f.nav
+      ? 'inline-block'
+      : f.classic && !f.nav
+      ? 'block'
+      : 'flex',
   'align-items': 'center',
   'justify-content': 'center',
   'font-family': _family(f.font),
@@ -535,7 +545,9 @@ Map<String, String> _menuTriggerStyle(MenuFace f) => {
       : 'var(--ink)',
   'border': f.neon && !f.nav ? 'revert' : '${_px(f.edge)} solid transparent',
   'border-radius': f.neon && !f.nav ? 'revert' : _px(f.radius),
-  'padding': '0 ${_px(f.padding)}',
+  'padding': f.classic && !f.nav
+      ? '3px ${_px(f.padding)}'
+      : '0 ${_px(f.padding)}',
   'gap': '4px',
   'min-height': _px(f.height),
   'min-width': '0',

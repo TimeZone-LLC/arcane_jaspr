@@ -505,8 +505,9 @@ VoidCallback animate(
   var transition = AsciiTransition();
   AsciiGrid? grid;
   final canvas = web.HTMLCanvasElement();
-  final measure = canvas.context2D..font = '12px monospace';
-  final cell = measure.measureText('M').width;
+  final measure = canvas.context2D
+    ..font = '12px ${web.window.getComputedStyle(node).fontFamily}';
+  var cell = measure.measureText('M').width;
   void draw(num time) {
     frame = null;
     if (disposed || !visible || web.document.hidden) return;
@@ -607,6 +608,16 @@ VoidCallback animate(
     }
   }
 
+  // A font swap can change the column count without resizing the scene.
+  unawaited(
+    web.document.fonts.ready.toDart.then((_) {
+      if (disposed) return;
+      final width = measure.measureText('M').width;
+      if (width == cell) return;
+      cell = width;
+      wake();
+    }),
+  );
   final observe = _watchArea(node, (value) {
     visible = value;
     if (!visible) {
@@ -1092,4 +1103,5 @@ void syncTableCheckbox(h.BuildContext context, bool? value) {
     input.indeterminate = value == null;
   }
 }
+
 void reveal(h.BuildContext context) => _element(context)?.scrollIntoView();

@@ -34,6 +34,33 @@ final _lexiconGroups = [
 ];
 List<_Group> _groups(bool lexicon) => lexicon ? _lexiconGroups : _jasprGroups;
 
+// The offline book carries the same icon names as the Lexicon sidebar.
+// Unknown names use Lexicon's file glyph. Pages without an icon stay plain.
+const _pageIcons = <String, IconData>{
+  'book': ArcaneIcon.book,
+  'code': ArcaneIcon.code,
+  'compass': ArcaneIcon.compass,
+  'component': ArcaneIcon.blocks,
+  'download': ArcaneIcon.download,
+  'file-text': ArcaneIcon.fileText,
+  'film': ArcaneIcon.film,
+  'folder': ArcaneIcon.folder,
+  'globe': ArcaneIcon.globe,
+  'info': ArcaneIcon.info,
+  'layers': ArcaneIcon.layers,
+  'link': ArcaneIcon.link,
+  'play': ArcaneIcon.play,
+  'search': ArcaneIcon.search,
+  'settings': ArcaneIcon.settings,
+  'sliders': ArcaneIcon.slidersHorizontal,
+  'table': ArcaneIcon.table,
+  'tags': ArcaneIcon.tags,
+  'terminal': ArcaneIcon.terminal,
+  'type': ArcaneIcon.typeIcon,
+  'wrench': ArcaneIcon.wrench,
+  'zap': ArcaneIcon.zap,
+};
+
 extension _Navigation on _Layout {
   // Win95 tree controls are square outlines, independent of fallback fonts.
   Widget _treeExpander(bool open) => Container(
@@ -64,6 +91,18 @@ extension _Navigation on _Layout {
     ),
   );
 
+  // Shadcn mixes its border with transparency, including in dark palettes
+  // where the border itself is already translucent.
+  Color _navigationLine({bool contents = false}) {
+    final ink = Color(css.border);
+    final factor = switch (css.id) {
+      'shadcn' => contents ? (night ? .46 : .38) : (night ? .64 : .52),
+      'minimalism' when contents => .45,
+      _ => 1.0,
+    };
+    return ink.withAlpha((ink.alpha * factor).round());
+  }
+
   Widget navItem(
     String label,
     VoidCallback tap, {
@@ -72,17 +111,19 @@ extension _Navigation on _Layout {
     bool heading = false,
     bool nested = false,
     String? id,
+    String? pageIcon,
     bool last = false,
   }) {
     final pages = heading && label == 'Pages';
     final open = !state.collapsed.contains(label);
+    final groupFill = standard && heading && !pages && open;
     final color = active
         ? css.activeInk
+        : groupFill
+        ? css.tokens.foreground
         : heading && ascii
         ? accent
         : css.navInk;
-    final groupFill =
-        heading && !pages && !ascii && !brutal && !classic && !neon && open;
     final name = heading && !ascii && !nested && !pages
         ? label.toUpperCase()
         : label;
@@ -101,12 +142,20 @@ extension _Navigation on _Layout {
         : pages
         ? 8
         : 10;
+    final withIcon = !ascii && pageIcon != null;
+    final topAligned = withIcon && standard && !neon;
     final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: topAligned
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       spacing: ascii
           ? 6
           : classic
           ? 4
+          : withIcon && neon
+          ? 3.5
+          : withIcon && brutal
+          ? 9.6
           : 8,
       children: [
         if (ascii)
@@ -131,7 +180,15 @@ extension _Navigation on _Layout {
         else if (pages)
           icon(ArcaneIcon.fileText, ink: color)
         else if (menu && active)
-          icon(ArcaneIcon.check, ink: color),
+          icon(ArcaneIcon.check, ink: color)
+        else if (withIcon)
+          Padding(
+            padding: EdgeInsets.only(top: topAligned ? 2 : 0),
+            child: icon(
+              _pageIcons[pageIcon.trim().toLowerCase()] ?? ArcaneIcon.fileText,
+              ink: color,
+            ),
+          ),
         Expanded(
           child: text(
             pages && !classic && !ascii ? 'PAGES' : name,
@@ -159,6 +216,8 @@ extension _Navigation on _Layout {
                 ? css.activeWeight
                 : pages && classic
                 ? 700
+                : heading && !pages && standard
+                ? 500
                 : heading && !classic
                 ? brutal
                       ? 900
@@ -190,7 +249,10 @@ extension _Navigation on _Layout {
         : neon
         ? (nested ? 27.2 : 35.2)
         : 36.0;
-    final border = active && neon || groupFill;
+    final border = standard && (active || groupFill);
+    final edge = neon && active && !lexicon
+        ? Color(css.activeInk)
+        : _navigationLine();
     final margin = brutal
         ? EdgeInsets.zero
         : EdgeInsets.fromLTRB(
@@ -234,9 +296,7 @@ extension _Navigation on _Layout {
             : css.navRadius > 0
             ? Radius.xs
             : Radius.none,
-        border: border
-            ? Border(color: Color(active ? css.activeInk : css.border))
-            : null,
+        border: border ? Border(color: edge) : null,
       ),
       child: row,
     );
@@ -329,6 +389,7 @@ extension _Navigation on _Layout {
       nested: nested,
       last: last,
       id: entry.id,
+      pageIcon: entry.icon,
     );
   }
 
@@ -657,6 +718,8 @@ extension _Navigation on _Layout {
           ? 15.0
           : brutal
           ? 13.12
+          : standard && !lexicon
+          ? 14.0
           : 13.0;
       final leading = classic
           ? 17 / 15
@@ -664,7 +727,7 @@ extension _Navigation on _Layout {
           ? 1.25
           : ascii
           ? 1.45
-          : 1.4;
+          : 1.3;
       final double x = classic
           ? 6
           : brutal
@@ -679,7 +742,7 @@ extension _Navigation on _Layout {
           : inline
           ? 11
           : 8;
-      return click(
+      final link = click(
         title,
         Padding(
           padding: EdgeInsets.fromLTRB(x, y, standard ? 12 : x, y),
@@ -709,6 +772,29 @@ extension _Navigation on _Layout {
           ),
         ),
         () => state.selectHeading(title),
+      );
+      if (!standard || inline) return link;
+      final ink = _navigationLine(contents: true);
+      final middle = y + size * leading / 2;
+      return Stack(
+        children: [
+          link,
+          Positioned(
+            left: 8,
+            top: 0,
+            bottom: index == titles.length - 1 ? null : 0,
+            height: index == titles.length - 1 ? middle : null,
+            width: 1,
+            child: Container(color: ink),
+          ),
+          Positioned(
+            left: 8,
+            top: middle,
+            height: 1,
+            width: 6,
+            child: Container(color: ink),
+          ),
+        ],
       );
     }
 
@@ -805,9 +891,9 @@ extension _Navigation on _Layout {
         ? double.infinity
         : lexicon
         ? 1088.0
-        : classic
-        ? 850.83
-        : 606.3125;
+        : css.proseWidth > 0
+        ? css.proseWidth
+        : double.infinity;
     final article = ArcaneScrollArea(
       key: Key(home || page.id == 'lexicon' ? '${page.id}/${css.id}' : page.id),
       height: height,

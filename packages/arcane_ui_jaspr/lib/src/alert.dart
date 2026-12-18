@@ -20,6 +20,7 @@ h.Component _themedAlert(
       'padding': '${_px(f.y)} ${_px(f.x)}',
       'color': _color(f.bodyInk),
       'background': _color(f.fill),
+      if (f.ascii) '--alert-tone': _color(f.tone),
       'font-family': '"${f.font}", ${f.ascii ? "monospace" : "sans-serif"}',
       'font-size': '${f.bodySize / 16}rem',
       'font-weight': f.brutal ? '500' : '400',
@@ -34,17 +35,7 @@ h.Component _themedAlert(
             'inset -1px -1px black, inset 1px 1px ${_color(f.high)}, inset -2px -2px ${_color(f.low)}, inset 2px 2px ${_color(f.middle)}',
     },
     children: [
-      if (f.ascii)
-        _el(
-          'span',
-          attrs: {'aria-hidden': 'true'},
-          css: {
-            'position': 'absolute',
-            'inset': '7.5px 5px',
-            'pointer-events': 'none',
-            'border': '1px solid ${_color(f.tone)}',
-          },
-        ),
+      if (f.ascii) _frameEdges(),
       _el(
         'div',
         attrs: {

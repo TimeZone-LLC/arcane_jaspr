@@ -872,6 +872,31 @@ class Button extends Widget {
     this.truncate = false,
     super.key,
   });
+
+  /// Preserve all callbacks and semantics when adapting an existing button.
+  Button.from(Button button)
+    : this(
+        key: button.key,
+        id: button.id,
+        type: button.type,
+        href: button.href,
+        onNavigate: button.onNavigate,
+        label: button.label,
+        semanticLabel: button.semanticLabel,
+        icon: button.icon,
+        iconPosition: button.iconPosition,
+        onPressed: button.onPressed,
+        pressed: button.pressed,
+        preserveDefaultAction: button.preserveDefaultAction,
+        variant: button.variant,
+        size: button.size,
+        disabled: button.disabled,
+        loading: button.loading,
+        fullWidth: button.fullWidth,
+        truncate: button.truncate,
+        child: button.child,
+      );
+
   const Button.primary({
     this.label,
     this.icon,

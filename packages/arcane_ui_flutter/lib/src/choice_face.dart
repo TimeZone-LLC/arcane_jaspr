@@ -38,6 +38,7 @@ class ChoiceFace {
   bool get shadcn => style == a.ButtonStyleId.shadcn;
   bool get radio => kind == ChoiceKind.radio;
   bool get toggle => kind == ChoiceKind.toggle;
+  bool get inkCheckbox => kind == ChoiceKind.checkbox && (comic || brutal);
 
   double metric(double sm, double md, double lg) => switch (size) {
     a.ComponentSize.sm => sm,
@@ -59,6 +60,7 @@ class ChoiceFace {
   }
 
   // Material uses a 40px compact checkbox/radio and a 60px switch.
+  double get indicatorHeight => _width;
   double get slot => math.max(toggle ? 60 : 40, _width);
   double get gap {
     final base = switch (style) {
@@ -133,9 +135,13 @@ class ChoiceFace {
         : FontWeight.w500,
     height: _lineHeight(description),
     letterSpacing: 0,
-    color: Color(
-      enabled && !description ? palette.foreground : palette.mutedForeground,
-    ),
+    color: inkCheckbox
+        ? Color(palette.foreground).withValues(alpha: enabled ? 1 : .5)
+        : Color(
+            enabled && !description
+                ? palette.foreground
+                : palette.mutedForeground,
+          ),
   );
 
   Widget decorate(
@@ -144,6 +150,7 @@ class ChoiceFace {
     required bool enabled,
     bool trailing = false,
     bool compact = false,
+    bool hasDescription = false,
     double inset = 0,
   }) {
     final mark = ExcludeSemantics(
@@ -183,8 +190,8 @@ class ChoiceFace {
         PositionedDirectional(
           start: trailing ? null : inset,
           end: trailing ? inset : null,
-          top: 0,
-          bottom: 0,
+          top: inkCheckbox && hasDescription ? 8 : 0,
+          bottom: inkCheckbox && hasDescription ? null : 0,
           width: slot,
           child: Align(
             alignment: toggle
@@ -286,29 +293,40 @@ class ChoiceFace {
         border: classic ? null : Border.all(width: side, color: outline),
         boxShadow: _shadows,
       ),
-      child: CustomPaint(
-        size: Size.square(_width),
-        painter: _ChoicePaint(
-          classic: classic,
-          radio: radio,
-          selected: selected && !(radio && neon),
-          ink: !radio
-              ? check
-              : brutal
-              ? Colors.black
-              : comic || classic
-              ? ink
-              : color,
-          dark: palette.isDark,
-          square: brutal,
-          field: fill,
-          dotSize: classic
-              ? 4
-              : (brutal || comic)
-              ? 10
-              : _width / 2,
-        ),
-      ),
+      child: inkCheckbox && selected
+          ? Text(
+              '✓',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: metric(13, 15, 17),
+                color: check,
+                height: 1,
+                fontWeight: FontWeight.w900,
+              ),
+            )
+          : CustomPaint(
+              size: Size.square(_width),
+              painter: _ChoicePaint(
+                classic: classic,
+                radio: radio,
+                selected: selected && !(radio && neon),
+                ink: !radio
+                    ? check
+                    : brutal
+                    ? Colors.black
+                    : comic || classic
+                    ? ink
+                    : color,
+                dark: palette.isDark,
+                square: brutal,
+                field: fill,
+                dotSize: classic
+                    ? 4
+                    : (brutal || comic)
+                    ? 10
+                    : _width / 2,
+              ),
+            ),
     );
   }
 

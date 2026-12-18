@@ -74,6 +74,14 @@ async function main() {
         const scene = article.locator('pre[data-scene^=nebula]').first()
         await scene.waitFor()
         await scene.scrollIntoViewIfNeeded()
+        const widths = await scene.evaluate(async el => {
+          const style = getComputedStyle(el)
+          const ctx = document.createElement('canvas').getContext('2d')
+          ctx.font = style.fontSize+' '+style.fontFamily
+          await document.fonts.load(ctx.font,'M⠁⣿█✦')
+          return Array.from(' M⠁⣿█✦', glyph=>ctx.measureText(glyph).width)
+        })
+        assert.ok(widths[0]>0 && widths.every(w=>w===widths[0]),'Scene glyph advances: '+widths)
         await article.locator('pre[data-scene^=nebula][data-animating]').waitFor()
         const frame = await scene.textContent()
         await page.waitForFunction(frame => document.querySelector('pre[data-scene^=nebula]').textContent !== frame,frame)

@@ -130,7 +130,13 @@ class ButtonPanel extends StatelessWidget {
   }
 }
 
+class _ToolbarCommand extends Button {
+  _ToolbarCommand(super.button) : super.from();
+}
+
 class ArcaneToolbar extends StatelessWidget {
+  static bool isCommand(Button action) => action is _ToolbarCommand;
+
   final List<Widget> children;
   final MainAxisAlignment mainAxisAlignment;
   final CrossAxisAlignment crossAxisAlignment;
@@ -160,7 +166,15 @@ class ArcaneToolbar extends StatelessWidget {
         CrossAxisAlignment.end => WrapCrossAlignment.end,
         _ => WrapCrossAlignment.center,
       },
-      children: children,
+      children: context.theme.controls?.buttonStyle == ButtonStyleId.win95
+          ? [
+              for (final child in children)
+                if (child is Button && child.runtimeType == Button)
+                  _ToolbarCommand(child)
+                else
+                  child,
+            ]
+          : children,
     ),
   );
 }
@@ -193,7 +207,9 @@ Widget _actionSurface(
     padding: padding ?? inset,
     constraints: classic && !panel ? const BoxConstraints(minHeight: 48) : null,
     decoration: BoxDecoration(
-      color: brutal || !panel && (outline || id == ButtonStyleId.ascii)
+      color: classic && !panel
+          ? Color(p.background)
+          : brutal || !panel && (outline || id == ButtonStyleId.ascii)
           ? Color(p.card)
           : null,
       border: outline ? Border.all(color: edge, width: brutal ? 3 : 1) : null,

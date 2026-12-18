@@ -39,11 +39,16 @@ async function exercise(id, sample, name) {
   } else if (id === 'progress') {
     const bars = sample.getByRole('progressbar')
     assert.equal(await bars.count(),2,name)
-    const before = await bars.first().getAttribute('aria-valuenow')
-    await sample.getByRole('button').first().click()
-    const after = await bars.first().getAttribute('aria-valuenow')
-    assert.notEqual(after,before,name)
-    assert.equal(await bars.last().getAttribute('aria-valuenow'),after,name)
+    // Changing styles preserves the reader's control state. Finish the cycle
+    // so each screenshot starts at the original 40 percent.
+    const button = sample.getByRole('button').first()
+    assert.equal(await bars.first().getAttribute('aria-valuenow'),'40',name)
+    for (const amount of [60,80,100,0,20,40]) {
+      await button.click()
+      for (const bar of [bars.first(),bars.last()]) {
+        assert.equal(await bar.getAttribute('aria-valuenow'),String(amount),name)
+      }
+    }
   } else if (id === 'resizable') {
     const handle = sample.getByRole('separator')
     const before = Number(await handle.getAttribute('aria-valuenow'))
@@ -121,12 +126,32 @@ async function run() {
         })))
         const name = [id,theme,colorScheme].join('-')
         const pair = [reference,sample]
-        if (id === 'typography') {
-          const [sourceType,readerType] = await Promise.all(pair.map(el=>el.evaluate(n=>
+        if (id === 'button-group' && theme === 'win95') {
+          const [sourceRows,readerRows] = await Promise.all(pair.map(el=>el.evaluate(n=>
+            Array.from(n.querySelectorAll('button'),btn=>btn.offsetHeight))))
+          assert.equal(sourceRows.length,6,name)
+          assert.deepEqual(readerRows,sourceRows,name+' group, toolbar and panel')
+        }
+        if (id === 'chart' && ['neucomic','neubrutalism','shadcn'].includes(theme)) {
+          const [sourceFrame,readerFrame] = await Promise.all(pair.map(el=>el.evaluate(n=>{
+            const frame = n.tagName === 'SECTION' ? n.firstElementChild : n
+            const style = getComputedStyle(frame)
+            return [style.border,style.boxShadow]
+          })))
+          assert.deepEqual(readerFrame,sourceFrame,name+' frame')
+        }
+        if (id === 'sidebar' && ['neon','win95'].includes(theme)) {
+          const [sourceButtons,readerButtons] = await Promise.all(pair.map(el=>el.evaluate(n=>
+            Array.from(n.querySelectorAll('button'),btn=>getComputedStyle(btn).backgroundColor))))
+          assert.equal(sourceButtons.length,3,name)
+          assert.deepEqual(readerButtons,sourceButtons,name+' backgrounds')
+        }
+        if (id === 'typography' || id === 'spinner') {
+          const [sourceType,readerType] = await Promise.all(pair.map(el=>el.evaluate((n,theme)=>
             Array.from(n.querySelectorAll('h3,p'),x=>{
               const s=getComputedStyle(x)
-              return [x.textContent,s.fontFamily.split(',')[0].replaceAll('"',''),s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]
-            }))))
+              return [x.textContent,s.fontFamily.split(',')[0].replaceAll('"',''),s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing,theme === 'win95' ? s.color : null]
+            }),theme)))
           assert.deepEqual(readerType,sourceType,name+' type')
         }
         const [expected,actual] = await Promise.all(pair.map(el=>el.evaluate(n=>[n.offsetWidth,n.offsetHeight])))

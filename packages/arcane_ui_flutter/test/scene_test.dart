@@ -3,7 +3,8 @@ import 'dart:ui' show FrameTiming, ImageByteFormat;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
-import 'package:arcane_ui_flutter/src/scene.dart' show NativeScene;
+import 'package:arcane_ui_flutter/src/scene.dart'
+    show NativeScene, SceneSampling;
 import 'package:flutter/material.dart' as f;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -332,6 +333,52 @@ void main() {
     await tester.pumpWidget(const f.SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
     expect(samples, [0, .1, .2]);
+  });
+
+  test('late ticker dispatch does not add a refresh to compact scenes', () {
+    // Model vsync, callback dispatch and the timer's millisecond precision.
+    // At 60/120 Hz a compact scene should stay on its target cadence even
+    // when Dart receives every callback more than half a refresh late.
+    for (final hz in [60, 120]) {
+      for (final overloaded in [false, true]) {
+        final sampling = SceneSampling();
+        for (int i = 0; i < (overloaded ? 9 : 5); i++) {
+          sampling.observe(
+            FrameTiming(
+              vsyncStart: 0,
+              buildStart: 0,
+              buildFinish: 1000,
+              rasterStart: 1000,
+              rasterFinish: 51000,
+              rasterFinishWallTime: 51000,
+            ),
+          );
+        }
+        final frames = hz ~/ (overloaded ? 20 : 30);
+        final refresh = 1000000 / hz;
+        final age = (refresh * .75).round();
+        for (var i = 0; i < 60; i++) {
+          final at = Duration(microseconds: (i * frames * refresh).round());
+          final delay = sampling.delay(
+            hz.toDouble(),
+            at,
+            resumed: i == 0,
+            frameAgeUs: age,
+          );
+          final wake = age + delay.inMilliseconds * 1000;
+          expect((wake / refresh).ceil(), frames);
+        }
+        Duration resume(int age) => sampling.delay(
+          hz.toDouble(),
+          Duration.zero,
+          resumed: true,
+          frameAgeUs: age,
+        );
+        expect(resume(80000), Duration.zero);
+        expect(resume(-1000), resume(0));
+        expect(resume(100000000), resume(0));
+      }
+    }
   });
 
   testWidgets('a late compact frame keeps phase without a catch-up burst', (

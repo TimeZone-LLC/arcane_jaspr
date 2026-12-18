@@ -95,6 +95,8 @@ const _winSvg =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E";
 const _choice = '.arcane-ui .check input[data-choice]';
 const _check = '$_choice[type=checkbox]:not([role=switch])';
+const _inkCheck =
+    '[type=checkbox]:not([role=switch]):is([data-choice=neucomic],[data-choice=neubrutalism])';
 const _radio = '$_choice[type=radio]';
 const _switch = '$_choice[role=switch]';
 const _choiceCss =
@@ -131,7 +133,8 @@ const _choiceCss =
 }
 .arcane-ui .check:has(>input[data-choice=neubrutalism][type=radio]){line-height:1.7}
 .arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=radio]) small{margin-top:3.2px;line-height:1.35}
-.arcane-ui .check:has(>input:is([data-choice=neucomic],[data-choice=neubrutalism])[type=checkbox]) small{line-height:1.4}
+.arcane-ui .check:has(>input$_inkCheck){align-items:flex-start}
+.arcane-ui .check:has(>input$_inkCheck) small{line-height:1.4;color:inherit!important}
 .arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])),
 .arcane-ui .check:has(>input[data-choice=minimalism][type=radio]){line-height:1}
 .arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])) small,
@@ -142,6 +145,8 @@ const _choiceCss =
 $_check[data-choice=neon]{margin-top:1px}
 .arcane-ui .check:has(>input[data-choice][role=switch]:disabled:not([data-choice=ascii],[data-choice=neon])){color:var(--muted)}
 $_choice:disabled{opacity:.5}
+.arcane-ui .check:has(>input$_inkCheck:disabled){color:inherit;opacity:.5}
+$_choice$_inkCheck:disabled{opacity:1}
 $_choice:is([data-choice=ascii],[data-choice=win95]):disabled{opacity:1}
 $_radio[data-choice=win95]{margin-top:3px}
 $_radio[data-choice=neon]{margin-top:1px}
@@ -163,6 +168,10 @@ $_choice:focus-visible{outline-offset:3px}
   $_check:not([data-choice=ascii]):checked::after,$_switch:is([data-choice=win95],[data-choice=neucomic]):checked::after{
     content:"";position:absolute;width:calc(var(--choice-size)*.3);height:calc(var(--choice-size)*.54);
     border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-12%) rotate(45deg)
+  }
+  $_choice$_inkCheck:checked::after{
+    content:"✓" / "";position:static;width:auto;height:auto;border:0;transform:none;
+    font:900 calc(var(--choice-size)*.5 + 3px)/1 Akzidenz-GroteskPro,sans-serif
   }
   $_radio{border-radius:50%}
   $_radio:not([data-choice=ascii]):checked::after{

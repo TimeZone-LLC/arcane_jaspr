@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/alert_face.dart';
+import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:flutter/material.dart';
 
 Widget _mark(AlertFace f, Widget Function(a.Widget) render) {
@@ -147,24 +148,16 @@ Widget themedAlert(
       ],
     ),
     child: f.ascii
-        ? Stack(
-            fit: StackFit.passthrough,
-            children: [
-              panel,
-              Positioned.fill(
-                left: 5,
-                right: 5,
-                top: 7.5,
-                bottom: 7.5,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Color(f.tone)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+        ? CustomPaint(
+            foregroundPainter: TerminalFrame(
+              f.font,
+              Color(f.tone),
+              false,
+              false,
+              false,
+              square: true,
+            ),
+            child: panel,
           )
         : panel,
   );

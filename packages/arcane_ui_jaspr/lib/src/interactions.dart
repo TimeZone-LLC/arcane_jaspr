@@ -204,10 +204,16 @@ $_enabled[data-button-style]:is(:active,[data-arcane-held]){
   background-color:var(--button-hover-fill)!important;
   border-color:var(--button-hover-edge)!important
 }
+@media (pointer:coarse),(max-width:600px){
+  .arcane-ui{--win95-command-height:44px}
+}
 .arcane-ui [data-ascii-frame]{
   --tl:"+";--tr:"+";--bl:"+";--br:"+";--across:"${'┄' * 160}";--down:"${'│' * 24}";
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
   font:400 16px/1 ArcaneMono,monospace;direction:ltr;text-align:left;white-space:pre
+}
+.arcane-ui [data-alert]>[data-ascii-frame]{
+  --tl:"┌";--tr:"┐";--bl:"└";--br:"┘";--across:"${'─' * 160}";color:var(--alert-tone)
 }
 .arcane-ui [data-arcane-control=outline]>[data-ascii-frame]{
   --tl:"╭";--tr:"╮";--bl:"╰";--br:"╯";--across:"${'─' * 160}";color:var(--ascii-secondary)

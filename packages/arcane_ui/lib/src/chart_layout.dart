@@ -16,12 +16,10 @@ Widget _chartLayout(
   final high = values.fold<double>(0, math.max);
   final peak = math.max(-low, high);
   final ink = Color(palette.foreground);
-  final ascii = style == ButtonStyleId.ascii;
-  final classic = style == ButtonStyleId.win95;
-  final neon = style == ButtonStyleId.neon;
-  final comic = style == ButtonStyleId.neucomic;
-  final brutal = style == ButtonStyleId.neubrutalism;
-  final bold = comic || brutal;
+  final face = CardFace(style, palette);
+  final ascii = face.ascii, classic = face.classic, neon = face.neon;
+  final comic = face.comic, brutal = face.brutal, bold = face.bold;
+  final outline = Color(face.edge);
   final leading = comic
       ? 1.5
       : brutal
@@ -102,10 +100,7 @@ Widget _chartLayout(
           child: Container(
             decoration: bold
                 ? BoxDecoration(
-                    border: Border.all(
-                      color: Color(palette.border),
-                      width: comic ? 1 : 2,
-                    ),
+                    border: Border.all(color: outline, width: comic ? 1 : 2),
                   )
                 : null,
             child: ProgressBar(
@@ -215,7 +210,7 @@ Widget _chartLayout(
       dark ? 0xff8e8e8e : 0xffffffff,
     );
   }
-  final outline = Color(palette.border);
+  final shadow = palette.isDark ? 2.0 : 3.0;
   return Container(
     padding: EdgeInsets.all(
       neon
@@ -237,9 +232,9 @@ Widget _chartLayout(
                   : 1,
             ),
       borderRadius: style == ButtonStyleId.shadcn ? Radius.md : Radius.none,
-      boxShadow: bold
-          ? [BoxShadow(color: outline, offsetX: 5, offsetY: 5)]
-          : null,
+      boxShadow: brutal
+          ? [BoxShadow(color: outline, offsetX: shadow, offsetY: shadow)]
+          : face.shadows,
     ),
     child: content,
   );

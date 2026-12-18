@@ -10,8 +10,20 @@ Widget styledToggle(
   VoidCallback? press,
 ) {
   final classic = face.classic;
-  final light = Color(face.dark ? 0xff8e8e8e : 0xffffffff);
-  final shade = Color(face.dark ? 0xff1c1c1c : 0xff808080);
+  final light = Color(
+    face.plain
+        ? face.bevelLight
+        : face.dark
+        ? 0xff8e8e8e
+        : 0xffffffff,
+  );
+  final shade = Color(
+    face.plain
+        ? face.bevelDark
+        : face.dark
+        ? 0xff1c1c1c
+        : 0xff808080,
+  );
   final label = face.label;
   final ink = Color(face.ink);
   return TextButton(
@@ -37,9 +49,6 @@ Widget styledToggle(
         height: face.line,
         letterSpacing: face.tracking,
         fontWeight: FontWeight.values[face.weight ~/ 100 - 1],
-        decoration: face.ascii && !face.grouped && face.active
-            ? TextDecoration.underline
-            : null,
       ),
       foregroundBuilder: (context, states, child) {
         if (!states.contains(WidgetState.focused)) return child!;

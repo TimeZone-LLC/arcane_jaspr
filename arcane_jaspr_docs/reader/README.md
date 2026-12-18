@@ -91,11 +91,15 @@ for control in button selection choice field grid component; do
 done
 node lettering.cjs
 node lettering.cjs --dark
+node palette_styles.cjs
+node palette_styles.cjs --dark
 ```
+
+The palette test switches through the 33 Jaspr and 21 Lexicon variants. It compares the introduction and installation pages against their original renders, including the fonts Chromium used, heading geometry, text and background colors, and the installation icon.
 
 The lettering test compares the eight rows and five colors of the ASCII heading with the original at 1440, 375 and 320 pixels. It checks the font and rendered dimensions in each layout.
 
-The component comparison measures 56 examples in each of the seven Jaspr themes. It flags differences greater than one CSS pixel in width or height. It also tests typography, splitter, tab and menu keyboard controls, disclosure state, pagination, grouped search, progress and slider interaction. Set `ARCANE_COMPONENT_CAPTURES` to save paired screenshots for reviewing colors, type and artwork.
+The component comparison measures 56 examples in each of the seven Jaspr themes. It flags differences greater than one CSS pixel in width or height. It also checks typography, sidebar backgrounds, chart frames, splitter, tab and menu keyboard controls, disclosure state, pagination, grouped search, progress and slider interaction. Set `ARCANE_COMPONENT_CAPTURES` to save paired screenshots for reviewing colors, type and artwork.
 
 The grid comparison checks both tables, avatar groups and calendars. It compares example bounds, cell text, type and padding, then exercises the date selection and month controls. Set `ARCANE_GRID_CAPTURES` to a directory to save matched screenshots of each original and reader sample.
 

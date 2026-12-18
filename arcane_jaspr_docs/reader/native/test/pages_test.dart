@@ -8,8 +8,13 @@ import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final theme in {for (final s in originalStyles) s.id: s.theme}.values) {
+  final families = {
+    for (final s in [...originalStyles, ...lexiconStyles]) (s.site, s.id): s,
+  };
+  for (final style in families.values) {
+    final theme = style.theme;
     for (final page in book.pages) {
+      if (style.site == 'Lexicon' && !page.id.startsWith('lexicon')) continue;
       testWidgets('${theme.name} compact layout for ${page.id}', (
         tester,
       ) async {

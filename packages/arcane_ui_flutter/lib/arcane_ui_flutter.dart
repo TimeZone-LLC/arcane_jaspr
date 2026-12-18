@@ -1917,7 +1917,15 @@ h.Widget _primitive(
                   ? null
                   : h.ListTileTitleAlignment.center,
               value: w.value,
-              title: title,
+              title:
+                  title != null && face?.inkCheckbox == true && subtitle == null
+                  ? h.ConstrainedBox(
+                      constraints: h.BoxConstraints(
+                        minHeight: face!.indicatorHeight,
+                      ),
+                      child: title,
+                    )
+                  : title,
               subtitle: subtitle,
               dense: dense,
               activeColor: face == null ? active : h.Colors.transparent,
@@ -1941,6 +1949,7 @@ h.Widget _primitive(
                 selected: w.value,
                 enabled: change != null,
                 compact: compact,
+                hasDescription: subtitle != null,
                 trailing: w is a.ToggleSwitch && w.labelLeft,
               ) ??
               child,

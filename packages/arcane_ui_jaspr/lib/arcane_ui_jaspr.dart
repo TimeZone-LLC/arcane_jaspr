@@ -484,6 +484,7 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _cardCss +
                 _paginationCss +
                 _disclosureCss +
+                _menubarCss +
                 _toggleCss +
                 _fieldCss +
                 _screenCss +
@@ -2781,7 +2782,8 @@ class _SceneState extends h.State<_Scene> {
         'overflow': 'hidden',
         'background': _color(w.palette.background),
         'position': 'relative',
-        'font': '12px/12px monospace',
+        'font':
+            '12px/12px ArcaneMono, Hack, SFMono-Regular, Consolas, monospace',
       },
       children: [
         for (final (index, layer) in layers.indexed)
@@ -3573,6 +3575,8 @@ h.Component _button(
         ..._toggleFace(w)
       else if (face != null) ...{
         ..._buttonFace(face, t),
+        if (face.classic && a.ArcaneToolbar.isCommand(w))
+          'min-height': 'var(--win95-command-height, 2.125rem)',
         if (disabled || !w.enabled) ...{
           'opacity': face.classic || face.terminal ? '1' : '.5',
           if (face.classic)

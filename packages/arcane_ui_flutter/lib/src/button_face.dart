@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 import 'box.dart';
@@ -20,9 +21,17 @@ Widget styledButton(
   final reduced =
       theme.reducedMotion || MediaQuery.disableAnimationsOf(context);
   final target = theme.targetSize;
-  final height = target > kMinInteractiveDimension
-      ? math.max(face.height, target)
+  final command = face.classic && a.ArcaneToolbar.isCommand(button);
+  final minimum = command
+      ? (MediaQuery.sizeOf(context).width <= 600 ||
+                defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS
+            ? 44.0
+            : 34.0)
       : face.height;
+  final height = target > kMinInteractiveDimension
+      ? math.max(minimum, target)
+      : minimum;
   final radius = BorderRadius.circular(face.radius);
   return FilledButton(
     focusNode: focusNode,

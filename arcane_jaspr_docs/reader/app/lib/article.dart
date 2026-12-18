@@ -580,14 +580,15 @@ class _ArticleState extends State<Article> {
             ThemeLaboratory(key: Key(style.id)),
           const SizedBox(height: 32),
         ],
-        if (demo != null && !ascii)
+        // Lexicon places its generated page title outside the prose column.
+        // A component preview and the animated home also span the full panel.
+        if (style.proseWidth > 0 &&
+            (demo != null || page.id.startsWith('lexicon/')))
           Align(
             alignment: Alignment.centerLeft,
             child: Container(
               width: double.infinity,
-              constraints: BoxConstraints(
-                maxWidth: classic ? 850.83 : 606.3125,
-              ),
+              constraints: BoxConstraints(maxWidth: style.proseWidth),
               child: blocks(nodes),
             ),
           )

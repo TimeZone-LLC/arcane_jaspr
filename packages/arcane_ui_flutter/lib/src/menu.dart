@@ -635,7 +635,21 @@ Widget _triggerFace(
       spacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(f.caption(label)),
+        if (f.classic && !f.nav && label.isNotEmpty)
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: label.characters.first,
+                  style: const TextStyle(decoration: TextDecoration.underline),
+                ),
+                TextSpan(text: label.characters.skip(1).toString()),
+              ],
+            ),
+            semanticsLabel: label,
+          )
+        else
+          Text(f.caption(label)),
         if (f.nav)
           ExcludeSemantics(
             child: Text(

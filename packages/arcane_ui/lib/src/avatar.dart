@@ -294,6 +294,13 @@ class AvatarFace {
   bool get muted =>
       style == ButtonStyleId.shadcn || style == ButtonStyleId.minimalism;
   double get diameter => avatar.diameterFor(theme);
+  double get lineHeight => switch (style) {
+    ButtonStyleId.neubrutalism => 1.7,
+    ButtonStyleId.neucomic => 1.5,
+    ButtonStyleId.win95 => 1.6,
+    _ => 1,
+  };
+
   double get fontSize {
     if (ascii || classic || neon) return 16;
     if (bold) return const <double>[10, 14, 16, 22, 32][avatar.size.index];
