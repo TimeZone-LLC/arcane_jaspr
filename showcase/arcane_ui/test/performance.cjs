@@ -91,7 +91,9 @@ async function checkSampling(page, field) {
   // The timer around grid generation cannot observe this delay.
   const deferred = await field.evaluate(async el=>{
     const stall=new MutationObserver(()=>{
-      const end=performance.now()+42
+      // Stall through two 50 ms samples so the next frame misses its
+      // deadline by more than the adapter’s 25 ms tolerance.
+      const end=performance.now()+110
       while(performance.now()<end) {}
     })
     stall.observe(el,{subtree:true,childList:true,characterData:true})
