@@ -84,6 +84,9 @@ Widget nativeSkeleton(
                   end: pulse.end,
                   duration: Duration(milliseconds: pulse.milliseconds),
                   steps: pulse.steps,
+                  curve: style == a.ButtonStyleId.shadcn
+                      ? const Cubic(.4, 0, .6, 1)
+                      : Curves.easeInOut,
                 )
               : brutal
               ? Opacity(opacity: item.restingOpacity(theme), child: shape)

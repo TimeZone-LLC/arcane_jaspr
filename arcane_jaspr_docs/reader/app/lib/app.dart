@@ -254,7 +254,7 @@ class _Layout {
   int get line => ascii
       ? css.link
       : brutal
-      ? css.heading
+      ? css.controlBorder
       : css.border;
   int get accent => ascii ? css.tokens.secondaryForeground : css.link;
   double get inset => classic ? 8 : 0;
@@ -411,8 +411,8 @@ class _Layout {
             ),
             Positioned(
               top: top,
-              right: toolbarPickers ? (state.paletteMenu! ? 85 : 195) : 12,
-              width: math.min(220, width - 24),
+              right: menuRight(state.paletteMenu!),
+              width: math.min(220, width - menuRight(state.paletteMenu!) - 12),
               child: menu(),
             ),
           ],

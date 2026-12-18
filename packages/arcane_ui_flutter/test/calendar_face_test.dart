@@ -40,6 +40,12 @@ void main() {
         );
         expect(header, findsOneWidget);
         if (style == a.ButtonStyleId.ascii) {
+          final rules = find.text('┄' * 24);
+          expect(rules, findsNWidgets(2));
+          final center = tester.getCenter(find.text('[ Today ]'));
+          for (final rule in [rules.first, rules.last]) {
+            expect(tester.getCenter(rule).dy, closeTo(center.dy, .01));
+          }
           final caption =
               tester.widget<Text>(find.text('[24]')).textSpan! as TextSpan;
           expect(caption.style!.color, Color(theme.colors.roles!.primary));
@@ -68,6 +74,11 @@ void main() {
           );
           expect(today.top - prev.bottom, closeTo(4, .01));
           expect(today.width, closeTo(62.45, .01));
+          expect(today.height, closeTo(20, .01));
+          final first = tester.getRect(find.widgetWithText(TextButton, '12'));
+          final last = tester.getRect(find.widgetWithText(TextButton, '18'));
+          expect(last.right - first.left, closeTo(290.8125 - 14, .01));
+          expect(first.height, closeTo(first.width, .01));
           final selected = find.widgetWithText(TextButton, '24');
           expect(
             find.descendant(

@@ -663,12 +663,24 @@ h.Component _primitive(
     );
   }
   if (w is a.Flexible) {
+    final child = w.child;
     return box(w.child, {
       'flex': w.fit == a.FlexFit.tight && w.flex > 0
           ? '${w.flex} 1 0%'
           : '0 ${w.flex} auto',
       'min-width': '0',
       'min-height': '0',
+      // A shrink-wrapped column renders as inline-flex. Isolate it from
+      // the wrapper's line box so short labels retain their own leading.
+      if (w.fit == a.FlexFit.loose &&
+          child is a.Column &&
+          child.mainAxisSize == a.MainAxisSize.min &&
+          child.effectiveCrossAxisAlignment !=
+              a.CrossAxisAlignment.stretch) ...{
+        'display': 'grid',
+        'grid-template-columns': 'minmax(0,1fr)',
+        'justify-items': 'start',
+      },
     });
   }
   if (w is a.Wrap) {
@@ -676,7 +688,9 @@ h.Component _primitive(
       'div',
       css: {
         'display': 'flex',
-        'align-items': _distribution(w.crossAxisAlignment.name),
+        'align-items': a.ButtonGroup.stretches(w)
+            ? 'stretch'
+            : _distribution(w.crossAxisAlignment.name),
         'justify-content': _distribution(w.alignment.name),
         'align-content': _distribution(w.runAlignment.name),
         'flex-wrap': 'wrap',
@@ -3432,7 +3446,7 @@ class _TabBarState extends h.State<_TabBar> {
         css: {
           'color': _color(palette.foreground(variant)),
           'background': _color(palette.fill(variant)),
-          if (face != null) ..._tabStyle(face, selected),
+          if (face != null) ..._tabStyle(face, selected, bar.panel != null),
           if (bar.fill) 'flex': '1 1 100px',
         },
         events: {

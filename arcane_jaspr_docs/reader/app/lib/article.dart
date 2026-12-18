@@ -75,6 +75,61 @@ class _ArticleState extends State<Article> {
     fontWeight: _weight(style.bodyWeight),
   );
 
+  Widget metadata(LexiconPage page) {
+    final ink = Color(style.tokens.mutedForeground);
+    final label = body.copyWith(
+      color: ink,
+      fontSize: 14,
+      height: boldTheme ? 1.7 : 1.6,
+    );
+    Widget item(IconData icon, String glyph, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        if (ascii)
+          Text(
+            glyph,
+            selectable: false,
+            style: label.copyWith(fontSize: 16, height: 1),
+          )
+        else
+          Icon.catalogue(icon, size: IconSize.sm, tint: ink),
+        Text(text, style: label),
+      ],
+    );
+    final items = Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        item(ArcaneIcon.clock, '◷', calculateReadingTime(page.body).text),
+        if (page.author case final author?) item(ArcaneIcon.user, '@', author),
+        if (page.date case final date?) item(ArcaneIcon.calendar, '▦', date),
+      ],
+    );
+    if (!boldTheme) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          items,
+          const SizedBox(height: 16),
+          if (!ascii) Container(height: 1, color: Color(style.controlBorder)),
+        ],
+      );
+    }
+    final edge = Color(style.border);
+    final shadow = style.tokens.isDark ? 3.0 : 5.0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13.6),
+      decoration: BoxDecoration(
+        color: Color(style.codeBackground),
+        border: Border(color: edge, width: 3),
+        boxShadow: [BoxShadow(color: edge, offsetX: shadow, offsetY: shadow)],
+      ),
+      child: items,
+    );
+  }
+
   Widget link(String title, String href) {
     final target = book.resolve(widget.page, href);
     final external = linkDestination(href)?.hasScheme == true;
@@ -139,9 +194,7 @@ class _ArticleState extends State<Article> {
             style: TextStyle(
               color: Color(style.inlineInk),
               backgroundColor: Color(style.inlineBackground),
-              fontFamily: lexicon && !ascii && !boldTheme
-                  ? 'Hack'
-                  : style.codeFont,
+              fontFamily: style.codeFont,
               fontFamilyFallback: _codeFallback(style),
               fontSize: size,
               fontWeight: boldTheme
@@ -573,27 +626,18 @@ class _ArticleState extends State<Article> {
           if (page.description.isNotEmpty) ...[
             Text(
               page.description,
-              style: body.copyWith(fontSize: 18, height: 1.6),
+              style: body.copyWith(
+                fontSize: 18,
+                height: 1.6,
+                color: page.id.startsWith('lexicon/')
+                    ? Color(style.tokens.mutedForeground)
+                    : body.color,
+              ),
             ),
             const SizedBox(height: 32),
           ],
           if (page.id.startsWith('lexicon/')) ...[
-            Row(
-              spacing: 8,
-              children: [
-                Icon.catalogue(
-                  ArcaneIcon.clock,
-                  size: IconSize.sm,
-                  tint: Color(style.body),
-                ),
-                Text(
-                  calculateReadingTime(page.body).text,
-                  style: body.copyWith(fontSize: 14),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(height: 1, color: Color(style.border)),
+            metadata(page),
             const SizedBox(height: 24),
           ],
         ],

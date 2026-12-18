@@ -518,6 +518,9 @@ const _menubarCss = '''
 .arcane-ui button[data-nav-trigger]:not([data-nav-trigger=""]) > span[aria-hidden]{
   position:relative;top:-1px
 }
+.arcane-ui button[data-nav-trigger]:is([data-nav-trigger=neucomic],[data-nav-trigger=neubrutalism]) > span[aria-hidden]{
+  top:-2px
+}
 .arcane-ui button[data-nav-trigger=ascii] > span[aria-hidden]{display:none!important}
 .arcane-ui button[data-nav-trigger=ascii]::after{
   content:"⌄" / "";display:inline-grid;place-items:center;position:relative;top:1px;

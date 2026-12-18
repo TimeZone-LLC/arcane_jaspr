@@ -142,6 +142,17 @@ async function measure(roles) {
   const face = style => style.fontFamily.split(',')[0].replace(/["']/g,'').trim()
   const spacing = style => style.letterSpacing === 'normal' ? 0 : px(style.letterSpacing)
   const top = css('.kb-topbar'), nav = css('.sidebar-link:not(.active)'), active = css('.sidebar-link.active')
+  // Lexicon's installation article has no active top-level link.
+  const docs = find('.kb-topbar-link')
+  const currentLink = root.querySelector('.kb-topbar-link.active')
+  const activeLink = currentLink ?? docs.cloneNode(true)
+  if (!currentLink) {
+    activeLink.classList.add('active')
+    docs.after(activeLink)
+  }
+  const topLink = getComputedStyle(activeLink)
+  const topbarActive = argb(topLink.backgroundColor), topbarActiveInk = argb(topLink.color)
+  if (!currentLink) activeLink.remove()
   const search = css('.kb-search-input'), panel = css('.kb-article-panel'), content = css('.kb-content-area')
   const h1 = css('.prose h1, .kb-page-title'), h2 = css('.prose h2'), h3 = css('.prose h3')
   const body = css('.prose p'), inline = css('.prose p code'), mono = getComputedStyle(code)
@@ -152,6 +163,8 @@ async function measure(roles) {
   const chrome = {
     proseWidth: proseWidth.endsWith('px') ? px(proseWidth) : 0,
     topbar: background(find('.kb-topbar')), topbarInk: argb(top.color),
+    topbarActive, topbarActiveInk,
+    controlBorder: argb(search.borderTopColor),
     sidebar: background(find('.kb-sidebar-panel')), background: background(find('.kb-main-area')),
     articleBackground: background(find('.kb-article-panel')), border: colors.border,
     navInk: argb(nav.color), active: argb(active.backgroundColor), activeInk: argb(active.color),

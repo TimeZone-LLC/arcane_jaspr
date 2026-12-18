@@ -56,6 +56,20 @@ async function measure(page,reference) {
     if (!inline) throw Error('Missing inline code in '+location.href)
     const code = getComputedStyle(inline)
     const r = title.getBoundingClientRect()
+    if (!reference) {
+      for (const name of ['Reader theme','Palette']) {
+        const picker = document.querySelector('[aria-label="'+name+'"]')
+        if (!picker && name === 'Palette') continue
+        const spans = [...picker.querySelectorAll('span')].filter(n=>!n.children.length && n.textContent.trim())
+        const label = spans[0]
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        const arrow = spans.at(-1).getBoundingClientRect()
+        if (label.scrollWidth > label.clientWidth || range.getBoundingClientRect().right + 2 > arrow.left) {
+          throw Error(name+' label clipped or touching its arrow: '+label.textContent+' on '+location.hash)
+        }
+      }
+    }
     const nav = reference ? root.querySelector('.kb-sidebar-panel')
       : document.querySelector('[aria-label="Documentation navigation"]')
     const install = reference

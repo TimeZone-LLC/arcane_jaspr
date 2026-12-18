@@ -35,8 +35,10 @@ class _PreviewState extends State<_Preview> {
   bool shared = false;
   String get sourceText =>
       shared ? widget.code : jasprCode(widget.component) ?? widget.code;
+  // Allow for the widest label, select arrow and padding across themes.
+  // ASCII draws its frame in an additional 12px gutter on each side.
   Widget get sourcePicker => SizedBox(
-    width: 142,
+    width: ascii ? 192 : 168,
     child: ArcaneSelect(
       ariaLabel: 'Code example',
       fullWidth: true,
@@ -74,7 +76,7 @@ class _PreviewState extends State<_Preview> {
   }
 
   Widget get selector => SizedBox(
-    width: 166,
+    width: ascii ? 228 : 204,
     child: ArcaneSelect(
       ariaLabel: 'Preview theme',
       value: theme?.name ?? 'reader',
@@ -414,6 +416,7 @@ class _PreviewState extends State<_Preview> {
   Widget source() {
     final codeStyle = TextStyle(
       fontFamily: style.codeFont,
+      fontFamilyFallback: _codeFallback(style),
       color: Color(style.tokens.foreground),
       fontSize: ascii ? 14.08 : 13,
       height: ascii ? 1.6 : 1.65,

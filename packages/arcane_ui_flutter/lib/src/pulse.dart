@@ -11,6 +11,7 @@ Widget motionPulse(
   double start = 1,
   double end = .5,
   int steps = 0,
+  Curve curve = Curves.easeInOut,
   Duration duration = const Duration(seconds: 1),
 }) {
   if (!enabled ||
@@ -19,7 +20,15 @@ Widget motionPulse(
     return child;
   }
   return VisibleTickerMode(
-    child: _Pulse(child, scale, start, scale ? .85 : end, steps, duration),
+    child: _Pulse(
+      child,
+      scale,
+      start,
+      scale ? .85 : end,
+      steps,
+      duration,
+      curve,
+    ),
   );
 }
 
@@ -29,6 +38,7 @@ class _Pulse extends StatefulWidget {
   final double start, end;
   final Duration duration;
   final int steps;
+  final Curve curve;
   const _Pulse(
     this.child,
     this.scale,
@@ -36,6 +46,7 @@ class _Pulse extends StatefulWidget {
     this.end,
     this.steps,
     this.duration,
+    this.curve,
   );
   @override
   State<_Pulse> createState() => _PulseState();
@@ -68,7 +79,7 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
         ? Curves.linear
         : widget.steps > 0
         ? _Steps(widget.steps)
-        : Curves.easeInOut;
+        : widget.curve;
     final value = controller
         .drive(CurveTween(curve: curve))
         .drive(Tween<double>(begin: widget.start, end: widget.end));

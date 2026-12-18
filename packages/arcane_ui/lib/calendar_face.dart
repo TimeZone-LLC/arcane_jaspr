@@ -100,11 +100,11 @@ class CalendarFace {
     final low = dark ? 0xff1c1c1c : 0xff808080;
     const black = 0xff000000;
     Widget layer(int high, int shade, Widget content) => Container(
-      color: Color(high),
-      padding: const EdgeInsets.only(top: 1, left: 1),
+      color: Color(shade),
+      padding: const EdgeInsets.only(bottom: 1, right: 1),
       child: Container(
-        color: Color(shade),
-        padding: const EdgeInsets.only(bottom: 1, right: 1),
+        color: Color(high),
+        padding: const EdgeInsets.only(top: 1, left: 1),
         child: content,
       ),
     );
@@ -226,6 +226,7 @@ class CalendarFace {
       final days = DateTime(month.year, month.month + 1, 0).day;
       final grid = Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: gap,
         children: [
           for (int n = 1 - offset; n < 43 - offset; n += 7)
@@ -251,19 +252,21 @@ class CalendarFace {
         ],
       );
       final rule = Expanded(
-        child: Text(
-          '┄' * 24,
-          selectable: false,
-          softWrap: false,
-          overflow: TextOverflow.clip,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.6,
-            color: Color(
-              PaletteGenerator.blendColors(
-                palette.primary,
-                palette.background,
-                .56,
+        child: Center(
+          child: Text(
+            '┄' * 24,
+            selectable: false,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.6,
+              color: Color(
+                PaletteGenerator.blendColors(
+                  palette.primary,
+                  palette.background,
+                  .56,
+                ),
               ),
             ),
           ),

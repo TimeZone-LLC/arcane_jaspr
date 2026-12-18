@@ -102,6 +102,7 @@ class _CodeState extends State<_Code> {
     final s = originalChrome(context.theme);
     final ascii = s.id == 'ascii';
     final brutal = s.id == 'neubrutalism';
+    final comic = s.id == 'neucomic';
     final inRule = ascii && widget.lexicon;
     final outlined = widget.lexicon && !ascii;
     final revealOnHover = !widget.lexicon && !widget.compact;
@@ -158,7 +159,13 @@ class _CodeState extends State<_Code> {
         ),
         if (!inRule)
           Padding(
-            padding: const EdgeInsets.only(right: 8, top: 8),
+            // Jaspr reserves 50px for Copy except in the illustrated themes.
+            // The button and its outside margin already occupy 44px.
+            padding: EdgeInsets.only(
+              left: widget.lexicon || brutal || comic ? 0 : 6,
+              right: 8,
+              top: 8,
+            ),
             // Keep the copy control focusable even before pointer entry.
             child: ArcaneHoverCard(
               trigger: button,
@@ -170,7 +177,6 @@ class _CodeState extends State<_Code> {
           ),
       ],
     );
-    final comic = s.id == 'neucomic';
     final panel = brutal || comic
         ? Container(
             decoration: BoxDecoration(

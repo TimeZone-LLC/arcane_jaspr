@@ -44,7 +44,19 @@ class Gutter extends StatelessWidget {
       ArcaneGap(size.pixels, horizontal: horizontal);
 }
 
+class _StretchActions extends Wrap {
+  _StretchActions(List<Widget> children, double gap)
+    : super(
+        children: children,
+        spacing: gap,
+        runSpacing: gap,
+        crossAxisAlignment: WrapCrossAlignment.center,
+      );
+}
+
 class ButtonGroup extends StatelessWidget {
+  static bool stretches(Wrap row) => row is _StretchActions;
+
   final List<Widget> children;
   final bool vertical;
   final double spacing;
@@ -61,6 +73,8 @@ class ButtonGroup extends StatelessWidget {
     final id = context.theme.controls?.buttonStyle;
     final actions = vertical
         ? Collection(gap: spacing, children: children)
+        : id == ButtonStyleId.neucomic
+        ? _StretchActions(children, spacing)
         : Wrap(
             spacing: spacing,
             runSpacing: spacing,
@@ -196,6 +210,7 @@ Widget _actionSurface(
   final classic = id == ButtonStyleId.win95;
   final outline = brutal || !panel && (classic || id == ButtonStyleId.neon);
   final edge = Color(brutal && p.isDark ? 0xff080808 : p.border);
+  final offset = p.isDark ? 3.0 : 5.0;
   final inset = bold
       ? const EdgeInsets.all(8)
       : panel
@@ -215,7 +230,7 @@ Widget _actionSurface(
           : null,
       border: outline ? Border.all(color: edge, width: brutal ? 3 : 1) : null,
       boxShadow: brutal
-          ? [BoxShadow(color: edge, offsetX: 5, offsetY: 5)]
+          ? [BoxShadow(color: edge, offsetX: offset, offsetY: offset)]
           : null,
     ),
     child: child,

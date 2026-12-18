@@ -6,6 +6,7 @@ void main() {
     const placeholder = ArcaneSkeleton();
     for (final (id, low, high, ms, steps) in [
       (ButtonStyleId.ascii, .4, 1.0, 950, 4),
+      (ButtonStyleId.shadcn, 1.0, .5, 1000, 0),
       (ButtonStyleId.minimalism, .45, .9, 900, 0),
       (ButtonStyleId.neubrutalism, .55, .85, 700, 0),
     ]) {
@@ -34,6 +35,20 @@ void main() {
         controls: ControlConfig(buttonStyle: id),
       );
       expect(placeholder.pulse(theme), isNull);
+      expect(placeholder.restingOpacity(theme), 1);
+    }
+  });
+
+  test('Minimalism and Shadcn skeletons use the palette accent', () {
+    const seed = ThemeSeed(primary: 0xff101014, accent: 0xffe3e1dc);
+    for (final id in [ButtonStyleId.minimalism, ButtonStyleId.shadcn]) {
+      final theme = ArcaneTheme(
+        id.name,
+        columns: ArcaneTheme.grid,
+        colors: Palette.fromSeed(seed),
+        controls: ControlConfig(buttonStyle: id),
+      );
+      expect(const ArcaneSkeleton().surface(theme), seed.accent);
     }
   });
 

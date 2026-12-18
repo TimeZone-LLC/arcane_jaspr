@@ -7,13 +7,14 @@ const themes = {
   ascii:'Ascii', minimalism:'Minimalism', win95:'Windows 95', neon:'Neon',
   shadcn:'Shadcn', neucomic:'NeuComic', neubrutalism:'NeuBrutalism'
 }
-async function open(browser, url) {
+async function open(browser, url, {animate = false} = {}) {
   const page = await browser.newPage({viewport:{width:1440,height:920}, colorScheme})
   page.setDefaultTimeout(30000)
   const response = await page.goto(url, {waitUntil:'networkidle'})
   assert.ok(response.ok(), 'Cannot open '+url)
   await page.addStyleTag({content:
-    '*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}'})
+    '*,*::before,*::after{transition:none!important;scroll-behavior:auto!important;'+
+      (animate ? '' : 'animation:none!important;')+'}'})
   return page
 }
 

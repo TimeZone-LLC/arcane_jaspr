@@ -3,10 +3,18 @@ import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    final mono = FontLoader('ArcaneMono')
+      ..addFont(rootBundle.load('fonts/ArcaneMono-400.ttf'));
+    await mono.load();
+  });
+
   testWidgets('system bars follow the restored and selected reader mode', (
     tester,
   ) async {
@@ -79,14 +87,13 @@ void main() {
       expect(styles, hasLength(7));
       expect(originalStyles, hasLength(33));
       expect(lexiconStyles, hasLength(21));
+      Finder control(String label) => find
+          .byWidgetPredicate(
+            (w) => w is Semantics && w.properties.label == label,
+          )
+          .first;
       for (final s in styles.values) {
-        await tester.tap(
-          find
-              .byWidgetPredicate(
-                (w) => w is Semantics && w.properties.label == 'Reader theme',
-              )
-              .first,
-        );
+        await tester.tap(control('Reader theme'));
         await tester.pumpAndSettle();
         final option = find.text(s.name).last;
         await tester.ensureVisible(option);
@@ -95,6 +102,28 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: s.name);
         expect(preference, contains(s.theme.name));
+        final styleBox = tester.getRect(control('Reader theme'));
+        final paletteBox = tester.getRect(control('Palette'));
+        expect(
+          paletteBox.left - styleBox.right >= 3 ||
+              paletteBox.top - styleBox.bottom >= 8,
+          isTrue,
+          reason: '${s.name} pickers at $width: $styleBox and $paletteBox',
+        );
+        expect(paletteBox.right, lessThanOrEqualTo(width));
+        if (s.id == 'ascii') {
+          for (final name in ['Reader theme', 'Palette']) {
+            final label = find
+                .descendant(of: control(name), matching: find.byType(RichText))
+                .first;
+            final paragraph = tester.renderObject<RenderParagraph>(label);
+            expect(
+              paragraph.didExceedMaxLines,
+              isFalse,
+              reason: '$name at $width',
+            );
+          }
+        }
       }
     });
   }

@@ -62,11 +62,27 @@ extension _Toolbar on _Layout {
   );
   int get quiet =>
       ascii || classic || brutal ? css.topbarInk : css.tokens.mutedForeground;
-  int get frameInk => minimal
-      ? Color(line).withAlpha(115).value
-      : css.id == 'shadcn'
-      ? Color(line).withAlpha(97).value
-      : line;
+  int get frameInk => css.controlBorder;
+  double get controlShadow => night ? 2 : 3;
+  bool get hasPalette =>
+      !lexicon || state.styles.where((s) => s.id == state.style.id).length > 1;
+  double get pickerGap => classic
+      ? 3
+      : brutal
+      ? 8.8
+      : ascii
+      ? 4.8
+      : 6;
+  double get pickerInset => ascii
+      ? 6
+      : classic
+      ? 2
+      : 12;
+  double get arrowGap => classic
+      ? 2
+      : ascii
+      ? 5
+      : 8;
   Radius get corner => comic || neon
       ? Radius.sm
       : css.id == 'shadcn'
@@ -81,13 +97,15 @@ extension _Toolbar on _Layout {
     double padding = 0,
   }) {
     final frame = !ascii && !classic && (!nav || brutal);
-    final fill = active && (classic || brutal)
+    final fill = active && nav && (classic || brutal)
+        ? css.topbarActive
+        : active && (classic || brutal)
         ? css.active
         : nav && !brutal || ascii || classic
         ? css.topbar
         : css.searchBackground;
     final height = nav ? math.max(44.0, controlHeight) : controlHeight;
-    final shadow = active && nav ? 5.0 : 3.0;
+    final shadow = active && nav ? (night ? 3.0 : 5.0) : controlShadow;
     final inner = Container(
       height: height - (classic && !nav ? 4 : 0),
       alignment: Alignment.center,
@@ -114,26 +132,35 @@ extension _Toolbar on _Layout {
   double pickerWidth(bool palette) {
     final label = palette ? state.style.label : state.style.name;
     final (theme, colors) = switch (css.id) {
-      'ascii' => (61, 95),
+      'ascii' => (73, 99),
       'minimalism' => (168, 153),
-      'win95' => (112, 96),
+      'win95' => (night ? 117 : 112, 96),
       'neon' => (lexicon ? 158 : 156, 111),
       'neucomic' => (160, 99),
       'neubrutalism' => (lexicon ? 165 : 164, 140),
       _ => (lexicon ? 158 : 156, 129),
     };
-    final content =
-        label.length *
-        (classic
-            ? 9.5
-            : ascii
-            ? 8.7
-            : minimal
-            ? 7.85
-            : 7.7);
+    // At 1x, native text can round the 8.64px mono advance up to 9px.
+    // Reserve a little space for the final glyph before the chevron gap.
+    final content = ascii
+        ? label.length * 9.0 + 3
+        : label.length *
+              (classic
+                  ? 9.0
+                  : minimal
+                  ? 7.85
+                  : 7.7);
     return math.max(
           (palette ? colors : theme).toDouble(),
-          content + (ascii || classic ? 17 : 40),
+          content +
+              2 * pickerInset +
+              arrowGap +
+              (ascii || classic ? 12 : 16) +
+              (classic
+                  ? 4
+                  : ascii
+                  ? 0
+                  : 2 * stroke),
         ) *
         scale;
   }
@@ -147,6 +174,7 @@ extension _Toolbar on _Layout {
         SizedBox(
           width: double.infinity,
           child: Row(
+            spacing: arrowGap,
             children: [
               Expanded(
                 child: text(
@@ -158,6 +186,7 @@ extension _Toolbar on _Layout {
                       ? 14.4
                       : 13,
                   height: classic ? 1 : 1.25,
+                  letterSpacing: ascii ? 0 : null,
                   weight: brutal
                       ? 800
                       : ascii || classic
@@ -175,18 +204,37 @@ extension _Toolbar on _Layout {
           ),
         ),
         width: compact ? null : pickerWidth(palette),
-        padding: ascii
-            ? 0
-            : classic
-            ? 2
-            : compact
-            ? 5
-            : 10,
+        padding: compact ? math.min(6, pickerInset) : pickerInset,
       ),
       () => state.toggleMenu(palette),
       radius: css.navRadius,
     );
   }
+
+  Widget drawerPickers() => LayoutBuilder(
+    builder: (context, box) {
+      final theme = picker(false, compact: true);
+      if (!hasPalette) return theme;
+      final colors = picker(true, compact: true);
+      // Give both labels a full row when either would run into its arrow.
+      if ((box.maxWidth - 8) / 2 <
+          math.max(pickerWidth(false), pickerWidth(true))) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [theme, colors],
+        );
+      }
+      return Row(
+        spacing: 8,
+        children: [
+          Expanded(child: theme),
+          Expanded(child: colors),
+        ],
+      );
+    },
+  );
 
   Widget menu() {
     final palettes = state.paletteMenu!;
@@ -265,6 +313,13 @@ extension _Toolbar on _Layout {
 
   Widget searchField() {
     final input = Container(
+      padding: EdgeInsets.only(
+        right: ascii
+            ? 9.63
+            : classic
+            ? 4
+            : 12,
+      ),
       height: controlHeight - (classic ? 4 : 0),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
@@ -274,7 +329,13 @@ extension _Toolbar on _Layout {
             ? null
             : Border(color: Color(frameInk), width: stroke),
         boxShadow: brutal && !comic
-            ? [BoxShadow(color: Color(line), offsetX: 3, offsetY: 3)]
+            ? [
+                BoxShadow(
+                  color: Color(line),
+                  offsetX: controlShadow,
+                  offsetY: controlShadow,
+                ),
+              ]
             : null,
       ),
       child: SizedBox(width: double.infinity, child: _ToolbarSearch(this)),
@@ -395,7 +456,13 @@ extension _Toolbar on _Layout {
           SizedBox(
             width: 26,
             child: Center(
-              child: text('A', color: ink, weight: 900, size: 18.88, height: 1),
+              child: text(
+                lexicon ? 'D' : 'A',
+                color: ink,
+                weight: 900,
+                size: 18.88,
+                height: 1,
+              ),
             ),
           )
         else if (classic)
@@ -460,10 +527,10 @@ extension _Toolbar on _Layout {
   Map<String, double> get linkWidths {
     final (art, docs, components, styling, git) = switch (css.id) {
       'ascii' => (55, 46, 97, 72, 63),
-      'win95' => (50, 52, 104, 61, 70),
+      'win95' => (50, 53, 107, 64, 70),
       'neucomic' => (61, 61, 113, 74, 75),
       'neubrutalism' => (65, 66, 117, 78, 79),
-      _ => (34, 36, 87, 47, 48),
+      _ => (31, 34, 82, 44, 48),
     };
     return {
       if (!lexicon) 'Ascii': art * scale,
@@ -477,13 +544,7 @@ extension _Toolbar on _Layout {
   Widget siteNavigation(Map<String, double> widths) {
     Widget item(String name, String? id) {
       final active = id == state.page.id;
-      final ink = active
-          ? (ascii
-                ? accent
-                : neon
-                ? css.link
-                : css.activeInk)
-          : quiet;
+      final ink = active ? css.topbarActiveInk : quiet;
       final child = control(
         text(
           name,
@@ -534,48 +595,60 @@ extension _Toolbar on _Layout {
     );
   }
 
+  double get toolbarGap => ascii && scaled <= 448
+      ? 0.0
+      : classic
+      ? 3.0
+      : brutal
+      ? 8.8
+      : neon && lexicon
+      ? 14.0
+      : 8.0;
+  double get toolbarButton => scaled < 600
+      ? 44.0
+      : classic
+      ? 22.0
+      : brutal
+      ? 39.1875
+      : neon || ascii
+      ? 40.0
+      : !desktop
+      ? 44.0
+      : 36.0;
+  double get toolbarPadding => classic
+      ? 4.0
+      : ascii
+      ? (scaled < 600 ? 10.0 : 16.0)
+      : brutal
+      ? 20.0
+      : neon && !lexicon || !desktop && !neon
+      ? 12.0
+      : 24.0;
+
+  // The popup follows the triggering field when the palette, type scale or
+  // available toolbar actions change. Keep the drawer popup on screen too.
+  double menuRight(bool palette) {
+    if (!toolbarPickers) {
+      return math.max(
+        12,
+        width - math.min(width * .92, classic ? 240 : 352) + 12,
+      );
+    }
+    final actions =
+        2 * (toolbarButton + toolbarGap) + (ascii && !lexicon ? 44 : 0);
+    final nextPicker = !palette && hasPalette
+        ? pickerWidth(true) + pickerGap
+        : 0;
+    return (classic ? 9 : toolbarPadding) + actions + nextPicker;
+  }
+
   Widget toolbar() {
     final browse = state.current.browse;
-    final compact = scaled < 600;
-    final gap = ascii && scaled <= 448
-        ? 0.0
-        : classic
-        ? 3.0
-        : brutal
-        ? 8.8
-        : neon && lexicon
-        ? 14.0
-        : 8.0;
-    final button = compact
-        ? 44.0
-        : classic
-        ? 22.0
-        : brutal
-        ? 39.0
-        : neon || ascii
-        ? 40.0
-        : !desktop
-        ? 44.0
-        : 36.0;
-    final pad = classic
-        ? 4.0
-        : ascii
-        ? (compact ? 10.0 : 16.0)
-        : brutal
-        ? 20.0
-        : neon && !lexicon || !desktop && !neon
-        ? 12.0
-        : 24.0;
-    final palette =
-        !lexicon ||
-        state.styles.where((s) => s.id == state.style.id).length > 1;
-    final pickGap = classic
-        ? 3.0
-        : ascii
-        ? 0.0
-        : brutal
-        ? 8.8
-        : 6.0;
+    final gap = toolbarGap;
+    final button = toolbarButton;
+    final pad = toolbarPadding;
+    final palette = hasPalette;
+    final pickGap = pickerGap;
     final pickWidth = toolbarPickers
         ? pickerWidth(false) + (palette ? pickerWidth(true) + pickGap : 0)
         : 0.0;
@@ -617,7 +690,7 @@ extension _Toolbar on _Layout {
         ? brutal
               ? 180.0
               : neon
-              ? 12.0
+              ? 11.2
               : standard
               ? 4.0
               : 0.0

@@ -119,8 +119,9 @@ async function run() {
     for (const page of routes) {
       const id = page.startsWith('components/') ? page.split('/')[1] : page.replace('/','-')
       const route = 'docs/'+page
+      const motion = {animate:id === 'skeleton'}
       const [source,app] = await Promise.all([
-        open(browser,original+route+'/'),open(browser,reader+'#/jaspr/'+route)
+        open(browser,original+route+'/',motion),open(browser,reader+'#/jaspr/'+route,motion)
       ])
       const reference = source.locator('.kb-style-slot-active .arcane-demo-preview-scope .arcane-box > *').first()
       const sample = app.locator('[aria-label=Article] .arcane-ui section').first()
@@ -135,6 +136,19 @@ async function run() {
           })
         }
         const pair = [reference,sample]
+        if (motion.animate) {
+          // Some original themes force their pulse with !important. Freeze
+          // both implementations at the same elapsed time, including glyphs.
+          await Promise.all(pair.map(async el=>{
+            await el.scrollIntoViewIfNeeded()
+            await el.evaluate(async root=>{
+              const animations = root.getAnimations({subtree:true})
+              for (const a of animations) a.pause()
+              await Promise.all(animations.map(a=>a.ready))
+              for (const a of animations) a.currentTime = 300
+            })
+          }))
+        }
         await Promise.all(pair.map(el=>el.evaluate(async root=>{
           // A nested theme can introduce new font faces after fonts.ready.
           await Promise.all(Array.from(root.querySelectorAll('button,h3,h4,p'),node=>{
@@ -207,7 +221,26 @@ async function run() {
           const chevron = sample.locator('select + [aria-hidden=true]')
           assert.equal(await chevron.textContent(),'⌄',name+' chevron')
         }
-        if (id === 'button-group' && theme === 'win95') {
+        if (id === 'tabs' && ['win95','neucomic'].includes(theme)) {
+          const [expected,actual] = await Promise.all(pair.map(el=>el.evaluate(n=>{
+            const origin = n.getBoundingClientRect().top
+            return Array.from(n.querySelectorAll('[role=tab]'),tab=>{
+              const css = getComputedStyle(tab)
+              return [tab.getBoundingClientRect().top-origin,css.padding,css.marginBottom,
+                css.boxShadow,css.transform,css.backgroundSize]
+            })
+          })))
+          assert.equal(expected.length,2,name)
+          assert.deepEqual(actual,expected,name+' tab edges and alignment')
+        }
+        if (id === 'button-group' && theme === 'neubrutalism') {
+          const [expected,actual] = await Promise.all(pair.map(el=>el.evaluate(n=>
+            Array.from(n.querySelectorAll('div'),div=>getComputedStyle(div).boxShadow)
+              .filter(shadow=>shadow!=='none'))))
+          assert.equal(expected.length,3,name)
+          assert.deepEqual(actual,expected,name+' group surface shadows')
+        }
+        if (id === 'button-group' && ['win95','neucomic'].includes(theme)) {
           const [sourceRows,readerRows] = await Promise.all(pair.map(el=>el.evaluate(n=>
             Array.from(n.querySelectorAll('button'),btn=>btn.offsetHeight))))
           assert.equal(sourceRows.length,6,name)

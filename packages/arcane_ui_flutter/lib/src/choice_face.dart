@@ -161,7 +161,7 @@ class ChoiceFace {
                 : .5,
           )
         : Color(
-            (enabled || neon && toggle) && !description
+            (enabled || (neon || ascii) && toggle) && !description
                 ? palette.foreground
                 : palette.mutedForeground,
           ),
@@ -336,6 +336,8 @@ class ChoiceFace {
                 fontWeight: FontWeight.normal,
               ),
             )
+          : minimal && !radio && selected
+          ? _minimalTick(check)
           : inkCheckbox && selected
           ? Text(
               '✓',
@@ -370,6 +372,24 @@ class ChoiceFace {
                     : _width / 2,
               ),
             ),
+    );
+  }
+
+  Widget _minimalTick(Color ink) {
+    final dimension = metric(12, 14, 16);
+    final stroke = BorderSide(color: ink, width: 2);
+    return FractionalTranslation(
+      translation: const Offset(0, -.12),
+      child: Transform.rotate(
+        angle: math.pi / 4,
+        child: Container(
+          width: dimension * .36,
+          height: dimension * .64,
+          decoration: BoxDecoration(
+            border: Border(right: stroke, bottom: stroke),
+          ),
+        ),
+      ),
     );
   }
 

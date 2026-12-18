@@ -11,6 +11,40 @@ const styles = {
   neon: 'Neon', shadcn: 'Shadcn', neubrutalism: 'NeuBrutalism', neucomic: 'NeuComic'
 }
 const desktop = {width:1440,height:900}
+async function checkPickers(page,id,width) {
+  const compact = width < 740
+  const button = name => page.getByRole('button',{name,exact:true})
+  if (compact) await button('Browse docs').click()
+  const pair = [button('Reader theme'),button('Palette')]
+  await Promise.all(pair.map(control=>control.waitFor()))
+  // The drawer can replace its first layout after the fonts settle.
+  // Resolve the controls again before reading their rectangles.
+  await page.evaluate(async ()=>{
+    await document.fonts.ready
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  })
+  const boxes = await Promise.all(pair.map(async control=>{
+    return control.evaluate(node=>{
+      const r = node.getBoundingClientRect()
+      const spans = [...node.querySelectorAll('span')].filter(n=>!n.children.length && n.textContent.trim())
+      const range = document.createRange()
+      range.selectNodeContents(spans[0])
+      const label = range.getBoundingClientRect()
+      const arrow = spans.at(-1).getBoundingClientRect()
+      return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,
+        start:label.left-r.left,gap:arrow.left-label.right,end:r.right-arrow.right}
+    })
+  }))
+  const [style,palette] = boxes
+  const name = id+' '+width+' picker geometry '+JSON.stringify(boxes)
+  const inset = id === 'ascii' ? 6 : 3
+  for (const box of boxes) {
+    assert.ok(box.left>=0 && box.right<=width && box.start>=inset &&
+      box.end>=inset && box.gap>=2,name)
+  }
+  assert.ok(palette.left-style.right >= 3 || palette.top-style.bottom >= 8,name)
+  if (compact) await button('Close navigation').click()
+}
 async function measure(page, reference) {
   return page.evaluate(async reference => {
     const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
@@ -81,6 +115,7 @@ async function run() {
         if (captures) await Promise.all(pages.map((p,i)=>p.screenshot({
           path:path.join(captures,id+'-'+width+'-'+(i?'reader':'original')+'.png')
         })))
+        await checkPickers(app,id,width)
         // The legacy Win95 mobile site reserves an offscreen sidebar.
         if (width===375 && id==='win95') {
           assert.ok(actual.heading[2]>300, 'Win95 needs a readable mobile column')

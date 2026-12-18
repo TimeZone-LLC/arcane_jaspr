@@ -123,7 +123,7 @@ class ArcaneSkeleton extends Widget {
         .12,
       ),
       ButtonStyleId.neubrutalism => palette.card,
-      ButtonStyleId.minimalism || ButtonStyleId.shadcn => palette.muted,
+      ButtonStyleId.minimalism || ButtonStyleId.shadcn => palette.accent,
       _ => fill(theme.colors),
     };
   }

@@ -127,20 +127,27 @@ extension _Navigation on _Layout {
     final name = heading && !ascii && !nested && !pages
         ? label.toUpperCase()
         : label;
+    final border = standard && (active || groupFill);
     final double indent = menu
         ? 10
         : classic
-        ? (heading ? 4 : 6)
+        ? (pages
+              ? 4
+              : heading
+              ? 10
+              : 6)
         : ascii
         ? 0
         : brutal
-        ? (nested
-              ? 30
-              : heading
+        ? (heading
               ? 16
+              : nested
+              ? 30.4
               : 19.2)
         : pages
         ? 8
+        : border
+        ? 9
         : 10;
     final withIcon = !ascii && pageIcon != null;
     final topAligned = withIcon && standard && !neon;
@@ -149,12 +156,12 @@ extension _Navigation on _Layout {
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       spacing: ascii
-          ? 6
+          ? 6.743
           : classic
-          ? 4
+          ? 6
           : withIcon && neon
           ? 3.5
-          : withIcon && brutal
+          : (withIcon || pages) && brutal
           ? 9.6
           : 8,
       children: [
@@ -203,26 +210,39 @@ extension _Navigation on _Layout {
                 : pages
                 ? 11
                 : 12,
+            letterSpacing: !heading || ascii || nested
+                ? null
+                : pages
+                ? (classic
+                      ? null
+                      : brutal
+                      ? .384
+                      : .88)
+                : classic
+                ? .4125
+                : brutal
+                ? .36
+                : .3,
             height: classic
-                ? 1
+                ? (heading ? 16 / 16.5 : 17 / 16)
                 : brutal
                 ? 1.2
                 : ascii
                 ? 1.4
-                : neon
+                : neon || pages
                 ? 1.6
                 : 1.5,
             weight: active
                 ? css.activeWeight
-                : pages && classic
+                : !heading
+                ? css.navWeight
+                : ascii || pages && classic
                 ? 700
-                : heading && !pages && standard
-                ? 500
-                : heading && !classic
-                ? brutal
-                      ? 900
-                      : 700
-                : css.navWeight,
+                : brutal
+                ? (pages ? 900 : 800)
+                : pages
+                ? 600
+                : 500,
           ),
         ),
         if (heading && !pages && !ascii && !classic)
@@ -249,7 +269,6 @@ extension _Navigation on _Layout {
         : neon
         ? (nested ? 27.2 : 35.2)
         : 36.0;
-    final border = standard && (active || groupFill);
     final edge = neon && active && !lexicon
         ? Color(css.activeInk)
         : _navigationLine();
@@ -266,7 +285,7 @@ extension _Navigation on _Layout {
                       : 10.6)
                 : classic
                 ? (nested
-                      ? (heading ? 16 : 32)
+                      ? (heading ? 16 : 20)
                       : heading
                       ? 0
                       : 16)
@@ -277,7 +296,7 @@ extension _Navigation on _Layout {
                 : 0,
             0,
             0,
-            !standard || menu || nested && heading && !neon ? 0 : 4,
+            !standard || menu || nested && heading && !neon && open ? 0 : 4,
           );
     final item = Container(
       constraints: BoxConstraints(minHeight: height),
@@ -416,16 +435,7 @@ extension _Navigation on _Layout {
         Padding(padding: const EdgeInsets.all(12), child: searchField()),
       ],
       if (!toolbarPickers) ...[
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            spacing: 8,
-            children: [
-              Expanded(child: picker(false, compact: true)),
-              Expanded(child: picker(true, compact: true)),
-            ],
-          ),
-        ),
+        Padding(padding: const EdgeInsets.all(12), child: drawerPickers()),
       ],
       if (filtering) ...[
         navItem(
@@ -451,7 +461,7 @@ extension _Navigation on _Layout {
             if (group.name != 'Pages' && !brutal)
               SizedBox(
                 height: group.parent != null
-                    ? (classic ? 0 : 3)
+                    ? 3
                     : ascii
                     ? 24
                     : classic
@@ -476,6 +486,8 @@ extension _Navigation on _Layout {
                   nested: group.parent != null,
                   last: p == group.pages.last,
                 ),
+            if (group.parent != null && (standard || classic))
+              SizedBox(height: classic ? 2 : 6),
           ],
       const SizedBox(height: 16),
       if (!filtering) ...[
@@ -576,6 +588,29 @@ extension _Navigation on _Layout {
         : ascii
         ? accent
         : css.body;
+    // Keep a breadcrumb separator with its destination across line breaks.
+    Widget crumb(Widget label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        text(
+          ascii ? '/' : '›',
+          size: 14,
+          height: lineHeight,
+          color: css.tokens.mutedForeground,
+        ),
+        Flexible(
+          // Lay out the label as a block so a larger inherited line height
+          // cannot add extra leading to every wrapped breadcrumb.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [label],
+          ),
+        ),
+      ],
+    );
     return Container(
       color: classic ? Color(css.sidebar) : null,
       padding: classic
@@ -583,6 +618,7 @@ extension _Navigation on _Layout {
           : null,
       child: Wrap(
         spacing: 8,
+        runSpacing: ascii && scaled <= 1024 ? 5.6 : 0,
         children: [
           click(
             'Home',
@@ -601,46 +637,32 @@ extension _Navigation on _Layout {
             () => state.open(_pages[home]!),
             id: home,
           ),
-          for (final (label, parent) in parents) ...[
+          for (final (label, parent) in parents)
+            crumb(
+              click(
+                label,
+                text(
+                  label,
+                  color: ascii || classic
+                      ? css.link
+                      : css.tokens.mutedForeground,
+                  size: 14,
+                  height: lineHeight,
+                  wrap: true,
+                ),
+                () => state.open(parent),
+                id: parent.id,
+              ),
+            ),
+          crumb(
             text(
-              ascii
-                  ? '/'
-                  : classic
-                  ? '>'
-                  : '›',
+              page.title,
               size: 14,
               height: lineHeight,
-              color: css.tokens.mutedForeground,
+              color: color,
+              weight: ascii ? 700 : 400,
+              wrap: true,
             ),
-            click(
-              label,
-              text(
-                label,
-                color: ascii || classic ? css.link : css.tokens.mutedForeground,
-                size: 14,
-                height: lineHeight,
-              ),
-              () => state.open(parent),
-              id: parent.id,
-            ),
-          ],
-          text(
-            ascii
-                ? '/'
-                : classic
-                ? '>'
-                : '›',
-            size: 14,
-            height: lineHeight,
-            color: css.tokens.mutedForeground,
-          ),
-          text(
-            page.title,
-            size: 14,
-            height: lineHeight,
-            color: color,
-            weight: ascii ? 700 : 400,
-            wrap: true,
           ),
         ],
       ),

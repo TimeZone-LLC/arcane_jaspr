@@ -3,7 +3,12 @@ part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 Map<String, String> _tabStrip(TabFace f, bool fill) => {
   'display': 'flex',
   'flex-wrap': 'wrap',
-  'align-items': f.modern ? 'center' : 'end',
+  'align-items': f.modern
+      ? 'center'
+      : f.comic
+      ? 'stretch'
+      : 'end',
+  if (f.classic) ...{'position': 'relative', 'z-index': '2'},
   'width': fill ? '100%' : 'fit-content',
   'max-width': '100%',
   'gap': _px(f.gap),
@@ -15,8 +20,11 @@ Map<String, String> _tabStrip(TabFace f, bool fill) => {
   if (f.modern) 'min-height': '36px',
 };
 
-Map<String, String> _tabStyle(TabFace f, bool selected) {
-  final (up, _) = _classicBevel(f.dark);
+Map<String, String> _tabStyle(TabFace f, bool selected, bool hasPanel) {
+  final (up, down) = _classicBevel(f.dark);
+  final activeTab = f.dark
+      ? 'inset 1px 1px #8e8e8e,inset 2px 2px #646464,inset -1px 0 #000,inset -2px 0 #1c1c1c'
+      : 'inset 1px 1px #fff,inset 2px 2px #dfdfdf,inset -1px 0 #000,inset -2px 0 #808080';
   return {
     'display': 'inline-flex',
     'align-items': 'center',
@@ -34,9 +42,24 @@ Map<String, String> _tabStyle(TabFace f, bool selected) {
     'min-height': _px(f.height(selected)),
     'min-width': '0',
     'max-width': '100%',
-    if (f.classic) 'box-shadow': up,
+    if (f.classic) ...{
+      'position': 'relative',
+      'line-height': 'normal',
+      'min-height': '0',
+      'padding': hasPanel
+          ? (selected ? '.42rem .95rem .44rem' : '.28rem .85rem')
+          : (selected ? '.32rem .87rem' : '.3rem .85rem'),
+      if (!selected && hasPanel) 'margin-bottom': '2px',
+      'box-shadow': !selected
+          ? up
+          : hasPanel
+          ? activeTab
+          : down,
+    },
     if (f.modern && !f.minimal && selected) 'box-shadow': '0 1px 2px #0000000d',
     if (f.comic) ...{
+      'position': 'relative',
+      'padding': '.625rem .95rem',
       'letter-spacing': '.045em',
       'text-transform': 'uppercase',
       if (selected) ...{

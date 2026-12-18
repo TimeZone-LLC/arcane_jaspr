@@ -38,6 +38,15 @@ void main() {
             );
             await tester.pump(const Duration(milliseconds: 100));
             expect(tester.takeException(), isNull);
+            if (route.startsWith('lexicon/')) {
+              for (final value in ['Arcane Arts', '2025-01-11']) {
+                final field = find.text(value);
+                expect(field, findsOneWidget);
+                final bounds = tester.getRect(field);
+                expect(bounds.left, greaterThanOrEqualTo(0));
+                expect(bounds.right, lessThanOrEqualTo(320));
+              }
+            }
             if (style.id == 'ascii') {
               final spans = tester
                   .widgetList<Text>(find.byType(Text))

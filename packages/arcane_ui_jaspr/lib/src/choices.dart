@@ -137,7 +137,7 @@ final _choiceCss =
 .arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])),
 .arcane-ui .check:has(>input[data-choice=minimalism][type=radio]){line-height:1}
 .arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])) small{line-height:1.6}
-.arcane-ui .check:has(>input[data-choice=ascii][type=checkbox]:not([role=switch]):disabled){color:var(--muted)}
+.arcane-ui .check:has(>input[data-choice=ascii]:not([role=switch]):disabled){color:var(--muted)}
 .arcane-ui .check:has(small) input:is([data-choice=ascii],[data-choice=win95])[type=checkbox]{margin-top:2px}
 .arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{
   margin-top:2px;line-height:calc(1.6rem - 2px)
@@ -176,6 +176,10 @@ $_choice:focus-visible{outline-offset:3px}
   $_check:not([data-choice=ascii]):checked::after,$_switch:is([data-choice=win95],[data-choice=neucomic]):checked::after{
     content:"";position:absolute;width:calc(var(--choice-size)*.3);height:calc(var(--choice-size)*.54);
     border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-12%) rotate(45deg)
+  }
+  $_check[data-choice=minimalism]:checked::after{
+    --tick-size:min(16px,var(--choice-size) - 2px);
+    width:calc(var(--tick-size)*.36);height:calc(var(--tick-size)*.64)
   }
   $_check:is([data-choice=neon],[data-choice=shadcn]):checked::after{
     content:"${a.ArcaneIcon.check().character}" / "";position:static;transform:none;
@@ -277,7 +281,7 @@ $_choice:focus-visible{outline-offset:3px}
     width:calc(var(--choice-size)*.25);height:calc(var(--choice-size)*.45)
   }
   $_switch:is([data-choice=win95],[data-choice=neucomic]):checked::after{
-    top:50%;left:50%;transform:translate(-50%,-62%) rotate(45deg)
+    top:50%;left:50%;transform:translate(-50%,-60%) rotate(45deg)
   }
 
   $_check[data-choice=win95]:checked::after,$_switch[data-choice=win95]:checked::after{
@@ -286,7 +290,7 @@ $_choice:focus-visible{outline-offset:3px}
   }
   $_choice[data-choice=ascii]{
     display:grid;place-content:center;
-    width:3ch;height:1.5em;font:1rem/1.5 ArcaneMono,monospace;white-space:pre;
+    width:max-content;height:1.5em;font:1rem/1.5 ArcaneMono,monospace;white-space:pre;
     border:none;border-radius:0;background:transparent;color:var(--choice-off)
   }
   $_choice[data-choice=ascii]:checked{color:var(--choice-on);background:transparent}
@@ -296,7 +300,7 @@ $_choice:focus-visible{outline-offset:3px}
   $_radio[data-choice=ascii]{border-radius:0}
   $_radio[data-choice=ascii]::before{content:"( )" / ""}
   $_radio[data-choice=ascii]:checked::before{content:"(●)" / ""}
-  $_switch[data-choice=ascii]{width:7ch;height:44px}
+  $_switch[data-choice=ascii]{height:44px}
   $_switch[data-choice=ascii]::before{content:"(●)────" / ""}
   $_switch[data-choice=ascii]:checked::before{content:"────(●)" / "";background:none}
 }

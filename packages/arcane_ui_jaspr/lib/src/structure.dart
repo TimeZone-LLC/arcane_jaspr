@@ -11,31 +11,59 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
   final depth = dark ? '1px' : '2px';
   final stripe = _color(theme.colors.background);
   final pulse = item.pulse(theme);
-  return _motionElement(
-    'div',
-    animation: pulse == null ? null : 'arcane-pulse',
-    attrs: {'aria-hidden': 'true', 'data-skeleton': item.shape.name},
-    css: {
-      if (pulse != null) ...{
-        '--skeleton-from': '${pulse.start}',
-        '--skeleton-to': '${pulse.end}',
-        'animation-duration': '${pulse.milliseconds}ms',
-        'animation-direction': 'alternate',
-        if (pulse.steps > 0)
-          'animation-timing-function': 'steps(${pulse.steps})',
-      },
-      'flex': 'none',
-      'align-self': 'start',
-      'max-width': '100%',
-      'width': width == null ? '${100 * (item.widthFactor ?? 1)}%' : _px(width),
-      if (item.circle) 'aspect-ratio': '1' else 'height': _px(item.extent),
-      'border-radius': _px(item.radius(theme)),
-      if (ascii) ...{
+  final animation = pulse == null ? null : 'arcane-pulse';
+  final motion = <String, String>{
+    if (pulse != null) ...{
+      '--skeleton-from': '${pulse.start}',
+      '--skeleton-to': '${pulse.end}',
+      'animation-duration': '${pulse.milliseconds}ms',
+      'animation-direction': 'alternate',
+      if (pulse.steps > 0)
+        'animation-timing-function': 'steps(${pulse.steps})'
+      else if (style == a.ButtonStyleId.shadcn)
+        'animation-timing-function': 'cubic-bezier(.4,0,.6,1)',
+    },
+  };
+  final attrs = {'aria-hidden': 'true', 'data-skeleton': item.shape.name};
+  final size = {
+    'flex': 'none',
+    'align-self': 'start',
+    'max-width': '100%',
+    'width': width == null ? '${100 * (item.widthFactor ?? 1)}%' : _px(width),
+    if (item.circle) 'aspect-ratio': '1' else 'height': _px(item.extent),
+    'border-radius': _px(item.radius(theme)),
+  };
+  if (ascii) {
+    // Animate the inline glyphs before the surrounding box clips the text.
+    return _el(
+      'div',
+      attrs: attrs,
+      css: {
+        ...size,
+        'position': 'relative',
         'color': color,
         'font': '16px/1 ArcaneMono,monospace',
         'word-break': 'break-all',
         'overflow': 'hidden',
-      } else if (classic) ...{
+      },
+      children: [
+        _motionElement(
+          'span',
+          animation: animation,
+          css: motion,
+          children: [h.Component.text('░░▒▒▓▓▒▒' * 9)],
+        ),
+      ],
+    );
+  }
+  return _motionElement(
+    'div',
+    animation: animation,
+    attrs: attrs,
+    css: {
+      ...size,
+      ...motion,
+      if (classic) ...{
         'background':
             'repeating-conic-gradient(#c0c0c0 0 25%,#fff 0 50%) 0 0/2px 2px',
         'box-shadow': dark
@@ -55,7 +83,6 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
         },
       },
     },
-    children: ascii ? [h.Component.text('░░▒▒▓▓▒▒' * 9)] : null,
   );
 }
 
