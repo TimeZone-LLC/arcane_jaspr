@@ -17,6 +17,14 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res)
 })
 
+// These checks use CSS pixels in the main frame. WebKit can return null
+// from the protocol boundingBox call during hash navigation. Read the
+// rectangle on the element resolved by the locator in the page itself.
+function measureRect(element) {
+  const {x,y,width,height} = element.getBoundingClientRect()
+  return {x,y,width,height}
+}
+
 // Run inside the page. Composite translucent card fills over the actual
 // ancestor surfaces before measuring each rendered label's WCAG contrast.
 function inspectTheme(theme) {
@@ -231,7 +239,7 @@ async function run() {
         const sample = article.locator('.arcane-ui section').first()
         await sample.waitFor()
         await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
-        const box = await sample.boundingBox()
+        const box = await sample.evaluate(measureRect)
         const minimum = width === 320 ? 200 : id === 'data-table' ? 290 : 900
         assert.ok(box.width >= minimum && box.x >= 0 && box.x+box.width <= width+1,
           id+' preview at '+width+' '+JSON.stringify(box))
@@ -248,13 +256,13 @@ async function run() {
     await page.goto(base+'#/jaspr/docs/components/avatar')
     const avatars = article.locator('.arcane-ui section').first()
     await avatars.getByText('AB',{exact:true}).waitFor()
-    const group = await avatars.boundingBox()
+    const group = await avatars.evaluate(measureRect)
     assert.ok(Math.abs(group.width-120) <= 1 && Math.abs(group.height-40) <= 1,
       'Ascii initials need three separate 40px faces '+JSON.stringify(group))
     await page.goto(base+'#/jaspr/docs/components/toggle')
     const toggle = article.locator('button[data-toggle=ascii]')
     await toggle.waitFor()
-    const face = await toggle.boundingBox()
+    const face = await toggle.evaluate(measureRect)
     assert.ok(Math.abs(face.width-39) <= 1 && Math.abs(face.height-26) <= 1,
       'Ascii toggle should fit the Bold label '+JSON.stringify(face))
     assert.equal(await toggle.getAttribute('aria-pressed'),'true')
@@ -273,7 +281,7 @@ async function run() {
     for (const width of [320,1280]) {
       await page.setViewportSize({width,height:820})
       await role('button',width < 992 ? 'Browse docs' : 'Reader theme').waitFor()
-      const rect = await email.boundingBox()
+      const rect = await email.evaluate(measureRect)
       assert.ok(rect.width > 90 && rect.x >= 0 && rect.x + rect.width <= width + 1, 'email field at '+width)
     }
     await email.fill('invalid')
@@ -287,7 +295,7 @@ async function run() {
     await replay.click()
     const orbit = article.locator('.au-orbit')
     await orbit.waitFor()
-    const bounds = await orbit.boundingBox()
+    const bounds = await orbit.evaluate(measureRect)
     assert.ok(bounds.width >= 250 && Math.abs(bounds.height - bounds.width) <= 1,
       'The centered Minimalism orbit should fill its square')
     await article.getByRole('button',{name:'Pause motion',exact:true}).click()
