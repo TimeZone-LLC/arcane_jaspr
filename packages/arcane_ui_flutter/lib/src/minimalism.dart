@@ -20,6 +20,7 @@ class _MinimalismState extends State<NativeMinimalism>
   Duration get elapsed => clock.value;
   bool focused = false, hovered = false, finished = false;
   late List<a.MinimalismLetter> letters;
+  int _typed = 0;
   static const draw = Duration(milliseconds: 700);
   static const cursorSpan = Duration(milliseconds: 2400);
 
@@ -39,7 +40,9 @@ class _MinimalismState extends State<NativeMinimalism>
           text.duration != old.duration ||
           text.motion != old.motion ||
           text.cursor != old.cursor) {
+        resumeSampling();
         letters = text.letters;
+        _typed = 0;
         clock.value = Duration.zero;
         last = null;
         finished = false;
@@ -57,7 +60,7 @@ class _MinimalismState extends State<NativeMinimalism>
   void onTick(Duration now) {
     final delta = now - (last ?? now);
     last = now;
-    if (!moving || delta <= Duration.zero) return;
+    if (!moving) return;
     final previous = elapsed;
     clock.value += delta;
     switch (widget.content) {
@@ -70,17 +73,38 @@ class _MinimalismState extends State<NativeMinimalism>
         if (elapsed < reveal.start + reveal.span) return;
       case final a.MinimalismText text:
         final start = text.delay.isNegative ? Duration.zero : text.delay;
-        if (elapsed < start) return;
-        final end = start + text.duration;
-        // The completed line is static between cursor blinks. Keep the
-        // original clock, but skip reconstructing spans on identical frames.
-        if (text.cursor &&
-            previous >= end &&
-            elapsed < end + cursorSpan &&
-            (previous - end).inMilliseconds ~/ 300 ==
-                (elapsed - end).inMilliseconds ~/ 300) {
+        if (elapsed < start) {
+          deferSample(start - elapsed);
           return;
         }
+        final end = start + text.duration;
+        if (elapsed < end && text.motion == a.MinimalismTextMotion.typewriter) {
+          // A typewriter letter changes only when its reveal completes.
+          // Jump over missed letters together after a slow frame.
+          final before = _typed;
+          while (_typed < letters.length) {
+            final next = letters[_typed];
+            final wait = next.start + next.duration - elapsed;
+            if (wait > Duration.zero) {
+              if (wait.inMilliseconds > 16) deferSample(wait);
+              break;
+            }
+            _typed++;
+          }
+          if (_typed == letters.length) deferSample(end - elapsed);
+          if (before == _typed) return;
+        }
+        if (text.cursor && elapsed >= end && elapsed < end + cursorSpan) {
+          const blink = Duration(milliseconds: 300);
+          final phase = (elapsed - end).inMicroseconds ~/ blink.inMicroseconds;
+          deferSample(end + blink * (phase + 1) - elapsed);
+          if (previous >= end &&
+              (previous - end).inMicroseconds ~/ blink.inMicroseconds ==
+                  phase) {
+            return;
+          }
+        }
+        if (delta <= Duration.zero) return;
     }
     setState(() {});
   }

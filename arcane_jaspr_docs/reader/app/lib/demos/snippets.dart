@@ -868,6 +868,7 @@ const _snippets = <String, String>{
       const Text.body('Compose layout with the same surface primitives.'),
       Wrap(
         alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         runSpacing: 8,
         children: [
@@ -1035,6 +1036,7 @@ const _snippets = <String, String>{
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -1069,6 +1071,7 @@ const _snippets = <String, String>{
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -1109,6 +1112,7 @@ const _snippets = <String, String>{
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [

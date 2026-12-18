@@ -125,6 +125,10 @@ class ThemePalette {
   /// Main background color.
   final int background;
 
+  /// Surface tokens can differ from muted and secondary controls in dark mode.
+  final int backgroundSecondary;
+  final int backgroundTertiary;
+
   /// Main text color.
   final int foreground;
 
@@ -221,6 +225,8 @@ class ThemePalette {
     required this.isDark,
     // Core
     required this.background,
+    int? backgroundSecondary,
+    int? backgroundTertiary,
     required this.foreground,
     // Card
     required this.card,
@@ -272,7 +278,8 @@ class ThemePalette {
     required this.overlay,
     required this.navbar,
     required this.codeBackground,
-  });
+  }) : backgroundSecondary = backgroundSecondary ?? muted,
+       backgroundTertiary = backgroundTertiary ?? secondary;
 }
 
 /// Generates a complete [ThemePalette] from a [ThemeSeed].

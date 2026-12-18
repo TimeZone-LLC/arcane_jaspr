@@ -66,7 +66,7 @@ void main() {
           );
         }
         // Directly count image identities instead of timing a busy CI host.
-        expect(atlases.length, inInclusiveRange(2, 12));
+        expect(atlases.length, inInclusiveRange(2, 5));
         expect(distinct.length, greaterThan(55));
         await tester.pumpWidget(const f.SizedBox.shrink());
       },

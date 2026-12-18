@@ -47,6 +47,9 @@ class DisclosureFace {
       : bold
       ? 12
       : 16;
+  // Standalone glyphs take their advance and line box from the active font.
+  bool get intrinsicMarker => !accordion && (ascii || neon || classic);
+  double get iconLineHeight => inline ? 1.6 : 1;
   double get iconWidth => bold
       ? 24
       : classic && !accordion

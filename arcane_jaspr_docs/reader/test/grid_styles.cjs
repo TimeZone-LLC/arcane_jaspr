@@ -84,6 +84,15 @@ async function run() {
               })
             })
             assert.equal(await selected.getAttribute('aria-label'),start,name+' at '+width)
+            if (theme === 'ascii') {
+              const rails = await sample.getByText(/^┄+/).evaluateAll(nodes =>
+                nodes.map(n => getComputedStyle(n).overflowX === 'hidden' &&
+                  n.clientWidth > 0 && n.scrollWidth > n.clientWidth))
+              assert.deepEqual(rails,[true,true],name+' clipped separators at '+width)
+              const [digits,left,right] = await selected.evaluate(n =>
+                [n,...n.children].map(el=>getComputedStyle(el).color))
+              assert.ok(left && left===right && left!==digits,name+' selection brackets')
+            }
           }
           await app.setViewportSize({width:1440,height:920})
           await app.getByRole('button',{name:'Reader theme'}).waitFor()

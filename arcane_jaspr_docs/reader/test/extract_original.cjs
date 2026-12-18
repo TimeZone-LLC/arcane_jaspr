@@ -8,7 +8,7 @@ const path = require('node:path')
 const { execFileSync } = require('node:child_process')
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:19857').origin
 const output = path.resolve(__dirname, '../app/lib/original_styles.dart')
-const roles = ('background foreground card cardForeground cardHover popover popoverForeground ' +
+const roles = ('background backgroundSecondary backgroundTertiary foreground card cardForeground cardHover popover popoverForeground ' +
   'primary primaryForeground primaryContainer secondary secondaryForeground secondaryContainer ' +
   'accent accentForeground accentHover accentContainer muted mutedForeground ' +
   'destructive destructiveForeground destructiveHover destructiveContainer ' +
@@ -134,7 +134,8 @@ async function measure(roles) {
   }
   const colors = {}
   for (const role of roles) {
-    probe.style.color = token(role.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase()))
+    const name = role.replace(/[A-Z]/g, ch => '-' + ch.toLowerCase())
+    probe.style.color = token(name.startsWith('background-') ? 'arcane-' + name : name)
     colors[role] = argb(getComputedStyle(probe).color)
   }
   const css = selector => getComputedStyle(find(selector))

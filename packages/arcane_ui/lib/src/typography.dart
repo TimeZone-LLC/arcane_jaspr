@@ -121,6 +121,7 @@ enum TextColor {
   star;
 
   int resolve(Palette p) => switch (this) {
+    secondary => p.roles?.cardForeground ?? p.ink,
     muted || mutedForeground || subtle || faint || onSurfaceVariant => p.muted,
     accent || brandPrimary || brand => p.textInk(p.accent),
     brandSecondary => p.muted,

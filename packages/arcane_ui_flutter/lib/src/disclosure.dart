@@ -21,8 +21,8 @@ Widget styledDisclosureTrigger(
       duration: Duration(milliseconds: theme.reducedMotion ? 0 : 180),
       turns: face.turns(w.expanded),
       child: Container(
-        width: face.iconWidth,
-        height: face.iconHeight,
+        width: face.intrinsicMarker ? null : face.iconWidth,
+        height: face.intrinsicMarker ? null : face.iconHeight,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           border: face.bevel ? Border.all(color: low) : null,
@@ -37,7 +37,7 @@ Widget styledDisclosureTrigger(
           style: TextStyle(
             fontFamily: theme.font,
             fontSize: face.iconSize,
-            height: 1,
+            height: face.iconLineHeight,
             fontWeight: face.classic ? FontWeight.bold : FontWeight.normal,
             color: hover && face.ascii && w.chevronColor == null
                 ? Color(face.colors.primary)

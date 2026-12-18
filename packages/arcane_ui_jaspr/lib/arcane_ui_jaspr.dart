@@ -624,6 +624,18 @@ h.Component _primitive(
   h.Component box(a.Widget? child, Map<String, String> css) =>
       _el('div', css: css, children: [if (child != null) render(child)]);
   if (w is a.LayoutBuilder) return _Layout(host, w);
+  if (w is CalendarWeekdays) {
+    return _el(
+      'div',
+      css: {
+        'display': 'grid',
+        'grid-template-columns': 'repeat(${w.children.length},minmax(0,1fr))',
+        'gap': _px(w.effectiveSpacing),
+        'opacity': '${w.opacity}',
+      },
+      children: w.children.map(render).toList(),
+    );
+  }
   if (w is a.Flex) {
     // A compact column can shrink vertically while stretching horizontally.
     // Inline flex would also shrink its width to the intrinsic content size.
@@ -3737,7 +3749,21 @@ h.Component _button(
           render(glyph)
         else
           text(page.caption(w))
-      else if (w is CalendarButton)
+      else if (w is CalendarButton && w.face.ascii && w.active) ...[
+        _el(
+          'span',
+          attrs: {'aria-hidden': 'true'},
+          css: {'color': _color(w.palette.primary)},
+          children: [text('[')],
+        ),
+        text(w.label!),
+        _el(
+          'span',
+          attrs: {'aria-hidden': 'true'},
+          css: {'color': _color(w.palette.primary)},
+          children: [text(']')],
+        ),
+      ] else if (w is CalendarButton)
         text(w.caption)
       else if (w.loading || w.label != null)
         text(w.loading ? 'Loading…' : w.label!)

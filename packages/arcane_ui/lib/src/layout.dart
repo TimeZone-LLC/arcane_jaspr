@@ -741,11 +741,10 @@ enum Background {
     return switch (this) {
       transparent => null,
       background => colors.background,
-      backgroundSecondary || muted => roles?.muted ?? secondary,
-      backgroundTertiary ||
-      surfaceVariant ||
-      cardAlt ||
-      Background.secondary => secondary,
+      backgroundSecondary => roles?.backgroundSecondary ?? secondary,
+      backgroundTertiary => roles?.backgroundTertiary ?? secondary,
+      muted => roles?.muted ?? secondary,
+      surfaceVariant || cardAlt || Background.secondary => secondary,
       surface || card => colors.surface,
       cardHover => roles?.cardHover ?? secondary,
       input => roles?.input ?? colors.surface,
@@ -845,8 +844,26 @@ class ArcaneBox extends StatelessWidget {
     // The original structural shadows use neutral ink and two offset layers.
     BoxShadow shade(double y, double blur, int alpha) =>
         BoxShadow(color: Color(alpha << 24), offsetY: y, blurRadius: blur);
+    final minimal = theme.controls?.buttonStyle == ButtonStyleId.minimalism
+        ? colors.roles
+        : null;
     final shadows = switch (shadow) {
       null || Shadow.none => null,
+      Shadow.xs || Shadow.sm when minimal != null => null,
+      Shadow.md when minimal != null => [
+        BoxShadow(
+          color: Color(minimal.border).withOpacity(.45),
+          spreadRadius: 1,
+        ),
+      ],
+      Shadow.lg || Shadow.xl when minimal != null => [
+        BoxShadow(
+          color: Color(minimal.foreground).withOpacity(.3),
+          offsetY: 12,
+          blurRadius: 40,
+          spreadRadius: -24,
+        ),
+      ],
       Shadow.xs => [shade(1, 2, 13)],
       Shadow.sm => [shade(1, 3, 26), shade(1, 2, 15)],
       Shadow.md => [shade(4, 6, 26), shade(2, 4, 15)],

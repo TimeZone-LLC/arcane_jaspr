@@ -14,6 +14,21 @@ void main() {
         final chrome = dark ? style.dark : style.light;
         final name = '${theme.name} dark=$dark';
         expect(originalChrome(theme), same(chrome), reason: name);
+        expect(
+          Background.backgroundSecondary.resolve(theme.colors),
+          chrome.tokens.backgroundSecondary,
+          reason: name,
+        );
+        expect(
+          Background.backgroundTertiary.resolve(theme.colors),
+          chrome.tokens.backgroundTertiary,
+          reason: name,
+        );
+        expect(
+          Background.muted.resolve(theme.colors),
+          chrome.tokens.muted,
+          reason: name,
+        );
         expect(theme.font, chrome.bodyFont, reason: name);
         expect(theme.fonts?.heading, chrome.headingFont, reason: name);
         expect(theme.fonts?.mono, chrome.codeFont, reason: name);
@@ -24,6 +39,19 @@ void main() {
           expect(chrome.proseWidth, closeTo(606.32, .01));
         }
       }
+    }
+  });
+
+  test('dark surface colors remain separate from controls', () {
+    for (final styles in [originalStyles, lexiconStyles]) {
+      final midnight = styles.singleWhere(
+        (style) => style.id == 'shadcn' && style.palette == 'midnight',
+      );
+      final colors = midnight.themeFor(true).preferences(dark: true).colors;
+      expect(Background.backgroundSecondary.resolve(colors), 0xff111111);
+      expect(Background.backgroundTertiary.resolve(colors), 0xff111111);
+      expect(Background.muted.resolve(colors), 0xff262626);
+      expect(Background.secondary.resolve(colors), 0xff262626);
     }
   });
 

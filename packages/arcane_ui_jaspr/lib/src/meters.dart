@@ -269,12 +269,14 @@ h.Component _meterSpinner(a.ArcaneLoadingSpinner w, MeterFace f) {
     },
     animation: f.paused ? null : motion,
     css: {
-      'display': 'inline-grid',
+      'display': f.ascii ? 'inline-block' : 'inline-grid',
       'place-items': 'center',
       'align-self': 'center',
       'flex': 'none',
       'color': _color(f.p.foreground),
-      'width': f.ascii ? '1ch' : size,
+      // Let the actual glyph set its advance. Chromium rounds a 1ch box
+      // differently, shifting both the label and the adjacent meter.
+      if (!f.ascii) 'width': size,
       'height': f.ascii ? '1.6em' : size,
       if (f.ascii || f.minimal) ...{
         'font-family': f.ascii ? 'ArcaneMono,monospace' : 'Hack,monospace',

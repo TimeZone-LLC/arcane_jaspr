@@ -134,25 +134,60 @@ async function run() {
             return demo && getComputedStyle(demo).fontFamily.includes('ArcaneMono')
           })
         }
-        await Promise.all([source,app].map(page=>page.evaluate(async()=>{
+        const pair = [reference,sample]
+        await Promise.all(pair.map(el=>el.evaluate(async root=>{
+          // A nested theme can introduce new font faces after fonts.ready.
+          await Promise.all(Array.from(root.querySelectorAll('button,h3,h4,p'),node=>{
+            const s = getComputedStyle(node)
+            return document.fonts.load(s.fontWeight+' '+s.fontSize+' '+s.fontFamily,node.textContent)
+          }))
           await document.fonts.ready
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
         })))
         const name = [id,theme,colorScheme].join('-')
-        const pair = [reference,sample]
+        if (id.startsWith('concepts-')) {
+          const [expected, actual] = await Promise.all(pair.map(el=>el.evaluate(n=>{
+            const root = n.getBoundingClientRect()
+            return Array.from(n.querySelectorAll('button'),button=>{
+              const r = button.getBoundingClientRect()
+              return [r.x-root.x,r.y-root.y,r.width,r.height]
+            })
+          })))
+          assert.deepEqual(actual,expected,name+' button layout')
+        }
+        if (id === 'concepts-aliases') {
+          const [expected, actual] = await Promise.all(pair.map(el=>el.evaluate(n=>{
+            const box = n.tagName === 'SECTION' ? n.firstElementChild : n
+            return getComputedStyle(box).backgroundColor
+          })))
+          assert.equal(actual,expected,name+' secondary surface')
+        }
         if (id === 'resizable') {
           const [before,after] = await Promise.all(pair.map(el=>
             el.evaluate(n=>n.getBoundingClientRect().height)))
           assert.ok(Math.abs(before-after) <= 1/32,name+' fractional panel height '+before+' vs '+after)
         }
-        if (theme === 'ascii' && id === 'date-picker') {
+        if (theme === 'ascii' && ['date-picker','combobox'].includes(id)) {
           const [expectedTrigger,actualTrigger] = await Promise.all(pair.map(el=>
             el.locator('button').first().evaluate(button=>{
               const box = button.getBoundingClientRect()
               const label = button.firstElementChild.getBoundingClientRect()
               return [box.width,box.height,label.x-box.x,label.y-box.y,label.height]
             })))
-          assert.deepEqual(actualTrigger,expectedTrigger,name+' bracket spacing and date baseline')
+          assert.deepEqual(actualTrigger,expectedTrigger,name+' bracket spacing and label baseline')
+        }
+        if (['date-picker','combobox'].includes(id) && theme !== 'win95') {
+          const [expected,actual] = await Promise.all(pair.map(el=>
+            el.locator('button').first().evaluate(button=>{
+              const box = button.getBoundingClientRect()
+              const mark = button.querySelector('span:last-child i') ||
+                button.lastElementChild.lastElementChild || button.lastElementChild
+              const r = mark.getBoundingClientRect()
+              const css = getComputedStyle(mark)
+              return [mark.textContent,r.x-box.x,r.y-box.y,r.width,r.height,css.fontWeight,
+                Number(css.opacity)*Number(getComputedStyle(mark.parentElement).opacity)]
+            })))
+          assert.deepEqual(actual,expected,name+' picker glyph')
         }
         if (theme === 'ascii' && (id === 'button' || id === 'input-group')) {
           const [sourceFrames,readerFrames] = await Promise.all(pair.map(el=>el.evaluate(n=>{

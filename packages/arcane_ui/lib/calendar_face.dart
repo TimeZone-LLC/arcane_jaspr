@@ -18,6 +18,14 @@ const _months = [
 ];
 const _weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+/// The stylesheet composites all seven headings together. This keeps the
+/// antialiasing of the text intact before it is blended with the surface.
+class CalendarWeekdays extends Row {
+  const CalendarWeekdays({required super.children, required super.spacing});
+
+  double get opacity => .7;
+}
+
 /// Both adapters share the same month geometry and date styling. The host
 /// supplies interactive button rendering and the calendar owns its state.
 class CalendarFace {
@@ -163,9 +171,7 @@ class CalendarFace {
       );
       final side = (width - 2 * inset - gap * (columns - 1)) / columns;
       final labelHeight =
-          (ascii
-              ? 37.44
-              : classic
+          (classic
               ? 22.4
               : brutal
               ? 20.4
@@ -175,8 +181,15 @@ class CalendarFace {
           scale;
       Widget heading(String label, {bool week = false}) => Container(
         alignment: Alignment.center,
-        width: side,
-        height: week ? side : labelHeight,
+        width: week ? side : null,
+        height: week
+            ? side
+            : ascii
+            ? null
+            : labelHeight,
+        padding: ascii && !week
+            ? EdgeInsets.symmetric(vertical: 7.2 * scale)
+            : null,
         child: Text(
           label.toUpperCase(),
           style: TextStyle(
@@ -188,7 +201,7 @@ class CalendarFace {
             fontWeight: classic ? FontWeight.bold : FontWeight.normal,
             color: Color(
               ascii || week ? palette.mutedForeground : palette.foreground,
-            ).withAlpha(week ? 255 : 179),
+            ),
             height: lineHeight,
           ),
         ),
@@ -238,14 +251,20 @@ class CalendarFace {
         ],
       );
       final rule = Expanded(
-        child: Container(
-          height: 1,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border(
-              color: Color(palette.primary).withAlpha(143),
-              width: .5,
-              dashed: true,
+        child: Text(
+          '┄' * 24,
+          selectable: false,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.6,
+            color: Color(
+              PaletteGenerator.blendColors(
+                palette.primary,
+                palette.background,
+                .56,
+              ),
             ),
           ),
         ),
@@ -289,7 +308,9 @@ class CalendarFace {
               mainAxisAlignment: ascii || classic
                   ? MainAxisAlignment.center
                   : MainAxisAlignment.start,
-              spacing: 8,
+              // The original ASCII separator leaves one monospace cell
+              // between the rail and the Today action.
+              spacing: ascii ? 16 * .602 : 8,
               children: [
                 if (ascii) rule,
                 nav('Today', 'Today', goToday, today: true),
@@ -304,7 +325,7 @@ class CalendarFace {
               horizontal: classic ? 3 : 0,
               vertical: classic ? 2 : 0,
             ),
-            child: Row(
+            child: CalendarWeekdays(
               spacing: gap,
               children: [
                 if (weekNumbers) heading('#'),

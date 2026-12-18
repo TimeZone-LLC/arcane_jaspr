@@ -223,11 +223,13 @@ class _GlyphCache {
   final _codes = <int>[];
   int _nextBraille = 0x2801;
 
-  // Nebula and terrain keep revealing new eight-dot patterns. Only batch
-  // more glyphs when a new tile already requires uploading the atlas. Leave
-  // the first paint alone and cap the batch to limit text layout per frame.
+  bool _fixedBraille = false;
+
+  // Only warm when a new tile already requires an upload. Once the font
+  // has proved it can shape a whole row at a time, three rows cost at most
+  // four layouts even from a partial row. Keep the smaller fallback budget.
   void _warmBraille(int previous) {
-    const batch = 24;
+    final batch = _fixedBraille ? 3 * _stride : 24;
     while (_nextBraille <= 0x28ff && _tiles.length < previous + batch) {
       final code = _nextBraille++;
       _tiles[code] ??= _append(code);
@@ -402,6 +404,7 @@ class _GlyphCache {
           // A platform fallback can have a different Braille advance.
           // Keep centering those glyphs individually.
           batch = (_glyph.width - length * pitch).abs() < .01;
+          _fixedBraille = batch;
           if (batch) {
             surface.save();
             surface.clipRect(

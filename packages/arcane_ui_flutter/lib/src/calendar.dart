@@ -79,7 +79,22 @@ Widget styledCalendarButton(
             );
           },
         ),
-        child: Text(button.caption, semanticsLabel: button.accessibleName),
+        child: face.ascii && button.active
+            ? Text.rich(
+                TextSpan(
+                  style: TextStyle(color: Color(button.palette.primary)),
+                  children: [
+                    const TextSpan(text: '['),
+                    TextSpan(
+                      text: button.label,
+                      style: TextStyle(color: ink),
+                    ),
+                    const TextSpan(text: ']'),
+                  ],
+                ),
+                semanticsLabel: button.accessibleName,
+              )
+            : Text(button.caption, semanticsLabel: button.accessibleName),
       ),
     ),
   );

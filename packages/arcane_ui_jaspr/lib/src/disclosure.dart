@@ -26,13 +26,13 @@ h.Component _disclosureTrigger(
       'justify-content': 'center',
       'flex': 'none',
       'box-sizing': 'border-box',
-      'width': _px(face.iconWidth),
-      'height': _px(face.iconHeight),
-      // The Neon plus rotates at the unpadded edge of the summary.
-      if (face.neon && !face.accordion) 'margin-inline-end': '.4em',
+      if (!face.intrinsicMarker) ...{
+        'width': _px(face.iconWidth),
+        'height': _px(face.iconHeight),
+      },
       'color': _color(ink),
       'font-size': _px(face.iconSize),
-      'line-height': '1',
+      'line-height': '${face.iconLineHeight}',
       'font-weight': face.classic ? '700' : '400',
       if (face.bevel) ...{
         'border': '1px solid $low',

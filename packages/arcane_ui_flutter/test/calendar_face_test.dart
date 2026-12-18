@@ -32,6 +32,23 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.bySemanticsIdentifier('delivery'), findsOneWidget);
         expect(find.text('April 2026'), findsOneWidget);
+        final header = find.ancestor(
+          of: find.text('SUN'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Opacity && w.opacity == .7,
+          ),
+        );
+        expect(header, findsOneWidget);
+        if (style == a.ButtonStyleId.ascii) {
+          final caption =
+              tester.widget<Text>(find.text('[24]')).textSpan! as TextSpan;
+          expect(caption.style!.color, Color(theme.colors.roles!.primary));
+          final digits = caption.children![1] as TextSpan;
+          expect(
+            digits.style!.color,
+            Color(theme.colors.roles!.secondaryForeground),
+          );
+        }
         final buttons = find.byType(TextButton);
         expect(buttons, findsNWidgets(45));
         final day = tester.widget<TextButton>(

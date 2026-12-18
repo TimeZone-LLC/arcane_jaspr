@@ -27,6 +27,14 @@ mixin VisibleAnimation<T extends StatefulWidget>
     });
   }
 
+  // A replacement animation may need a sample before an old timer is due.
+  void resumeSampling() {
+    if (_wake == null) return;
+    _wake!.cancel();
+    _wake = null;
+    if (moving) _ticker.start();
+  }
+
   void onTick(Duration now);
   bool get tickerActive => _ticker.isActive || _wake != null;
   Duration? last;

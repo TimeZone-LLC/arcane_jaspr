@@ -97,24 +97,28 @@ class PaginationFace {
   String caption(PageButton button) =>
       ascii && button.current ? '[${button.label}]' : button.label!;
 
-  Widget get ellipsis => modern
-      ? SizedBox(
-          width: 36,
-          height: 36,
-          child: Center(child: ArcaneIcon.ellipsis(size: IconSize.sm)),
-        )
-      : Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            '…',
-            style: TextStyle(
-              fontSize: 14,
-              fontFamily: classic && !dark ? 'Pixelated MS Sans Serif' : null,
-              color: Color(
-                classic ? palette.foreground : palette.mutedForeground,
-              ),
-              height: 1.6,
-            ),
-          ),
-        );
+  Widget get ellipsis {
+    if (modern) {
+      return SizedBox(
+        width: 36,
+        height: 36,
+        child: Center(child: ArcaneIcon.ellipsis(size: IconSize.sm)),
+      );
+    }
+    final dots = Text(
+      '…',
+      style: TextStyle(
+        fontSize: 14,
+        fontFamily: classic && !dark ? 'Pixelated MS Sans Serif' : null,
+        color: Color(classic ? palette.foreground : palette.mutedForeground),
+        height: comic ? 1.5 : (brutal ? 1.7 : 1.6),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      // Isolate the dots from the surrounding line height while preserving
+      // their intrinsic width inside the wrapping page controls.
+      child: classic ? dots : Wrap(children: [dots]),
+    );
+  }
 }

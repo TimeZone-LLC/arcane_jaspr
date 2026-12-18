@@ -592,6 +592,17 @@ h.Widget _primitive(
       },
     );
   }
+  if (w is CalendarWeekdays) {
+    return h.Opacity(
+      opacity: w.opacity,
+      child: h.Row(
+        spacing: w.effectiveSpacing,
+        children: [
+          for (final heading in w.children) h.Expanded(child: render(heading)),
+        ],
+      ),
+    );
+  }
   if (w is a.Flex) {
     final direction = w.effectiveDirection;
     final cross = w.effectiveCrossAxisAlignment;

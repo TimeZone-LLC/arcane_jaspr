@@ -38,12 +38,23 @@ Map<String, String> _pageButton(a.PageButton button) {
         : face.ascii
         ? '1.6'
         : 'normal',
-    'border-radius': _px(face.radius),
-    'border': '${_px(face.borderWidth(current))} solid $edge',
-    'background': _color(face.fill(current)),
-    'color': _color(face.ink(current)),
-    '--page-hover-ink': _color(face.ink(current, hover: true)),
-    '--page-hover-fill': _color(face.fill(current, hover: true)),
+    // Neon uses native browser chrome. Keep the selected page legible
+    // even though its button is disabled to prevent duplicate navigation.
+    if (face.neon && button.enabled) ...{
+      'appearance': 'auto',
+      'color-scheme': face.dark ? 'dark' : 'light',
+      'border-radius': 'revert',
+      'border': 'revert',
+      'background': 'revert',
+      'color': 'revert',
+    } else ...{
+      'border-radius': _px(face.radius),
+      'border': '${_px(face.borderWidth(current))} solid $edge',
+      'background': _color(face.fill(current)),
+      'color': _color(face.ink(current)),
+      '--page-hover-ink': _color(face.ink(current, hover: true)),
+      '--page-hover-fill': _color(face.fill(current, hover: true)),
+    },
     '--control-rest': shadow,
     '--control-hover': shadow,
     '--control-pressed': face.classic ? down : shadow,
@@ -56,7 +67,7 @@ Map<String, String> _pageButton(a.PageButton button) {
 
 const _paginationCss = '''
 .arcane-ui button[data-page-style][aria-current=page]:disabled{opacity:1;filter:none;cursor:default}
-.arcane-ui button[data-page-style]:enabled:is(:hover,:active,[data-arcane-held]){
+.arcane-ui button[data-page-style]:not([data-page-style=neon]):enabled:is(:hover,:active,[data-arcane-held]){
   color:var(--page-hover-ink)!important;background:var(--page-hover-fill)!important
 }
 .arcane-ui button[data-page-style=neon]:enabled:is(:active,[data-arcane-held]){filter:brightness(.9)}

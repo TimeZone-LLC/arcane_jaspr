@@ -554,6 +554,12 @@ class PickerFace {
       : field.font;
   bool get uppercase => field.comic || date && field.brutal;
   double get iconSize => date ? 12 : 16;
+  double get iconOpacity => !date && _small ? .5 : 1;
+  int get iconInk => field.classic || date && (field.comic || field.ascii)
+      ? field.ink
+      : field.palette.mutedForeground;
+  bool get baselineIcon => date && (_small || field.neon || field.ascii);
+
   String get glyph {
     if (field.ascii) return date ? (clear == null ? '▦' : '×') : '↕';
     if (date) {

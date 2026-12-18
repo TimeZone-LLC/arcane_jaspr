@@ -911,6 +911,7 @@ Widget _aliasesExample(String result, ValueChanged<String> change) => ArcaneBox(
       const Text.body('Compose layout with the same surface primitives.'),
       Wrap(
         alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         runSpacing: 8,
         children: [
@@ -1084,6 +1085,7 @@ Widget _stylingExample(
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -1119,6 +1121,7 @@ Widget _themingExample(String result, ValueChanged<String> change) => ArcaneBox(
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [
@@ -1160,6 +1163,7 @@ Widget _tokensExample(String result, ValueChanged<String> change) => ArcaneBox(
     ),
     Wrap(
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: [

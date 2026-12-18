@@ -215,17 +215,11 @@ h.Component _pickerTrigger(
       'font-family': face.iconFont ? 'ArcaneLucide' : _family(f.font),
       'font-size': winMenu ? '10px' : _px(face.iconSize),
       'line-height': '1',
-      'color': face.inline
-          ? 'inherit'
-          : _color(
-              f.classic || f.comic || f.ascii && face.date
-                  ? f.ink
-                  : f.palette.mutedForeground,
-            ),
-      if (terminalDate) ...{
-        'width': _px(face.iconSize),
-        'text-align': 'center',
-      },
+      'font-weight': 'normal',
+      if (face.baselineIcon) 'display': 'inline-block',
+      if (face.iconOpacity != 1) 'opacity': '${face.iconOpacity}',
+      'color': face.inline ? 'inherit' : _color(face.iconInk),
+      if (f.ascii) ...{'width': _px(face.iconSize), 'text-align': 'center'},
       if (winMenu) ...{
         'display': 'grid',
         'place-items': 'center',
@@ -241,12 +235,6 @@ h.Component _pickerTrigger(
       },
     },
     children: [if (!winMenu) h.Component.text(face.glyph)],
-  );
-  h.Component bracket(String symbol) => _el(
-    'span',
-    attrs: {'aria-hidden': 'true'},
-    css: {'color': _color(f.palette.primary), 'font-size': '22px'},
-    children: [h.Component.text(symbol)],
   );
   return _el(
     'div',
@@ -275,7 +263,7 @@ h.Component _pickerTrigger(
         ),
       _el(
         'div',
-        attrs: {if (terminalDate) 'data-field': 'ascii'},
+        attrs: {if (f.ascii) 'data-field': 'ascii'},
         css: {
           'position': 'relative',
           'max-width': '100%',
@@ -284,7 +272,7 @@ h.Component _pickerTrigger(
         children: [
           _el(
             'button',
-            classes: terminalDate ? 'au-picker' : null,
+            classes: f.ascii ? 'au-picker' : null,
             attrs: {
               ...attrs,
               'type': 'button',
@@ -302,16 +290,14 @@ h.Component _pickerTrigger(
               'width': '100%',
               'height': 'auto',
               'min-height': _px(face.height),
-              if (terminalDate) ...{
+              if (f.ascii) ...{
                 'position': 'relative',
                 'line-height': '1.6',
                 '--field-mark': _color(f.palette.primary),
                 '--field-active': _color(f.palette.secondaryForeground),
               },
-              'padding': terminalDate
+              'padding': f.ascii
                   ? '0 1.25ch'
-                  : f.ascii
-                  ? '0'
                   : winMenu
                   ? '2px 2px 2px 6px'
                   : '0 ${_px(face.padding)}',
@@ -343,15 +329,17 @@ h.Component _pickerTrigger(
             },
             events: {if (!off) 'click': (_) => control.onPressed?.call()},
             children: [
-              if (f.ascii && !terminalDate) bracket('['),
               _el(
                 'span',
                 css: {'flex': '1 1 auto', 'overflow-wrap': 'anywhere'},
                 children: [h.Component.text(control.label!)],
               ),
-              if (f.ascii && face.date) _el('span', css: {'width': '1ch'}),
-              marker,
-              if (f.ascii && !terminalDate) bracket(']'),
+              if (f.ascii) _el('span', css: {'width': '1ch'}),
+              // Inline date icons follow the button text baseline.
+              if (face.baselineIcon)
+                _el('span', children: [marker])
+              else
+                marker,
             ],
           ),
           if (clear != null)

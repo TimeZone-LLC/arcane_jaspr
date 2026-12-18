@@ -49,6 +49,57 @@ void main() {
       }
     },
   );
+  testWidgets('typewriter sleeps between letters and cursor blinks', (
+    tester,
+  ) async {
+    final services = a.PlatformServices();
+    Future<void> show(String label, int delay) async {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: services,
+          child: a.Center(
+            child: a.MinimalismText(
+              label,
+              motion: a.MinimalismTextMotion.typewriter,
+              delay: Duration(milliseconds: delay),
+              duration: const Duration(seconds: 1),
+              cursor: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    f.Text text() => tester.widget<f.Text>(find.byType(f.Text).first);
+    await show('Old', 4000);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await show('ABC', 0);
+    await tester.pump(const Duration(milliseconds: 20));
+    final first = text();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(text(), same(first));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(text(), isNot(same(first)));
+    final second = text();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 460));
+    final complete = text();
+    expect(complete, isNot(same(second)));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(text(), same(complete));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(text(), isNot(same(complete)));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('ABC'), findsOneWidget);
+    // The final build removes the rich cursor span and stops the ticker.
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('decoding reserves space and exposes only the complete label', (
     tester,
   ) async {

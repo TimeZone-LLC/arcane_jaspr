@@ -371,16 +371,14 @@ Widget pickerTrigger(
       package: face.iconFont ? 'arcane_ui_flutter' : null,
       fontSize: winMenu ? 10 : face.iconSize,
       height: 1,
-      color: Color(
-        face.inline
-            ? inlineInk
-            : f.classic || f.comic || f.ascii && face.date
-            ? f.ink
-            : f.palette.mutedForeground,
-      ),
+      fontWeight: FontWeight.normal,
+      color: Color(face.inline ? inlineInk : face.iconInk),
     ),
   );
-  if (f.ascii && face.date) {
+  if (face.iconOpacity != 1) {
+    mark = Opacity(opacity: face.iconOpacity, child: mark);
+  }
+  if (f.ascii) {
     mark = SizedBox.square(
       dimension: face.iconSize,
       child: Center(child: mark),
@@ -396,11 +394,10 @@ Widget pickerTrigger(
       style: TextStyle(
         fontFamily: f.font,
         color: Color(f.palette.primary),
-        fontSize: face.date ? 21.6 : 22,
+        fontSize: 21.6,
       ),
     );
-    if (!face.date) return glyph;
-    // The date uses a 1.25ch inset even though the ornament is wider.
+    // ASCII fields reserve 1.25ch even though the ornament is wider.
     return SizedBox(
       width: 1.25 * face.size * .602,
       height: 21.6 * 1.6,
@@ -441,7 +438,7 @@ Widget pickerTrigger(
               ),
             ),
           ),
-          if (f.ascii && face.date) SizedBox(width: face.size * .602),
+          if (f.ascii) SizedBox(width: face.size * .602),
           mark,
           if (f.ascii) bracket(']'),
         ],

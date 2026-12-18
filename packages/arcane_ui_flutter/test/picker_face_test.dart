@@ -58,6 +58,23 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: style.name);
+      final picker = a.PickerFace.resolve(theme, a.ButtonSize.md, 'Location')!;
+      if (style == a.ButtonStyleId.minimalism ||
+          style == a.ButtonStyleId.shadcn) {
+        expect(picker.iconOpacity, .5);
+        expect(
+          find.ancestor(
+            of: find.text(picker.glyph),
+            matching: find.byWidgetPredicate(
+              (w) => w is Opacity && w.opacity == .5,
+            ),
+          ),
+          findsOneWidget,
+        );
+      }
+      if (style == a.ButtonStyleId.neucomic) {
+        expect(picker.iconInk, theme.colors.roles!.mutedForeground);
+      }
       final label = find.text(
         style == a.ButtonStyleId.neucomic ? 'EMAIL' : 'Email',
       );
