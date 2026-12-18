@@ -77,6 +77,18 @@ List<md.Node> articleNodes(LexiconPage page) {
       : document.parse(body);
 }
 
+/// Assign the same scroll keys in document order in the outline, article
+/// and browser tracker. Several reference pages repeat labels like "Usage".
+class HeadingIds {
+  final _counts = <String, int>{};
+
+  String next(String title) {
+    final name = title.trim();
+    final n = _counts.update(name, (count) => count + 1, ifAbsent: () => 1);
+    return n == 1 ? name : '$name\u0000$n';
+  }
+}
+
 class Article extends StatefulWidget {
   final LexiconPage page;
   final bool showcase;
@@ -430,26 +442,36 @@ class _ArticleState extends State<Article> {
         ),
       );
     }
+    // The ASCII stylesheet uses a smaller prefix only for section headings.
+    final marker = switch (level) {
+      2 => ('##', style.keyword, size * .7),
+      3 => ('↳', style.link, size),
+      4 => ('::', style.tokens.warning, size),
+      _ => null,
+    };
+    final study = asciiLanding && level == 2;
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (ascii)
+        if (ascii && marker != null)
           Row(
-            crossAxisAlignment: asciiLanding && level == 2
+            crossAxisAlignment: study
                 ? CrossAxisAlignment.start
-                : CrossAxisAlignment.center,
-            spacing: asciiLanding && level == 2 ? size * .72246 : 0,
+                : CrossAxisAlignment.baseline,
+            spacing: study ? size * .72246 : 0,
             children: [
               Text(
-                '${'#' * level}\u00a0',
+                '${marker.$1}\u00a0',
+                selectable: false,
+                excludeSemantics: true,
                 style: TextStyle(
                   fontFamily: font,
-                  fontSize: size * .7,
-                  height: asciiLanding && level == 2 ? 1.35 / .7 : null,
+                  fontSize: marker.$3,
+                  height: study ? 1.35 / .7 : height,
                   fontWeight: _weight(weight),
                   letterSpacing: spacing,
-                  color: Color(style.keyword),
+                  color: Color(marker.$2),
                 ),
               ),
               Expanded(child: label),
@@ -704,6 +726,7 @@ class _ArticleState extends State<Article> {
   // block, for instance, leaves the larger of the two margins between them.
   Widget blocks(List<md.Node> nodes) {
     final children = <Widget>[];
+    final ids = HeadingIds();
     double after = 0;
     String? previousTag;
     for (final node in nodes) {
@@ -741,8 +764,8 @@ class _ArticleState extends State<Article> {
           ? block(node)
           : Padding(padding: inset, child: block(node));
       children.add(
-        tag == 'h2'
-            ? ScrollTarget(id: node.textContent, child: content)
+        tag == 'h2' || tag == 'h3'
+            ? ScrollTarget(id: ids.next(node.textContent), child: content)
             : content,
       );
       after = bottom;

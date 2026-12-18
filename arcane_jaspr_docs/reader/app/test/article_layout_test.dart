@@ -38,6 +38,13 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  test('repeated Usage headings have independent scroll targets', () {
+    final blocks = render('jaspr/docs/styles/typography', 'ascii').content;
+    final targets = blocks.children.whereType<ScrollTarget>().map((e) => e.id);
+    expect(targets.where((id) => id.startsWith('Usage')), hasLength(9));
+    expect(targets.toSet(), hasLength(targets.length));
+  });
+
   test('Lexicon strong emphasis follows the theme at both widths', () {
     for (final width in [375.0, 1440.0]) {
       for (final (theme, weight) in [
@@ -137,9 +144,10 @@ void main() {
       );
       final blocks = view.content.children;
       final index = blocks.indexWhere(
-        (b) => b is Padding && b.padding?.top == 28,
+        (b) => b is ScrollTarget && b.id == 'Prerequisites',
       );
-      final wrapper = blocks[index] as Padding;
+      final wrapper = (blocks[index] as ScrollTarget).child as Padding;
+      expect(wrapper.padding!.top, 28);
       expect(wrapper.padding!.bottom, 12);
       expect((blocks[index - 1] as SizedBox).height, 16 + 25.6);
       final line = (wrapper.child as Padding).child as Container;
@@ -211,6 +219,35 @@ void main() {
           'Code example',
         ]);
       }
+    }
+  });
+
+  test('ASCII heading markers follow the original level and baseline', () {
+    final jaspr = render('jaspr/docs/installation', 'ascii').content.children;
+    final lexicon = render(
+      'lexicon/reference/components',
+      'ascii',
+    ).content.children;
+    Row headingRow(Padding wrapper) =>
+        ((wrapper.child as Container).child as Column).children.first as Row;
+    final section = jaspr.whereType<ScrollTarget>().first;
+    final subsection = jaspr.whereType<ScrollTarget>().singleWhere(
+      (item) => item.id == 'Prerequisites',
+    );
+    final minor = lexicon.whereType<Column>().firstWhere(
+      (item) => item.children.firstOrNull is Row,
+    );
+    for (final (row, prefix, size, color) in [
+      (headingRow(section.child as Padding), '##', 16.8, 0xff6941b8),
+      (headingRow(subsection.child as Padding), '↳', 20, 0xff006b80),
+      (minor.children.first as Row, '::', 16, 0xff925600),
+    ]) {
+      final marker = row.children.first as Text;
+      expect(row.crossAxisAlignment, CrossAxisAlignment.baseline);
+      expect(marker.data.trim(), prefix);
+      expect(marker.style!.fontSize, closeTo(size, .001));
+      expect(marker.style!.color!.value, color);
+      expect(marker.excludeSemantics, isTrue);
     }
   });
 

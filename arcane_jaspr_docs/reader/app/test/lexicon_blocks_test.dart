@@ -81,6 +81,63 @@ void main() {
     },
   );
 
+  test(
+    'Step markers stack at 700px and connect only between desktop steps',
+    () {
+      final steps = blocks('features/rich-markdown')
+          .singleWhere((n) => n.attributes['kind'] == 'Steps');
+      final phone = render(steps, viewportWidth: 700) as Column;
+      expect(phone.spacing, 14.4);
+      for (final (i, entry) in phone.children.cast<Column>().indexed) {
+        final marker = entry.children.first as Container;
+        expect(marker.width, 31.2);
+        expect(marker.decoration, isNull);
+        expect((marker.child as Text).data, '${i + 1}');
+        expect(entry.children.last, isA<Padding>());
+      }
+      final desktop = render(steps, viewportWidth: 701) as Column;
+      final rows = desktop.children.cast<Stack>();
+      expect(
+        rows.expand((s) => s.children.whereType<Positioned>()),
+        hasLength(2),
+      );
+      expect(rows.last.children, hasLength(1));
+      final first = (rows.first.children.first as Padding).child as Row;
+      expect((first.children.first as Container).width, 33.6);
+      expect(first.spacing, 16.8);
+      final connector = rows.first.children.last as Positioned;
+      expect(
+        (connector.left, connector.top, connector.bottom),
+        (16.8, 37.6, 0),
+      );
+    },
+  );
+
+  test('Rich groups have enclosing rules and distinguish required fields', () {
+    final examples = blocks('reference/components');
+    for (final kind in [
+      'CardGroup',
+      'Tiles',
+      'ResourceGrid',
+      'FieldGroup',
+      'Color',
+    ]) {
+      final node = examples.singleWhere((n) => n.attributes['kind'] == kind);
+      final rows = (render(node) as Column).children;
+      expect(rows, hasLength(node.children!.length * 2 + 1));
+      for (var i = 0; i < rows.length; i += 2) {
+        expect((rows[i] as Container).height, 1, reason: kind);
+      }
+      if (kind == 'FieldGroup') {
+        final field = (rows[1] as Padding).child as Column;
+        final labels = field.children.first as Wrap;
+        final required = (labels.children.last as Padding).child as Text;
+        expect(required.data, 'REQUIRED');
+        expect(required.style!.color!.value, 0xffef4444);
+      }
+    }
+  });
+
   test('GitHub callouts and component tags retain custom titles and inline Markdown', () {
     final notes = blocks('features/callouts');
     expect(notes, hasLength(13));

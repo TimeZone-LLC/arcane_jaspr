@@ -84,6 +84,12 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-permalink:focus-visible{outline:2px solid currentColor}
 @media(hover:none){.reader-permalink{opacity:1}}
 [data-stylesheet=win95] .reader-toolbar{position:relative}
+[data-stylesheet=win95] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible){
+  outline:1px dotted #fff;outline-offset:-3px
+}
+[data-stylesheet=win95][data-mode=dark] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible){
+  outline-color:#8e8e8e
+}
 .reader-sidebar,.reader-outline{position:sticky;top:var(--pin);flex:none}
 .reader-sidebar{z-index:30}
 /* ASCII has a transparent preview inside its frame. Composite the glyphs

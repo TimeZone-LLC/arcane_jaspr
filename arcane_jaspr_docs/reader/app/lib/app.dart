@@ -347,12 +347,14 @@ class _Layout {
     int? weight,
     String? family,
     bool wrap = false,
+    bool decorative = false,
     bool underline = false,
     double height = 1.35,
     double? letterSpacing,
   }) => Text(
     data,
     selectable: false,
+    excludeSemantics: decorative,
     maxLines: wrap ? null : 1,
     style: TextStyle(
       fontSize: size ?? css.navSize,

@@ -96,6 +96,57 @@ void main() {
     expect(demo, findsNothing);
     expect(_label('Save this article'), findsOneWidget);
   });
+  testWidgets('wrapped Lexicon links keep their NeuBrutalism padding', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.defaultRouteNameTestValue =
+        '/lexicon/guide/advanced/keyboard-shortcuts';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final style = lexiconStyles.firstWhere((s) => s.id == 'neubrutalism');
+    final services = a.PlatformServices()
+      ..register(
+        a.Operation.read,
+        (_) => a.Result.success(
+          jsonEncode({'Lexicon': style.theme.name, 'dark': false}),
+        ),
+      );
+    await tester.pumpWidget(
+      ArcaneApp(services: services, child: const DocsApp()),
+    );
+    await tester.pumpAndSettle();
+
+    const title = 'Keyboard and Interaction Shortcuts';
+    final link = find.descendant(
+      of: _label('Documentation navigation'),
+      matching: _label(title),
+    );
+    final row = tester.getRect(link);
+    final label = tester.getRect(
+      find.descendant(of: link, matching: find.text(title)),
+    );
+    final divider = tester.getRect(
+      find.descendant(
+        of: link,
+        matching: find.byWidgetPredicate(
+          (w) => w is Container && w.color == Color(style.light.controlBorder),
+        ),
+      ),
+    );
+    expect(
+      label.height,
+      greaterThan(style.light.navSize * 1.5),
+      reason: 'The title must wrap to exercise a tall row',
+    );
+    expect(label.top - row.top, closeTo(12, .1));
+    expect(divider.top - label.bottom, closeTo(12, .1));
+    expect(divider.height, closeTo(3, .1));
+    expect(divider.bottom, closeTo(row.bottom, .1));
+    expect(divider.width, closeTo(row.width, .1));
+  });
+
   for (final id in ['neubrutalism', 'neucomic']) {
     testWidgets('$id desktop sidebar has no extra frame inset', (tester) async {
       tester.view.devicePixelRatio = 1;

@@ -1,6 +1,6 @@
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/article.dart'
-    show articleListing, articleNodes, listingFrame;
+    show HeadingIds, articleListing, articleNodes, listingFrame;
 import 'package:arcane_docs/book.dart' show book;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
@@ -117,23 +117,25 @@ class _DocumentState extends State<_Document> {
         );
         if (outline == null) return;
         final headings = web.document.querySelectorAll(
-          '[aria-label="Article"] h2',
+          '[aria-label="Article"] :is(h2,h3)',
         );
         final buttons = outline.querySelectorAll('button[aria-label]');
         final links = <String, web.Element>{};
+        final linkIds = HeadingIds();
         for (int i = 0; i < buttons.length; i++) {
           final link = buttons.item(i) as web.Element;
-          links[link.getAttribute('aria-label')!] = link;
+          links[linkIds.next(link.getAttribute('aria-label')!)] = link;
         }
+        final headingIds = HeadingIds();
         String? current;
         for (int i = 0; i < headings.length; i++) {
           final heading = headings.item(i) as web.Element;
-          final title = heading.textContent?.trim();
-          if (title == null || !links.containsKey(title)) continue;
+          final id = headingIds.next(heading.textContent ?? '');
+          if (!links.containsKey(id)) continue;
           if (current != null && heading.getBoundingClientRect().top > 140) {
             break;
           }
-          current = title;
+          current = id;
         }
         if (current == null) return;
         final item = links[current]!.getBoundingClientRect();
@@ -158,6 +160,17 @@ class _DocumentState extends State<_Document> {
       if (!mounted) return;
       if (changed) web.document.scrollingElement?.scrollTop = 0;
       final frame = component.frame;
+      final nav = web.document.querySelector(
+        '[aria-label="Documentation navigation"]',
+      );
+      if (nav != null) {
+        final previous = nav.querySelector('a[aria-current="page"]');
+        final current = nav.querySelector('a[href="#/${frame.page}"]');
+        if (current != previous) {
+          previous?.removeAttribute('aria-current');
+          current?.setAttribute('aria-current', 'page');
+        }
+      }
       final source = switch (frame.page) {
         'lexicon/docs' => 'lexicon',
         'jaspr' => 'jaspr/${frame.stylesheet}',

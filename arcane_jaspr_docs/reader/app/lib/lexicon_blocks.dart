@@ -65,44 +65,79 @@ Widget lexiconBlock(
     case 'FieldGroup':
     case 'Color':
       return column([
-        for (final (i, item) in items.indexed) ...[
-          if (i > 0) rule,
-          nested(item),
-        ],
+        rule,
+        for (final item in items) ...[nested(item), rule],
       ]);
     case 'Card':
     case 'Tile':
     case 'Resource':
       final tile = kind == 'Tile';
+      final resource = kind == 'Resource';
+      final decoration =
+          attrs.containsKey('href') &&
+              const {'minimalism', 'shadcn', 'neubrutalism'}.contains(style.id)
+          ? TextDecoration.underline
+          : null;
       return linked(
         Padding(
-          padding: EdgeInsets.symmetric(vertical: tile ? 14.4 : 16),
+          padding: EdgeInsets.symmetric(
+            vertical: resource
+                ? 13.12
+                : tile
+                ? 14.4
+                : 16,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
             children: [
               if (attrs['icon'] case final String name)
                 SizedBox(
-                  width: 24,
-                  child: Icon.catalogue(_icon(name), tint: ink),
+                  width: resource ? 20 : 24,
+                  child: Center(
+                    child: Icon.catalogue(_icon(name), tint: muted.color),
+                  ),
                 ),
               Expanded(
                 child: column([
-                  if (kind == 'Resource' && attrs['label'] != null)
-                    Text(attrs['label']!.toUpperCase(), style: small),
+                  if (resource && attrs['label'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        attrs['label']!.toUpperCase(),
+                        style: small.copyWith(
+                          fontSize: 10.88,
+                          height: 1,
+                          color: muted.color,
+                          decoration: decoration,
+                        ),
+                      ),
+                    ),
                   Text(
                     heading,
-                    style: title.copyWith(fontSize: tile ? 15.04 : 15.68),
+                    style: title.copyWith(
+                      fontSize: resource
+                          ? 14.72
+                          : tile
+                          ? 15.04
+                          : 15.68,
+                      height: resource ? 1.25 : 1.3,
+                      fontWeight: resource ? FontWeight.w700 : FontWeight.w600,
+                      decoration: decoration,
+                    ),
                   ),
+                  if (children.isNotEmpty && (tile || resource))
+                    const SizedBox(height: 5.6),
                   if (children.isNotEmpty)
                     content(
                       node,
                       muted.copyWith(
-                        fontSize: tile ? 13.76 : 14.4,
+                        fontSize: tile || resource ? 13.76 : 14.4,
                         height: 1.5,
+                        decoration: decoration,
                       ),
                     ),
-                ], gap: tile ? 5.6 : 0),
+                ]),
               ),
             ],
           ),
@@ -162,13 +197,15 @@ Widget lexiconBlock(
         'header',
         'cookie',
       ].where(attrs.containsKey).firstOrNull;
-      Widget label(String text, {bool type = false}) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6.72, vertical: 3.52),
+      Widget label(String text, {bool type = false, Color? color}) => Padding(
+        padding: type
+            ? const EdgeInsets.symmetric(horizontal: 7.2, vertical: 4)
+            : const EdgeInsets.symmetric(horizontal: 6.72, vertical: 3.52),
         child: Text(
           text,
           style: type
               ? muted.copyWith(fontSize: 11.84, height: 1)
-              : small.copyWith(height: 1),
+              : small.copyWith(height: 1, letterSpacing: .2304, color: color),
         ),
       );
       return Padding(
@@ -188,7 +225,8 @@ Widget lexiconBlock(
               ),
               if (!endpoint && location != null) label(location.toUpperCase()),
               if (attrs['type'] case final String type) label(type, type: true),
-              if (attrs['required'] == 'true') label('REQUIRED'),
+              if (attrs['required'] == 'true')
+                label('REQUIRED', color: const Color(0xffef4444)),
             ],
           ),
           if (!endpoint && children.isNotEmpty)
@@ -327,38 +365,72 @@ Widget lexiconBlock(
         ],
       );
     case 'Steps':
-      return column([
-        for (final (i, item) in items.indexed)
-          Row(
-            spacing: 12,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Color(style.tokens.muted),
-                  borderRadius: Radius.sm,
-                ),
-                child: Text(
-                  '${i + 1}',
-                  style: title.copyWith(color: Color(style.tokens.foreground)),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 5.6, bottom: 13.6),
-                  child: column([
-                    if (item.attributes['title'] case final String heading)
-                      Text(heading, style: title),
-                    content(item),
-                  ], gap: 6.4),
-                ),
-              ),
-            ],
+      final compact = viewportWidth <= 700;
+      final diameter = compact ? 31.2 : 33.6;
+      final steps = items.toList();
+      Widget step(int index, md.Element item) {
+        final last = index == steps.length - 1;
+        final marker = Container(
+          margin: const EdgeInsets.only(top: 2.4),
+          width: diameter,
+          height: diameter,
+          alignment: Alignment.center,
+          child: Text(
+            '${index + 1}',
+            style: small.copyWith(fontSize: 14.4, height: 1),
           ),
-      ], gap: 14.4);
+        );
+        final main = Padding(
+          padding: const EdgeInsets.only(top: 5.6, bottom: 13.6),
+          child: column([
+            if (item.attributes['title'] case final String heading)
+              Text(heading, style: title),
+            content(item, muted.copyWith(fontSize: 14.4, height: 1.55)),
+          ], gap: 7.2),
+        );
+        if (compact) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [marker, main],
+          );
+        }
+        return Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 14.4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 16.8,
+                children: [
+                  marker,
+                  Expanded(child: main),
+                ],
+              ),
+            ),
+            // The original connector spans the gap up to the next marker.
+            // Layering the primary color also handles transparent ASCII rules.
+            if (!last)
+              Positioned(
+                left: 16.8,
+                top: 37.6,
+                bottom: 0,
+                width: 1,
+                child: Container(
+                  color: Color(style.tokens.border),
+                  child: Container(
+                    height: double.infinity,
+                    color: Color(style.tokens.primary).withOpacity(.35),
+                  ),
+                ),
+              ),
+          ],
+        );
+      }
+      return column([
+        for (final (index, item) in steps.indexed) step(index, item),
+      ], gap: compact ? 14.4 : 0);
     case 'Tree':
     case 'Tree.Folder':
       final branch = column([for (final item in items) nested(item)], gap: 4.8);

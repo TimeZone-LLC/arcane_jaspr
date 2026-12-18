@@ -119,6 +119,8 @@ extension _Navigation on _Layout {
     final groupFill = standard && heading && !pages && open;
     final color = active
         ? css.activeInk
+        : pages && standard
+        ? css.tokens.mutedForeground
         : groupFill
         ? css.tokens.foreground
         : heading && ascii
@@ -178,7 +180,8 @@ extension _Navigation on _Layout {
                 : last
                 ? '└─'
                 : '├─',
-            color: css.link,
+            decorative: true,
+            color: heading || active ? css.link : asciiRuleColor(css).value,
             size: 14,
             weight: active || heading ? 700 : 400,
           )
@@ -199,7 +202,7 @@ extension _Navigation on _Layout {
         Expanded(
           child: text(
             pages && !classic && !ascii ? 'PAGES' : name,
-            family: pages && brutal ? css.headingFont : null,
+            family: pages && brutal && !comic ? css.headingFont : null,
             color: color,
             wrap: true,
             size: !heading || ascii
@@ -253,12 +256,15 @@ extension _Navigation on _Layout {
           ),
       ],
     );
+    // Neon sizes undecorated links from the line box and 6px vertical
+    // padding. The taller Lexicon icon must only affect rows that have one.
+    final linkHeight = neon && !withIcon ? 32.8 : css.navHeight;
     final height = menu
-        ? math.max(36.0, css.navHeight)
+        ? math.max(36.0, linkHeight)
         : !desktop
-        ? math.max(44.0, css.navHeight)
+        ? math.max(44.0, linkHeight)
         : !heading
-        ? css.navHeight
+        ? linkHeight
         : brutal
         ? (pages ? 48.0 : css.navHeight)
         : classic
@@ -296,12 +302,26 @@ extension _Navigation on _Layout {
                 ? 16
                 : 0,
             0,
-            0,
+            nested && !heading && !ascii ? 12 : 0,
             !standard || menu || nested && heading && !neon && open ? 0 : 4,
           );
+    // Preserve both insets when the label wraps beyond the minimum height.
+    // The active border occupies one pixel inside each inset.
+    final inset = heading || menu
+        ? 0.0
+        : ascii
+        ? 4.48
+        : classic
+        ? 1.0
+        : (neon ? 6.0 : 8.0) - (border ? 1 : 0);
     final item = Container(
       constraints: BoxConstraints(minHeight: height),
-      padding: EdgeInsets.fromLTRB(indent, 0, classic || ascii ? 2 : 10, 0),
+      padding: EdgeInsets.fromLTRB(
+        indent,
+        inset,
+        classic || ascii ? 2 : (border ? 9 : 10),
+        inset,
+      ),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: Color(
@@ -385,7 +405,7 @@ extension _Navigation on _Layout {
           ? css.tokens.muted
           : css.sidebar,
     ),
-    padding: EdgeInsets.only(left: indent, right: pages ? 16 : 12.8),
+    padding: EdgeInsets.fromLTRB(indent, 12, pages ? 16 : 12.8, 12),
     child: row,
   );
 
@@ -544,7 +564,8 @@ extension _Navigation on _Layout {
     final body = Container(
       color: Color(css.sidebar),
       child: ArcaneScrollArea(
-        height: height - (classic ? 4 : 0),
+        height: classic && !mobile ? null : height - (classic ? 4 : 0),
+        maxHeight: classic && !mobile ? height - 4 : null,
         scrollbarSize: 4,
         label: 'Documentation navigation',
         // Opt out of the standalone NeuComic and NeuBrutalism scroll frame.
@@ -701,7 +722,8 @@ extension _Navigation on _Layout {
         : trail;
   }
 
-  Widget toc(List<String> titles, {bool inline = false}) {
+  Widget toc(List<md.Element> titles, {bool inline = false}) {
+    final ids = HeadingIds();
     final minimal = css.id == 'minimalism';
     // Lexicon keeps the ASCII table of contents expanded on phones.
     final expandedByDefault = !inline || (ascii && lexicon);
@@ -782,9 +804,12 @@ extension _Navigation on _Layout {
       ),
       state.toggleContents,
     );
-    Widget item(int index, String title) {
-      final selected =
-          title == (state.selectedHeading ?? (ascii ? titles.first : null));
+    Widget item(int index, md.Element node) {
+      final title = node.textContent.trim();
+      final id = ids.next(title);
+      final selected = state.selectedHeading == null
+          ? ascii && index == 0
+          : state.selectedHeading == id;
       final color = selected
           ? (classic ? css.activeInk : css.link)
           : ascii
@@ -809,7 +834,7 @@ extension _Navigation on _Layout {
           : brutal
           ? 16
           : ascii
-          ? 12
+          ? 10
           : 28;
       final double y = classic
           ? 1
@@ -836,7 +861,7 @@ extension _Navigation on _Layout {
           constraints: ascii && inline
               ? const BoxConstraints(minHeight: 40)
               : null,
-          padding: EdgeInsets.fromLTRB(x, y, standard ? 12 : x, y),
+          padding: EdgeInsets.fromLTRB(x, y, standard || ascii ? 12 : x, y),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6.25,
@@ -862,7 +887,7 @@ extension _Navigation on _Layout {
             ],
           ),
         ),
-        () => state.selectHeading(title),
+        () => state.selectHeading(id),
       );
       if (classic && selected) {
         return Container(color: Color(css.active), child: link);
@@ -936,9 +961,15 @@ extension _Navigation on _Layout {
                     ? 5
                     : 16,
               ),
-            for (final (index, title) in titles.indexed) ...[
+            for (final (index, node) in titles.indexed) ...[
               if (brutal) rule(),
-              item(index, title),
+              if (node.tag == 'h3' && !brutal)
+                Padding(
+                  padding: EdgeInsets.only(left: ascii ? 9.75 : 12),
+                  child: item(index, node),
+                )
+              else
+                item(index, node),
             ],
           ],
         ],
@@ -958,7 +989,7 @@ extension _Navigation on _Layout {
         for (final node in articleNodes(
           showcase ?? page,
         ).whereType<md.Element>())
-          if (node.tag == 'h2') node.textContent,
+          if (node.tag == 'h2' || node.tag == 'h3') node,
     ];
     final inline = ascii && !showToc && titles.isNotEmpty;
     // The two bold styles retain their grid track when the index is hidden.
