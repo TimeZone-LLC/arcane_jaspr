@@ -714,7 +714,12 @@ h.Widget _primitive(
       children: w.children.map(render).toList(),
     );
   }
-  if (w is a.Stack) return h.Stack(children: w.children.map(render).toList());
+  if (w is a.Stack) {
+    return h.Stack(
+      clipBehavior: w.clipOverflow == false ? h.Clip.none : h.Clip.hardEdge,
+      children: w.children.map(render).toList(),
+    );
+  }
   if (w is a.Positioned) {
     return h.Positioned(
       left: w.left,

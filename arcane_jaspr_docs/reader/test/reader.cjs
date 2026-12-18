@@ -109,7 +109,9 @@ async function run() {
     await page.goto(base, {waitUntil:'networkidle'})
     const reader = role('button','Reader theme')
     const preview = role('combobox','Preview theme')
-    const presets = ['Ascii','Minimalism','Windows 95','Shadcn','Neon','NeuComic','NeuBrutalism']
+    const {themes} = require('./style_pages.cjs')
+    const {checkToolbar} = require('./toolbar_spacing.cjs')
+    const logo = page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]')
     const choose = async theme => {
       await reader.click()
       const menu = role('region','Stylesheets')
@@ -145,10 +147,9 @@ async function run() {
     const failures = []
     for (const mode of ['light','dark']) {
       if (mode === 'dark') await click('Dark mode')
-      for (const theme of presets) {
+      for (const [id,theme] of Object.entries(themes)) {
         await choose(theme)
-        const logo = page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]')
-        await require('./toolbar_spacing.cjs').checkToolbar(logo,'jaspr',theme,1280,mode)
+        await checkToolbar(logo,'jaspr',id,1280,mode)
         const issues = await page.evaluate(inspectTheme,theme)
         failures.push(...issues.map(issue => theme+' '+mode+' '+issue))
         if (process.argv.includes('--screenshots')) {

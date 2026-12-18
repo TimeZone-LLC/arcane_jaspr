@@ -739,7 +739,12 @@ h.Component _primitive(
   if (w is a.Stack) {
     return _el(
       'div',
-      css: {'display': 'grid', 'position': 'relative'},
+      css: {
+        'display': 'grid',
+        'position': 'relative',
+        if (w.clipOverflow != null)
+          'overflow': w.clipOverflow! ? 'hidden' : 'visible',
+      },
       children: [
         for (final item in w.children)
           _el(

@@ -280,7 +280,10 @@ class Spacer extends Expanded {
 
 class Stack extends Widget {
   final List<Widget> children;
-  const Stack({this.children = const [], super.key});
+
+  /// Override the host default when a positioned child extends past the stack.
+  final bool? clipOverflow;
+  const Stack({this.children = const [], this.clipOverflow, super.key});
 }
 
 class Positioned extends Widget {

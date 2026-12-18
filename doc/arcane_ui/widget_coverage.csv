@@ -86,7 +86,7 @@ ArcaneRadio,false,true,true
 ArcaneRadioGroup,true,true,true
 ArcaneResizable,true,true,true
 ArcaneScaffold,false,true,true
-ArcaneScrollArea,false,true,true
+ArcaneScrollArea,true,true,true
 ArcaneScrollRail,false,true,true
 ArcaneScrollRailLayout,false,true,true
 ArcaneSelect,true,true,true

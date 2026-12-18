@@ -601,7 +601,7 @@ package,constructor,removed_arguments,newly_required,type_changes,default_change
 "arcane_jaspr","Spacing()","","#1","","","Spacing(double value)"
 "arcane_jaspr","SpecEntry()","","","","","SpecEntry({required String label, required String value})"
 "arcane_jaspr","SpecRowProps()","","","labelColor, valueColor, fontSize","","ArcaneSpecRow({required String label, required String value, bool highlight = false, Color? labelColor, Color? valueColor, double? fontSize, Key? key})"
-"arcane_jaspr","Stack()","style","","children","children","Stack({List<Widget> children = const [], Key? key})"
+"arcane_jaspr","Stack()","style","","children","children","Stack({List<Widget> children = const [], bool? clipOverflow, Key? key})"
 "arcane_jaspr","StatCard()","styles, decoration","","footer","","StatCard({required String label, required String value, String? unit, ArcaneGlyph? icon, String? trend, bool trendPositive = true, String? description, Widget? footer, int? labelLines, Key? key})"
 "arcane_jaspr","StatCardProps()","styles, decoration","","footer","","StatCard({required String label, required String value, String? unit, ArcaneGlyph? icon, String? trend, bool trendPositive = true, String? description, Widget? footer, int? labelLines, Key? key})"
 "arcane_jaspr","StatCardRow()","","","cards, gap","","StatCardRow({required List<Widget> cards, int columns = 4, double? gap, Key? key})"

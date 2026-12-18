@@ -876,6 +876,38 @@ class _ArticleState extends State<Article> {
         )
       : child;
 
+  // Compact Lexicon lists place decimals in the article gutter. Reserving
+  // an inline marker column changes the line breaks on narrow screens.
+  Widget _numberedItem(int number, Widget content) {
+    final phone = widget.viewportWidth < 600;
+    final gutter = phone ? 13.0 : 24.0;
+    final size = phone ? 10.0 : style.bodySize;
+    return Stack(
+      clipOverflow: false,
+      children: [
+        Positioned(
+          left: -gutter,
+          top: 0,
+          width: gutter - (phone ? 1 : 3),
+          child: Text(
+            '$number.',
+            textAlign: TextAlign.right,
+            whiteSpace: WhiteSpace.nowrap,
+            overflow: TextOverflow.clip,
+            style: body.copyWith(
+              // Two 10px ArcaneMono glyphs take 12.04px in Chromium.
+              letterSpacing: ascii && phone ? -.3 : null,
+              fontSize: size,
+              height: style.bodyLineHeight / size,
+              color: Color(style.body).withOpacity(boldTheme ? .72 : .7),
+            ),
+          ),
+        ),
+        SizedBox(width: double.infinity, child: content),
+      ],
+    );
+  }
+
   Widget block(
     md.Node node, {
     bool hasNextItem = false,
@@ -992,29 +1024,40 @@ class _ArticleState extends State<Article> {
                 : 4,
             children: [
               for (final (index, item) in items.indexed)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!(lexicon && boldTheme && node.tag == 'ul'))
-                      SizedBox(
-                        width: ascii && node.tag == 'ul' ? 2 * 9.64 : 24,
-                        child: Text(
-                          node.tag == 'ul'
-                              ? (ascii ? '+' : '•')
-                              : '${start + index}.',
-                          style: body.copyWith(
-                            color: node.tag == 'ol'
-                                ? Color(style.body)
-                                      .withOpacity(boldTheme ? .72 : .7)
-                                : Color(ascii ? style.link : style.body),
+                if (compactProse &&
+                    node.tag == 'ol' &&
+                    start + items.length <= 10)
+                  _numberedItem(
+                    start + index,
+                    block(item, hasNextItem: index + 1 < items.length),
+                  )
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!(lexicon && boldTheme && node.tag == 'ul'))
+                        SizedBox(
+                          width: ascii && node.tag == 'ul' ? 2 * 9.64 : 24,
+                          child: Text(
+                            node.tag == 'ul'
+                                ? (ascii ? '+' : '•')
+                                : '${start + index}.',
+                            style: body.copyWith(
+                              color: node.tag == 'ol'
+                                  ? Color(style.body)
+                                        .withOpacity(boldTheme ? .72 : .7)
+                                  : Color(ascii ? style.link : style.body),
+                            ),
                           ),
                         ),
+                      Expanded(
+                        child: block(
+                          item,
+                          hasNextItem: index + 1 < items.length,
+                        ),
                       ),
-                    Expanded(
-                      child: block(item, hasNextItem: index + 1 < items.length),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
             ],
           ),
         );
@@ -1033,9 +1076,11 @@ class _ArticleState extends State<Article> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: nestedList ? 0 : 8,
             children: [
-              if (first > 0) prose(children.take(first).toList()),
+              if (first > 0) ...[
+                prose(children.take(first).toList()),
+                if (!nestedList) const SizedBox(height: 8),
+              ],
               blocks(children.sublist(first), listItem: true),
               // The 24px bottom margin on a nested code block collapses
               // with the list's 4px item gap, not with the next paragraph.
