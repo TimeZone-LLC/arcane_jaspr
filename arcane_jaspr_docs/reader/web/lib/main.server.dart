@@ -43,6 +43,12 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document{--pin:var(--toolbar-height);min-height:100dvh}
 .reader-document[data-stylesheet=win95]{--pin:3px}
 .reader-toolbar{position:sticky;top:0;z-index:50}
+/* Toolbar controls already paint their own hard shadows. A second card
+   shadow surrounds the empty space in the row and spills onto its divider. */
+.reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic])
+  :is(.reader-toolbar,.reader-sidebar) [data-arcane-control=card]{
+  --control-hover:none;--control-lift:-1px -1px
+}
 .reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
 .reader-listing>span{display:block;width:max-content;min-width:100%}
 .reader-listing code{line-height:var(--code-leading)!important}

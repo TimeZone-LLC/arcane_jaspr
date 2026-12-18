@@ -73,7 +73,7 @@ class SurfaceAction extends StatefulWidget {
     this.onSecondaryTap,
     this.onLongPress,
     this.excludeFromSemantics = false,
-    this.card = false,
+    this.card,
     this.borderRadius,
     this.fill,
     super.key,
@@ -83,7 +83,7 @@ class SurfaceAction extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap, onDoubleTap, onSecondaryTap, onLongPress;
   final bool excludeFromSemantics;
-  final bool card;
+  final a.CardVariant? card;
   final BorderRadius? borderRadius;
   final Color? fill;
 
@@ -213,7 +213,7 @@ ButtonLayerBuilder buttonFeedback(
   Color? fill,
   double? radius,
   bool field = false,
-  bool card = false,
+  a.CardVariant? card,
   bool outerEffect = false,
 }) => (context, states, child) {
   final enabled = !states.contains(WidgetState.disabled);
@@ -229,21 +229,30 @@ ButtonLayerBuilder buttonFeedback(
   final edge = radius ?? theme.radius;
   final motion =
       !theme.reducedMotion && !MediaQuery.disableAnimationsOf(context);
-  final interactive = held || hover;
+  // A ghost card wraps a control that paints its own surface. Keep the
+  // keyboard ring without painting a second face across its hit target.
+  final ghost = style == a.SurfaceStyle.bold && card == a.CardVariant.ghost;
+  final interactive = !ghost && (held || hover);
   if (style == a.SurfaceStyle.bold && motion && !field) {
     final comic = theme.name.toLowerCase().contains('neucomic');
     // Card presses use the sidebar offset even in the Comic theme.
-    final comicPress = comic && !card;
+    final comicPress = comic && card == null;
     final offset = held
         ? (comicPress ? const Offset(3, 3) : const Offset(2, 2))
-        : hover
-        ? (comic ? const Offset(0, -1) : const Offset(-2, -2))
-        : Offset.zero;
+        : !hover
+        ? Offset.zero
+        : ghost
+        ? const Offset(-1, -1)
+        : comic
+        ? const Offset(0, -1)
+        : const Offset(-2, -2);
     child = Transform.translate(
       offset: offset,
       transformHitTests: false,
       child: child,
     );
+  } else if (ghost && !motion) {
+    child = Opacity(opacity: held ? .9 : 1, child: child);
   }
   final control = CustomPaint(
     painter:
@@ -254,7 +263,15 @@ ButtonLayerBuilder buttonFeedback(
         ? _ControlFill(theme, base, edge, held)
         : null,
     foregroundPainter: interactive || focused
-        ? _ControlEdge(theme, ring, edge, borderWidth, held, hover, focused)
+        ? _ControlEdge(
+            theme,
+            ring,
+            edge,
+            borderWidth,
+            !ghost && held,
+            !ghost && hover,
+            focused,
+          )
         : null,
     child: child,
   );

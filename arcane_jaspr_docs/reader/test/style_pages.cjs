@@ -63,4 +63,16 @@ async function select(page, id, source) {
   })
 }
 
-module.exports = {original, reader, colorScheme, themes, open, select}
+// Responsive shells can replace links and listings during the resize.
+// Wait for layout before resolving a locator so it cannot retain the old node.
+async function resize(page,width,height) {
+  await page.setViewportSize({width,height})
+  await page.evaluate(async () => {
+    const paint = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+    await paint()
+    await document.fonts.ready
+    await paint()
+  })
+}
+
+module.exports = {resize, original, reader, colorScheme, themes, open, select}

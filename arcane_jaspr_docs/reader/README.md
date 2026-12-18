@@ -114,6 +114,8 @@ node palette_styles.cjs
 node palette_styles.cjs --dark
 node ascii_rules.cjs
 node ascii_rules.cjs --dark
+node toolbar_spacing.cjs
+node toolbar_spacing.cjs --dark
 node code_geometry.cjs
 node code_geometry.cjs --dark
 node lexicon_columns.cjs

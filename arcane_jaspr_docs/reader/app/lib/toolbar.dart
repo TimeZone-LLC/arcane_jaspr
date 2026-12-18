@@ -437,7 +437,7 @@ extension _Toolbar on _Layout {
           : comic
           ? 170.0
           : brutal
-          ? (lexicon ? 192.0 : 180.0)
+          ? (lexicon ? 192.0 : 174.0)
           : ascii
           ? (lexicon ? 161.0 : 150.0)
           : lexicon
@@ -450,7 +450,11 @@ extension _Toolbar on _Layout {
     final home = lexicon ? 'lexicon' : 'jaspr';
     final ink = brutal ? css.activeInk : css.topbarInk;
     final logo = Row(
-      spacing: classic || ascii && scaled <= 448 ? 5 : 8,
+      spacing: classic || ascii && scaled <= 448
+          ? 5
+          : brutal
+          ? 7.2
+          : 8,
       mainAxisAlignment: narrow
           ? MainAxisAlignment.center
           : MainAxisAlignment.start,
@@ -459,7 +463,7 @@ extension _Toolbar on _Layout {
           _AsciiGlyph.brand(this)
         else if (brutal)
           SizedBox(
-            width: 26,
+            width: 26.4,
             child: Center(
               child: text(
                 lexicon ? 'D' : 'A',
@@ -501,21 +505,29 @@ extension _Toolbar on _Layout {
           ),
       ],
     );
-    return click(
-      brand,
-      Container(
-        alignment: Alignment.centerLeft,
-        child: brutal || classic
-            ? control(
-                SizedBox(width: double.infinity, child: logo),
-                width: narrow ? 44 : brandWidth,
-                active: brutal,
-                padding: classic || narrow ? 3 : 8,
-              )
-            : logo,
+    // Keep the spacer outside the link. The extra toolbar width must not
+    // react to a pointer or become part of the keyboard focus rectangle.
+    final width = narrow ? 44.0 : brandWidth;
+    final framed = brutal || classic;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: width,
+        height: framed ? controlHeight : math.max(44.0, controlHeight),
+        child: click(
+          brand,
+          framed
+              ? control(
+                  SizedBox(width: double.infinity, child: logo),
+                  width: width,
+                  active: brutal,
+                  padding: classic || narrow ? 3 : 8,
+                )
+              : Container(alignment: Alignment.centerLeft, child: logo),
+          () => state.open(_pages[home]!),
+          id: home,
+        ),
       ),
-      () => state.open(_pages[home]!),
-      id: home,
     );
   }
 

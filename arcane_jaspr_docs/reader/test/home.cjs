@@ -119,7 +119,7 @@ async function main() {
         // Mixed fallback fonts shift the Braille plots, banner and frame corners.
         for (const art of [
           article.locator('pre:not([data-scene])').filter({hasText:/[\u2800-\u28ff]/}).first(),
-          article.getByText('┌',{exact:true}).first(),
+          ...['╭','╮','╰','╯'].map(glyph => article.getByText(glyph,{exact:true}).first()),
           article.getByText(/▓██/).first()
         ]) {
           const family = await art.evaluate(el=>getComputedStyle(el).fontFamily.split(',')[0].replaceAll('"',''))

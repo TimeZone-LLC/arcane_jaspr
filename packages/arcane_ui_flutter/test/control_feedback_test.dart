@@ -86,6 +86,94 @@ void main() {
     }
   }
 
+  for (final theme in [a.ArcaneTheme.neubrutalism, a.ArcaneTheme.neuComic]) {
+    testWidgets('${theme.name} toolbar hover leaves its gutter unpainted', (
+      tester,
+    ) async {
+      const key = Key('toolbar');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: ArcaneApp(
+            child: a.Theme(
+              data: theme,
+              child: a.Center(
+                child: a.Card(
+                  variant: a.CardVariant.ghost,
+                  border: false,
+                  borderRadius: 0,
+                  padding: a.EdgeInsets.zero,
+                  onTap: () {},
+                  child: const a.Container(
+                    width: 280,
+                    height: 68,
+                    alignment: a.Alignment.centerLeft,
+                    child: a.Container(
+                      width: 180,
+                      height: 40,
+                      color: a.Color(0xffffd23f),
+                      alignment: a.Alignment.center,
+                      child: a.Text('ArcaneJaspr'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final title = find.text('ArcaneJaspr');
+      final target = find
+          .ancestor(of: title, matching: find.byType(InkWell))
+          .first;
+      final bounds = tester.getRect(target);
+      final rest = tester.getRect(title);
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(key),
+      );
+      // Sample from the edge toward the middle of the transparent area.
+      Future<List<int>> gutter() async {
+        await tester.pumpAndSettle();
+        return (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          try {
+            final bytes = (await image.toByteData(
+              format: ImageByteFormat.rawRgba,
+            ))!;
+            final end =
+                bounds.center.dy.floor() * image.width + bounds.right.floor();
+            return [
+              for (var x = 1; x <= 12; x++) bytes.getUint32((end - x) * 4),
+            ];
+          } finally {
+            image.dispose();
+          }
+        }))!;
+      }
+
+      final idle = await gutter();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(bounds.center);
+      expect(await gutter(), idle);
+      expect(tester.getRect(title), rest.shift(const Offset(-1, -1)));
+      await mouse.down(bounds.center);
+      expect(await gutter(), idle);
+      expect(tester.getRect(title), rest.shift(const Offset(2, 2)));
+      expect(tester.getRect(target), bounds);
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      expect(
+        await gutter(),
+        isNot(idle),
+        reason: 'keyboard focus stays visible',
+      );
+    });
+  }
+
   for (final theme in a.ArcaneTheme.presets) {
     testWidgets(
       '${theme.name} controls paint hover, hold and focus without ink',

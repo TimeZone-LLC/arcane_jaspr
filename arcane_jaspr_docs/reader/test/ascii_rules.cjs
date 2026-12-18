@@ -1,7 +1,7 @@
 // node ascii_rules.cjs [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {select, colorScheme} = require('./style_pages.cjs')
+const {select, resize, colorScheme} = require('./style_pages.cjs')
 
 const defaultBase = (process.argv.slice(2).find(arg => !arg.startsWith('--')) ||
   'http://127.0.0.1:19848/reader/').replace(/\/?$/, '/')
@@ -64,11 +64,7 @@ async function checkQuote(page,base) {
   // Computed from the original 60rem study column, 16px side insets,
   // 28px lines, a 16px paragraph gap and two 12px vertical insets.
   for (const [width,height] of [[1440,152],[375,208],[320,236]]) {
-    await page.setViewportSize({width,height:950})
-    await page.evaluate(async () => {
-      await document.fonts.ready
-      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
-    })
+    await resize(page,width,950)
     const a = await top.boundingBox()
     const b = await bottom.boundingBox()
     assert.ok(Math.abs(b.y + b.height - a.y + 24 - height) < 1, 'Quote height at '+width)
@@ -82,9 +78,8 @@ async function checkRules(browser,base) {
     await page.goto(base+'#/jaspr/docs',{waitUntil:'networkidle'})
     await select(page,'ascii',false)
     for (const width of [1440,375,320]) {
-      await page.setViewportSize({width,height:950})
+      await resize(page,width,950)
       const frame = page.locator('.reader-listing-frame').first()
-      await frame.scrollIntoViewIfNeeded()
       const rules = frame.locator('span[aria-hidden=true]').filter({hasText:/^[╭╰]─/})
       assert.equal(await rules.count(),2)
       const png = (await frame.screenshot({animations:'disabled'})).toString('base64')

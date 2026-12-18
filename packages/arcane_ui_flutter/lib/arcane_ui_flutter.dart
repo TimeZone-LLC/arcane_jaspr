@@ -1314,7 +1314,7 @@ h.Widget _primitive(
                 : SurfaceAction(
                     theme: t,
                     fill: fill,
-                    card: true,
+                    card: w.variant,
                     onTap: action,
                     borderRadius: radius,
                     child: ActionContent(child: face),

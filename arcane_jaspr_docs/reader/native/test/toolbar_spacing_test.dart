@@ -1,0 +1,78 @@
+import 'dart:convert';
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:arcane_docs/app.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_test_fonts.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadReaderTestFonts);
+  for (final (site, label, path, styles) in [
+    ('Jaspr', 'ArcaneJaspr', '/jaspr/docs', originalStyles),
+    ('Lexicon', 'Example Docs', '/lexicon/docs', lexiconStyles),
+  ]) {
+    testWidgets('Dark NeuBrutalism keeps the $site link inside its logo', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1600, 900);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.defaultRouteNameTestValue = path;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      final style = styles.firstWhere((s) => s.id == 'neubrutalism');
+      final css = style.dark;
+      final services = a.PlatformServices()
+        ..register(
+          a.Operation.read,
+          (_) => a.Result.success(
+            jsonEncode({site: style.theme.name, 'dark': true}),
+          ),
+        );
+      await tester.pumpWidget(
+        ArcaneApp(services: services, child: const DocsApp()),
+      );
+      await tester.pumpAndSettle();
+      final link = find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label == label &&
+            w.properties.link == true,
+        description: '$label home link',
+      );
+      final face = find.descendant(
+        of: link,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).color == Color(css.active),
+          description: '$label painted face',
+        ),
+      );
+      final target = tester.getRect(link);
+      expect(target, tester.getRect(face));
+      expect(target.height, closeTo(css.searchHeight, .01));
+      // The three-pixel bottom border sits below the toolbar content.
+      expect(target.center.dy, closeTo((css.topbarHeight - 3) / 2, .01));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: target.centerRight + const Offset(6, 0));
+      addTearDown(mouse.removePointer);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(face), target);
+      await mouse.moveTo(target.center);
+      await tester.pumpAndSettle();
+      // Only the painted face lifts on hover. The link stays put.
+      expect(tester.getRect(link), target);
+      expect(tester.getRect(face), target.shift(const Offset(-1, -1)));
+      await mouse.moveTo(target.centerRight + const Offset(6, 0));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(face), target);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+}

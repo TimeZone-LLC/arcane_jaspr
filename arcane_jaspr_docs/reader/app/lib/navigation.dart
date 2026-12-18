@@ -139,11 +139,11 @@ extension _Navigation on _Layout {
         : ascii
         ? 0
         : brutal
-        ? (heading
-              ? 16
-              : nested
+        ? (nested
               ? 30.4
-              : 19.2)
+              : pages
+              ? 18
+              : toolbarPadding)
         : pages
         ? 8
         : border
@@ -199,6 +199,7 @@ extension _Navigation on _Layout {
         Expanded(
           child: text(
             pages && !classic && !ascii ? 'PAGES' : name,
+            family: pages && brutal ? css.headingFont : null,
             color: color,
             wrap: true,
             size: !heading || ascii
@@ -384,7 +385,7 @@ extension _Navigation on _Layout {
           ? css.tokens.muted
           : css.sidebar,
     ),
-    padding: EdgeInsets.symmetric(horizontal: indent),
+    padding: EdgeInsets.only(left: indent, right: pages ? 16 : 12.8),
     child: row,
   );
 
@@ -576,7 +577,10 @@ extension _Navigation on _Layout {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: body),
-        rule(vertical: true, length: height),
+        if (brutal && !comic)
+          Container(width: 4, height: height, color: Color(line))
+        else
+          rule(vertical: true, length: height),
       ],
     );
   }
