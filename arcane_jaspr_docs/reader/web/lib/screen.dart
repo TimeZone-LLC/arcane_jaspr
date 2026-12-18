@@ -1,7 +1,14 @@
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/article.dart'
-    show HeadingIds, articleListing, articleNodes, listingFrame;
+    show
+        HeadingIds,
+        articleListing,
+        articleNodes,
+        asciiSection,
+        boxedDemo,
+        listingFrame;
 import 'package:arcane_docs/book.dart' show book;
+import 'package:arcane_docs/lexicon_blocks.dart' show lexiconInlineSlot;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
@@ -31,6 +38,22 @@ final _slots = webSlots()
     (child, render) => dom.aside(classes: 'reader-outline', [render(child)]),
   )
   ..registerLayout(
+    boxedDemo,
+    (demo, render) => dom.div(
+      classes: 'reader-boxed-demo',
+      attributes: {'data-layout': demo.stretch ? 'stretch' : 'center'},
+      [render(demo.child)],
+    ),
+  )
+  ..registerLayout(
+    asciiSection,
+    (section, render) => dom.div(
+      classes: 'reader-ascii-section',
+      styles: dom.Styles(raw: {'--marker-ink': section.ink.hex}),
+      [render(section.heading)],
+    ),
+  )
+  ..registerLayout(
     listingFrame,
     (frame, render) => dom.div(
       classes: 'reader-listing-frame',
@@ -41,6 +64,46 @@ final _slots = webSlots()
       [render(frame.child)],
     ),
   )
+  ..registerLayout(lexiconInlineSlot, (item, render) {
+    final key = item.icon == null;
+    return Component.element(
+      tag: key ? 'kbd' : 'code',
+      styles: dom.Styles(
+        raw: {
+          'display': 'inline-flex',
+          'box-sizing': 'border-box',
+          'align-items': 'center',
+          'justify-content': 'center',
+          'max-width': '100%',
+          'overflow-wrap': 'anywhere',
+          'gap': '.32rem',
+          if (key) 'min-width': '1.45rem',
+          if (key) 'min-height': '1.35rem',
+          'padding': '${item.padding.top}px ${item.padding.left}px',
+          'background': item.fill.hex,
+          'border': '${item.border.width}px solid ${item.border.color.hex}',
+          'border-radius': '${item.radius.pixels}px',
+          'font-size': '${item.label.style!.fontSize! / 16}rem',
+          'vertical-align': key ? '.08em' : '.03em',
+        },
+      ),
+      children: [
+        if (item.icon case final icon?)
+          dom.span(
+            styles: const dom.Styles(
+              raw: {
+                'display': 'inline-flex',
+                'flex-shrink': '0',
+                'min-width': '.75rem',
+                'justify-content': 'center',
+              },
+            ),
+            [render(icon)],
+          ),
+        render(item.label),
+      ],
+    );
+  })
   ..registerLayout(articleListing, (listing, render) {
     final s = listing.style;
     // The original pre establishes the baseline at body size. Its inline

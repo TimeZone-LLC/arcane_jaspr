@@ -37,7 +37,7 @@ class LexiconInlineSyntax extends md.InlineSyntax {
   @override
   bool onMatch(md.InlineParser parser, Match match) {
     parser.addNode(
-      md.Element.text(match[1] == 'FilePath' ? 'code' : 'kbd', match[2]!),
+      md.Element.text(match[1] == 'FilePath' ? 'filepath' : 'kbd', match[2]!),
     );
     return true;
   }

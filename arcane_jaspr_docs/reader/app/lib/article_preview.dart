@@ -1,5 +1,7 @@
 part of 'article.dart';
 
+const boxedDemo = Slot<({bool stretch, Widget child})>('reader.boxed-demo');
+
 /// A live example in a theme showcase. The lab supplies its own heading,
 /// component picker and reset action, and always uses the surrounding theme.
 Widget showcaseDemo(
@@ -343,13 +345,25 @@ class _PreviewState extends State<_Preview> {
       'calendar' => fit(calendarBreakpoint.toDouble(), 4),
       _ => inset,
     };
+    // These demos nest actions inside a second padded surface. A centered
+    // action can use its inset, while stretched actions must stay aligned.
+    final stretch = switch (widget.component) {
+      'spacing' || 'effects' => true,
+      'styling' || 'empty' => false,
+      _ => null,
+    };
     final card = Card(
       fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
       variant: CardVariant.ghost,
       border: false,
       padding: EdgeInsets.zero,
-      child: widget.sample,
+      child: stretch == null
+          ? widget.sample
+          : PlatformSlot(boxedDemo, (
+              stretch: stretch,
+              child: widget.sample,
+            ), fallback: widget.sample),
     );
     final sample = maxWidth != null && maxWidth.isFinite
         ? Container(

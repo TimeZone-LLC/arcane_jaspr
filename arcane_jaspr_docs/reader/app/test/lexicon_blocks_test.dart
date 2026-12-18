@@ -366,15 +366,26 @@ void main() {
       expect(fields.first.attributes['query'], 'page');
       expect(fields.last.attributes['kind'], 'ResponseField');
       expect(fields.last.attributes['required'], 'true');
-      final badges = render(group('BadgeRow')) as Wrap;
+      final badges = group('BadgeRow');
+      final row = render(badges) as RichText;
+      expect(row.children.cast<Text>().map((label) => label.data), [
+        'Info',
+        ' ',
+        'Success',
+        ' ',
+        'Warning',
+        ' ',
+        'Danger',
+      ]);
       expect(
-        badges.children.cast<ArcaneStatusBadge>().map((badge) => badge.status),
-        [
-          StatusType.info,
-          StatusType.success,
-          StatusType.warning,
-          StatusType.error,
-        ],
+        (render(badges.children!.first as md.Element) as Text).data,
+        'Info',
+      );
+      expect(
+        badges.children!.cast<md.Element>().map(
+          (badge) => badge.attributes['color'],
+        ),
+        ['info', 'success', 'warning', 'danger'],
       );
       final icons = render(group('IconRow')) as Wrap;
       expect(icons.children.cast<Icon>().map((icon) => icon.label), [
@@ -402,6 +413,11 @@ void main() {
     final sentence = nodes.singleWhere(
       (n) => n.tag == 'p' && n.textContent.startsWith('Press '),
     );
+    final path = nodes
+        .where((node) => node.tag == 'p')
+        .expand((node) => node.children!.whereType<md.Element>())
+        .singleWhere((node) => node.tag == 'filepath');
+    expect(path.textContent, 'content/reference/components.md');
     expect(sentence.textContent, 'Press ⌘ + K to focus search.');
     expect(sentence.children!.whereType<md.Element>().map((n) => n.tag), [
       'kbd',
@@ -411,6 +427,27 @@ void main() {
       nodes.where((n) => n.tag == 'pre' && n.textContent.contains('<Kbd>')),
       hasLength(1),
     );
+  });
+
+  test('panel and frame titles preserve the dark theme baseline', () {
+    final examples = blocks('reference/components');
+    EdgeInsets insets(String kind, OriginalChrome style) {
+      final node = examples.singleWhere((n) => n.attributes['kind'] == kind);
+      final group = render(node, style: style) as Column;
+      return (group.children[1] as Padding).padding!;
+    }
+
+    for (final preset in lexiconStyles) {
+      final shift = ['shadcn', 'neon'].contains(preset.id) ? 1.0 : 0.0;
+      expect(
+        insets('Panel', preset.dark).top,
+        closeTo(insets('Panel', preset.light).top + shift, .001),
+      );
+      expect(
+        insets('Frame', preset.dark).bottom,
+        closeTo(insets('Frame', preset.light).bottom - shift, .001),
+      );
+    }
   });
 
   test('literal reference examples produce one live group each', () {

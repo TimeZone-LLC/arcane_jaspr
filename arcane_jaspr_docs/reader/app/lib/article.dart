@@ -89,6 +89,10 @@ class HeadingIds {
   }
 }
 
+const asciiSection = Slot<({Widget heading, Color ink})>(
+  'reader.ascii-section',
+);
+
 class Article extends StatefulWidget {
   final LexiconPage page;
   final bool showcase;
@@ -261,7 +265,7 @@ class _ArticleState extends State<Article> {
     bool strike = false,
     TextStyle? paragraphStyle,
     TextStyle? headingStyle,
-    double? sourceSize,
+    double? sourceSpacing,
   }) sync* {
     for (final n in nodes) {
       if (n is md.Text) {
@@ -274,6 +278,7 @@ class _ArticleState extends State<Article> {
               : ascii && lexicon
               ? 16.0
               : style.bodySize * .875;
+          final codeSize = sourceSpacing == null ? size : 13.0;
           yield TextSpan(
             value,
             role: TextRole.code,
@@ -298,8 +303,8 @@ class _ArticleState extends State<Article> {
               backgroundColor: Color(style.inlineBackground),
               fontFamily: style.codeFont,
               fontFamilyFallback: _codeFallback(style),
-              fontSize: sourceSize ?? size,
-              letterSpacing: headingStyle?.letterSpacing,
+              fontSize: codeSize,
+              letterSpacing: sourceSpacing ?? headingStyle?.letterSpacing,
               fontWeight: headingStyle != null
                   ? (ascii || boldTheme
                         ? FontWeight.w700
@@ -315,9 +320,7 @@ class _ArticleState extends State<Article> {
                   ? (style.id == 'neon' ? 1.7 : headingStyle.height)
                   : lexicon && (plain || ascii || boldTheme)
                   ? style.bodyLineHeight / style.bodySize
-                  : sourceSize == null
-                  ? 1.7
-                  : 1.7 * size / sourceSize,
+                  : 1.7 * size / codeSize,
             ),
           );
         } else {
@@ -344,6 +347,8 @@ class _ArticleState extends State<Article> {
             null,
             paragraphStyle,
           );
+        } else if (lexicon && (n.tag == 'kbd' || n.tag == 'filepath')) {
+          yield lexiconInline(n.textContent, style, path: n.tag == 'filepath');
         } else if (n.tag == 'kbd') {
           yield ArcaneKbd(n.textContent, size: ComponentSize.sm);
         } else if (n.tag == 'img') {
@@ -361,7 +366,7 @@ class _ArticleState extends State<Article> {
             strike: strike || n.tag == 'del',
             paragraphStyle: paragraphStyle,
             headingStyle: headingStyle,
-            sourceSize: sourceSize,
+            sourceSpacing: sourceSpacing,
           );
         }
       }
@@ -381,13 +386,13 @@ class _ArticleState extends State<Article> {
         style: textStyle,
       );
     }
-    RichText paragraph([double? sourceSize]) => RichText(
+    RichText paragraph([double? sourceSpacing]) => RichText(
       style: textStyle,
       children: spans(
         children,
         bold: bold,
         paragraphStyle: paragraphStyle,
-        sourceSize: sourceSize,
+        sourceSpacing: sourceSpacing,
       ).toList(),
     );
     // A standalone source path can use the full line below its label. Keep
@@ -397,44 +402,74 @@ class _ArticleState extends State<Article> {
           md.Text(text: 'Source: '),
           md.Element(tag: 'code', :final textContent),
         ]
-        when _compactComponent &&
+        when _compactArticle &&
             style.codeFont == 'Hack' &&
             textContent.startsWith('lib/')) {
       // Hack advances .60205em per cell. Include the inline padding and border.
-      final cells = textContent.length * .60205;
+      const advance = .60205;
       final inset = boldTheme ? (style.id == 'neucomic' ? 14 : 16) : 12;
       return LayoutBuilder(
         builder: (_, bounds) {
           final room = bounds.maxWidth - inset;
-          final fit =
-              bounds.textScale == 1 && cells * 14 > room && cells * 13 <= room;
-          return paragraph(fit ? 13 : null);
+          if (bounds.textScale != 1 ||
+              textContent.length * advance * 14 <= room) {
+            return paragraph();
+          }
+          // Keep the source on the line below its label without clipping
+          // its suffix. Allow at most .35px tighter tracking at 13px,
+          // then wrap at the original size on narrower screens.
+          final spacing = (room - 1) / textContent.length - 13 * advance;
+          return paragraph(spacing >= -.35 ? math.min(0.0, spacing) : null);
         },
       );
     }
     return paragraph();
   }
 
-  bool get _compactComponent =>
-      !lexicon &&
-      !classic &&
-      widget.page.component != null &&
-      widget.viewportWidth <= 600;
+  bool get _compactArticle =>
+      !lexicon && !classic && widget.viewportWidth <= 600;
 
-  // Approximate the bundled heading faces in em. A mixed-case identifier
-  // with several narrow letters can fit even when a shorter one wraps.
-  double _identifierWidth(String title, bool avant) {
-    var width = 0.0;
+  // Component identifiers use mixed-case Latin glyphs. Advances measured
+  // in thousandths of an em at each heading weight, before pair kerning.
+  // Keep the same estimate on web and native without measuring a second
+  // rendered paragraph. Unknown fonts and characters wrap normally.
+  // dart format off
+  static const _glyphs = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_';
+  static const _advances = {
+    'ITCAvantGardeStd': [ // 600
+      560, 560, 560, 560, 560, 560, 560, 560, 560, 560,
+      740, 580, 780, 700, 520, 480, 840, 680, 280, 480, 620, 440, 900,
+      740, 840, 560, 840, 580, 520, 420, 640, 700, 900, 680, 620, 500,
+      660, 660, 640, 660, 640, 280, 660, 600, 240, 260, 580, 240, 940,
+      600, 640, 660, 660, 320, 440, 300, 600, 560, 800, 560, 580, 460, 500,
+    ],
+    'Space Grotesk': [ // 700
+      648, 452, 594, 608, 636, 600, 618, 554, 600, 618,
+      634, 664, 644, 666, 554, 534, 662, 656, 264, 610, 626, 542, 882,
+      670, 676, 604, 676, 632, 606, 588, 672, 618, 898, 644, 624, 576,
+      578, 638, 586, 638, 577, 436, 638, 616, 266, 268, 564, 266, 854,
+      616, 612, 638, 638, 396, 524, 456, 616, 548, 784, 592, 616, 518, 620,
+    ],
+    'Akzidenz-GroteskPro': [ // 500
+      562, 562, 562, 562, 562, 562, 562, 562, 562, 562,
+      646, 688, 688, 708, 625, 562, 750, 729, 292, 396, 667, 521, 812,
+      708, 771, 625, 771, 646, 667, 562, 729, 604, 833, 646, 625, 604,
+      542, 583, 517, 583, 562, 313, 583, 583, 250, 250, 542, 250, 875,
+      562, 583, 583, 562, 354, 521, 313, 583, 479, 750, 500, 479, 500, 500,
+    ],
+  };
+  // dart format on
+
+  double? _identifierWidth(String title, String font) {
+    final advances = _advances[font];
+    if (advances == null || title.isEmpty) return null;
+    var width = 0;
     for (final letter in title.split('')) {
-      width += switch (letter) {
-        'i' || 'l' || 'j' || 'I' => avant ? .25 : .26,
-        'f' || 'r' || 't' => avant ? .30 : .41,
-        'm' || 'M' || 'w' || 'W' => avant ? .92 : .86,
-        's' => avant ? .44 : .52,
-        _ => avant ? .65 : .61,
-      };
+      final index = _glyphs.indexOf(letter);
+      if (index < 0) return null;
+      width += advances[index];
     }
-    return width;
+    return width / 1000;
   }
 
   Widget heading(
@@ -509,24 +544,23 @@ class _ArticleState extends State<Article> {
         color: Color(style.heading),
       ),
     );
-    if (level == 1 &&
-        !generated &&
-        _compactComponent &&
-        (font == 'Space Grotesk' || font == 'ITCAvantGardeStd') &&
-        RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(title)) {
-      final em = _identifierWidth(title, font == 'ITCAvantGardeStd');
-      return LayoutBuilder(
-        builder: (_, bounds) {
-          // Reserve a pixel for rounding. Keep the original scale and allow
-          // wrapping for larger adjustments or enlarged system text.
-          final fit = (bounds.maxWidth - 1) / em;
-          return labelAt(
-            bounds.textScale == 1 && fit >= size * .85 && fit < size
-                ? fit
-                : size,
-          );
-        },
-      );
+    if (level == 1 && !generated && !lexicon && widget.page.component != null) {
+      final em = _identifierWidth(title, font);
+      if (em != null) {
+        return LayoutBuilder(
+          builder: (_, bounds) {
+            // Keep the original leading and allow wrapping if enlarged text
+            // or a narrow column would require an unreadably small title.
+            final fit = (bounds.maxWidth - 1 - spacing * title.length) / em;
+            final minimum = math.max(29.0, size * .75);
+            return labelAt(
+              bounds.textScale == 1 && fit >= minimum && fit < size
+                  ? fit
+                  : size,
+            );
+          },
+        );
+      }
     }
     final plain = labelAt(size);
     final label = inline == null
@@ -590,35 +624,58 @@ class _ArticleState extends State<Article> {
       _ => null,
     };
     final study = asciiLanding && level == 2;
+    Widget markedHeading() {
+      if (!ascii || marker == null) return label;
+      final section = level == 2 && !study && !lexicon;
+      final prefix = Text(
+        section ? '${marker.$1} ' : '${marker.$1}\u00a0',
+        selectable: false,
+        excludeSemantics: true,
+        style: TextStyle(
+          fontFamily: font,
+          fontSize: marker.$3,
+          height: study ? 1.35 / .7 : height,
+          fontWeight: _weight(weight),
+          letterSpacing: spacing,
+          color: Color(marker.$2),
+        ),
+      );
+      // Jaspr's section prefix occupies only the first line. A generated
+      // prefix on web keeps it outside the title used for section links.
+      if (section) {
+        return PlatformSlot(
+          asciiSection,
+          (heading: label, ink: Color(marker.$2)),
+          fallback: RichText(
+            role: role,
+            style: plain.style,
+            children: [
+              prefix,
+              if (label is RichText)
+                ...label.children
+              else
+                Text(title, style: plain.style),
+            ],
+          ),
+        );
+      }
+      return Row(
+        crossAxisAlignment: study
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.baseline,
+        spacing: study ? size * .72246 : 0,
+        children: [
+          prefix,
+          Expanded(child: label),
+        ],
+      );
+    }
+
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (ascii && marker != null)
-          Row(
-            crossAxisAlignment: study
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.baseline,
-            spacing: study ? size * .72246 : 0,
-            children: [
-              Text(
-                '${marker.$1}\u00a0',
-                selectable: false,
-                excludeSemantics: true,
-                style: TextStyle(
-                  fontFamily: font,
-                  fontSize: marker.$3,
-                  height: study ? 1.35 / .7 : height,
-                  fontWeight: _weight(weight),
-                  letterSpacing: spacing,
-                  color: Color(marker.$2),
-                ),
-              ),
-              Expanded(child: label),
-            ],
-          )
-        else
-          label,
+        markedHeading(),
         if (level == 2 && !lexicon) ...[
           const SizedBox(height: 8),
           Container(height: style.h2BorderWidth, color: Color(style.h2Border)),
@@ -743,6 +800,7 @@ class _ArticleState extends State<Article> {
       for (final length in lengths) length.clamp(lexicon ? 13 : 12, 48),
     ];
     final fixed = !lexicon && widget.viewportWidth <= 720;
+    final records = ascii && !lexicon && widget.viewportWidth <= 608;
     final heavy = style.id == 'neubrutalism';
     final frame = boldTheme || classic;
     final edge = Color(style.border);
@@ -790,10 +848,12 @@ class _ArticleState extends State<Article> {
           .where((n) => n.tag == 'code')
           .length;
       final multiline =
-          !lexicon &&
-          codeCount > 0 &&
-          cell.textContent.length + 13 * codeCount > 100;
-      final inline = <md.Node>[];
+          !lexicon && cell.textContent.length + 13 * codeCount > 100;
+      // The record label uses white-space: pre-wrap. The first newline
+      // after it therefore contributes one more space before the value.
+      final inline = <md.Node>[
+        if (records && multiline && cell.tag == 'td') md.Text(' '),
+      ];
       for (final node in nodes) {
         final previous = inline.lastOrNull;
         if (multiline &&
@@ -846,7 +906,7 @@ class _ArticleState extends State<Article> {
       wrapCode: lexicon,
       breakWords: fixed || ascii && widget.viewportWidth > 720,
       shrinkWrap: mono && widget.viewportWidth <= 720,
-      builder: ascii && !lexicon && widget.viewportWidth <= 608
+      builder: records
           ? (_, _) => _asciiRecords(rows.first, cells)
           : (_, bounds) => SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1074,6 +1134,7 @@ class _ArticleState extends State<Article> {
   Widget block(
     md.Node node, {
     bool hasNextItem = false,
+    bool asciiBullet = false,
     bool listItem = false,
     TextStyle? paragraphStyle,
   }) {
@@ -1093,7 +1154,7 @@ class _ArticleState extends State<Article> {
         );
         return switch (node.attributes['kind']) {
           'Tree' => textBlock(component),
-          'IconRow' || 'BadgeRow' => Container(
+          'IconRow' => Container(
             constraints: BoxConstraints(minHeight: style.bodyLineHeight),
             alignment: Alignment.centerLeft,
             child: component,
@@ -1229,6 +1290,7 @@ class _ArticleState extends State<Article> {
                       Expanded(
                         child: block(
                           item,
+                          asciiBullet: lexicon && ascii && node.tag == 'ul',
                           hasNextItem: index + 1 < items.length,
                         ),
                       ),
@@ -1238,6 +1300,19 @@ class _ArticleState extends State<Article> {
           ),
         );
       case 'li':
+        // Jaspr indents list contents after 100 HTML characters. In ASCII
+        // the inline "+ " marker makes that newline a visible space. Put
+        // it on the first line only, keeping continuation lines aligned.
+        Widget itemProse(List<md.Node> inline) {
+          if (asciiBullet) {
+            final html = md.renderToHtml(children);
+            if (html.length > 100 || html.contains('\n')) {
+              return prose([md.Text('\u00a0'), ...inline]);
+            }
+          }
+          return prose(inline);
+        }
+
         const nested = {'p', 'ul', 'ol', 'pre', 'blockquote'};
         final first = children.indexWhere(
           (n) => n is md.Element && nested.contains(n.tag),
@@ -1254,7 +1329,7 @@ class _ArticleState extends State<Article> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (first > 0) ...[
-                prose(children.take(first).toList()),
+                itemProse(children.take(first).toList()),
                 if (!nestedList) const SizedBox(height: 8),
               ],
               blocks(children.sublist(first), listItem: true),
@@ -1272,7 +1347,7 @@ class _ArticleState extends State<Article> {
             ],
           );
         }
-        return prose(children);
+        return itemProse(children);
       default:
         return children.isEmpty
             ? Text(node.textContent, style: body)

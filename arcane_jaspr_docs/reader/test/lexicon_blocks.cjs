@@ -72,6 +72,21 @@ function blockGeometry({source, reference}) {
     listings: box(listings[1]).top - box(listings[0]).top,
   }
   if (reference) {
+    const key = root.querySelector('kbd')
+    const path = [...root.querySelectorAll('code')].find(el =>
+      !el.closest('pre,.reader-listing-frame') && el.textContent.endsWith('content/reference/components.md'))
+    for (const [name,element] of Object.entries({key,path})) {
+      measures[name+' width'] = box(element).width
+      measures[name+' height'] = box(element).height
+    }
+    const headings = [...root.querySelectorAll('h2,h3,h4')]
+    const top = label => box(headings.find(el => el.textContent.trim() === label)).top
+    measures.columns = top('Steps + Step') - top('Columns + Column')
+    measures.panel = top('Frame') - top('Panel')
+    measures.frame = top('Update') - top('Frame')
+    measures.badges = top('Banner') - top('Badge')
+    measures.keys = top('FilePath') - top('Kbd')
+    measures.file = top('Endpoint') - top('FilePath')
     const resources = source
       ? root.querySelectorAll('.kb-resource-content')
       : ['Authoring Guide', 'Sitemap Utility'].map(label => text(label).closest('a'))

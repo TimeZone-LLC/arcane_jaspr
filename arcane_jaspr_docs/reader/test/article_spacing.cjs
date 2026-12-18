@@ -6,6 +6,7 @@ const {open, select, original, reader, themes} = require('./style_pages.cjs')
 
 const differences = []
 const indexSlug = 'lexicon/docs'
+const themingSlug = 'lexicon/reference/theming'
 const referenceTables = [
   ['jaspr/docs/concepts/tokens', 8, 17],
   ['jaspr/docs/components-catalog', 5, 4],
@@ -22,6 +23,7 @@ const articles = [
   ['lexicon/guide/basics/installation', 3],
   ['lexicon/features/navigation', 5],
   ['lexicon/features/tables', 3],
+  [themingSlug, 12],
 ]
 
 async function sections(page, source, width, demo, index) {
@@ -123,8 +125,20 @@ async function check(browser, slug, count, tableCount) {
           assert.ok(Math.abs(expected.headingHeight-actual.headingHeight)<1,
             name+' desktop title wraps differently from the source')
         }
-        if (!index && (slug === 'jaspr/guides/deployment' || id === 'ascii')) {
-          for (const key of ['x','width','height',...(slug === 'jaspr/guides/deployment' ? ['y'] : [])]) {
+        if (slug === themingSlug && id === 'ascii') {
+          // The first and third labels follow an extra space in the original
+          // HTML. On desktop the labels can shift without moving the footer.
+          for (const label of ['ShadcnStylesheet','NeonStylesheet','NeubrutalismStylesheet']) {
+            const [left,right] = await Promise.all(pages.map((page,i) =>
+              page.locator(i === 0 ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
+                .getByText(label,{exact:true}).last().boundingBox()))
+            assert.ok(left && right && Math.abs(left.x-right.x) <= 1,
+              `${name} ${label} bullet expected x=${left?.x}, got ${right?.x}`)
+          }
+        }
+        const checkEditTop = slug === 'jaspr/guides/deployment' || slug === themingSlug
+        if (!index && (checkEditTop || id === 'ascii')) {
+          for (const key of ['x','width','height',...(checkEditTop ? ['y'] : [])]) {
             if (Math.abs(expected.edit[key]-actual.edit[key]) > 1) {
               differences.push(`${name} edit link ${key} expected ${expected.edit[key]}, got ${actual.edit[key]}`)
             }

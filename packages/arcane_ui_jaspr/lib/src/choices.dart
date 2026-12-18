@@ -143,7 +143,9 @@ final _choiceCss =
 .arcane-ui .check:has(>input[data-choice=ascii]:not([role=switch]):disabled){color:var(--muted)}
 .arcane-ui .check:has(small) input:is([data-choice=ascii],[data-choice=win95])[type=checkbox]{margin-top:2px}
 .arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{
-  margin-top:2px;line-height:calc(1.6rem - 2px)
+  /* Keep the full prose line box on every wrapped line. The smaller text
+     sits one pixel below its center on the original 16px baseline. */
+  margin-top:0;line-height:1.6rem;position:relative;top:.0625rem
 }
 .arcane-ui .check:has(>input[data-choice=neon][type=checkbox]:not([role=switch])){align-items:flex-start}
 $_check[data-choice=neon]{margin-top:1px}

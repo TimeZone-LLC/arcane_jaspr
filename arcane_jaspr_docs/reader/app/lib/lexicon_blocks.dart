@@ -3,6 +3,104 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:arcane_ui/disclosure_face.dart';
 import 'package:markdown/markdown.dart' as md;
 
+// Lexicon's inline keys and paths use their own line boxes within prose.
+typedef LexiconInline = ({
+  Text label,
+  Widget? icon,
+  EdgeInsets padding,
+  Border border,
+  Color fill,
+  Radius radius,
+});
+const lexiconInlineSlot = Slot<LexiconInline>('reader.lexiconInline');
+
+Widget lexiconInline(String value, OriginalChrome style, {required bool path}) {
+  final ascii = style.id == 'ascii';
+  final bold = style.id == 'neubrutalism';
+  final neon = style.id == 'neon';
+  final muted = Color(style.tokens.mutedForeground);
+  final label = Text(
+    value,
+    style: TextStyle(
+      fontFamily: style.codeFont,
+      fontSize: path ? (ascii ? 13.76 : 14) : 12.48,
+      height: path ? (neon ? 1.7 : 1.15) : 1,
+      fontWeight: !path
+          ? FontWeight.w600
+          : bold
+          ? FontWeight.w700
+          : neon
+          ? FontWeight.w500
+          : FontWeight.w400,
+      color: Color(path ? style.inlineInk : style.tokens.foreground),
+    ),
+  );
+  final Widget? icon = !path
+      ? null
+      : ascii
+      ? Text(
+          '▤',
+          excludeSemantics: true,
+          style: label.style!.copyWith(color: muted, fontSize: 12, height: 1),
+        )
+      : Icon.catalogue(ArcaneIcon.fileText, size: IconSize.xs, tint: muted);
+  final padding = !path
+      ? const EdgeInsets.symmetric(horizontal: 5.76, vertical: 1.92)
+      : ascii
+      ? EdgeInsets.zero
+      : EdgeInsets.symmetric(horizontal: 6, vertical: bold ? 1 : 2);
+  final border = Border(
+    color: Color(style.tokens.border),
+    width: path && bold ? 2 : 1,
+  );
+  final radius = switch (path ? style.id : '') {
+    'shadcn' => Radius.sm,
+    'neon' => Radius.xs,
+    _ => Radius.none,
+  };
+  final fill = Color(path ? style.inlineBackground : style.tokens.muted);
+  return PlatformSlot(
+    lexiconInlineSlot,
+    (
+      label: label,
+      icon: icon,
+      padding: padding,
+      border: border,
+      fill: fill,
+      radius: radius,
+    ),
+    fallback: Container(
+      constraints: path
+          ? null
+          : const BoxConstraints(minWidth: 23.2, minHeight: 21.6),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: fill,
+        border: border,
+        borderRadius: radius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: 5.12,
+        children: [
+          if (icon != null)
+            if (ascii)
+              Container(
+                constraints: const BoxConstraints(minWidth: 12),
+                alignment: Alignment.center,
+                child: icon,
+              )
+            else
+              icon,
+          Flexible(child: label),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Ordinary quotes retain the article's Markdown layout and inline links.
 /// The ASCII renderer supplies its own terminal markers.
 Widget lexiconBlockquote(
@@ -389,8 +487,20 @@ Widget lexiconBlock(
             content(node, muted.copyWith(fontSize: 13.92, height: 1.55)),
         ], gap: 8),
       );
-    case 'IconRow':
+    case 'Badge':
+      return Text(node.textContent, style: body);
     case 'BadgeRow':
+      // Lexicon leaves the badge tags inline, with whitespace between labels.
+      return RichText(
+        style: body,
+        children: [
+          for (final (i, item) in items.indexed) ...[
+            if (i > 0) const Text(' '),
+            nested(item),
+          ],
+        ],
+      );
+    case 'IconRow':
       return Wrap(
         spacing: 8,
         runSpacing: 6,
@@ -403,17 +513,6 @@ Widget lexiconBlock(
         label: name,
         tint: ink,
         size: attrs['size'] == 'sm' ? IconSize.sm : IconSize.md,
-      );
-    case 'Badge':
-      return ArcaneStatusBadge(
-        label: node.textContent,
-        showDot: false,
-        status: switch (attrs['color']) {
-          'danger' => StatusType.error,
-          'warning' => StatusType.warning,
-          'success' => StatusType.success,
-          _ => StatusType.info,
-        },
       );
     case 'Tooltip':
       return ArcaneTooltip(
@@ -434,7 +533,8 @@ Widget lexiconBlock(
       final baselineInset = switch (style.id) {
         'ascii' => 5.36,
         'minimalism' => 3.36,
-        'neon' => .36,
+        'neon' => style.tokens.isDark ? 1.36 : .36,
+        'shadcn' when style.tokens.isDark => 3.36,
         _ => 2.36,
       };
       final icon = switch (kind) {
@@ -491,7 +591,8 @@ Widget lexiconBlock(
       final descent = switch (style.id) {
         'minimalism' => 1.84,
         'neubrutalism' => 1.72,
-        'neon' => 3.16,
+        'neon' => style.tokens.isDark ? 2.16 : 3.16,
+        'shadcn' when style.tokens.isDark => 1.84,
         _ => 2.84,
       };
       return column([

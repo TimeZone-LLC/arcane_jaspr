@@ -24,7 +24,7 @@ async function measure(page,source) {
       const style = getComputedStyle(el)
       return {
         text:el.textContent, size:parseFloat(style.fontSize), leading:parseFloat(style.lineHeight),
-        lines:lines.length,
+        lines:lines.length, width:lines[0].width, column:column.width,
         inside:lines.every(r => r.left >= column.left - 1 && r.right <= column.right + 1),
       }
     }
@@ -36,17 +36,17 @@ async function measure(page,source) {
   },source)
 }
 
-async function check(browser,slug,themes) {
+async function check(browser,slug,themes,width=375) {
   const route = 'docs/components/' + slug
   const pages = await Promise.all([open(browser,reference + route + '/'),open(browser,target + '#/jaspr/' + route)])
   const phone = pages[1]
   try {
     for (const theme of themes) {
-      const name = [slug,theme,colorScheme].join(' ')
+      const name = [slug,theme,colorScheme,width].join(' ')
       const [expected,actual] = await Promise.all(pages.map(async (page,i) => {
         await resize(page,1440,900)
         await select(page,theme,i === 0)
-        await resize(page,375,900)
+        await resize(page,width,900)
         return measure(page,i === 0)
       }))
       const detail = name + ' ' + JSON.stringify({expected,actual})
@@ -58,21 +58,20 @@ async function check(browser,slug,themes) {
       assert.ok(actual.overflow <= 1,detail)
       assert.equal(actual.api,expected.api,detail)
       assert.ok(Math.abs(actual.top - expected.top) <= 1,detail)
-      // Longer identifiers and paths wrap at full size. The reference
-      // overflows here, so its edit-link position is not a useful target.
-      if (slug === 'dropdown-menu' || slug === 'carousel') {
-        const key = slug === 'carousel' ? 'path' : 'title'
-        assert.equal(actual[key].size,expected[key].size,detail)
-        assert.ok(actual[key].lines > 1,detail)
-        continue
-      }
-      assert.equal(actual.title.lines,1,detail)
       assert.equal(actual.path.lines,1,detail)
-      // Allow subpixel rounding of the estimated glyph widths for titles
-      // that already fit. Overwide titles can shrink by at most 15 percent.
+      assert.equal(actual.title.lines,1,detail)
       const reduction = expected.title.size - actual.title.size
-      assert.ok(reduction >= 0 && reduction <= (expected.title.inside ? .5 : .15 * expected.title.size),detail)
-      assert.equal(actual.path.size,['breadcrumb','accordion'].includes(slug) ? 13 : 14,detail)
+      assert.ok(reduction >= 0 && actual.title.size >= 29,detail)
+      if (expected.title.inside) {
+        assert.ok(reduction <= .5,detail)
+      } else {
+        // Long headings should fill the column without sacrificing more
+        // than a quarter of the font size or changing the line height.
+        assert.ok(reduction <= .25 * expected.title.size,detail)
+        assert.ok(actual.title.width >= actual.title.column * .98,detail)
+      }
+      const smallerPath = ['breadcrumb','accordion','carousel','navigation-menu'].includes(slug)
+      assert.equal(actual.path.size,smallerPath ? 13 : 14,detail)
       assert.ok(Math.abs(actual.height - expected.height) <= 1,detail)
       assert.ok(Math.abs(actual.edit - expected.edit) <= 1,detail)
 
@@ -127,17 +126,80 @@ async function sidebarRows(browser) {
   }
 }
 
+async function guidePaths(browser) {
+  const route = 'docs/concepts/permeability'
+  const pages = await Promise.all([
+    open(browser,reference + route + '/'),
+    open(browser,target + '#/jaspr/' + route),
+  ])
+  try {
+    for (const theme of ['shadcn','minimalism','neon','neubrutalism','neucomic','ascii']) {
+      await Promise.all(pages.map(async (page,i) => {
+        await resize(page,1440,900)
+        await select(page,theme,i === 0)
+      }))
+      for (const width of [375,390,320]) {
+        const [expected,actual] = await Promise.all(pages.map(async (page,i) => {
+          await resize(page,width,900)
+          return page.evaluate(source => {
+            const article = document.querySelector(source ? '.kb-style-slot-active' : '[aria-label=Article]')
+            const prose = source ? article.querySelector('.prose') : article
+            const paths = [...prose.querySelectorAll('code')].filter(el => el.textContent.startsWith('lib/core/'))
+            const edit = article.querySelector(source ? '.kb-edit-link a' : 'a[aria-label="Edit this page"]')
+            return {
+              overflow:article.scrollWidth - article.clientWidth,
+              paths:paths.map(el => {
+                const box = el.parentElement.getBoundingClientRect()
+                return {
+                  text:el.textContent,
+                  lines:el.getClientRects().length,
+                  size:parseFloat(getComputedStyle(el).fontSize),
+                  inside:[...el.getClientRects()].every(r => r.left >= box.left-1 && r.right <= box.right+1),
+                }
+              }),
+              edit:edit.getBoundingClientRect().top + scrollY,
+            }
+          },i === 0)
+        }))
+        const detail = theme+' '+width+' '+JSON.stringify({expected,actual})
+        assert.ok(actual.overflow <= 1,detail)
+        assert.equal(actual.paths.length,2,detail)
+        for (const [i,path] of actual.paths.entries()) {
+          assert.ok(path.inside,detail)
+          assert.equal(path.text,expected.paths[i].text,detail)
+          if (width === 320 && theme !== 'ascii') {
+            assert.equal(path.size,expected.paths[i].size,detail)
+            assert.ok(path.lines > 1,detail)
+          } else {
+            assert.equal(path.lines,expected.paths[i].lines,detail)
+            assert.ok(path.size >= expected.paths[i].size - 1,detail)
+          }
+        }
+        if (width === 375) assert.ok(Math.abs(actual.edit-expected.edit) <= 1,detail)
+      }
+    }
+  } finally {
+    await Promise.all(pages.map(page => page.close()))
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   try {
+    await guidePaths(browser)
     await sidebarRows(browser)
     await check(browser,'breadcrumb',['neon','minimalism','neubrutalism','neucomic','shadcn'])
     await check(browser,'alert-dialog',['neubrutalism'])
     await check(browser,'accordion',['neon','minimalism'])
     await check(browser,'combobox',['neon','neubrutalism'])
-    await check(browser,'dropdown-menu',['neon'])
+    await check(browser,'dropdown-menu',['neon','shadcn','minimalism','neubrutalism'])
+    await check(browser,'dropdown-menu',['neubrutalism'],1440)
+    await check(browser,'radio-group',['neon','shadcn','minimalism'])
+    for (const slug of ['switch','navigation-menu','input-group']) {
+      await check(browser,slug,['neubrutalism'])
+    }
     await check(browser,'carousel',['minimalism'])
-    console.log('Sidebar rows, component headings and source paths passed at 375px and enlarged text (' + colorScheme + ').')
+    console.log('Sidebar rows, component headings and source paths passed at desktop, phone and enlarged text (' + colorScheme + ').')
   } finally {
     await browser.close()
   }

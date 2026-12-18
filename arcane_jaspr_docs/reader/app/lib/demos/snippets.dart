@@ -671,7 +671,10 @@ const _snippets = <String, String>{
       height: switch (context.theme.controls?.buttonStyle) {
         ButtonStyleId.ascii => 3 * 25.6,
         ButtonStyleId.neon => 42 + 25.6,
-        ButtonStyleId.neubrutalism => 76 + 27.2,
+        // The original main panel wraps below 239px of sample width.
+        // Keep its two lines of height with the narrower mobile card insets.
+        ButtonStyleId.neubrutalism =>
+          76 + (bounds.maxWidth < 239 ? 2 : 1) * 27.2,
         ButtonStyleId.neucomic => 74 + 24.0,
         ButtonStyleId.win95 => 32 + 25.6,
         _ => 50 + 25.6,

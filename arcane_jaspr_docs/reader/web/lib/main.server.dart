@@ -85,6 +85,23 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   background:Canvas;color:CanvasText;padding:12px 16px;font:600 16px/1.4 system-ui
 }
 .reader-skip:focus{transform:none;outline:2px solid currentColor}
+/* The 24px card inset can lend a centered action 18px on either side.
+   Keep stretched actions aligned, allowing up to 9rem for the label
+   before wrapping. The badge retains a 4px inset past its last glyph. */
+.reader-boxed-demo{display:contents}
+.reader-boxed-demo[data-layout=stretch] button[data-button-style=neubrutalism]{
+  padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important
+}
+.reader-boxed-demo[data-layout=center] button[data-button-style=neubrutalism]{
+  flex-shrink:0;max-width:calc(100% + 36px)!important
+}
+.reader-boxed-demo:has(button[data-button-style=neubrutalism]) [data-badge=status]{
+  padding-inline-end:clamp(4px,calc(100% - 9.3125rem),12px)!important
+}
+.reader-ascii-section>h2{text-wrap:balance}
+.reader-ascii-section>h2::before{
+  content:"## " / "";font-size:.7em;color:var(--marker-ink)
+}
 .reader-document :has(> .reader-permalink){position:relative}
 .reader-permalink{
   position:absolute;left:100%;top:50%;transform:translateY(-50%);

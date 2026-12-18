@@ -328,6 +328,10 @@ void main() {
         ('breadcrumb', 'neubrutalism', 343.0, 392.33 / 40, 37.6),
         ('breadcrumb', 'neon', 335.0, 360.94 / 36, 45.0),
         ('breadcrumb', 'shadcn', 335.0, 360.94 / 36, 45.0),
+        ('radio-group', 'shadcn', 335.0, 337.91 / 36, 45.0),
+        ('input-group', 'neubrutalism', 343.0, 354.61 / 40, 37.6),
+        ('navigation-menu', 'neubrutalism', 343.0, 403.17 / 40, 37.6),
+        ('switch', 'neubrutalism', 343.0, 395.6 / 40, 37.6),
       ]) {
         final title = blocks(slug, theme, column).first as Text;
         final size = title.style!.fontSize!;
@@ -336,6 +340,31 @@ void main() {
         expect(size * advance, lessThanOrEqualTo(column));
         expect(size, greaterThanOrEqualTo(30.6));
         expect(title.style!.height! * size, closeTo(leading, .001));
+      }
+    });
+
+    test('long titles fit the column on desktop and phone at normal scale', () {
+      for (final (theme, viewport, column, size, em, leading, spacing) in [
+        ('neubrutalism', 1440.0, 760.0, 72.0, 10.994, 67.68, 0.0),
+        ('neubrutalism', 375.0, 343.0, 40.0, 10.994, 37.6, 0.0),
+        ('neon', 375.0, 335.0, 36.0, 11.306, 45.0, 0.0),
+        ('minimalism', 375.0, 335.0, 36.0, 10.389, 45.0, -1.62),
+      ]) {
+        final content = blocks(
+          'dropdown-menu',
+          theme,
+          column,
+          viewport: viewport,
+        );
+        final title = content.first as Text;
+        final style = title.style!;
+        final pixels = style.fontSize!;
+        expect(style.letterSpacing, spacing);
+        final width = pixels * em + title.data.length * spacing;
+        expect(width, inInclusiveRange(column - 6, column));
+        expect(pixels, inInclusiveRange(size * .75, size));
+        expect(pixels, greaterThanOrEqualTo(29));
+        expect(style.height! * pixels, closeTo(leading, .001));
       }
     });
 
@@ -364,6 +393,54 @@ void main() {
       }
     });
 
+    test('guide paths fit without changing the line height or text scale', () {
+      for (final theme in [
+        'shadcn',
+        'neon',
+        'minimalism',
+        'neubrutalism',
+        'neucomic',
+      ]) {
+        final page = render(
+          'jaspr/docs/concepts/permeability',
+          theme,
+          width: 375,
+        );
+        final column = theme.startsWith('neu') ? 343.0 : 335.0;
+        final inset = switch (theme) {
+          'neubrutalism' => 16,
+          'neucomic' => 14,
+          _ => 12,
+        };
+        for (final scale in [1.0, 2.0]) {
+          final bounds = BoxConstraints(maxWidth: column, textScale: scale);
+          final paths = page.content.children
+              .whereType<LayoutBuilder>()
+              .map((b) => b.builder(page.context, bounds))
+              .whereType<RichText>()
+              .expand((p) => p.children)
+              .whereType<TextSpan>()
+              .where((span) => span.data.startsWith('lib/core/'));
+          expect(paths, hasLength(2), reason: theme);
+          for (final path in paths) {
+            final style = path.style!;
+            expect(style.height! * style.fontSize!, closeTo(23.8, .001));
+            if (scale == 1) {
+              expect(style.fontSize, 13);
+              expect(style.letterSpacing, inInclusiveRange(-.35, 0));
+              expect(
+                path.data.length * (13 * .60205 + style.letterSpacing!) + inset,
+                lessThanOrEqualTo(column),
+              );
+            } else {
+              expect(style.fontSize, 14);
+              expect(style.letterSpacing, isNull);
+            }
+          }
+        }
+      }
+    });
+
     test(
       'fitting leaves room for wrapping at narrow widths and enlarged text',
       () {
@@ -372,7 +449,8 @@ void main() {
           blocks('breadcrumb', 'neon', 335, scale: 1.3),
           blocks('breadcrumb', 'neon', 606, viewport: 1440),
           blocks('combobox', 'neon', 335),
-          blocks('dropdown-menu', 'neon', 335),
+          blocks('dropdown-menu', 'neon', 280, viewport: 320),
+          blocks('dropdown-menu', 'neon', 335, scale: 1.3),
         ]) {
           final title = content.first as Text;
           final path = source(content);
@@ -394,8 +472,8 @@ void main() {
       'lexicon/reference/components',
       'ascii',
     ).content.children;
-    Row headingRow(Padding wrapper) =>
-        ((wrapper.child as Container).child as Column).children.first as Row;
+    Widget headingContent(Padding wrapper) =>
+        ((wrapper.child as Container).child as Column).children.first;
     final section = jaspr.whereType<ScrollTarget>().first;
     final subsection = jaspr.whereType<ScrollTarget>().singleWhere(
       (item) => item.id == 'Prerequisites',
@@ -403,13 +481,22 @@ void main() {
     final minor = lexicon.whereType<Column>().firstWhere(
       (item) => item.children.firstOrNull is Row,
     );
-    for (final (row, prefix, size, color) in [
-      (headingRow(section.child as Padding), '##', 16.8, 0xff6941b8),
-      (headingRow(subsection.child as Padding), '↳', 20, 0xff006b80),
-      (minor.children.first as Row, '::', 16, 0xff925600),
-    ]) {
-      final marker = row.children.first as Text;
+    final slot = headingContent(section.child as Padding) as PlatformSlot;
+    expect(slot.slot, asciiSection);
+    final paragraph = slot.fallback as RichText;
+    expect(paragraph.role, TextRole.section);
+    expect((paragraph.children.first as Text).data, '## ');
+    final sub = headingContent(subsection.child as Padding) as Row;
+    final minorRow = minor.children.first as Row;
+    for (final row in [sub, minorRow]) {
       expect(row.crossAxisAlignment, CrossAxisAlignment.baseline);
+    }
+    for (final (child, prefix, size, color) in [
+      (paragraph.children.first, '##', 16.8, 0xff6941b8),
+      (sub.children.first, '↳', 20, 0xff006b80),
+      (minorRow.children.first, '::', 16, 0xff925600),
+    ]) {
+      final marker = child as Text;
       expect(marker.data.trim(), prefix);
       expect(marker.style!.fontSize, closeTo(size, .001));
       expect(marker.style!.color!.value, color);
@@ -453,6 +540,28 @@ void main() {
         'Typed bounded radius token ( Radius.xs , Radius.sm , or Radius.md ).',
       ),
     );
+  });
+
+  test('ASCII record labels preserve the leading space of multiline HTML', () {
+    for (final width in [375.0, 608.0, 609.0]) {
+      final view = render(
+        'jaspr/docs/concepts/permeability',
+        'ascii',
+        width: width,
+      );
+      final notes = view.content.children
+          .whereType<ProseTable>()
+          .expand((table) => table.rows.skip(1))
+          .map((row) => row.last.child)
+          .whereType<RichText>()
+          .map(
+            (cell) =>
+                cell.children.whereType<Text>().map((run) => run.data).join(),
+          );
+      final prefix = width <= 608 ? ' ' : '';
+      expect(notes, contains(startsWith('${prefix}Background color as a CSS')));
+      expect(notes, contains(startsWith('Full CSS border shorthand')));
+    }
   });
 
   test('ASCII Jaspr tables stack rich cells only through 38rem', () {

@@ -142,6 +142,8 @@ node lexicon_index.cjs
 node lexicon_index.cjs --dark
 node lexicon_steps.cjs
 node lexicon_steps.cjs --dark
+node article_positions.cjs
+node article_positions.cjs --dark
 node article_spacing.cjs
 node article_spacing.cjs --dark
 node article_spacing.cjs --tables
@@ -187,6 +189,8 @@ node arcane_lexicon/tool/extract_theme_css.mjs arcane_lexicon/example/build/jasp
 python3 arcane_jaspr/arcane_jaspr_docs/reader/tool/package_web.py arcane_jaspr arcane_lexicon Web.zip
 ```
 
+The packager checks for the reader’s JavaScript, font stylesheets and font files before replacing the archive. If an incremental build leaves only `index.html`, run `dart run build_runner clean` in `reader/web` and build the static site again.
+
 Serve the extracted archive at the origin root with directory index support. The root opens `/arcane_jaspr/docs/`. The Lexicon site is at `/arcane_lexicon/` and the shared web reader is at `/reader/`. Old hash links continue to open in the reader.
 
 For visual comparison, serve the original sites at the same paths on a separate origin. The comparison used Jaspr `a463bb4d` and Lexicon `a141a13e`. From `reader/test/`, run `node static_fidelity.cjs REFERENCE_ORIGIN SIBLING_CHECKOUTS_DIRECTORY`. This compares Chromium pixels for the two websites. It does not test Flutter rendering. Run `node extract_original.cjs REFERENCE_ORIGIN` to regenerate the reader’s style registry when deliberately updating the reference.
@@ -196,6 +200,8 @@ For visual comparison, serve the original sites at the same paths on a separate 
 Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. On Ascii Home, **Choose image** converts a local PNG, JPEG or WebP up to 16 MiB and 16 megapixels. The reader converts the first frame locally and scales the longer edge to at most 640 pixels. **Restore sample** restores the original ringed planet. Saved pages and appearance preferences stay on the current device or browser.
 
 ### Compare reader layout with the original site
+
+Run `node article_positions.cjs` and `node article_positions.cjs --dark` from `test/` to compare the vertical positions of article headings and edit links at 375 and 1440 pixels. The check reads routes from the generated book and tests each collection’s stylesheets. It flags movement over one CSS pixel, including repeated headings. When the original Windows 95 sidebar crowds the phone column, it checks the reader for overflow and usable width. Both sites need the same fonts.
 
 Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` for the other five homepages and `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 

@@ -54,8 +54,8 @@ void main() {
             find.byWidgetPredicate(
               (w) =>
                   w is Text &&
-                  w.data == heading &&
-                  (w.style?.fontSize ?? 0) >= 24,
+                  (w.data ?? w.textSpan?.toPlainText()) == heading &&
+                  (w.style?.fontSize ?? w.textSpan?.style?.fontSize ?? 0) >= 24,
               description: heading,
             ),
           )

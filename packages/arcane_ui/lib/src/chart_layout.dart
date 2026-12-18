@@ -59,7 +59,7 @@ Widget _chartLayout(
     );
   }
 
-  Widget row(int i) {
+  Widget row(int i, double width) {
     final point = points[i];
     final fraction = peak == 0 ? 0.0 : values[i].abs() / peak;
     if (ascii) {
@@ -75,7 +75,10 @@ Widget _chartLayout(
         spacing: 4.515,
         children: [
           Expanded(child: text(point.label, 15)),
-          Flexible(flex: 2, child: text(track, 16, color: fill)),
+          Flexible(
+            flex: 2,
+            child: text(track, math.min(16.0, width * .05), color: fill),
+          ),
           Expanded(
             child: text(
               '${point.value}',
@@ -151,7 +154,7 @@ Widget _chartLayout(
     );
   }
 
-  final content = Collection(
+  Collection chartBody(double width) => Collection(
     gap: ascii
         ? 8.8
         : classic
@@ -177,30 +180,33 @@ Widget _chartLayout(
       if (chart.description case final description?)
         text(description, 14, color: Color(palette.mutedForeground)),
       if (ascii && values.length > 1)
-        LayoutBuilder(
-          builder: (_, bounds) => Collection(
-            children: [
-              Text(
-                asciiWaveform([
-                  for (final value in values)
-                    high == low ? 0 : (value - low) / (high - low),
-                ]),
-                whiteSpace: WhiteSpace.pre,
-                selectable: false,
-                style: TextStyle(
-                  fontSize: math.min(21.6, bounds.maxWidth * .054),
-                  fontFamily: font,
-                  height: 1,
-                  color: Color(palette.accentForeground),
-                ),
+        Collection(
+          children: [
+            Text(
+              asciiWaveform([
+                for (final value in values)
+                  high == low ? 0 : (value - low) / (high - low),
+              ]),
+              whiteSpace: WhiteSpace.pre,
+              selectable: false,
+              style: TextStyle(
+                fontSize: math.min(21.6, width * .054),
+                fontFamily: font,
+                height: 1,
+                color: Color(palette.accentForeground),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      for (int i = 0; i < points.length; i++) row(i),
+      for (int i = 0; i < points.length; i++) row(i, width),
     ],
   );
-  if (ascii) return content;
+  // Both ASCII faces are sized relative to the chart, including when the
+  // chart sits in a narrow card on a wide screen.
+  if (ascii) {
+    return LayoutBuilder(builder: (_, bounds) => chartBody(bounds.maxWidth));
+  }
+  final content = chartBody(double.infinity);
   if (classic) {
     final dark = palette.isDark;
     // Two one-pixel inset edges, included in the original 12px padding.
