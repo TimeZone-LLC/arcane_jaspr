@@ -19,14 +19,13 @@ Widget nativeResizable(
         ? BoxDecoration(
             color: Color(face.colors.card),
             border: Border.all(width: face.frame, color: Color(face.edge)),
-            boxShadow: face.brutal
-                ? [
-                    BoxShadow(
-                      color: Color(face.edge),
-                      offset: const Offset(3, 3),
-                    ),
-                  ]
-                : null,
+            boxShadow: [
+              if (face.panelShadow case final shadow?)
+                BoxShadow(
+                  color: Color(shadow.color.value),
+                  offset: Offset(shadow.offsetX, shadow.offsetY),
+                ),
+            ],
           )
         : null,
     child: LayoutBuilder(

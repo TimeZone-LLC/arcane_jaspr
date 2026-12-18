@@ -15,7 +15,9 @@ h.Component _resizable(
         'box-sizing': 'border-box',
         'border': '${_px(face.frame)} solid ${_color(face.edge)}',
         'background': _color(face.colors.card),
-        if (face.brutal) 'box-shadow': '3px 3px ${_color(face.edge)}',
+        if (face.panelShadow case final shadow?)
+          'box-shadow':
+              '${_px(shadow.offsetX)} ${_px(shadow.offsetY)} ${_color(shadow.color.value)}',
       },
       'display': 'flex',
       'flex-direction': across ? 'row' : 'column',

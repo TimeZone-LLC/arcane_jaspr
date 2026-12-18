@@ -2622,7 +2622,15 @@ h.Component _primitive(
   }
   if (w is a.AsciiField) {
     final scene = _Scene(w, a.AsciiMotionScope.of(c));
-    if (w.child == null) return scene;
+    if (w.child == null) {
+      return w.fitGrid
+          ? _el(
+              'div',
+              css: {'container-type': 'inline-size'},
+              children: [scene],
+            )
+          : scene;
+    }
     return _el(
       'div',
       css: {'position': 'relative', 'container-type': 'inline-size'},
@@ -2895,7 +2903,8 @@ class _SceneState extends h.State<_Scene> {
   @override
   void didUpdateComponent(_Scene oldComponent) {
     super.didUpdateComponent(oldComponent);
-    if (oldComponent.field.controller != component.field.controller) {
+    if (oldComponent.field.controller != component.field.controller ||
+        oldComponent.field.usesFittedGrid != component.field.usesFittedGrid) {
       stop?.call();
       start();
     }
@@ -2931,7 +2940,7 @@ class _SceneState extends h.State<_Scene> {
     return _el(
       'pre',
       attrs: {
-        if (w.child != null) 'data-backdrop': '',
+        if (w.usesFittedGrid) 'data-backdrop': '',
         'data-scene':
             '${w.effect.name}-${w.glyphs.name}-${w.speed}-${w.strength}-${w.child != null}-${w.density}-${w.seed}-${w.interaction.name}-${w.palette.name}-${!component.motion.enabled}-${component.motion.intensity}',
         if (w.label == null)
@@ -2948,7 +2957,7 @@ class _SceneState extends h.State<_Scene> {
         'background': _color(w.palette.background),
         'position': 'relative',
         'font': '12px/12px $_artFont',
-        if (w.child != null) ...{
+        if (w.usesFittedGrid) ...{
           'font-size': 'calc(165.9cqw / var(--scene-cols,36))',
           'line-height': '1',
         },
@@ -3652,6 +3661,8 @@ h.Component _button(
           w.variant,
           w.size,
           asciiAction: w is a.AsciiButton ? w.appearance : null,
+          compactMotion: w is a.MinimalismButton && w.fullWidth,
+          familyTab: w is a.MinimalismButton && w.familyTab,
         )
       : null;
   final terminal =
@@ -3763,6 +3774,10 @@ h.Component _button(
         ..._toggleFace(w)
       else if (face != null) ...{
         ..._buttonFace(face, t),
+        // A 320px phone leaves 134px per motion action. Keep room for
+        // the 15-character label before wrapping onto a second line.
+        if (w is a.MinimalismButton && w.fullWidth && !w.familyTab)
+          'padding-inline': 'clamp(0px, 50% - 7.5ch, ${_px(face.paddingX)})',
         if (face.classic && location != null) 'text-decoration': 'none',
         if (w is a.AsciiButton) ...{
           'text-decoration': 'none',

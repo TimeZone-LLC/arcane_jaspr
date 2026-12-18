@@ -10,6 +10,7 @@ dependencies:
       path: packages/arcane_lexicon_core
       ref: 418dcccff3f0e6ee15d28c1292e906213d5a3434
   arcane_ui: {path: ../../../packages/arcane_ui}
+  image: ^4.13.1
   markdown: ^7.3.0
 dev_dependencies:
   test: ^1.29.0

@@ -8,13 +8,15 @@ import 'package:arcane_ui/arcane_ui.dart';
 /// The shared documentation sections from content/Landing/index.md.
 class JasprLanding extends StatelessWidget {
   final ValueChanged<LexiconPage> open;
-  const JasprLanding({required this.open, super.key});
+  final double? viewportWidth;
+  const JasprLanding({required this.open, this.viewportWidth, super.key});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) => _Landing(
       originalChrome(context.theme),
       math.min(bounds.maxWidth, 1280) / math.max(1, bounds.textScale),
+      (viewportWidth ?? bounds.maxWidth) / math.max(1, bounds.textScale),
       open,
     ).build(),
   );
@@ -22,9 +24,9 @@ class JasprLanding extends StatelessWidget {
 
 class _Landing {
   final OriginalChrome style;
-  final double width;
+  final double width, viewport;
   final ValueChanged<LexiconPage> open;
-  const _Landing(this.style, this.width, this.open);
+  const _Landing(this.style, this.width, this.viewport, this.open);
 
   ThemePalette get colors => style.tokens;
   bool get ascii => style.id == 'ascii';
@@ -32,30 +34,76 @@ class _Landing {
   bool get comic => style.id == 'neucomic';
   bool get print => comic || style.id == 'neubrutalism';
   bool get modern => style.id == 'neon' || style.id == 'shadcn';
-  bool get compact => width <= 700;
-  bool get split => width >= (print ? 742 : 790);
+  bool get darkPrint => print && colors.isDark;
+  bool get neon => style.id == 'neon';
+  // The other two families append the guide to their own artwork pages.
+  bool get shared => windows || print || modern;
+  bool get compact => (shared ? viewport : width) <= 700;
+  bool get split => shared ? viewport > 1100 && width >= 680 : width >= 790;
+  double get frameWidth => comic
+      ? 1
+      : print
+      ? 3
+      : 0;
+  double get heroPadding => windows || compact ? 16 : 48;
+  double get horizontal => compact && !windows ? 0 : heroPadding;
+  double get heroWidth => width - 2 * (horizontal + frameWidth);
+  double get gridGap => windows
+      ? 12
+      : neon
+      ? (viewport * .026).clamp(23.2, 35.2)
+      : darkPrint
+      ? (viewport * .024).clamp(23.2, 32.0)
+      : (viewport * .02).clamp(20.0, print ? 28.0 : 28.8);
+  double get bandPadding => windows
+      ? 16
+      : print
+      ? (viewport * .022).clamp(24.0, 32.0)
+      : (viewport * .024).clamp(neon ? 26.4 : 24.0, neon ? 38.4 : 36.0);
+  double get bandGap => windows
+      ? 16
+      : neon
+      ? (viewport * .028).clamp(25.6, 37.6)
+      : darkPrint
+      ? (viewport * .028).clamp(24.0, 34.4)
+      : (viewport * .024).clamp(23.2, print ? 34.4 : 35.2);
   double get line => style.bodyLineHeight / style.bodySize;
-  double get resourcePadding => compact ? 19.2 : 25.6;
+  double get resourcePadding => shared
+      ? (viewport * .018).clamp(19.2, 25.6)
+      : compact
+      ? 19.2
+      : 25.6;
   int get ink => colors.foreground;
   int get muted => print || windows ? ink : colors.mutedForeground;
   double get inset => width < 360 ? 10 : 16;
-  double get gap => modern
-      ? (width * .024).clamp(24.0, 38.4)
-      : windows
+  double get gap => windows
       ? 16
+      : neon || darkPrint
+      ? 21.6
+      : shared
+      ? 20
       : 24;
 
   Widget build() => Center(
     child: Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 1280),
-      // The reader already supplies the original page gutters.
-      padding: print
-          ? const EdgeInsets.only(right: 9, bottom: 9)
-          : EdgeInsets.zero,
+      // The existing article gutters leave room for the printed shadows.
       child: Collection(
-        gap: gap,
-        children: [hero(), resources(), recommended()],
+        gap: 0,
+        children: [
+          hero(),
+          SizedBox(height: gap),
+          resources(),
+          SizedBox(
+            height: windows
+                ? 16
+                : neon
+                ? 26.4
+                : 24,
+          ),
+          recommended(),
+        ],
       ),
     ),
   );
@@ -95,7 +143,7 @@ class _Landing {
         fontSize: size,
         color: Color(color ?? ink),
         letterSpacing: role == TextRole.section
-            ? style.h2Spacing
+            ? style.h2Spacing * (print ? size / style.h2Size : 1)
             : role == TextRole.title
             ? style.titleSpacing * size / style.titleSize
             : 0,
@@ -109,12 +157,22 @@ class _Landing {
   // The two original grids collapse at the same breakpoint. Use the actual
   // article width so a persistent navigation rail never squeezes a column.
   Widget pair(Widget first, Widget second, {bool reverse = false}) {
-    if (!split) return Collection(gap: 24, children: [first, second]);
+    final spacing = reverse && shared ? bandGap : 24.0;
+    if (!split) return Collection(gap: spacing, children: [first, second]);
+    // The spotlight column has an 18rem minimum in the original grid.
+    final fixedTerminal =
+        shared && !reverse && (heroWidth - spacing) * .45 < 288;
     return Row(
-      spacing: 24,
+      spacing: spacing,
+      crossAxisAlignment: (reverse && shared) || windows
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         Expanded(flex: reverse ? 9 : 11, child: first),
-        Expanded(flex: reverse ? 11 : 9, child: second),
+        if (fixedTerminal)
+          SizedBox(width: 288, child: second)
+        else
+          Expanded(flex: reverse ? 11 : 9, child: second),
       ],
     );
   }
@@ -198,7 +256,7 @@ class _Landing {
     if (!print) return label;
     return Align(
       alignment: Alignment.centerLeft,
-      child: frame(label, small: true),
+      child: frame(Collection(gap: 0, children: [label]), small: true),
     );
   }
 
@@ -224,9 +282,13 @@ class _Landing {
         : style.link;
     Widget child = text(
       action && ascii ? '[ $label ]' : label,
-      size: action ? 15.2 : 16,
+      size: action
+          ? 15.2
+          : windows
+          ? 24
+          : 16,
       height: action ? 1 : line,
-      weight: print && action ? FontWeight.w700 : FontWeight.w800,
+      weight: print ? FontWeight.w700 : FontWeight.w800,
       color: color,
       link: true,
     );
@@ -258,18 +320,16 @@ class _Landing {
   }
 
   Widget hero() {
-    final padding = windows || compact ? 16.0 : 48.0;
-    final horizontal = compact && !windows ? 0.0 : padding;
     final available = split
-        ? (width - 2 * horizontal - 24 - (print ? 15 : 0)) * .55
-        : width - 2 * horizontal - (print ? 15 : 0);
+        ? math.min((heroWidth - 24) * .55, heroWidth - 24 - 288)
+        : heroWidth;
     // The original display face is wider than the column at some sizes.
     // Keep the word visible next to the terminal, including at 320px.
     // The Ascii title spans 12ch at 0.6em per cell.
     final preferred = ascii
         ? (compact ? 25.6 : 38.88)
         : print
-        ? (compact ? 40.0 : 72.0)
+        ? (viewport * .07).clamp(40.0, 72.0)
         : 36.0;
     // Allow the longest word to fit without leaving a letter or a full
     // stop on its own line in the narrower reader column.
@@ -278,6 +338,8 @@ class _Landing {
       'neucomic' => 5.8,
       'ascii' => 7.2,
       'minimalism' => 7.0,
+      // The display face needs 279px for “documentation.” at 36px.
+      'shadcn' || 'neon' => 7.77,
       _ => 8.0,
     };
     final size = math.min(preferred, math.max(16.0, available / titleEm));
@@ -313,8 +375,11 @@ class _Landing {
           margin: EdgeInsets.only(bottom: print ? 24 : 16),
           child: title,
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
+        Container(
+          constraints: shared ? const BoxConstraints(maxWidth: 608) : null,
+          // The action row has a .35rem top margin in addition to the
+          // paragraph's 1rem bottom margin.
+          padding: EdgeInsets.only(bottom: shared ? 21.6 : 16),
           child: text(
             'Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages.',
             size: windows
@@ -342,12 +407,28 @@ class _Landing {
     );
     return frame(
       Container(
-        constraints: BoxConstraints(minHeight: split ? 448 : 0),
+        constraints: BoxConstraints(
+          minHeight: split ? (windows ? 442 : 448) : 0,
+        ),
         padding: EdgeInsets.symmetric(
           horizontal: windows ? 13 : horizontal,
-          vertical: windows ? 13 : padding,
+          vertical: windows ? 13 : heroPadding,
         ),
-        child: pair(copy, terminal()),
+        child: pair(
+          windows && split
+              ? Container(
+                  constraints: const BoxConstraints(minHeight: 416),
+                  alignment: Alignment.centerLeft,
+                  child: copy,
+                )
+              : copy,
+          shared
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: terminal(),
+                )
+              : terminal(),
+        ),
       ),
       fill: style.id == 'shadcn' ? colors.card : null,
     );
@@ -357,7 +438,7 @@ class _Landing {
     final caption = windows
         ? Container(
             color: Color(colors.primary),
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.fromLTRB(4, 3, 4, 4),
             child: Row(
               spacing: 3,
               mainAxisAlignment: MainAxisAlignment.end,
@@ -365,12 +446,15 @@ class _Landing {
                 for (final glyph in ['_', '□', '×'])
                   frame(
                     SizedBox(
-                      width: 12,
-                      child: text(
-                        glyph,
-                        size: 10,
-                        height: 1,
-                        weight: FontWeight.w700,
+                      width: 10,
+                      height: 8,
+                      child: Center(
+                        child: text(
+                          glyph,
+                          size: 8,
+                          height: 1,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -400,12 +484,14 @@ class _Landing {
         decoration: print
             ? BoxDecoration(
                 color: Color(colors.isDark ? 0xff080808 : 0xff1a1a1a),
-                border: Border.all(color: Color(colors.border)),
+                border: Border.all(
+                  color: Color(colors.border),
+                  width: comic ? 1 : 2,
+                ),
               )
             : windows
             ? BoxDecoration(
                 color: Color(colors.isDark ? 0xff242424 : 0xffffffff),
-                border: Border.all(color: Color(colors.border)),
               )
             : null,
         child: Collection(
@@ -417,7 +503,7 @@ class _Landing {
               size: 11.52,
               height: line,
               weight: FontWeight.w800,
-              color: print ? foreground : ink,
+              color: modern ? muted : foreground,
             ),
             text(
               value,
@@ -431,6 +517,12 @@ class _Landing {
       );
     }
 
+    // The rule belongs to its row, so it must not add an extra grid gap.
+    Widget row(String label, String value) {
+      final content = entry(label, value);
+      return modern ? Collection(gap: 0, children: [content, rule()]) : content;
+    }
+
     return frame(
       Collection(
         gap: 0,
@@ -439,7 +531,9 @@ class _Landing {
           caption,
           if (!windows) rule(),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(
+              shared ? (viewport * .018).clamp(16.0, 20.0) : 20,
+            ),
             child: Collection(
               gap: windows
                   ? 12
@@ -447,14 +541,12 @@ class _Landing {
                   ? 15.2
                   : 16,
               children: [
-                entry('Author', 'Write Markdown once.'),
-                if (modern) rule(),
-                entry(
+                row('Author', 'Write Markdown once.'),
+                row(
                   'Render',
                   'Lexicon owns nav, search, TOC, demos, and routing.',
                 ),
-                if (modern) rule(),
-                entry(
+                row(
                   'Theme',
                   'Ascii, Minimalism, Shadcn, Neon, NeuComic, Neubrutalism, and Windows 95 share one component API.',
                 ),
@@ -467,6 +559,34 @@ class _Landing {
     );
   }
 
+  Widget sectionHeading(String title, {int? color}) {
+    final size = print ? (viewport * .04).clamp(32.0, 56.0) : style.h2Size;
+    final label = text(
+      title,
+      role: TextRole.section,
+      size: size,
+      weight: FontWeight.values[style.h2Weight ~/ 100 - 1],
+      height: style.h2LineHeight / style.h2Size,
+      color: color,
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: print ? 36 : 32, bottom: 16),
+      child: shared
+          ? Collection(
+              gap: 0,
+              children: [
+                label,
+                const SizedBox(height: 8),
+                Container(
+                  height: style.h2BorderWidth,
+                  color: Color(style.h2Border),
+                ),
+              ],
+            )
+          : label,
+    );
+  }
+
   Widget resources() {
     Widget resource(
       String title,
@@ -476,21 +596,12 @@ class _Landing {
     ) {
       final content = frame(
         Padding(
-          padding: EdgeInsets.all(resourcePadding),
+          padding: EdgeInsets.all(resourcePadding - (windows ? 3 : 0)),
           child: Collection(
             gap: 16,
             children: [
               if (ascii) text('✦', color: colors.secondaryForeground),
-              Padding(
-                padding: EdgeInsets.only(top: print ? 36 : 32, bottom: 16),
-                child: text(
-                  ascii ? '## $title' : title,
-                  role: TextRole.section,
-                  size: print && compact ? 32 : style.h2Size,
-                  weight: FontWeight.values[style.h2Weight ~/ 100 - 1],
-                  height: style.h2LineHeight / style.h2Size,
-                ),
-              ),
+              sectionHeading(ascii ? '## $title' : title),
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: text(
@@ -518,14 +629,9 @@ class _Landing {
       return _ResourceRow(content: content, edge: colors.border, hover: hover);
     }
 
-    return Collection(
-      gap: modern || print
-          ? gap
-          : windows
-          ? 12
-          : 0,
+    final rows = Collection(
+      gap: shared ? gridGap : 0,
       children: [
-        if (!windows && !print && !ascii) rule(),
         resource(
           'Build from widgets',
           'Use the Flutter-shaped Arcane Jaspr surface for layout, state, forms, and interactive documentation examples.',
@@ -546,6 +652,20 @@ class _Landing {
         ),
       ],
     );
+    if (ascii) return rows;
+    return Collection(
+      gap: 0,
+      children: [
+        rule(),
+        if (darkPrint)
+          Padding(
+            padding: const EdgeInsets.only(right: 7.2, bottom: 8.8),
+            child: rows,
+          )
+        else
+          rows,
+      ],
+    );
   }
 
   Widget recommended() {
@@ -556,17 +676,23 @@ class _Landing {
         ? colors.muted
         : null;
     final heading = Collection(
-      gap: 12,
+      gap: shared ? 0 : 12,
       children: [
         kicker('Recommended path'),
-        text(
-          'Start with the surface, then tune the renderer.',
-          role: TextRole.section,
-          size: compact ? 25 : 32,
-          height: 1.05,
-          weight: FontWeight.w900,
-          color: accent ? colors.primaryForeground : ink,
-        ),
+        if (shared)
+          sectionHeading(
+            'Start with the surface, then tune the renderer.',
+            color: accent ? colors.primaryForeground : ink,
+          )
+        else
+          text(
+            'Start with the surface, then tune the renderer.',
+            role: TextRole.section,
+            size: compact ? 25 : 32,
+            height: 1.05,
+            weight: FontWeight.w900,
+            color: accent ? colors.primaryForeground : ink,
+          ),
       ],
     );
     Widget step(int index, String title, String description) {
@@ -586,17 +712,26 @@ class _Landing {
       final body = Collection(
         gap: 4,
         children: [
-          text(title, weight: FontWeight.w800, height: 1.2),
-          text(description, color: muted),
+          text(
+            title,
+            size: windows ? 24 : 16,
+            weight: FontWeight.w800,
+            height: 1.2,
+          ),
+          text(description, size: windows ? 24 : 16, color: muted),
         ],
       );
       return frame(
         Padding(
           padding: EdgeInsets.symmetric(
-            vertical: 14,
-            horizontal: print || windows ? inset : 0,
+            vertical: windows
+                ? 10.6
+                : shared
+                ? 13.6
+                : 14,
+            horizontal: 0,
           ),
-          child: width < 360
+          child: !shared && width < 360
               ? Collection(
                   gap: 10,
                   children: [
@@ -605,10 +740,19 @@ class _Landing {
                   ],
                 )
               : Row(
-                  spacing: 13,
+                  spacing: shared ? 12.8 : 13,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    number,
+                    if (shared)
+                      SizedBox(
+                        width: windows ? 37 : 40,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: number,
+                        ),
+                      )
+                    else
+                      number,
                     Expanded(child: body),
                   ],
                 ),
@@ -616,44 +760,55 @@ class _Landing {
       );
     }
 
+    Widget item(int index, String title, String description) {
+      final content = step(index, title, description);
+      return print || windows
+          ? content
+          : Collection(gap: 0, children: [content, rule()]);
+    }
+
     final steps = Collection(
-      gap: print
-          ? 18
-          : windows
+      gap: windows
           ? 12
+          : neon
+          ? 17.6
+          : darkPrint
+          ? 18.4
+          : shared
+          ? 16
           : 0,
       children: [
-        if (!print && !windows) rule(),
-        step(
+        item(
           1,
           'Install Arcane Jaspr',
           'Add the package, wrap the app root, and pick the stylesheet package that matches the experience you want.',
         ),
-        if (!print && !windows) rule(),
-        step(
+        item(
           2,
           'Use the primary import',
           'Stay on the widget-first surface until you intentionally need raw HTML or raw Jaspr control.',
         ),
-        if (!print && !windows) rule(),
-        step(
+        item(
           3,
           'Let themes carry the page',
           'Switch palettes and renderers without rewriting the docs content or component examples.',
         ),
-        if (!print && !windows) rule(),
       ],
     );
-    return frame(
+    final band = frame(
       Padding(
-        padding: EdgeInsets.symmetric(
-          vertical: modern ? gap : inset,
-          horizontal: modern || print || windows ? inset : 0,
+        padding: shared
+            ? EdgeInsets.all(bandPadding - (windows ? 3 : 0))
+            : EdgeInsets.symmetric(vertical: inset),
+        child: pair(
+          heading,
+          Collection(gap: 0, children: [rule(), steps]),
+          reverse: true,
         ),
-        child: pair(heading, steps, reverse: true),
       ),
       fill: background,
     );
+    return modern ? Collection(gap: 0, children: [rule(), band, rule()]) : band;
   }
 }
 

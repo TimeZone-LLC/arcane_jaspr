@@ -29,8 +29,13 @@ class FieldFace {
   bool get _dark => palette.isDark;
   bool get _compact => shadcn || minimal;
 
-  double get fontSize => _compact || (neon && !multiline && !select) ? 14 : 16;
+  double get fontSize => scenePicker && size == ButtonSize.sm
+      ? 13.6
+      : _compact || (neon && !multiline && !select)
+      ? 14
+      : 16;
   double get lineHeight {
+    if (scenePicker) return fontSize * 1.55;
     if (_compact) return 20;
     if (classic) {
       return multiline

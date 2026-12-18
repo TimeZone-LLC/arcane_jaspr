@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:arcane_docs/article.dart' show showcaseDemo;
 import 'package:arcane_docs/demos.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:image/image.dart' as image;
 
 part 'home_ascii.dart';
 part 'home_controls.dart';
@@ -105,7 +107,8 @@ abstract class _ShowcaseState<T extends StatefulWidget> extends State<T> {
 
 class _Laboratory extends StatefulWidget {
   final String initial;
-  const _Laboratory({this.initial = 'button'});
+  final double? viewportWidth;
+  const _Laboratory({this.initial = 'button', this.viewportWidth});
   @override
   State<_Laboratory> createState() => _LaboratoryState();
 }
@@ -139,10 +142,17 @@ class _LaboratoryState extends State<_Laboratory> {
           onPressed: () => setState(() => revision++),
         ),
       ]),
-      Container(
-        key: Key('$title-$revision'),
-        child: componentDemo(examples[title]),
-      ),
+      if (widget.viewportWidth case final width?)
+        showcaseDemo(
+          examples[title]!,
+          viewportWidth: width,
+          key: Key('$title-$revision'),
+        )
+      else
+        Container(
+          key: Key('$title-$revision'),
+          child: componentDemo(examples[title]),
+        ),
     ],
   );
 }
@@ -181,27 +191,91 @@ class _ImageStudyState extends State<_ImageStudy> {
   }
 
   bool invert = false;
+  bool busy = false;
+  String? error;
+  AsciiRaster? uploaded;
   double columns = 40;
   String shading = 'Classic';
+  String color = 'Palette';
   static const ramps = {
     'Classic': ' .:-=+*#%@',
     'Blocks': ' ░▒▓█',
-    'Dots': ' .·oO@',
+    'Dots': ' ⠁⠃⠇⡇⣧⣿',
   };
+  static const colors = {
+    'Palette': AsciiImageColor.palette,
+    'Source': AsciiImageColor.original,
+    'One ink': AsciiImageColor.single,
+  };
+
+  Future<void> chooseImage() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await context.services.call(Operation.pick, null);
+      if (!mounted || result.status == ServiceStatus.cancelled) return;
+      final file = result.value;
+      if (file == null) {
+        setState(() => error = 'Could not open the file picker.');
+        return;
+      }
+      final raster = await readStudyImage(file);
+      if (!mounted) return;
+      setState(() {
+        uploaded = raster;
+        invert = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error = 'Choose a readable PNG, JPEG or WebP up to 16 MB and 16 megapixels.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final picture = horizon.convert(
+    final picture = (uploaded ?? horizon).convert(
       columns: columns.toInt(),
       invert: invert,
       ramp: ramps[shading]!,
+      color: colors[color]!,
     );
     return Collection(
       children: [
+        const Text(
+          'Turn a local image into text. Your file stays on this device.',
+        ),
+        _row([
+          Button.secondary(
+            label: busy ? 'Reading image…' : 'Choose image',
+            disabled: busy,
+            onPressed: chooseImage,
+          ),
+          if (uploaded != null || error != null)
+            Button.ghost(
+              label: 'Restore sample',
+              disabled: busy,
+              onPressed: () => setState(() {
+                uploaded = null;
+                error = null;
+                invert = false;
+              }),
+            ),
+        ]),
+        if (error case final message?) Text(message),
         AsciiImage(
           picture,
           palette: widget.palette,
-          label: 'Sunset behind two mountain ridges',
+          label: uploaded == null
+              ? 'Sunset behind two mountain ridges'
+              : 'Your image drawn in characters',
         ),
         _row([
           _picker(
@@ -209,6 +283,12 @@ class _ImageStudyState extends State<_ImageStudy> {
             ramps.keys.toList(),
             shading,
             (s) => setState(() => shading = s),
+          ),
+          _picker(
+            'Color',
+            colors.keys.toList(),
+            color,
+            (value) => setState(() => color = value),
           ),
           SizedBox(
             width: 185,
@@ -227,11 +307,39 @@ class _ImageStudyState extends State<_ImageStudy> {
             value: invert,
             onChanged: (v) => setState(() => invert = v),
           ),
+          Text('${picture.columns} × ${picture.rows}'),
           _copy(this, 'image', () => picture.text),
         ]),
       ],
     );
   }
+}
+
+/// Decode only the first frame and retain a small RGBA raster for edits.
+Future<AsciiRaster> readStudyImage(SharedFile file) async {
+  const maxPixels = 16000000;
+  final bytes = await file.bytes(limit: 16 * 1024 * 1024);
+  final decoder = <image.Decoder>[
+    image.PngDecoder(maxPixels: maxPixels),
+    image.JpegDecoder(maxPixels: maxPixels),
+    image.WebPDecoder()..maxPixels = maxPixels,
+  ].where((d) => d.isValidFile(bytes)).firstOrNull;
+  final decoded = decoder?.decode(bytes, frame: 0);
+  if (decoded == null) throw const FormatException('Unreadable image');
+  final oriented = (decoded.exif.imageIfd.orientation ?? 1) == 1
+      ? decoded
+      : image.bakeOrientation(decoded);
+  final scale = 640 / math.max(oriented.width, oriented.height);
+  final preview = scale >= 1
+      ? oriented
+      : image.copyResize(
+          oriented,
+          width: math.max(1, (oriented.width * scale).round()),
+          height: math.max(1, (oriented.height * scale).round()),
+          interpolation: image.Interpolation.linear,
+        );
+  final rgba = preview.convert(format: image.Format.uint8, numChannels: 4);
+  return AsciiRaster(rgba.width, rgba.height, rgba.getBytes());
 }
 
 // Lexicon exposes this specimen only with the Minimalism stylesheet active.

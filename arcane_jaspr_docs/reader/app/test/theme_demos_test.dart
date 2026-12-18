@@ -21,7 +21,8 @@ Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
   Iterable<Widget> items(Widget widget) sync* {
     yield widget;
     switch (widget) {
-      case Wrap(:final children) ||
+      case ResponsiveGrid(:final children) ||
+          Wrap(:final children) ||
           Collection(:final children) ||
           Flex(:final children):
         for (final child in children) {
@@ -30,6 +31,7 @@ Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
       case SizedBox(child: final child?) ||
           Card(child: final child?) ||
           Container(child: final child?) ||
+          Align(:final child) ||
           Center(:final child) ||
           Flexible(:final child) ||
           AsciiFrame(:final child) ||
@@ -72,8 +74,11 @@ void main() {
     expect(hero().effect, AsciiEffect.vortex);
     _tap(binding, '→');
     expect(hero().effect, AsciiEffect.nebula);
-    expect(select('Scene').options, hasLength(AsciiEffect.values.length));
-    select('Scene').onChanged!('cybercity');
+    expect(
+      select('Illustration').options,
+      hasLength(AsciiEffect.values.length),
+    );
+    select('Illustration').onChanged!('cybercity');
     expect(
       _preview(binding).whereType<AsciiField>().last.effect,
       AsciiEffect.cybercity,

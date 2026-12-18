@@ -1,5 +1,22 @@
 import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/widgets.dart';
 import 'package:characters/characters.dart';
+
+/// The workbench uses taller family tabs and narrower paired motion actions.
+class MinimalismButton extends Button {
+  final bool familyTab;
+
+  const MinimalismButton({
+    required super.label,
+    required super.variant,
+    required super.onPressed,
+    super.pressed,
+    super.disabled,
+    super.fullWidth,
+    this.familyTab = false,
+    super.key,
+  });
+}
 
 /// Motion is optional. The final content must be readable without animation.
 sealed class MinimalismWidget extends Widget {

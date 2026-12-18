@@ -13,6 +13,7 @@ class ResizeFace extends CardFace {
     return style == null || palette == null ? null : ResizeFace(style, palette);
   }
 
+  BoxShadow? get panelShadow => brutal ? shadows.single : null;
   double get frame => brutal
       ? 3
       : comic

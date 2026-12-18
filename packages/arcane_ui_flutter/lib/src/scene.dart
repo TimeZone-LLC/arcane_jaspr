@@ -499,7 +499,7 @@ class _Painter extends CustomPainter {
       Paint()..color = Color(colors.background),
     );
     final scale = moving ? cache.sampling.scale : 1.0;
-    final overlay = config.child != null;
+    final overlay = config.usesFittedGrid;
     final (cols, rows) = overlay
         ? a.AsciiField.backdropGrid(size.width, size.height, 1 / scale)
         : (

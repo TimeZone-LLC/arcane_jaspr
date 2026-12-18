@@ -10,7 +10,7 @@ The style registry in `app/lib/original_styles.dart` comes from the computed CSS
 
 Each collection has one **Home** link under **Pages**. Search for **Ascii**, **Minimalism** or **Styling** to open the standalone demos. The showcases start in the reader’s color mode. A local paper or ink choice lasts until you change the reader’s mode.
 
-In Lexicon, **Docs** opens the original documentation index at `#/lexicon/docs`. **Home** opens the animated showcase at `#/lexicon`. They share a palette and can be saved separately. In **Saved pages**, choose **Arcane Lexicon** for the index or **Arcane Lexicon Home** for the showcase. Search results for the index open **Docs**.
+In Lexicon, **Docs** opens the original documentation index at `#/lexicon/docs`. **Home** at `#/lexicon` opens with the same introduction, then shows the animated theme example and the three linked documentation sections. They share a palette and can be saved separately. In **Saved pages**, choose **Arcane Lexicon** for the index or **Arcane Lexicon Home** for the showcase. Search results for the index open **Docs**.
 
 Article footers follow the original reading order. Choosing the current page again returns you to the top. **Edit this page** opens the matching Markdown file in the preview branch on GitHub.
 
@@ -18,7 +18,7 @@ Open **Pages → Home** and switch stylesheets to see the selected theme in moti
 
 Ascii Home uses the full page width. Open **Browse docs** to search or choose an article from the drawer. On wide screens the sidebar stays open while reading articles. In Minimalism, **Use ink** and **Use paper** sit beside **Replay text** and change the showcase locally.
 
-The Jaspr reader includes 83 examples. There are 66 documented examples and 17 more in the component lab. In a component preview, choose **Arcane Jaspr** for the original source or **Arcane UI** for the shared implementation. In Ascii, expand **View code** first.
+The Jaspr reader includes 83 examples. There are 66 documented examples and 17 more in the component lab. In a component preview, choose **Arcane Jaspr** for the original source or **Arcane UI** for the shared implementation. On Ascii article pages, expand **View code** first. On Ascii and Minimalism Home, the component lab opens with the original source visible. Choosing another example updates both the preview and its code.
 
 Component examples follow the reader by default. On the Button page, hold the primary button to see the selected theme’s press treatment, then release to increment the counter. Use **Preview theme** to compare another preset without changing the article. Choose **Use reader theme** to follow the reader again.
 
@@ -95,6 +95,10 @@ for control in button selection choice field grid component; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
+node home_geometry.cjs
+node landing_geometry.cjs
+node home_labs.cjs
+node image_study.cjs
 node selection_focus.cjs
 node selection_focus.cjs --dark
 node preview_origins.cjs
@@ -116,6 +120,8 @@ node reader_links.cjs --webkit
 node lexicon_blocks.cjs
 node lexicon_blocks.cjs --dark
 ```
+
+The image study check opens the file picker with offline fixtures, compares the generated text and checks cancellation, invalid files, inversion, copying and restoration of the sample.
 
 The preview origin test compares fractional positions and sizes of the preview frame and its contents. The skeleton motion test samples opacity at seven points in the original animation cycle.
 
@@ -150,11 +156,11 @@ For visual comparison, serve the original sites at the same paths on a separate 
 
 ## Reader limits
 
-Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. The Ascii image converter uses a bundled sample landscape. Use the [website](../README.md) to convert a local image file. Saved pages and appearance preferences stay on the current device or browser.
+Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. On Ascii Home, **Choose image** converts a local PNG, JPEG or WebP up to 16 MiB and 16 megapixels. The reader converts the first frame locally and scales the longer edge to at most 640 pixels. **Restore sample** brings back the bundled landscape. Saved pages and appearance preferences stay on the current device or browser.
 
 ### Compare reader layout with the original site
 
-Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering layout, orbit and Ascii navigation drawer.
+Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` for the other five homepages and `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
 

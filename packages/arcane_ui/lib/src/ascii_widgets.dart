@@ -15,6 +15,7 @@ class AsciiButton extends Button {
     super.variant,
     super.onPressed,
     super.semanticLabel,
+    super.pressed,
     super.href,
     super.disabled,
     super.key,
@@ -23,12 +24,16 @@ class AsciiButton extends Button {
 
 class AsciiSceneSelect extends ArcaneSelect {
   const AsciiSceneSelect({
+    bool compact = false,
     required super.options,
     required super.value,
     required super.onChanged,
     required super.ariaLabel,
     super.key,
-  }) : super(fullWidth: true);
+  }) : super(
+         fullWidth: true,
+         size: compact ? ComponentSize.sm : ComponentSize.md,
+       );
 }
 
 /// Motion preferences resolved for an Ascii subtree. Hosts also check the

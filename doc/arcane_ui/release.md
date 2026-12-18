@@ -210,7 +210,7 @@ The [native showcase](../../showcase/arcane_ui/native/test/showcase_test.dart), 
 | ListView, ArcaneVirtualScroll | Scroll to the end of a long list, replace its data with a shorter list and check the final visible record and scroll position. |
 | Text, RichText, Markdown, ArcaneKbd, ArcaneSeparator | Check inline styles and headings, escaped markup, key combinations and wrapping captions at enlarged text sizes. |
 | ArcaneGlyph, Icon, Logo, Badge, ArcaneStatusBadge | Verify names on icon-only buttons, decorative icons hidden from assistive technology and legible status text across themes. |
-| ArcaneAvatar, ArcaneAvatarBadge, ArcaneAvatarGroup | Start with a failed image, replace its source and select one avatar. Check overflow count, disabled actions and the fallback initials. |
+| ArcaneAvatar, ArcaneAvatarBadge, ArcaneAvatarGroup, AvatarGroupViewport | Start with a failed image, replace its source and select one avatar. Check overflow count, disabled actions and the fallback initials. |
 | Image, CardImage, ArcaneImageCard, ArcaneCarouselSection, CardCarousel, OnHover | Hover over the first photo, leave it, scroll to the final card and activate it. Check image description, finite card width and event order. |
 | GalleryBoard, GalleryGrip, GalleryRegion, CarouselTrack, CarouselRegion | Cancel a drag, try a short move and then reorder a tile. Verify hidden slides cannot receive focus and visible captions remain reachable. |
 | Card, ArcaneStructuredCard, CardSection, FeatureCard, IconCard, CtaCard, FlexiCardRun | Activate each card and its inner action separately. Check the target, single callback and keyboard focus. |
@@ -236,6 +236,9 @@ The [native showcase](../../showcase/arcane_ui/native/test/showcase_test.dart), 
 | ArcaneProgressBar, ArcaneCircularProgress, ProgressBar, FancyProgressBar, ArcaneLoadingSpinner, ArcaneSpinner | Check determinate values, indeterminate announcements and reduced motion. |
 | ArcaneSkeleton, ArcaneSkeletonCard, ArcaneSkeletonText | Check placeholder size, decorative semantics and suspension when motion is reduced or the element leaves view. |
 | ArcaneSlotCounter, ArcaneSlotCounterCard, ArcaneSlotCounterRow | Compare a fixed value and an animated value. Announce settled digits and honor reduced motion. |
+| ProseTable | Check HTML column headers and record labels. In Flutter, resize the fallback layout and exercise the controls inside its cells. |
+| MinimalismButton | Select a type family. Check the 44-pixel tab height and confirm the callback fires once. |
+| AsciiButton, AsciiSceneSelect | Activate the step button and change the compact scene picker. Verify the selected value and the accessible name. |
 | MinimalismDatum, MinimalismOrbit, MinimalismReveal, MinimalismText | Check static data, keyboard focus during reveal, cursor cleanup and reduced motion. |
 | AsciiArt, AsciiDivider, AsciiFrame, AsciiHeading, AsciiImage, AsciiRadialMeter, AsciiText | Check labels, meter values, heading semantics and conversion of a two-tone image. Keep decorative characters out of the accessibility tree. |
 | AsciiField, AsciiMotionScope, AsciiNebula, AsciiSignal | Pause a running scene, resume it and scroll it out of view. Compare frame counts and retained controls. |

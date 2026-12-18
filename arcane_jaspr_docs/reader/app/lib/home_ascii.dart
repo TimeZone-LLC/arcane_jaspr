@@ -158,6 +158,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
           speed: _speed / 100,
           density: _density / 100,
           height: height,
+          fitGrid: true,
           child: child,
         ),
       );
@@ -167,7 +168,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     final label = (widget.viewportWidth ?? width) > 520;
     final gap = label ? 8.8 : 3.2;
     return SizedBox(
-      width: math.min(width, label ? 422.0 : 306.4),
+      width: math.min(width, label ? 421.33 : 306.4),
       child: Row(
         spacing: gap,
         children: [
@@ -191,6 +192,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
           Expanded(
             child: AsciiSceneSelect(
               ariaLabel: 'Background',
+              compact: !label,
               value: _scene.name,
               options: [
                 for (final (index, entry) in _scenes.entries.indexed)
@@ -355,62 +357,72 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     },
   );
 
-  Widget _section(String title, List<Widget> children) => LayoutBuilder(
-    builder: (_, bounds) {
-      final viewport = widget.viewportWidth ?? bounds.maxWidth;
-      final size = (viewport * .03).clamp(19.2, 32.0);
-      return Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 960),
-          padding: EdgeInsets.only(
-            top: (viewport * .07).clamp(48.0, 96.0) - 16,
-            left: viewport <= 720 ? 9.6 : 0,
-            right: viewport <= 720 ? 9.6 : 0,
-          ),
-          child: Collection(
-            children: [
-              Row(
-                spacing: (viewport * .03).clamp(20.0, 28.8) * .72246,
+  Widget _section(String title, List<Widget> children, {double gap = 16}) =>
+      LayoutBuilder(
+        builder: (_, bounds) {
+          final viewport = widget.viewportWidth ?? bounds.maxWidth;
+          final size = (viewport * .03).clamp(19.2, 32.0);
+          return Center(
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxWidth: 960),
+              padding: EdgeInsets.only(
+                top: (viewport * .07).clamp(48.0, 96.0) - 16,
+                left: viewport <= 720 ? 9.6 : 0,
+                right: viewport <= 720 ? 9.6 : 0,
+              ),
+              child: Collection(
+                gap: 0,
                 children: [
-                  Text(
-                    title.substring(0, 2),
-                    style: TextStyle(
-                      color: Color(palette.coral),
-                      fontSize: 15.2,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Flexible(
-                    flex: 4,
-                    child: Text(
-                      title.substring(2).trimLeft().toUpperCase(),
-                      heading: true,
-                      role: TextRole.section,
-                      style: TextStyle(
-                        fontFamily: 'ArcaneCells',
-                        fontSize: size,
-                        height: 1.3,
-                        letterSpacing:
-                            -(viewport * .03).clamp(20.0, 28.8) * .045,
-                        fontWeight: FontWeight.w400,
+                  Row(
+                    spacing: (viewport * .03).clamp(20.0, 28.8) * .72246,
+                    children: [
+                      Text(
+                        title.substring(0, 2),
+                        style: TextStyle(
+                          color: Color(palette.coral),
+                          fontSize: 15.2,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
+                      Flexible(
+                        flex: 4,
+                        child: Text(
+                          title.substring(2).trimLeft().toUpperCase(),
+                          heading: true,
+                          role: TextRole.section,
+                          style: TextStyle(
+                            fontFamily: 'ArcaneCells',
+                            fontSize: size,
+                            height: 1.3,
+                            letterSpacing: size * .02,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '┄' * 120,
+                          selectable: false,
+                          whiteSpace: WhiteSpace.nowrap,
+                          overflow: TextOverflow.clip,
+                          style: TextStyle(
+                            fontSize: 16,
+                            height: 1,
+                            color: Color(palette.cyan).withAlpha(145),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: Container(
-                      height: 1,
-                      color: Color(palette.cyan).withAlpha(145),
-                    ),
-                  ),
+                  const SizedBox(height: 22.4),
+                  Collection(gap: gap, children: children),
                 ],
               ),
-              ...children,
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
-    },
-  );
 
   Widget _pair(Widget first, Widget second) => LayoutBuilder(
     builder: (_, bounds) => (widget.viewportWidth ?? bounds.maxWidth) <= 720
@@ -454,24 +466,35 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     };
     return _section('01   The alphabet', [
       _pair(
-        TextInput(
-          label: 'Banner text',
-          value: _lettering,
-          fullWidth: true,
-          placeholder: 'Max 10 characters',
-          error: valid ? null : 'Use A–Z, numbers or spaces.',
-          onChanged: (v) => setState(() => _lettering = v),
+        Container(
+          padding: const EdgeInsets.only(top: 4.9),
+          child: TextInput(
+            label: 'Banner text',
+            value: _lettering,
+            fullWidth: true,
+            placeholder: 'Max 10 characters',
+            error: valid ? null : 'Use A–Z, numbers or spaces.',
+            onChanged: (v) => setState(() => _lettering = v),
+          ),
         ),
-        ArcaneSelect.strings(
-          label: 'Character family',
-          value: _family,
-          options: asciiFamilies.keys.toList(),
-          onChanged: (v) => setState(() => _family = v),
+        Container(
+          padding: const EdgeInsets.only(top: 2.8),
+          child: ArcaneSelect.strings(
+            label: 'Character family',
+            value: _family,
+            options: asciiFamilies.keys.toList(),
+            onChanged: (v) => setState(() => _family = v),
+          ),
         ),
       ),
+      const SizedBox(height: 16),
       LayoutBuilder(
         builder: (_, bounds) => Container(
-          constraints: const BoxConstraints(minHeight: 208),
+          constraints: BoxConstraints(
+            minHeight: (widget.viewportWidth ?? bounds.maxWidth) <= 720
+                ? 144
+                : 208,
+          ),
           alignment: Alignment.center,
           child: banner.isEmpty
               ? const Text('Enter a word to draw a banner.')
@@ -483,45 +506,112 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                     fontFamily: 'ArcaneMono',
                     fontFamilyFallback: _artFallback,
                     fontSize: math.min(
-                      27.5,
-                      bounds.maxWidth * 1.56 / (text.length * 6 - 1),
+                      27.52,
+                      bounds.maxWidth * 1.61 / (text.length * 6 - 1),
                     ),
-                    height: 0.95,
+                    height: .91,
                     color: Color(colors[_ink]!),
                   ),
                 ),
         ),
       ),
-      _instruments([Text(sample), _copy(this, 'art', () => banner)]),
-      _row([
-        for (final color in inks.keys)
-          Button.ghost(
-            semanticLabel: scheme == AsciiScheme.original
-                ? color
-                : inks[color]!,
-            pressed: _ink == color,
-            child: Text(
-              '${_ink == color ? '█' : '░'} ${scheme == AsciiScheme.original ? color : inks[color]}',
-              style: TextStyle(color: Color(colors[color]!)),
-            ),
-            onPressed: () => setState(() => _ink = color),
-          ),
-      ]),
-    ]);
+      LayoutBuilder(
+        builder: (_, bounds) {
+          final compact = (widget.viewportWidth ?? bounds.maxWidth) <= 720;
+          final size = compact ? 14.0 : 16.0;
+          return Collection(
+            gap: 0,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: size * .602,
+                runSpacing: size * .602,
+                children: [
+                  Text(
+                    sample,
+                    muted: true,
+                    style: TextStyle(
+                      fontSize: compact ? 15.2 : 19.2,
+                      height: 1.55,
+                    ),
+                  ),
+                  AsciiButton(
+                    variant: ButtonVariant.secondary,
+                    appearance: compact ? AsciiAction.compactCopy : null,
+                    label: '▣ Copy art',
+                    semanticLabel: 'Copy art',
+                    onPressed: _copy(this, 'art', () => banner).onPressed,
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: compact ? 12 : 18.4,
+                runSpacing: compact ? 0 : 8,
+                children: [
+                  for (final color in inks.keys)
+                    Card(
+                      variant: CardVariant.ghost,
+                      border: false,
+                      padding: EdgeInsets.zero,
+                      ariaLabel: scheme == AsciiScheme.original
+                          ? color
+                          : inks[color]!,
+                      pressed: _ink == color,
+                      onTap: () => setState(() => _ink = color),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.symmetric(horizontal: size * .15),
+                        child: Text(
+                          '${_ink == color ? '█' : '░'} ${scheme == AsciiScheme.original ? color : inks[color]}',
+                          style: TextStyle(
+                            color: Color(colors[color]!),
+                            fontSize: size,
+                            height: 1.55,
+                            decoration: _ink == color
+                                ? TextDecoration.underline
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    ], gap: 0);
   }
 
-  Widget _effects(String label, Iterable<AsciiEffect> effects) => Wrap(
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      Text(label, muted: true),
-      for (final effect in effects)
-        Button.ghost(
-          label: _effectLabel(effect.name),
-          pressed: _effect == effect,
-          size: ButtonSize.small,
-          onPressed: () => setState(() => _effect = effect),
-        ),
-    ],
+  Widget _effects(String label, Iterable<AsciiEffect> effects) => LayoutBuilder(
+    builder: (_, box) {
+      final stacked = (widget.viewportWidth ?? box.maxWidth) <= 900;
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 2.4,
+        children: [
+          Container(
+            width: stacked ? box.maxWidth : 96.33,
+            padding: EdgeInsets.only(top: stacked ? 10.4 : 0),
+            child: Text(
+              label,
+              muted: true,
+              style: const TextStyle(fontSize: 16, height: 1.55),
+            ),
+          ),
+          for (final effect in effects)
+            AsciiButton(
+              appearance: AsciiAction.effect,
+              variant: ButtonVariant.ghost,
+              label: _effectLabel(effect.name),
+              pressed: _effect == effect,
+              onPressed: () => setState(() => _effect = effect),
+            ),
+        ],
+      );
+    },
   );
 
   Widget _slider(
@@ -556,6 +646,7 @@ const field = AsciiMotionScope(
     strength: ${_strength / 100},
     speed: ${_speed / 100},
     density: ${_density / 100},
+    fitGrid: true,
   ),
 );''';
 
@@ -585,52 +676,37 @@ const field = AsciiMotionScope(
       (effect) => !_scenes.containsKey(effect),
     );
     return _section('02   Living illustrations', [
-      _row([
-        SizedBox(
-          width: 185,
-          child: ArcaneSelect(
-            label: 'Scene',
-            value: _effect.name,
-            fullWidth: true,
-            options: [
-              for (final effect in [..._scenes.keys, ...patterns])
-                ArcaneSelectOption(
-                  value: effect.name,
-                  label: _effectLabel(effect.name),
-                ),
-            ],
-            onChanged: (name) =>
-                setState(() => _effect = AsciiEffect.values.byName(name)),
-          ),
-        ),
-        _picker(
-          'Palette',
-          [for (final item in AsciiScheme.values) item.label],
-          scheme.label,
-          (name) => setState(
-            () =>
-                scheme = AsciiScheme.values.firstWhere((s) => s.label == name),
-          ),
-        ),
-        ArcaneToggleSwitch(
-          label: 'Motion',
-          value: enabled,
-          disabled: context.theme.reducedMotion,
-          onChanged: (v) => setState(() => motion = v),
-        ),
-      ]),
       LayoutBuilder(
-        builder: (_, bounds) => bounds.maxWidth < 600
-            ? const SizedBox.shrink()
-            : Collection(
-                gap: 4,
-                children: [
-                  _effects('Scenes', _scenes.keys),
-                  _effects('Patterns', patterns),
-                ],
-              ),
+        builder: (_, bounds) {
+          final compact = (widget.viewportWidth ?? bounds.maxWidth) <= 720;
+          return Collection(
+            gap: 0,
+            children: [
+              if (compact)
+                ArcaneSelect(
+                  label: 'Illustration',
+                  value: _effect.name,
+                  fullWidth: true,
+                  options: [
+                    for (final effect in [..._scenes.keys, ...patterns])
+                      ArcaneSelectOption(
+                        value: effect.name,
+                        label: _effectLabel(effect.name),
+                      ),
+                  ],
+                  onChanged: (name) =>
+                      setState(() => _effect = AsciiEffect.values.byName(name)),
+                )
+              else ...[
+                _effects('Scenes', _scenes.keys),
+                _effects('Patterns', patterns),
+              ],
+              const SizedBox(height: 16),
+              _field(_effect, height: compact ? 240 : 288),
+            ],
+          );
+        },
       ),
-      _field(_effect),
       _pair(
         _slider('Speed', _speed, 200, (v) => setState(() => _speed = v)),
         _slider('Density', _density, 150, (v) => setState(() => _density = v)),
@@ -683,6 +759,23 @@ const field = AsciiMotionScope(
             pressed: _scene == _effect,
             onPressed: () => setState(() => _scene = _effect),
           ),
+      ]),
+      _row([
+        _picker(
+          'Palette',
+          [for (final item in AsciiScheme.values) item.label],
+          scheme.label,
+          (name) => setState(
+            () =>
+                scheme = AsciiScheme.values.firstWhere((s) => s.label == name),
+          ),
+        ),
+        ArcaneToggleSwitch(
+          label: 'Motion',
+          value: enabled,
+          disabled: context.theme.reducedMotion,
+          onChanged: (v) => setState(() => motion = v),
+        ),
       ]),
       for (final text in [_manualFrame, _manualCode].whereType<String>())
         SingleChildScrollView(
@@ -819,7 +912,13 @@ const field = AsciiMotionScope(
         controller: _targets,
         child: ScrollTarget(
           id: 'component-lab',
-          child: _section('04   Component laboratory', [const _Laboratory()]),
+          child: _section('04   Component laboratory', [
+            LayoutBuilder(
+              builder: (_, bounds) => _Laboratory(
+                viewportWidth: widget.viewportWidth ?? bounds.maxWidth,
+              ),
+            ),
+          ]),
         ),
       ),
       _relay(),

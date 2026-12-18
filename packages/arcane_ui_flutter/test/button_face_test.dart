@@ -25,6 +25,85 @@ Widget app(a.ArcaneTheme theme, a.Widget button) => ArcaneApp(
 );
 
 void main() {
+  testWidgets(
+    'prose table fallback keeps specimen and scene controls interactive',
+    (tester) async {
+      final taps = <String>[];
+      final controls = [
+        a.Theme(
+          data: themeFor(a.ButtonStyleId.minimalism),
+          child: a.MinimalismButton(
+            familyTab: true,
+            label: 'Serif',
+            variant: a.ButtonVariant.secondary,
+            onPressed: () => taps.add('Serif'),
+          ),
+        ),
+        a.AsciiButton(
+          label: 'Next',
+          variant: a.ButtonVariant.secondary,
+          appearance: a.AsciiAction.compactStep,
+          onPressed: () => taps.add('Next'),
+        ),
+        a.AsciiSceneSelect(
+          compact: true,
+          ariaLabel: 'Scene',
+          value: 'Sky',
+          options: const [
+            a.ArcaneSelectOption(label: 'Sky', value: 'Sky'),
+            a.ArcaneSelectOption(label: 'Ocean', value: 'Ocean'),
+          ],
+          onChanged: (value) => taps.add(value),
+        ),
+      ];
+      final rows = [
+        for (final cell in [const a.Text('Preview'), ...controls])
+          [a.Padding(padding: const a.EdgeInsets.all(4), child: cell)],
+      ];
+      await tester.pumpWidget(
+        app(
+          themeFor(a.ButtonStyleId.ascii),
+          a.SizedBox(
+            width: 280,
+            child: a.ProseTable(
+              rows: rows,
+              textStyle: const a.TextStyle(),
+              line: const a.Color(0xff333333),
+              builder: (_, bounds) {
+                expect(bounds.maxWidth, 280);
+                return a.Collection(
+                  children: [for (final row in rows) row.single],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tab = find.ancestor(
+        of: find.text('Serif'),
+        matching: find.byType(AnimatedContainer),
+      );
+      expect(tester.getSize(tab.first).height, 44);
+      expect(
+        DefaultTextStyle.of(tester.element(find.text('Next'))).style.fontSize,
+        14.4,
+      );
+      final picker = find.byType(DropdownButton<String>);
+      expect(
+        tester.widget<DropdownButton<String>>(picker).style!.fontSize,
+        13.6,
+      );
+      await tester.tap(find.text('Serif'));
+      await tester.tap(find.text('Next'));
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ocean').last);
+      await tester.pumpAndSettle();
+      expect(taps, ['Serif', 'Next', 'Ocean']);
+    },
+  );
+
   test('standard presets keep their existing ghost buttons', () {
     for (final preset in a.ArcaneTheme.presets) {
       expect(preset.buttonFace(a.ButtonVariant.ghost, a.ButtonSize.md), isNull);

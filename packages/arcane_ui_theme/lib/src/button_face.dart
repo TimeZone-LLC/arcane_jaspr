@@ -18,6 +18,8 @@ enum AsciiAction {
   step,
   compactStep,
   compactHero,
+  effect,
+  compactCopy,
 }
 
 /// Paint metrics in logical pixels. A renderer can expand the hit region
@@ -88,6 +90,8 @@ extension StylesheetButtons on ArcaneTheme {
     ButtonVariant variant,
     ButtonSize size, {
     AsciiAction? asciiAction,
+    bool compactMotion = false,
+    bool familyTab = false,
   }) {
     final style = controls?.buttonStyle;
     final p = colors.roles;
@@ -123,8 +127,10 @@ extension StylesheetButtons on ArcaneTheme {
         final (fontSize, inset, gap) = switch (asciiAction) {
           AsciiAction.instrument => (14.0, 5.6, .7),
           AsciiAction.compactInstrument => (14.4, 3.2, .2),
-          AsciiAction.step => (16.0, 0.0, .25),
-          AsciiAction.compactStep => (14.4, 0.0, .2),
+          AsciiAction.step => (16.0, 6.4, .25),
+          AsciiAction.compactStep => (14.4, 3.2, .2),
+          AsciiAction.effect => (14.4, 3.9, .25),
+          AsciiAction.compactCopy => (14.0, 9.1, .7),
           AsciiAction.compactHero => (14.4, 10.4, .45),
           null => (16.0, secondary || ghost ? 10.4 : 23.11875, .7),
         };
@@ -171,9 +177,9 @@ extension StylesheetButtons on ArcaneTheme {
           font: minimal ? 'Hack' : 'Akzidenz-GroteskPro',
           size: 14,
           weight: 500,
-          height: 36,
+          height: minimal && familyTab ? 44 : 36,
           lineHeight: 20,
-          paddingX: 16,
+          paddingX: minimal && compactMotion ? 8 : 16,
           tracking: minimal ? -.21 : 0,
           radius: minimal ? 0 : 8,
           fill: outline ? (dark ? alpha(p.input, .3) : p.background) : fill,

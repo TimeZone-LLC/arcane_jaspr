@@ -74,9 +74,7 @@ class _ArticleState extends State<Article> {
   OriginalChrome get style => originalChrome(context.theme);
   bool get ascii => style.id == 'ascii';
   bool get classic => style.id == 'win95';
-  bool get lexicon =>
-      widget.page.id.startsWith('lexicon/') ||
-      widget.page.id == 'lexicon' && !widget.showcase;
+  bool get lexicon => widget.page.id.startsWith('lexicon');
   bool get spaciousProse =>
       lexicon && (style.id == 'minimalism' || style.id == 'shadcn');
   bool get compactProse => lexicon && (ascii || boldTheme);
@@ -727,7 +725,7 @@ class _ArticleState extends State<Article> {
         return _Code(
           node.textContent.trimRight(),
           tag?.replaceFirst('language-', '') ?? '',
-          lexicon: widget.page.id.startsWith('lexicon'),
+          lexicon: lexicon,
           compact: widget.viewportWidth < 1024,
         );
       case 'table':
@@ -830,7 +828,7 @@ class _ArticleState extends State<Article> {
         gap: 32,
         children: [
           ?showcase,
-          JasprLanding(open: widget.open),
+          JasprLanding(open: widget.open, viewportWidth: widget.viewportWidth),
           if (showcase == null) ThemeLaboratory(key: Key(style.id)),
           if (showcase != null)
             blocks(
@@ -895,18 +893,23 @@ class _ArticleState extends State<Article> {
           embedded,
           const SizedBox(height: 32),
         ],
+        // Home opens with the same introductory paragraph as Docs. Keep
+        // the showcase between the intro and the first linked section.
         if (page.id == 'lexicon' && widget.showcase) ...[
+          if (nodes.isNotEmpty) ...[
+            block(nodes.first),
+            const SizedBox(height: 32),
+          ],
           if (ascii)
-            themeDemo('jaspr/ascii')!
+            // Lexicon keeps both sidebars, so use the available column width.
+            themeDemo('jaspr/ascii', viewportHeight: widget.viewportHeight)!
           else if (style.id == 'minimalism')
             themeDemo('lexicon/features/ascii-motion')!
           else
             ThemeLaboratory(key: Key(style.id)),
           const SizedBox(height: 32),
-        ],
-        // Lexicon places its generated page title outside the prose column.
-        // The Lexicon index fills the available article width in both modes.
-        if (style.proseWidth > 0 &&
+          blocks(nodes.skip(1).toList()),
+        ] else if (style.proseWidth > 0 &&
             (demo != null || page.id.startsWith('lexicon/')))
           Align(
             alignment: Alignment.centerLeft,

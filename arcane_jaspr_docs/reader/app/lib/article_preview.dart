@@ -1,5 +1,28 @@
 part of 'article.dart';
 
+/// A live example in a theme showcase. The lab supplies its own heading,
+/// component picker and reset action, and always uses the surrounding theme.
+Widget showcaseDemo(
+  String component, {
+  required double viewportWidth,
+  Key? key,
+}) {
+  final sample = componentDemo(component);
+  final code = componentCode(component);
+  if (sample == null || code == null) {
+    throw ArgumentError.value(component, 'component', 'Unknown example');
+  }
+  return _Preview(
+    component,
+    sample,
+    code,
+    const TextStyle(),
+    viewportWidth: viewportWidth,
+    showcase: true,
+    key: key ?? Key(component),
+  );
+}
+
 extension _ComponentPreview on _ArticleState {
   Widget preview(Widget sample, String code) => _Preview(
     widget.page.component!,
@@ -16,6 +39,7 @@ class _Preview extends StatefulWidget {
   final Widget sample;
   final TextStyle body;
   final double viewportWidth;
+  final bool showcase;
   bool get compact => viewportWidth <= 600;
   const _Preview(
     this.component,
@@ -23,6 +47,7 @@ class _Preview extends StatefulWidget {
     this.code,
     this.body, {
     required this.viewportWidth,
+    this.showcase = false,
     super.key,
   });
 
@@ -32,7 +57,7 @@ class _Preview extends StatefulWidget {
 
 class _PreviewState extends State<_Preview> {
   ArcaneTheme? theme;
-  bool expanded = false;
+  late bool expanded = widget.showcase;
   bool showOptions = false;
   bool shared = false;
   String get sourceText =>
@@ -346,9 +371,13 @@ class _PreviewState extends State<_Preview> {
                 : inner.theme.colors.surface,
           );
           if (ascii) return asciiStage(sample, background);
+          // The measured stage includes a one-pixel border on each side
+          // of the lab's 320px (desktop) or 360px (phone) sample area.
           final box = Container(
             constraints: BoxConstraints(
-              minHeight: bold
+              minHeight: widget.showcase && style.id == 'minimalism'
+                  ? (widget.viewportWidth <= 720 ? 362 : 322)
+                  : bold
                   ? (widget.viewportWidth * .28).clamp(220.0, 360.0)
                   : classic
                   ? 180
@@ -493,8 +522,37 @@ class _PreviewState extends State<_Preview> {
     return classic ? bevel(code) : code;
   }
 
+  Widget labPanel() {
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        stage(),
+        const SizedBox(height: 16),
+        if (ascii)
+          codeBar()
+        else ...[
+          Text('Code', style: label.copyWith(color: quiet)),
+          const SizedBox(height: 16),
+          Container(height: 1, color: edge),
+        ],
+        if (!ascii || expanded) ...[
+          source(),
+          if (ascii) Row(children: [glyph('╰', cyan), rule]),
+        ],
+      ],
+    );
+    if (ascii) return content;
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: frame(Color(previewFill)),
+      child: content,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.showcase) return labPanel();
     final title = 'Component: ${widget.component}';
     final kicker = Text(
       classic ? 'Live Demo' : 'LIVE DEMO',

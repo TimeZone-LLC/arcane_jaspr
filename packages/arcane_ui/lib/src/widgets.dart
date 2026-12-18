@@ -1354,6 +1354,11 @@ class AsciiNebula extends AsciiField {
 
 class AsciiField extends Widget {
   final Widget? child;
+
+  /// Fit the original 6 by 10 cell grid to the available area, even for
+  /// standalone illustrations without overlay content.
+  final bool fitGrid;
+  bool get usesFittedGrid => fitGrid || child != null;
   final AsciiFieldController? controller;
   final double strength;
   final AsciiPalette palette;
@@ -1365,6 +1370,7 @@ class AsciiField extends Widget {
   final String? label;
   const AsciiField({
     this.child,
+    this.fitGrid = false,
     this.controller,
     this.strength = 1,
     this.palette = AsciiPalette.deepSpace,
@@ -1407,9 +1413,11 @@ class ArcaneAspectRatio extends AspectRatio {
   double get ratio => aspectRatio;
 
   double? clipRadius(ArcaneTheme theme) =>
-      theme.controls?.buttonStyle == ButtonStyleId.neon
-      ? Radius.md.resolve(theme)
-      : null;
+      switch (theme.controls?.buttonStyle) {
+        ButtonStyleId.neon ||
+        ButtonStyleId.neucomic => Radius.md.resolve(theme),
+        _ => null,
+      };
 
   const ArcaneAspectRatio({
     required double ratio,

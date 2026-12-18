@@ -2464,6 +2464,8 @@ h.Widget _button(
           w.variant,
           w.size,
           asciiAction: w is a.AsciiButton ? w.appearance : null,
+          compactMotion: w is a.MinimalismButton && w.fullWidth,
+          familyTab: w is a.MinimalismButton && w.familyTab,
         )
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;

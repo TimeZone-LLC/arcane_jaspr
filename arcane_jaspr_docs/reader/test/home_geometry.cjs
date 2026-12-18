@@ -24,6 +24,9 @@ async function measure(page,theme,source,width) {
     const action = name=>rect([...root.querySelectorAll('a,button')].find(el=>el.textContent.trim()===name))
     if (theme === 'ascii') return {
       field:rect(root.querySelector('pre')),
+      alphabet:rect(root.querySelector(source ? '#alphabet h2 > span.arcane-text:last-of-type' : 'h2')),
+      banner:rect(root.querySelector('input')),
+      family:rect([...root.querySelectorAll('select')].find(el=>el.textContent.includes('Density'))),
       components:action('Components'),
       source:action('Source ↗'),
     }
@@ -32,6 +35,11 @@ async function measure(page,theme,source,width) {
       title:{x,y,height},
       orbit:rect(root.querySelector(source ? '.minimalism-showcase-orbit' : '.au-orbit')),
       explore:action('Explore components'),
+      motion:rect(root.querySelector('h2')),
+      specimen:rect(root.querySelector('input')),
+      duration:rect(root.querySelector('select')),
+      pause:action('Pause specimens'),
+      replay:action('Replay motion'),
     }
   },{theme,source})
 }
@@ -186,7 +194,7 @@ async function main() {
     await browser.close()
   }
   assert.deepEqual(differences,[])
-  console.log('ASCII geometry, drawer and stopped grid, Minimalism title, orbit and Explore components passed',colorScheme,widths)
+  console.log('ASCII geometry, drawer and stopped grid, Minimalism title, orbit and study controls passed',colorScheme,widths)
 }
 
 main().catch(error=>{console.error(error);process.exitCode=1})

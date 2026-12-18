@@ -565,7 +565,7 @@ VoidCallback animate(
     }
     final scale = sampling.compact ? 1.4 : 1.0;
     final int cols, rows;
-    if (w.child != null) {
+    if (w.usesFittedGrid) {
       final box = backdrop ??= node.getBoundingClientRect();
       (cols, rows) = AsciiField.backdropGrid(
         box.width.toDouble(),
@@ -694,7 +694,7 @@ VoidCallback animate(
           attributes: true,
           attributeFilter: [
             'data-scene'.toJS,
-            if (field().child != null) 'style'.toJS,
+            if (field().usesFittedGrid) 'style'.toJS,
           ].toJS,
         ),
       );

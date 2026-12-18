@@ -353,11 +353,7 @@ class CalendarFace {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Color(palette.card),
-                  borderRadius: shadcn
-                      ? Radius.md
-                      : comic
-                      ? Radius.xs
-                      : null,
+                  borderRadius: shadcn || comic ? Radius.md : null,
                   border: Border(color: Color(edge), width: brutal ? 3 : 1),
                   boxShadow: [
                     if (brutal)

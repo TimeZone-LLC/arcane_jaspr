@@ -888,6 +888,8 @@ The web adapter emits a table with scoped column headings in a keyboard-scrollab
 
 Open Gallery → Review capacity → Allocation breakdown. Move the two handles to six and seven hours. The report should show 60 and 70 percent, one flexible hour and three unallocated hours. The half-hour counters should show 12 reserved slots, two flexible slots and six unallocated slots. All three views read from the same draft as the indicators.
 
+For rich cells in an article, pass the padded cells to `ProseTable.rows` with column labels in the first row. Jaspr renders an HTML table. Use the same cells in `builder` to lay out the Flutter view within its width constraint. The [reader](../../arcane_jaspr_docs/reader/app/lib/article.dart) shows how to handle wide tables.
+
 A Markdown pipe table needs a separator cell made of dashes for every column. A trailing colon aligns at the end and colons at both ends center the cell. Escape a literal pipe with a backslash. Invalid standalone table input remains readable as text. Fenced blocks preserve whitespace even when the closing fence is missing.
 
 ### Resize and scroll panels
@@ -1089,6 +1091,8 @@ const summary = Theme(
   ]),
 );
 ```
+
+Use `MinimalismButton(familyTab: true, ...)` for the 44-pixel family tabs. Full-width Minimalism buttons use narrower horizontal padding so paired motion controls fit on small screens.
 
 The datum rule and plus signs are decorative. The text effect keeps each grapheme together and exposes the complete phrase to assistive technology. Decode is the default. Typewriter shows each character in order. Set motion to MinimalismTextMotion.none for static text. The server sends readable content. Focusing a control inside a delayed reveal shows it immediately and keeps it visible.
 
@@ -1389,6 +1393,10 @@ const AsciiMotionScope(
 The nearest scope supplies both settings. Intensity ranges from 0.1 to 1 and defaults to 1. Use `enabled: false` to pause playback. A descendant can read the settings with `AsciiMotionScope.of(context)`. A reduced-motion theme disables playback in every scope. Each host also respects the system preference. A paused signal keeps its sample and a paused label shows the final text. The accessible name stays unchanged during the reveal. Fully clipped effects stop advancing and resume without replaying hidden time.
 
 When migrating `AsciiMotion`, choose which screen owns the former global settings before writing the conversion. The CLI flags references to the original class. Keep custom frame callbacks and pointer listeners in the platform adapter and dispose them with their owner. Browser fields use the latest coordinates once per display frame and discard pending movement on release or cancellation.
+
+For standalone artwork, `AsciiField(fitGrid: true, ...)` fits the original 6 by 10 pixel cells to the available area. Fields with an overlay child already use this layout. Pair `AsciiSceneSelect(compact: true, ...)` with an `AsciiButton` using `AsciiAction.compactStep` for a narrow scene picker. Supply an accessible label with `ariaLabel`.
+
+Set `AsciiFrame.verticalPadding` and `cornerColor` to adjust the spacing and corner marks. To animate the corners, supply both `motif` and `alternateMotif`. With motion disabled, both corners show `motif`. Use `AsciiText.style` to style a label throughout its reveal.
 
 Use an AsciiFieldController for each field. Capture returns the last painted grid while mounted and an empty string after disposal. Keep meaningful labels outside decorative glyph runs. The field limits output to 160 columns and 56 rows. The browser reuses an unchanged sampled phase while updating pointer movement, transitions and ripples independently. A paused scene still responds to touch and releases displaced cells after cancellation. Blank and transparent raster conversions preserve their line breaks. On Flutter the [animation boundary](../../packages/arcane_ui_flutter/lib/src/visible_animation.dart) follows the painted layer through translations, scaling and enclosing clips. A scene or chart stops its clock when fully clipped, offstage or outside the physical window. A partially visible scene still moves. When an ancestor disables Flutter tickers, a signal drops its pending wakeup and resumes from the previous sample time. Visibility uses the bounding rectangles of clips. It cannot detect another opaque widget covering the scene.
 

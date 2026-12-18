@@ -309,6 +309,83 @@ Future<void> Function(double, double, double) _viewport() {
 }
 
 void main() {
+  testClient(
+    'prose table keeps column labels and interactive showcase controls',
+    (tester) async {
+      final taps = <String>[];
+      ArcaneTheme theme(ButtonStyleId style) => ArcaneTheme(
+        style.name,
+        columns: ArcaneTheme.grid,
+        colors: Palette.fromSeed(const ThemeSeed(primary: 0xff006b80)),
+        controls: ControlConfig(buttonStyle: style),
+      );
+      final controls = [
+        Theme(
+          data: theme(ButtonStyleId.minimalism),
+          child: MinimalismButton(
+            familyTab: true,
+            label: 'Serif',
+            variant: ButtonVariant.secondary,
+            onPressed: () => taps.add('Serif'),
+          ),
+        ),
+        AsciiButton(
+          label: 'Next',
+          variant: ButtonVariant.secondary,
+          appearance: AsciiAction.compactStep,
+          onPressed: () => taps.add('Next'),
+        ),
+        AsciiSceneSelect(
+          compact: true,
+          ariaLabel: 'Scene',
+          value: 'Sky',
+          options: const [
+            ArcaneSelectOption(label: 'Sky', value: 'Sky'),
+            ArcaneSelectOption(label: 'Ocean', value: 'Ocean'),
+          ],
+          onChanged: (value) => taps.add(value),
+        ),
+      ];
+      tester.pumpComponent(
+        ArcaneApp(
+          services: memoryServices(),
+          child: Theme(
+            data: theme(ButtonStyleId.ascii),
+            child: ProseTable(
+              rows: [
+                for (final cell in [const Text('Preview'), ...controls])
+                  [Padding(padding: const EdgeInsets.all(4), child: cell)],
+              ],
+              fixedColumns: true,
+              textStyle: const TextStyle(),
+              line: const Color(0xff333333),
+              builder: (_, _) =>
+                  throw StateError('Use native HTML table layout'),
+            ),
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      final table = web.document.querySelector('table[data-records=ascii]')!;
+      expect(table.querySelector('th[scope=col]')!.textContent, 'Preview');
+      expect(table.querySelectorAll('td[data-label=Preview]').length, 3);
+      final family = BrowserDriver().button('Serif');
+      final next = BrowserDriver().button('Next');
+      final select =
+          table.querySelector('select[aria-label=Scene]')!
+              as web.HTMLSelectElement;
+      expect(family.getBoundingClientRect().height, 44);
+      expect(web.window.getComputedStyle(next).fontSize, '14.4px');
+      expect(web.window.getComputedStyle(select).fontSize, '13.6px');
+      family.click();
+      next.click();
+      select.value = 'Ocean';
+      select.dispatchEvent(web.Event('change'));
+      await pumpEventQueue();
+      expect(taps, ['Serif', 'Next', 'Ocean']);
+    },
+  );
+
   testClient('ASCII search action stays compact and activates once', (
     tester,
   ) async {

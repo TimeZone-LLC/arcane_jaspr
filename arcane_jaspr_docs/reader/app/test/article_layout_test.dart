@@ -13,7 +13,7 @@ import 'package:test/test.dart';
   final page = book.pages.firstWhere(
     (page) => page.id == (index ? 'lexicon' : slug),
   );
-  final styles = slug.startsWith('lexicon/') ? lexiconStyles : originalStyles;
+  final styles = slug.startsWith('lexicon') ? lexiconStyles : originalStyles;
   final preset = styles.firstWhere((s) => s.id == style);
   final article = Article(
     page: page,
@@ -46,6 +46,36 @@ void main() {
       expect(page.article.children.last, isA<Align>());
     }
   });
+
+  test(
+    'Lexicon Home keeps the index intro before the showcase and sections',
+    () {
+      for (final theme in lexiconStyles.map((s) => s.id).toSet()) {
+        final view = render('lexicon', theme, width: 320);
+        final children = view.article.children;
+        final intro = children.first;
+        final paragraph = intro is Align
+            ? (intro.child as Container).child
+            : intro;
+        final initial = (paragraph as RichText).children.first as Text;
+        expect(initial.data, 'Arcane Lexicon', reason: theme);
+        expect(children[2], isA<StatefulWidget>(), reason: theme);
+        final sections = view.content.children;
+        expect(sections.first, isA<ScrollTarget>());
+        expect(sections.whereType<ScrollTarget>().map((s) => s.id), [
+          'Quick Start',
+          'Current Built-In Capabilities',
+          'Explore Documentation',
+        ]);
+        final table = sections
+            .map((child) => child is Padding ? child.child : child)
+            .whereType<ProseTable>()
+            .single;
+        expect(table.wrapCode, isTrue, reason: theme);
+        expect(table.shrinkWrap, theme == 'ascii', reason: theme);
+      }
+    },
+  );
 
   test('Lexicon paragraph and list spacing follow the active stylesheet', () {
     for (final (theme, gap, paragraph) in [
