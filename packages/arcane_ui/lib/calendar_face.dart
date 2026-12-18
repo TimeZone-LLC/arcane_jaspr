@@ -45,14 +45,21 @@ class CalendarFace {
       : comic
       ? 1
       : 0;
+  double get lineHeight => classic
+      ? 1
+      : brutal
+      ? 1.7
+      : comic
+      ? 1.5
+      : 1.6;
   double get navWidth => ascii
       ? 44
       : classic
       ? 27.2
       : minimal
-      ? 28
+      ? 27.65
       : comic
-      ? 24
+      ? 23.68
       : 22;
   double get navHeight => ascii
       ? 44
@@ -69,12 +76,14 @@ class CalendarFace {
       ? 29.55
       : navHeight;
   double get todayWidth => ascii
-      ? 94
+      ? 94.05
       : classic
       ? (dark ? 60.08 : 62.45)
-      : minimal || comic
-      ? 67
-      : 59;
+      : minimal
+      ? 66.18
+      : comic
+      ? 66.29
+      : 57.69;
 
   // Two pairs of one-pixel highlights and shadows form the Win95 bevel.
   Widget _panel(Widget child, {required bool raised}) {
@@ -174,13 +183,13 @@ class CalendarFace {
             fontSize: ascii
                 ? 14.4
                 : classic
-                ? math.min(15.2, side / (2.55 * scale))
+                ? math.min(15.2, side / (2.5 * scale))
                 : 12,
             fontWeight: classic ? FontWeight.bold : FontWeight.normal,
             color: Color(
               ascii || week ? palette.mutedForeground : palette.foreground,
             ).withAlpha(week ? 255 : 179),
-            height: 1.1,
+            height: lineHeight,
           ),
         ),
       );
@@ -251,7 +260,8 @@ class CalendarFace {
                 '${_months[month.month - 1]} ${month.year}',
                 style: TextStyle(
                   fontSize: classic ? 17.6 : 16,
-                  height: 1.2,
+                  height: classic ? 1.2 : lineHeight,
+                  letterSpacing: ascii ? .64 : 0,
                   fontWeight: ascii || classic
                       ? FontWeight.bold
                       : FontWeight.w500,
@@ -394,6 +404,7 @@ class CalendarButton extends Button {
       : face.comic && todayAction
       ? 13
       : 16;
+  double get lineHeight => face.comic && todayAction ? 1.35 : face.lineHeight;
   bool get bold => face.comic || face.brutal && day || face.ascii && active;
   double get opacity => disabled
       ? .4

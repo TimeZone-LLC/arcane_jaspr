@@ -126,6 +126,11 @@ async function run() {
         })))
         const name = [id,theme,colorScheme].join('-')
         const pair = [reference,sample]
+        if (id === 'resizable') {
+          const [before,after] = await Promise.all(pair.map(el=>
+            el.evaluate(n=>n.getBoundingClientRect().height)))
+          assert.ok(Math.abs(before-after) <= 1/32,name+' fractional panel height '+before+' vs '+after)
+        }
         if (theme === 'ascii' && id === 'date-picker') {
           const [expectedTrigger,actualTrigger] = await Promise.all(pair.map(el=>
             el.locator('button').first().evaluate(button=>{

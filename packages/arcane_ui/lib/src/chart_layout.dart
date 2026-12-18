@@ -20,6 +20,10 @@ Widget _chartLayout(
   final ascii = face.ascii, classic = face.classic, neon = face.neon;
   final comic = face.comic, brutal = face.brutal, bold = face.bold;
   final outline = Color(face.edge);
+  final minimal = face.minimal;
+  // The Minimalism track has a 1px rule outside a 2px gap. Reserve that
+  // space inside the row gap so the fill retains the same usable width.
+  const ruleInset = 3.0;
   final leading = comic
       ? 1.5
       : brutal
@@ -86,7 +90,11 @@ Widget _chartLayout(
     }
     final size = classic ? 12.8 : 12.0;
     return Row(
-      spacing: bold ? 10 : 8,
+      spacing: bold
+          ? 10
+          : minimal
+          ? 8 - ruleInset
+          : 8,
       children: [
         SizedBox(
           width: classic ? 72 : 80,
@@ -98,7 +106,12 @@ Widget _chartLayout(
         ),
         Expanded(
           child: Container(
-            decoration: bold
+            padding: minimal ? const EdgeInsets.all(ruleInset - 1) : null,
+            decoration: minimal
+                ? BoxDecoration(
+                    border: Border.all(color: outline.withAlpha(115)),
+                  )
+                : bold
                 ? BoxDecoration(
                     border: Border.all(color: outline, width: comic ? 1 : 2),
                   )
@@ -118,12 +131,10 @@ Widget _chartLayout(
             ),
           ),
         ),
+        // The numeric face advances by .562em per digit. The simple
+        // sheets reserve three digits and the heavy sheets reserve two.
         SizedBox(
-          width: classic
-              ? 32
-              : bold
-              ? 14
-              : 20,
+          width: classic ? 32 : size * (bold ? 1.125 : 1.685),
           child: text(
             '${point.value}',
             size,
@@ -151,6 +162,7 @@ Widget _chartLayout(
           title,
           classic ? 14.4 : 16,
           heading: true,
+          color: face.simple ? Color(palette.cardForeground) : ink,
           weight: ascii || classic
               ? FontWeight.w700
               : neon

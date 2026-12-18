@@ -106,14 +106,16 @@ class StyledField extends StatelessWidget {
             child: GestureDetector(
               onTap: enabled ? focusLabel : null,
               child: Text(
-                face.comic && face.select ? label!.toUpperCase() : label!,
+                face.comic ? label!.toUpperCase() : label!,
                 style: TextStyle(
-                  fontFamily: face.labelFont,
+                  fontFamily: face.brutal && !face.multiline
+                      ? face.font
+                      : face.labelFont,
                   color: Color(face.ink),
                   fontSize: face.labelSize,
                   fontWeight: FontWeight.values[face.labelWeight ~/ 100 - 1],
                   height: face.labelLineHeight / face.labelSize,
-                  letterSpacing: face.comic && face.select ? .66 : 0,
+                  letterSpacing: face.labelTracking,
                 ),
               ),
             ),
@@ -221,14 +223,17 @@ Widget _terminalSelect(Widget menu, a.FieldFace face, bool focused) {
         right: right,
         child: IgnorePointer(
           child: ExcludeSemantics(
-            child: Center(
-              child: Text(
-                value,
-                style: TextStyle(
-                  fontFamily: face.font,
-                  fontSize: size,
-                  height: 1,
-                  color: ink,
+            child: SizedBox(
+              width: value == '⌄' ? 16 : null,
+              child: Center(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontFamily: face.font,
+                    fontSize: size,
+                    height: 1,
+                    color: ink,
+                  ),
                 ),
               ),
             ),

@@ -59,6 +59,10 @@ h.Component _meterBar(MeterBar bar) {
           css: {
             'width': '100%',
             'height': _px(f.barHeight),
+            if (f.minimal) ...{
+              'outline': '1px solid ${_color(f.p.border)}',
+              'outline-offset': '2px',
+            },
             'background': _color(f.barTrack),
             'overflow': 'hidden',
             'border-radius': _px(f.barRadius),
@@ -349,6 +353,10 @@ h.Component _meterSlider(a.ArcaneSlider s, MeterFace f, h.Component input) {
           'position': 'relative',
           'width': '100%',
           'height': _px(f.trackHeight),
+          if (f.minimal) ...{
+            'outline': '1px solid ${_color(f.p.border)}',
+            'outline-offset': '2px',
+          },
           // The repeated track glyphs must never set the grid's minimum width.
           if (ascii) 'contain': 'inline-size',
           'overflow': 'hidden',

@@ -1,6 +1,7 @@
 // Compare loading placeholders at the same instants in the source and reader.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
+const {difference} = require('./pixels.cjs')
 const {original,reader,select,colorScheme} = require('./style_pages.cjs')
 
 async function sample(el,halfPeriod) {
@@ -45,6 +46,15 @@ async function run() {
     await pages[1].emulateMedia({reducedMotion:'reduce'})
     await pages[1].waitForFunction(()=>!document.querySelector('[data-skeleton].arcane-pulse'))
     assert.deepEqual(await elements[1].evaluate(sample,700),[])
+    // The static Win95 checkerboard must start on the same color in both
+    // hosts. An inverted pattern has the same dimensions and mean color.
+    const images = await Promise.all(pages.map(async(page,i)=>{
+      await select(page,'win95',!i)
+      await elements[i].scrollIntoViewIfNeeded()
+      assert.deepEqual(await elements[i].evaluate(sample,700),[])
+      return elements[i].screenshot()
+    }))
+    assert.equal(await difference(pages[0],images),null,'Win95 skeleton dither')
   } finally {
     await browser.close()
   }

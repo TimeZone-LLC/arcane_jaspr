@@ -5,6 +5,44 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('navigation dropdown uses the sheet chevron and opens on tap', (
+    tester,
+  ) async {
+    for (final style in [a.ButtonStyleId.ascii, a.ButtonStyleId.shadcn]) {
+      final theme = a.ArcaneTheme(
+        style.name,
+        columns: a.ArcaneTheme.grid,
+        controls: a.ControlConfig(buttonStyle: style),
+        colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: theme,
+            child: const a.Center(
+              child: a.ArcaneNavDropdown(
+                label: 'Products',
+                width: 200,
+                content: a.Text('Catalog'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final chevron = style == a.ButtonStyleId.ascii
+          ? '⌄'
+          : a.ArcaneIcon.chevronDown().character;
+      expect(find.text(chevron), findsOneWidget);
+      await tester.tap(find.text('Products'));
+      await tester.pumpAndSettle();
+      expect(find.text('Catalog'), findsOneWidget);
+      await tester.tapAt(const f.Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.text('Catalog'), findsNothing);
+    }
+  });
+
   testWidgets(
     'menubar follows parent changes and reports only user transitions',
     (tester) async {

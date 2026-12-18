@@ -109,6 +109,8 @@ The lettering test compares the eight rows and five colors of the ASCII heading 
 
 The component comparison measures 56 examples in each of the seven Jaspr themes. It flags differences greater than one CSS pixel in width or height. It also checks typography, sidebar backgrounds, chart frames, splitter, tab and menu keyboard controls, disclosure state, pagination, grouped search, progress and slider interaction. Set `ARCANE_COMPONENT_CAPTURES` to save paired screenshots for reviewing colors, type and artwork.
 
+For a strict comparison, save light and dark captures to the same directory. Run `node component_pixels.cjs /path/to/captures` from `test`. It compares all 784 pairs, reports the bounds of differing pixels or mismatched image sizes, and exits with an error on any difference. The comparison includes antialiasing and animation frames. Use `skeleton_motion.cjs` to compare the animation timing separately.
+
 The grid comparison checks both tables, avatar groups and calendars. It compares example bounds, cell text, type and padding, then exercises the date selection and month controls. Set `ARCANE_GRID_CAPTURES` to a directory to save matched screenshots of each original and reader sample.
 
 Run `npm run test:interactions` to check press, hold, release, cancellation, keyboard and disabled states in the shared web adapter. Flutter button and field tests live in `packages/arcane_ui_flutter/test`. The reader’s Flutter tests check the sidebar colors and breadcrumb position against the source sites at 1160 px and save captures under `native/build/reader-themes/`.

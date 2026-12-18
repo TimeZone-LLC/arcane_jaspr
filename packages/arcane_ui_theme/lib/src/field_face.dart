@@ -185,15 +185,23 @@ class FieldFace {
   int get descriptionInk => classic ? ink : palette.mutedForeground;
 
   double get labelSize {
-    if (select && comic) return 12;
+    if (comic) return 12;
     if (select && brutal) return 14;
-    return _compact || (!multiline && !select) || comic ? 14 : 16;
+    return _compact || (!multiline && !select) ? 14 : 16;
   }
 
+  double get labelTracking => comic
+      ? .66
+      : brutal && select
+      ? .35
+      : 0;
+
   int get labelWeight {
-    if (select && comic) return 800;
+    if (comic) return 800;
     if (select && classic) return 700;
-    return (classic || ascii) && multiline || comic || brutal ? 700 : 500;
+    return (classic || ascii || brutal) && multiline || brutal && select
+        ? 700
+        : 500;
   }
 
   double get labelLineHeight => _compact
@@ -295,8 +303,7 @@ extension StylesheetFields on ArcaneTheme {
       ButtonStyleId.minimalism => 'Hack',
       _ => font,
     };
-    final headline =
-        style == ButtonStyleId.neucomic || style == ButtonStyleId.neubrutalism;
+    final headline = style == ButtonStyleId.neubrutalism;
     return FieldFace._(
       style,
       palette,

@@ -16,7 +16,7 @@ Map<String, String> _calendarButton(CalendarButton button) {
     'font-family': face.minimal ? _family('Hack') : 'inherit',
     'font-size': _px(button.sizePx),
     'font-weight': button.bold ? '700' : '400',
-    'line-height': '1',
+    'line-height': '${button.lineHeight}',
     'letter-spacing': face.comic && button.todayAction ? '.585px' : 'normal',
     'text-transform': 'none',
     'border-radius': _px(face.corner),
@@ -36,7 +36,19 @@ Map<String, String> _calendarButton(CalendarButton button) {
   };
 }
 
+// Let the browser distribute fractional pixels across the week. Repeating
+// one rounded cell width shifts later dates and shortens each row. Win95's
+// nested bevel sizes itself from the explicit widths of its day buttons.
 const _calendarCss = '''
+.arcane-ui div:has(> button[data-calendar][aria-pressed]:not([data-calendar=win95]):nth-child(7)){
+  display:grid!important;width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))
+}
+.arcane-ui div:has(> button[data-calendar][aria-pressed]:not([data-calendar=win95]):nth-child(8)){
+  grid-template-columns:repeat(8,minmax(0,1fr))
+}
+.arcane-ui button[data-calendar][aria-pressed]:not([data-calendar=win95]){
+  width:100%!important;height:auto!important;aspect-ratio:1;align-self:start
+}
 .arcane-ui button[data-calendar=win95][aria-pressed=true]:not(:focus-visible){
   outline:1px dotted currentColor;outline-offset:-2px
 }

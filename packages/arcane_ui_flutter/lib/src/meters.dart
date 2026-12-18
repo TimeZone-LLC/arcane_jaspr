@@ -34,6 +34,30 @@ TextStyle _type(
   letterSpacing: tracking,
 );
 
+// Match the stylesheet's one-pixel outline with a two-pixel clear gap.
+// Draw outside the track so the fill and thumb retain their full travel.
+class _TrackOutline extends CustomPainter {
+  final Color color;
+  const _TrackOutline(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      (Offset.zero & size).inflate(2.5),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TrackOutline old) => color != old.color;
+}
+
+Widget _outline(MeterFace f, Widget track) => f.minimal
+    ? CustomPaint(painter: _TrackOutline(Color(f.p.border)), child: track)
+    : track;
+
 Widget meterBar(MeterBar bar) {
   final f = bar.face;
   Widget surface;
@@ -55,29 +79,32 @@ Widget meterBar(MeterBar bar) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          height: f.barHeight,
-          clipBehavior: Clip.hardEdge,
-          padding: f.classic ? const EdgeInsets.all(1) : null,
-          decoration: BoxDecoration(
-            color: Color(f.barTrack),
-            borderRadius: f.barRadius > 0
-                ? BorderRadius.circular(f.barRadius)
-                : null,
-            boxShadow: _shadow(f),
-            border: f.classic
-                ? _bevel(f)
-                : f.bold
-                ? Border.all(color: Color(f.edge), width: f.barStroke)
-                : null,
-          ),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: FractionallySizedBox(
-              widthFactor: bar.value,
-              child: SizedBox(
-                height: f.classic ? 11.2 : double.infinity,
-                child: CustomPaint(painter: _BarFill(f)),
+        _outline(
+          f,
+          Container(
+            height: f.barHeight,
+            clipBehavior: Clip.hardEdge,
+            padding: f.classic ? const EdgeInsets.all(1) : null,
+            decoration: BoxDecoration(
+              color: Color(f.barTrack),
+              borderRadius: f.barRadius > 0
+                  ? BorderRadius.circular(f.barRadius)
+                  : null,
+              boxShadow: _shadow(f),
+              border: f.classic
+                  ? _bevel(f)
+                  : f.bold
+                  ? Border.all(color: Color(f.edge), width: f.barStroke)
+                  : null,
+            ),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: FractionallySizedBox(
+                widthFactor: bar.value,
+                child: SizedBox(
+                  height: f.classic ? 11.2 : double.infinity,
+                  child: CustomPaint(painter: _BarFill(f)),
+                ),
               ),
             ),
           ),
@@ -564,7 +591,7 @@ class _MeterSliderState extends State<MeterSlider> {
                                       painter: _AsciiTrack(f, x, rtl),
                                     )
                                   else
-                                    track,
+                                    _outline(f, track),
                                   Positioned(
                                     left: x - wide / 2,
                                     top:

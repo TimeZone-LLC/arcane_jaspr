@@ -696,13 +696,14 @@ Widget _resizableExample() => LayoutBuilder(
     final narrow = bounds.maxWidth < 560;
     final padding = narrow ? const EdgeInsets.all(8) : null;
     return ArcaneResizable.sidebarLayout(
+      // Keep the original line box and card insets until device pixel rounding.
       height: switch (context.theme.controls?.buttonStyle) {
-        ButtonStyleId.ascii => 77,
-        ButtonStyleId.neon => 68,
-        ButtonStyleId.neubrutalism => 103,
-        ButtonStyleId.neucomic => 98,
-        ButtonStyleId.win95 => 58,
-        _ => 76,
+        ButtonStyleId.ascii => 3 * 25.6,
+        ButtonStyleId.neon => 42 + 25.6,
+        ButtonStyleId.neubrutalism => 76 + 27.2,
+        ButtonStyleId.neucomic => 74 + 24.0,
+        ButtonStyleId.win95 => 32 + 25.6,
+        _ => 50 + 25.6,
       },
       sidebarSize: narrow ? 36 : 25,
       sidebar: Card(padding: padding, child: const Text('Sidebar')),

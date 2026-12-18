@@ -110,7 +110,8 @@ class _NavDropdownState extends h.State<_NavDropdown> {
           component.host,
           formContext: _context(context, component.host),
           attributes: {
-            'data-nav-trigger': '',
+            'data-nav-trigger':
+                component.theme.controls?.buttonStyle?.name ?? '',
             'aria-expanded': '$open',
             if (open) 'aria-controls': id,
           },

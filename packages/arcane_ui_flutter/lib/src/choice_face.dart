@@ -109,10 +109,11 @@ class ChoiceFace {
   }
 
   double _lineHeight(bool description) {
+    if (classic && toggle) return 1.25;
     if (toggle) return ascii ? 1.6 : 1.4;
     if (description) {
-      if (shadcn && radio) return 25.6 / 14;
-      if (ascii && radio || shadcn || minimal && radio) return 1.6;
+      if ((shadcn || minimal) && radio) return 25.6 / 14;
+      if (ascii && radio || shadcn) return 1.6;
       if (comic || brutal) return radio ? 1.35 : 1.4;
       return ascii || classic ? 1.4 : 1.5;
     }
@@ -137,7 +138,7 @@ class ChoiceFace {
         : FontWeight.w500,
     height: _lineHeight(description),
     letterSpacing: 0,
-    shadows: classic && !toggle && !enabled
+    shadows: classic && !enabled
         ? [
             Shadow(
               color: Color(palette.isDark ? 0xff8e8e8e : 0xffffffff),
@@ -145,12 +146,22 @@ class ChoiceFace {
             ),
           ]
         : null,
-    color: classic && !toggle && !enabled
+    color: classic && !enabled
         ? _disabledInk
-        : inkCheckbox
-        ? Color(palette.foreground).withValues(alpha: enabled ? 1 : .5)
+        : !toggle && !ascii
+        ? Color(
+            description && !inkCheckbox
+                ? palette.mutedForeground
+                : palette.foreground,
+          ).withValues(
+            alpha: enabled || brutal && radio
+                ? 1
+                : comic && radio
+                ? .45
+                : .5,
+          )
         : Color(
-            enabled && !description
+            (enabled || neon && toggle) && !description
                 ? palette.foreground
                 : palette.mutedForeground,
           ),
@@ -403,13 +414,15 @@ class ChoiceFace {
     return Container(
       width: _width,
       height: height,
-      padding: EdgeInsets.all(
-        brutal || neon
-            ? 2
-            : minimal
-            ? 0
-            : 1,
-      ),
+      padding: neon
+          ? const EdgeInsetsDirectional.fromSTEB(2, 2, 4.4, 2)
+          : EdgeInsets.all(
+              brutal
+                  ? 2
+                  : minimal
+                  ? 0
+                  : 1,
+            ),
       alignment: selected
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,

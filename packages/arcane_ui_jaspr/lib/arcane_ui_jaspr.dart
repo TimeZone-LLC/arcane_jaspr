@@ -3598,6 +3598,10 @@ h.Component _button(
             'color': t.colors.roles!.isDark ? '#aaa' : '#808080',
           if (face.comic) '--control-rest': 'none',
         },
+        if (w is a.InputGroupButton && face.comic)
+          'min-height': 'max(${_px(face.height)},${_px(w.editorHeight)})',
+        if (w is a.InputGroupButton && face.classic && (disabled || !w.enabled))
+          'text-shadow': '1px 1px var(--choice-highlight)',
         if (w is a.InputGroupButton && face.terminal) ...{
           'padding-inline': _px(a.InputGroupButton.paddingX),
           if (disabled || !w.enabled) ...{

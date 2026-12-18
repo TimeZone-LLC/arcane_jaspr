@@ -13,7 +13,9 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
   'font-family': _family(f.font),
   'font-weight': '${f.weight}',
   'font-size': '${f.fontSize / 16}rem',
-  'line-height': '${f.lineHeight / f.fontSize}',
+  'line-height': f.select && (f.neon || f.classic || f.brutal)
+      ? 'normal'
+      : '${f.lineHeight / f.fontSize}',
   'min-height': f.classic && !f.select && !f.multiline
       ? 'max(${f.height / 16}rem,var(--field-editor-min,0px))'
       : '${f.height / 16}rem',
@@ -90,7 +92,10 @@ h.Component _fieldShell(a.FieldFace? f, h.Component field) {
             'transform': 'translateY(-50%)',
             'pointer-events': 'none',
             'color': 'var(--muted)',
-            'font': '16px/1.6 ArcaneMono,monospace',
+            'font': '16px/1 ArcaneMono,monospace',
+            'width': '1rem',
+            'height': '1rem',
+            'text-align': 'center',
           },
           children: const [h.Component.text('⌄')],
         ),
@@ -148,7 +153,9 @@ final _fieldCss =
 }
 .arcane-ui .au-terminal-field:has(:disabled)>[data-ascii-frame]{--tl:"┌─ × "}
 .arcane-ui .au-terminal-field:has([aria-invalid=true])>[data-ascii-frame]{--tl:"┌─ ! ";color:var(--field-error)}
-.arcane-ui .au-terminal-field>:is(input,textarea){max-width:100%;display:block}
+.arcane-ui .au-terminal-field>:is(input,textarea){max-width:100%;caret-color:var(--field-mark)}
+.arcane-ui .au-terminal-field>input{display:inline-block}
+.arcane-ui .au-terminal-field>textarea{display:block}
 .arcane-ui .au-picker>select{width:100%;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .arcane-ui .au-picker::after{
   content:"${a.ArcaneIcon.chevronDown().character}" / "";position:absolute;right:14px;top:50%;
@@ -156,14 +163,17 @@ final _fieldCss =
   font:1rem/1 ArcaneLucide;color:var(--field-mark)
 }
 .arcane-ui [data-field=ascii] .au-picker::after{font:inherit}
-.arcane-ui [data-field=neucomic]:has(>.au-picker)>label{text-transform:uppercase;letter-spacing:.055em}
+.arcane-ui [data-field=neucomic]>label{text-transform:uppercase;letter-spacing:.055em}
+.arcane-ui [data-field=neubrutalism]:has(>.au-picker)>label{letter-spacing:.025em}
+.arcane-ui [data-field=neubrutalism]:has(>input)>label{font-family:inherit!important}
 .arcane-ui :is([data-field=neucomic],[data-field=neubrutalism]) .au-picker::after{
   content:"${a.ArcaneIcon.chevronDown().character}" / "";font:1rem/1 ArcaneLucide;
   width:1rem;height:1rem;border:0;color:var(--ink);transform:translateY(-50%)
 }
+.arcane-ui [data-field=neucomic] .au-picker::after{right:16px}
 .arcane-ui [data-field=neubrutalism] .au-picker::after{right:17px}
 .arcane-ui [data-field=ascii] .au-picker::before,.arcane-ui [data-field=ascii] .au-picker::after{
-  position:absolute;top:50%;transform:translateY(-50%);font-size:1.35rem;pointer-events:none;
+  position:absolute;top:50%;transform:translateY(-50%);font-size:1.35rem;line-height:1.6;pointer-events:none;
   color:var(--field-mark);width:auto;height:auto;border:0
 }
 .arcane-ui [data-field=ascii] .au-picker::before{content:"[" / "";left:0}
@@ -178,7 +188,7 @@ final _fieldCss =
   border-top:5px solid currentColor;border-bottom:none
 }
 .arcane-ui [data-field=win95] .au-picker::after{
-  right:calc(.575rem - 2px);color:var(--arrow-ink)
+  right:calc(.575rem - 2px);top:0;bottom:0;margin-block:auto;transform:none;color:var(--arrow-ink)
 }
 ''';
 

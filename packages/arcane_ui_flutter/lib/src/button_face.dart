@@ -22,12 +22,16 @@ Widget styledButton(
       theme.reducedMotion || MediaQuery.disableAnimationsOf(context);
   final target = theme.targetSize;
   final command = face.classic && a.ArcaneToolbar.isCommand(button);
+  final classicAction = button is a.InputGroupButton && face.classic;
+  final dark = theme.colors.roles!.isDark;
   final minimum = command
       ? (MediaQuery.sizeOf(context).width <= 600 ||
                 defaultTargetPlatform == TargetPlatform.android ||
                 defaultTargetPlatform == TargetPlatform.iOS
             ? 44.0
             : 34.0)
+      : button is a.InputGroupButton && face.comic
+      ? math.max(face.height, button.editorHeight)
       : face.height;
   final height = target > kMinInteractiveDimension
       ? math.max(minimum, target)
@@ -67,7 +71,9 @@ Widget styledButton(
             !disabled &&
             (states.contains(WidgetState.hovered) || button.pressed == true);
         final ink = Color(
-          disabled && face.terminal
+          disabled && classicAction
+              ? (dark ? 0xffaaaaaa : 0xff808080)
+              : disabled && face.terminal
               ? theme.colors.muted
               : held
               ? face.heldInk
@@ -91,7 +97,17 @@ Widget styledButton(
           ),
         );
         return DefaultTextStyle.merge(
-          style: TextStyle(color: ink),
+          style: TextStyle(
+            color: ink,
+            shadows: disabled && classicAction
+                ? [
+                    Shadow(
+                      color: Color(dark ? 0xff8e8e8e : 0xffffffff),
+                      offset: const Offset(1, 1),
+                    ),
+                  ]
+                : null,
+          ),
           child: !face.terminal || button.variant == a.ButtonVariant.outline
               ? child!
               : Row(
@@ -132,7 +148,9 @@ Widget styledButton(
             : hover && !reduced
             ? face.hoverShadowOffset
             : face.shadowOffset;
-        final shadow = face.shadcn
+        final shadow = disabled && button is a.InputGroupButton && face.comic
+            ? null
+            : face.shadcn
             ? const BoxShadow(
                 color: Color(0x0d000000),
                 offset: Offset(0, 1),
@@ -148,7 +166,7 @@ Widget styledButton(
         Widget result = CustomPaint(
           painter: shadow == null ? null : OuterCardShadow(radius, shadow),
           foregroundPainter: face.classic
-              ? Win95Bevel(theme.colors.roles!.isDark, held, face.borderWidth)
+              ? Win95Bevel(dark, held, face.borderWidth)
               : face.terminal && button.variant != a.ButtonVariant.secondary
               ? TerminalFrame(
                   face.font,
@@ -191,7 +209,10 @@ Widget styledButton(
           );
         }
         if (disabled) {
-          return Opacity(opacity: face.terminal ? 1 : .5, child: result);
+          return Opacity(
+            opacity: face.terminal || classicAction ? 1 : .5,
+            child: result,
+          );
         }
         if ((face.brutal || face.comic) && face.shadowOffset > 0 && !reduced) {
           final delta = held

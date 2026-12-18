@@ -34,7 +34,7 @@ Widget styledCalendarButton(
           textStyle: TextStyle(
             fontFamily: face.minimal ? 'Hack' : theme.font,
             fontSize: button.sizePx,
-            height: 1,
+            height: button.lineHeight,
             letterSpacing: face.comic && button.todayAction ? .585 : 0,
             fontWeight: button.bold ? FontWeight.bold : FontWeight.normal,
           ),

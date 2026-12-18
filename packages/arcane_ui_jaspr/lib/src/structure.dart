@@ -37,7 +37,7 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
         'overflow': 'hidden',
       } else if (classic) ...{
         'background':
-            'repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px',
+            'repeating-conic-gradient(#c0c0c0 0 25%,#fff 0 50%) 0 0/2px 2px',
         'box-shadow': dark
             ? 'inset -1px -1px #8e8e8e,inset 1px 1px #1c1c1c'
             : 'inset -1px -1px #fff,inset 1px 1px #808080',

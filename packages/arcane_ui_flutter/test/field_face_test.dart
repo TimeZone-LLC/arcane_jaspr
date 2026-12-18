@@ -117,12 +117,20 @@ void main() {
           ),
         );
         expect(tester.getSize(select).height, closeTo(menu.height, 1));
-        final title = tester.getRect(find.text('Email'));
+        final label = find.text(input.comic ? 'EMAIL' : 'Email');
+        final title = tester.getRect(label);
+        if (input.comic) {
+          final style = tester.widget<Text>(label).style!;
+          expect(style.fontSize, 12);
+          expect(style.fontWeight, FontWeight.w800);
+          expect(style.letterSpacing, .66);
+          expect(find.text('MESSAGE'), findsOneWidget);
+        }
         expect(
           tester.getTopLeft(editor).dy - title.bottom,
           closeTo(input.labelGap, .1),
         );
-        await tester.tap(find.text('Email'));
+        await tester.tap(label);
         await tester.pumpAndSettle();
         expect(field.focusNode!.hasFocus, isTrue);
         if (input.ascii) {
@@ -131,7 +139,7 @@ void main() {
         }
         await tester.enterText(editor, 'Ada');
         await tester.pumpAndSettle();
-        expect(tester.getRect(find.text('Email')), title);
+        expect(tester.getRect(label), title);
         expect(tester.getSemantics(editor).label, 'Email');
         await tester.enterText(multiline, 'A\nB');
         await tester.pumpAndSettle();

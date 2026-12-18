@@ -652,12 +652,19 @@ Widget _triggerFace(
           Text(f.caption(label)),
         if (f.nav)
           ExcludeSemantics(
-            child: Text(
-              a.ArcaneIcon.chevronDown().character,
-              style: const TextStyle(
-                fontFamily: 'ArcaneLucide',
-                fontSize: 12,
-                height: 1,
+            child: Transform.translate(
+              offset: Offset(0, f.ascii ? 1 : -1),
+              child: SizedBox(
+                width: 12,
+                child: Text(
+                  f.ascii ? '⌄' : a.ArcaneIcon.chevronDown().character,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: f.ascii ? f.font : 'ArcaneLucide',
+                    fontSize: 12,
+                    height: 1,
+                  ),
+                ),
               ),
             ),
           ),

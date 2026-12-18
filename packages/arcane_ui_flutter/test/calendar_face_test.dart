@@ -34,6 +34,16 @@ void main() {
         expect(find.text('April 2026'), findsOneWidget);
         final buttons = find.byType(TextButton);
         expect(buttons, findsNWidgets(45));
+        final day = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, '15'),
+        );
+        final lineHeight = switch (style) {
+          a.ButtonStyleId.win95 => 1.0,
+          a.ButtonStyleId.neubrutalism => 1.7,
+          a.ButtonStyleId.neucomic => 1.5,
+          _ => 1.6,
+        };
+        expect(day.style!.textStyle!.resolve({})!.height, lineHeight);
         if (style == a.ButtonStyleId.win95) {
           final prev = tester.getRect(find.widgetWithText(TextButton, '‹'));
           final today = tester.getRect(

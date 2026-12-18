@@ -1219,7 +1219,9 @@ class ArcaneForm extends StatelessWidget {
 
 /// An inline action retains the original button's link and form handling.
 class InputGroupButton extends Button {
-  InputGroupButton._(super.button) : super.from();
+  InputGroupButton._(super.button, this.editorHeight) : super.from();
+
+  final double editorHeight;
 
   // The original Ascii input group uses 1.65ch instead of 2.4ch.
   static const paddingX = 15.8941;
@@ -1231,8 +1233,11 @@ class ArcaneInputGroup extends StatelessWidget {
   const ArcaneInputGroup({required this.children, this.gap = 8, super.key});
   @override
   Widget build(BuildContext context) {
-    final face = context.theme.fieldFace(ButtonSize.md);
-    if (face != null && children.any((child) => child is TextInput)) {
+    final input = children.whereType<TextInput>().firstOrNull;
+    final face = input == null
+        ? null
+        : context.theme.fieldFace(input.size.buttonSize);
+    if (face != null) {
       // The input has a preferred width, while its action keeps its own
       // intrinsic size. Only wrap if the actual controls run out of space.
       return Wrap(
@@ -1243,10 +1248,10 @@ class ArcaneInputGroup extends StatelessWidget {
           for (final child in children)
             if (child is TextInput)
               Container(key: child.key, width: face.groupedWidth, child: child)
-            else if (face.ascii &&
+            else if ((face.ascii || face.comic || face.classic) &&
                 child is Button &&
                 child.runtimeType == Button)
-              InputGroupButton._(child)
+              InputGroupButton._(child, face.height)
             else
               child,
         ],

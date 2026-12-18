@@ -74,7 +74,7 @@ ArcaneKbd,false,true,true
 ArcaneLoadingSpinner,true,true,true
 ArcaneMegaMenu,true,true,true
 ArcaneMenubar,true,true,true
-ArcaneNavDropdown,false,true,true
+ArcaneNavDropdown,true,true,true
 ArcaneNavigableCarousel,false,true,true
 ArcaneNotFoundPage,false,true,true
 ArcaneOtpInput,true,true,true

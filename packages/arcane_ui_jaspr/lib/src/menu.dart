@@ -515,6 +515,14 @@ class _MenuState extends h.State<_Menu> {
 }
 
 const _menubarCss = '''
+.arcane-ui button[data-nav-trigger]:not([data-nav-trigger=""]) > span[aria-hidden]{
+  position:relative;top:-1px
+}
+.arcane-ui button[data-nav-trigger=ascii] > span[aria-hidden]{display:none!important}
+.arcane-ui button[data-nav-trigger=ascii]::after{
+  content:"⌄" / "";display:inline-grid;place-items:center;position:relative;top:1px;
+  width:12px;font:12px/1 ArcaneMono
+}
 .arcane-ui button[data-menubar-trigger=win95]::first-letter{text-decoration:underline}
 ''';
 
