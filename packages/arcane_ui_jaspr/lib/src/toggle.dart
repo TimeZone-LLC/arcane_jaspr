@@ -20,20 +20,47 @@ Map<String, String> _toggleFace(ToggleFace face) {
     'display': 'inline-flex',
     'align-items': 'center',
     'justify-content': 'center',
-    'gap': face.ascii ? '0' : '8px',
+    'gap': face.ascii || face.plain
+        ? '0'
+        : face.classic
+        ? '6.4px'
+        : face.brutal && !face.grouped
+        ? '9.6px'
+        : '8px',
     'min-width': _px(face.minimum),
     'min-height': _px(face.faceHeight),
-    'padding': '0 ${_px(face.paddingX)}',
+    'padding': face.classic && !face.grouped
+        ? '${_px(6.4 * face.factor)} ${_px(face.paddingX)}'
+        : '0 ${_px(face.paddingX)}',
     'font-family': face.font == null ? 'inherit' : _family(face.font!),
     'font-size': _px(face.fontSize),
     'font-weight': '${face.weight}',
-    'line-height': '${face.line}',
+    'line-height':
+        face.plain ||
+            face.brutal ||
+            face.grouped && (face.shadcn || face.minimal)
+        ? 'normal'
+        : '${face.line}',
     'letter-spacing': _px(face.tracking),
     'text-transform': face.comic ? 'uppercase' : 'none',
-    'border-radius': _px(face.corner),
-    'border':
-        '${_px(face.borderSize)} ${face.plain ? "outset" : "solid"} ${_color(face.borderInk)}',
-    'background': _color(face.fill),
+    if (face.plain && !face.classic) ...{
+      // Neon uses the platform button. Win95 groups retain square corners.
+      'appearance': 'auto',
+      'color-scheme': face.dark ? 'dark' : 'light',
+      'border-radius': 'revert',
+      'border': 'revert',
+      'background': 'revert',
+      'background-color': 'revert',
+    } else ...{
+      'border-radius': _px(face.corner),
+      'border': face.plain
+          ? '2px outset currentColor'
+          : face.borderSize == 0
+          ? 'none'
+          : '${_px(face.borderSize)} solid ${_color(face.borderInk)}',
+      'background': _color(face.fill),
+      'background-color': _color(face.fill),
+    },
     'color': _color(face.ink),
     '--control-rest': shadow,
     if (face.classic && !face.grouped) '--control-pressed': down,
@@ -51,5 +78,7 @@ const _toggleCss = '''
  text-decoration:underline;text-underline-offset:3px
 }
 .arcane-ui button[data-toggle=ascii]:hover{color:var(--accent)!important}
-.arcane-ui button[data-toggle=plain][aria-pressed=true]{border-style:inset!important}
+.arcane-ui [role=group]>div:has(>button[data-toggle=plain][data-grouped]){
+ display:block!important;line-height:1.6;text-align:center
+}
 ''';

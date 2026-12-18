@@ -12,6 +12,7 @@ import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
 import 'package:arcane_ui/sidebar_face.dart';
 import 'package:arcane_ui/card_face.dart';
+import 'package:arcane_ui/resize_face.dart';
 import 'package:arcane_ui/toggle_face.dart';
 import 'package:jaspr/jaspr.dart' as h;
 import 'package:jaspr/dom.dart' as dom;
@@ -528,6 +529,8 @@ const _css = """
 .arcane-ui [data-orientation=horizontal]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),var(--label-limit,48%)) minmax(0,1fr)}
 @container (min-width:28rem){.arcane-ui [data-orientation=responsive]>.field-layout:has(> :nth-child(2)){grid-template-columns:min(var(--label-width),var(--label-limit,48%)) minmax(0,1fr)}}
 @container (min-width:28rem){.arcane-ui .definition-row{grid-template-columns:var(--key-width) minmax(0,1fr)}}
+.arcane-ui [data-item-link=ascii]>span{text-underline-offset:.25em}
+.arcane-ui :is([data-item-link=neucomic],[data-item-link=neubrutalism])>span{text-underline-offset:3px;text-decoration-thickness:2px!important}
 .arcane-ui label{display:flex;flex-direction:column;gap:6px}
 .arcane-ui .check{flex-direction:row;align-items:center;cursor:pointer;min-height:var(--target)}
 .arcane-ui input[type=checkbox],.arcane-ui input[type=radio]{width:20px;margin:0}
@@ -709,7 +712,15 @@ h.Component _primitive(
     return box(w.child, _alignment(w.alignment));
   }
   if (w is a.AspectRatio) {
-    return box(w.child, {'aspect-ratio': '${w.aspectRatio}'});
+    // A single stretch track passes the ratio's bounds to the child, as
+    // Flutter's AspectRatio does, even for intrinsically sized media.
+    return box(w.child, {
+      'aspect-ratio': '${w.aspectRatio}',
+      'display': 'grid',
+      'grid-template': 'minmax(0,1fr) / minmax(0,1fr)',
+      'place-items': 'stretch',
+      'min-height': '0',
+    });
   }
   if (w is a.Container) {
     final b = w.constraints;
@@ -895,11 +906,14 @@ h.Component _primitive(
   if (w is a.ArcaneItem) {
     final uri = a.linkDestination(w.href);
     if (uri == null) return render(w.child);
+    final content = w.linkContent(t);
     final local = !uri.hasScheme && w.onNavigate != null;
     return _el(
       'a',
       attrs: {
         'href': uri.toString(),
+        if (!identical(content, w.child))
+          'data-item-link': t.controls!.buttonStyle!.name,
         if (w.external && !local) ...{
           'target': '_blank',
           'rel': 'noopener noreferrer',
@@ -907,7 +921,7 @@ h.Component _primitive(
       },
       css: {'display': 'block', 'color': 'inherit', 'text-decoration': 'none'},
       events: {if (local) 'click': _localNavigation(uri, w.onNavigate!)},
-      children: [render(w.linkContent(t))],
+      children: [render(content)],
     );
   }
   if (w is a.CommandRegion) {
@@ -976,6 +990,7 @@ h.Component _primitive(
   }
   if (w is a.ArcaneTabBar) return _TabBar(w, host, t);
   if (w is a.ArcaneScrollArea) {
+    final frame = w.frame(t);
     final overflow = w.scrollbar == a.ScrollbarVisibility.always
         ? 'scroll'
         : 'auto';
@@ -995,6 +1010,17 @@ h.Component _primitive(
             : 'min(100%,${_px(w.maxWidth!)})',
         if (w.maxHeight != null) 'max-height': _px(w.maxHeight!),
         if (w.padding != null) 'padding': _insets(w.padding!),
+        if (frame != null) ...{
+          'box-sizing': 'border-box',
+          'scrollbar-gutter': 'stable',
+          'background': _color(frame.fill),
+          'border': '${_px(frame.border)} solid ${_color(frame.edge)}',
+          'border-radius': _px(frame.radius),
+          'padding': '16px',
+          if (frame.depth > 0)
+            'box-shadow':
+                '${_px(frame.depth)} ${_px(frame.depth)} ${_color(frame.edge)}',
+        },
         'overflow-y': w.vertical ? overflow : 'hidden',
         'overflow-x': w.horizontal ? overflow : 'hidden',
         '--thumb': _color(w.thumbColor?.value ?? p.muted),
@@ -1061,7 +1087,7 @@ h.Component _primitive(
       children: [render(w.content)],
     );
   }
-  if (w is a.ResizableLayout) return _resizable(w, host);
+  if (w is a.ResizableLayout) return _resizable(w, host, t);
   if (w is a.DataTableView) return _dataTable(w, host, t);
   if (w is a.StaticTable) return _table(w, host, t);
   if (w is a.KeyValueTable) return _keyValues(w, host);
@@ -1307,6 +1333,7 @@ h.Component _primitive(
           (interactive ? '--card-shadow' : 'box-shadow'):
               '0 0 ${t.shadowBlur}px ${t.shadowSpread}px ${_color(t.shadowColor)}',
         if (style != null) ..._cardStyle(style, w, interactive),
+        if (w.child is a.Align) 'display': 'grid',
       },
       events: {
         if (local) 'click': _localNavigation(destination, w.onNavigate!),
@@ -1378,6 +1405,10 @@ h.Component _primitive(
         _el(
           'div',
           classes: 'field-layout',
+          attrs: {
+            if (styled && w.labelWidth == null)
+              'data-auto-label': t.controls!.buttonStyle!.name,
+          },
           css: {
             '--label-width': w.labelWidth != null
                 ? _px(w.labelWidth!)

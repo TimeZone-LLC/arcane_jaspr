@@ -21,6 +21,14 @@ void main() {
         }
         expect(area.height, 0, reason: 'Text areas size from rows');
         expect(menu.height, greaterThanOrEqualTo(36));
+        if (menu.comic || menu.brutal) {
+          expect(menu.labelSize, menu.comic ? 12 : 14);
+          expect(menu.labelFont, menu.font);
+          expect(
+            (menu.labelLineHeight + menu.labelGap + menu.height).round(),
+            menu.comic ? 69 : 72,
+          );
+        }
         expect(input.height, greaterThanOrEqualTo(input.lineHeight));
         expect(
           theme.preferences(highContrast: true).fieldFace(ButtonSize.md),

@@ -5,7 +5,8 @@ import 'package:arcane_ui/arcane_ui.dart';
 class CardFace {
   final ButtonStyleId style;
   final ThemePalette colors;
-  const CardFace(this.style, this.colors);
+  final bool alignedPanel;
+  const CardFace(this.style, this.colors, {this.alignedPanel = false});
 
   static CardFace? resolve(ArcaneTheme theme, Card card) {
     final style = theme.controls?.buttonStyle;
@@ -19,7 +20,13 @@ class CardFace {
         card.borderRadius != null) {
       return null;
     }
-    return CardFace(style, colors);
+    // Full-width cards with an explicit alignment use the decorated panel
+    // surface in NeuComic, including cards fitted to an aspect ratio.
+    return CardFace(
+      style,
+      colors,
+      alignedPanel: card.fillWidth && card.child is Align,
+    );
   }
 
   bool get ascii => style == ButtonStyleId.ascii;
@@ -31,7 +38,8 @@ class CardFace {
   bool get brutal => style == ButtonStyleId.neubrutalism;
   bool get bold => comic || brutal;
   bool get dark => colors.isDark;
-  int get background => comic && !dark ? 0xfffcfbf8 : colors.card;
+  int get background =>
+      comic && !alignedPanel && !dark ? 0xfffcfbf8 : colors.card;
   int get edge => comic
       ? (dark ? 0xff111315 : 0xff171717)
       : brutal
@@ -48,10 +56,12 @@ class CardFace {
   };
   double get border => classic || ascii
       ? 0
-      : bold
+      : brutal || (comic && !alignedPanel)
       ? 3
       : 1;
-  double get radius => neon
+  double get radius => comic && alignedPanel
+      ? 3
+      : neon
       ? 4
       : style == ButtonStyleId.shadcn
       ? 8

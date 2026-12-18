@@ -209,26 +209,35 @@ Widget fieldLayout(a.FieldLayout layout, Renderer render, a.ArcaneTheme theme) {
             a.FieldOrientation.responsive =>
               bounds.maxWidth >= MediaQuery.textScalerOf(context).scale(448),
           };
+      final autoLabel = horizontal && styled && layout.labelWidth == null;
       // Retain the subtree across the breakpoint so selection and IME survive.
       return Flex(
         direction: horizontal ? Axis.horizontal : Axis.vertical,
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        spacing: labelGap,
         children: [
-          SizedBox(
-            width: horizontal
-                ? styled && layout.labelWidth == null
-                      ? (bounds.maxWidth * .5 + 12).clamp(
-                          0,
-                          bounds.maxWidth * .55,
-                        )
-                      : (layout.labelWidth ?? bounds.maxWidth * .32).clamp(
-                          0,
-                          bounds.maxWidth * .48,
-                        )
-                : null,
+          ConstrainedBox(
+            constraints: autoLabel
+                ? BoxConstraints(maxWidth: bounds.maxWidth * .55)
+                : BoxConstraints.tightFor(
+                    width: horizontal
+                        ? (layout.labelWidth ?? bounds.maxWidth * .32).clamp(
+                            0,
+                            bounds.maxWidth * .48,
+                          )
+                        : null,
+                  ),
             child: render(layout.label!),
+          ),
+          SizedBox(
+            width: horizontal ? labelGap : 0,
+            height: horizontal ? 0 : labelGap,
+          ),
+          // Match flex:auto on the label and flex:1 on the field content.
+          Flexible(
+            flex: autoLabel ? 1 : 0,
+            fit: autoLabel ? FlexFit.tight : FlexFit.loose,
+            child: const SizedBox.shrink(),
           ),
           Flexible(
             flex: horizontal ? 1 : 0,
@@ -274,7 +283,7 @@ Widget fieldLabel(
                               .values[face.formLabelWeight ~/ 100 - 1],
                           fontSize: face.formLabelSize,
                           height: face.formLabelHeight,
-                          letterSpacing: 0,
+                          letterSpacing: face.comic ? .66 : 0,
                         ),
                 ),
               )

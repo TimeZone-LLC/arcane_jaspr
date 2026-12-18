@@ -73,6 +73,14 @@ h.Component _fieldShell(a.FieldFace? f, h.Component field) {
 final _fieldCss =
     '''
 .arcane-ui [data-field]{max-width:100%;min-width:0}
+/* Share remaining width evenly after reserving the intrinsic label width. */
+.arcane-ui [data-orientation=horizontal]>.field-layout[data-auto-label]{display:flex}
+@container (min-width:28rem){
+  .arcane-ui [data-orientation=responsive]>.field-layout[data-auto-label]{display:flex}
+}
+.arcane-ui .field-layout[data-auto-label]>:first-child:not(:only-child){flex:auto;overflow-wrap:anywhere}
+.arcane-ui .field-layout[data-auto-label]>:last-child{flex:1 1 0%;min-width:0}
+.arcane-ui .field-layout[data-auto-label=neucomic]>:first-child:not(:only-child) label{letter-spacing:.055em}
 .arcane-ui [data-field] :is(input,textarea,select):focus{
   outline:none;--field-state-edge:var(--field-active)
 }
@@ -118,6 +126,12 @@ final _fieldCss =
   content:"";position:absolute;right:1rem;top:50%;width:.42rem;height:.42rem;
   border:solid var(--field-mark);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none
 }
+.arcane-ui [data-field=neucomic]:has(>.au-picker)>label{text-transform:uppercase;letter-spacing:.055em}
+.arcane-ui :is([data-field=neucomic],[data-field=neubrutalism]) .au-picker::after{
+  content:"${a.ArcaneIcon.chevronDown().character}" / "";font:1rem/1 ArcaneLucide;
+  width:1rem;height:1rem;border:0;color:var(--ink);transform:translateY(-50%)
+}
+.arcane-ui [data-field=neubrutalism] .au-picker::after{right:17px}
 .arcane-ui [data-field=ascii] .au-picker::before,.arcane-ui [data-field=ascii] .au-picker::after{
   position:absolute;top:50%;transform:translateY(-50%);font-size:1.35rem;pointer-events:none;
   color:var(--field-mark);width:auto;height:auto;border:0
@@ -244,7 +258,7 @@ h.Component _pickerTrigger(
                 'color-scheme': f.palette.isDark ? 'dark' : 'light',
                 'border': 'revert',
                 'border-radius': 'revert',
-                'background': 'ButtonFace',
+                'background': 'revert',
                 'font-family': 'Arial',
                 'line-height': 'normal',
                 'color': 'ButtonText',

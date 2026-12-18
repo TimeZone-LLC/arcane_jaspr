@@ -9,8 +9,7 @@ Widget styledToggle(
   FocusNode? node,
   VoidCallback? press,
 ) {
-  final classic = face.classic && !face.grouped;
-  final raised = classic || face.plain;
+  final classic = face.classic;
   final light = Color(face.dark ? 0xff8e8e8e : 0xffffffff);
   final shade = Color(face.dark ? 0xff1c1c1c : 0xff808080);
   final label = face.label;
@@ -54,7 +53,9 @@ Widget styledToggle(
         );
       },
       backgroundBuilder: (context, states, child) {
-        final down = face.active || states.contains(WidgetState.pressed);
+        final down =
+            (face.active && !face.plain) ||
+            states.contains(WidgetState.pressed);
         final edge = BorderSide(
           color: Color(face.borderInk),
           width: face.borderSize,
@@ -64,9 +65,13 @@ Widget styledToggle(
         return DecoratedBox(
           decoration: BoxDecoration(
             color: Color(face.fill),
-            borderRadius: raised ? null : BorderRadius.circular(face.corner),
-            border: raised
+            borderRadius: classic ? null : BorderRadius.circular(face.corner),
+            border: classic
                 ? Border(top: high, left: high, bottom: low, right: low)
+                : face.plain
+                ? face.dark
+                      ? null
+                      : Border.all(color: const Color(0xff767676))
                 : face.borderSize == 0
                 ? null
                 : Border.fromBorderSide(edge),

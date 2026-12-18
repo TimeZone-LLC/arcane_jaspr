@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -202,7 +202,7 @@ class _GlyphCache {
   final _codes = <int>[];
   int _nextBraille = 0x2801;
 
-  // The nebula eventually uses almost every eight-dot pattern. Only batch
+  // Nebula and terrain keep revealing new eight-dot patterns. Only batch
   // more glyphs when a new tile already requires uploading the atlas. Leave
   // the first paint alone and cap the batch to limit text layout per frame.
   void _warmBraille(int previous) {
@@ -327,8 +327,10 @@ class _GlyphCache {
     );
     if (count == 0) return;
     if (moving &&
-        (Platform.isAndroid || Platform.isIOS) &&
-        config.effect == a.AsciiEffect.nebula &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS) &&
+        (config.effect == a.AsciiEffect.nebula ||
+            config.effect == a.AsciiEffect.terrain) &&
         config.glyphs == a.AsciiGlyphs.original &&
         previous > 0 &&
         previous != _tiles.length) {

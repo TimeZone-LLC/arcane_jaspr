@@ -690,10 +690,24 @@ Widget _radioGroupExample(String plan, ValueChanged<String> change) =>
       onChanged: change,
     );
 
-Widget _resizableExample() => ArcaneResizable.sidebarLayout(
-  height: 78,
-  sidebar: const Card(padding: EdgeInsets.all(8), child: Text('Sidebar')),
-  content: const Card(child: Text('Main content')),
+Widget _resizableExample() => LayoutBuilder(
+  builder: (context, bounds) {
+    final narrow = bounds.maxWidth < 560;
+    final padding = narrow ? const EdgeInsets.all(8) : null;
+    return ArcaneResizable.sidebarLayout(
+      height: switch (context.theme.controls?.buttonStyle) {
+        ButtonStyleId.ascii => 77,
+        ButtonStyleId.neon => 68,
+        ButtonStyleId.neubrutalism => 103,
+        ButtonStyleId.neucomic => 98,
+        ButtonStyleId.win95 => 58,
+        _ => 76,
+      },
+      sidebarSize: narrow ? 36 : 25,
+      sidebar: Card(padding: padding, child: const Text('Sidebar')),
+      content: Card(padding: padding, child: const Text('Main content')),
+    );
+  },
 );
 
 Widget _scrollAreaExample() => ArcaneScrollArea.vertical(

@@ -35,6 +35,35 @@ final _lexiconGroups = [
 List<_Group> _groups(bool lexicon) => lexicon ? _lexiconGroups : _jasprGroups;
 
 extension _Navigation on _Layout {
+  // Win95 tree controls are square outlines, independent of fallback fonts.
+  Widget _treeExpander(bool open) => Container(
+    width: 10,
+    height: 10,
+    decoration: BoxDecoration(
+      color: Color(css.sidebar),
+      border: Border.all(color: Color(css.border)),
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          left: 1,
+          right: 1,
+          top: 3,
+          height: 1,
+          child: Container(color: Color(css.navInk)),
+        ),
+        if (!open)
+          Positioned(
+            left: 3,
+            top: 1,
+            bottom: 1,
+            width: 1,
+            child: Container(color: Color(css.navInk)),
+          ),
+      ],
+    ),
+  );
+
   Widget navItem(
     String label,
     VoidCallback tap, {
@@ -98,7 +127,7 @@ extension _Navigation on _Layout {
             weight: active || heading ? 700 : 400,
           )
         else if (classic && heading)
-          text(open ? '[-]' : '[+]', size: 11, color: css.navInk)
+          _treeExpander(open)
         else if (pages)
           icon(ArcaneIcon.fileText, ink: color)
         else if (menu && active)
@@ -128,6 +157,8 @@ extension _Navigation on _Layout {
                 : 1.5,
             weight: active
                 ? css.activeWeight
+                : pages && classic
+                ? 700
                 : heading && !classic
                 ? brutal
                       ? 900
@@ -228,11 +259,33 @@ extension _Navigation on _Layout {
             ],
           )
         : item;
-    return Padding(
+    final link = Padding(
       padding: margin,
       child: pages
           ? cell
           : click(label, cell, tap, id: id, radius: css.navRadius),
+    );
+    if (!classic || !nested || menu) return link;
+    final ink = Color(css.border);
+    return Stack(
+      children: [
+        link,
+        Positioned(
+          left: 7,
+          top: 0,
+          bottom: heading && last ? height / 2 : 0,
+          width: 1,
+          child: Container(color: ink),
+        ),
+        if (heading)
+          Positioned(
+            left: 7,
+            top: height / 2,
+            width: 9,
+            height: 1,
+            child: Container(color: ink),
+          ),
+      ],
     );
   }
 
@@ -349,6 +402,11 @@ extension _Navigation on _Layout {
               () => state.toggleGroup(group.name),
               heading: true,
               nested: group.parent != null,
+              last:
+                  group.parent != null &&
+                  group ==
+                      _groups(lexicon)
+                          .lastWhere((g) => g.parent == group.parent),
             ),
             if (!state.collapsed.contains(group.name))
               for (final p in group.pages)

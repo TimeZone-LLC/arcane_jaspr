@@ -63,6 +63,10 @@ flutter:
           weight: 600
         - asset: fonts/SpaceGrotesk-700.ttf
           weight: 700
+    - family: Syne
+      fonts:
+        - asset: fonts/Syne-800.ttf
+          weight: 800
     - family: Space Mono
       fonts:
         - asset: fonts/SpaceMono-400.ttf

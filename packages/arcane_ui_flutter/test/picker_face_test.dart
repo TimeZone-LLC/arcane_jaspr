@@ -58,7 +58,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: style.name);
-      expect(tester.getSize(find.byType(TextField)).width, closeTo(276, .1));
+      final label = find.text(
+        style == a.ButtonStyleId.neucomic ? 'EMAIL' : 'Email',
+      );
+      expect(
+        tester.getSize(find.byType(TextField)).width,
+        closeTo((600 - 12 - tester.getSize(label).width) / 2, .1),
+      );
       final help = tester.widget<Text>(find.text('For notices'));
       expect(
         help.style?.fontSize,

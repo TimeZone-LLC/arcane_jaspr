@@ -212,6 +212,33 @@ class ArcaneScrollArea extends Widget {
        );
   bool get vertical => direction != ScrollDirection.horizontal;
   bool get horizontal => direction != ScrollDirection.vertical;
+
+  /// Fixed-size panels use the stylesheet frame. Embedded viewports with
+  /// custom padding already have a surrounding surface.
+  ({int fill, int edge, double border, double radius, double depth})? frame(
+    ArcaneTheme theme,
+  ) {
+    final id = theme.controls?.buttonStyle;
+    final palette = theme.colors.roles;
+    final comic = id == ButtonStyleId.neucomic;
+    if ((!comic && id != ButtonStyleId.neubrutalism) ||
+        palette == null ||
+        padding != null ||
+        (width == null && height == null)) {
+      return null;
+    }
+    final dark = palette.isDark;
+    return (
+      fill: palette.card,
+      edge: comic
+          ? (dark ? 0xff111315 : 0xff171717)
+          : (dark ? 0xff080808 : 0xff000000),
+      border: comic ? 1.0 : 3.0,
+      radius: comic ? 3.0 : 0.0,
+      depth: comic ? 0.0 : (dark ? 3.0 : 5.0),
+    );
+  }
+
   double get thickness => switch (scrollbarStyle) {
     ScrollbarStyle.thin => 6,
     ScrollbarStyle.minimal => 3,

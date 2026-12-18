@@ -451,6 +451,14 @@ class ArcaneItem extends Widget {
         text.heading ||
         text.size != null ||
         text.weight != null ||
+        text.muted ||
+        text.decoration != null ||
+        text.transform != null ||
+        text.family != null ||
+        text.fontStyle != null ||
+        text.lineHeight != null ||
+        text.letterSpacing != null ||
+        text.overflow != null ||
         text.key != null) {
       return child;
     }

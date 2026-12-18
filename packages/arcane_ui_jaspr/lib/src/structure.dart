@@ -6,9 +6,17 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
   final ascii = style == a.ButtonStyleId.ascii;
   final classic = style == a.ButtonStyleId.win95;
   final color = _color(item.surface(theme));
+  final dark = theme.colors.roles?.isDark == true;
+  final edge = dark ? '#080808' : '#000';
+  final depth = dark ? '1px' : '2px';
+  final stripe = _color(theme.colors.background);
   return _motionElement(
     'div',
-    animation: item.animate && !classic && !theme.reducedMotion
+    animation:
+        item.animate &&
+            !classic &&
+            style != a.ButtonStyleId.neon &&
+            !theme.reducedMotion
         ? 'arcane-pulse'
         : null,
     attrs: {'aria-hidden': 'true', 'data-skeleton': item.shape.name},
@@ -32,13 +40,22 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
       } else if (classic) ...{
         'background':
             'repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px',
-        'box-shadow': 'inset 1px 1px #808080,inset -1px -1px #fff',
+        'box-shadow': dark
+            ? 'inset -1px -1px #8e8e8e,inset 1px 1px #1c1c1c'
+            : 'inset -1px -1px #fff,inset 1px 1px #808080',
       } else ...{
         'background': color,
+        if (style == a.ButtonStyleId.minimalism) ...{
+          'background-image':
+              'repeating-linear-gradient(90deg,transparent 0 6px,$stripe 6px 8px)',
+          'animation-duration': '1.8s',
+        },
         if (style == a.ButtonStyleId.neubrutalism) ...{
           'box-sizing': 'border-box',
-          'border':
-              '2px solid ${theme.colors.roles?.isDark == true ? "#080808" : "#000"}',
+          'border': '2px solid $edge',
+          'box-shadow': '$depth $depth $edge',
+          'opacity': item.animate && !theme.reducedMotion ? '.85' : '.55',
+          'animation-duration': '1.4s',
         },
       },
     },
@@ -73,14 +90,9 @@ h.Component _separator(
   final highlight = dark ? '#8e8e8e' : '#fff';
   final comic = id == a.ButtonStyleId.neucomic;
   final bold = comic || id == a.ButtonStyleId.neubrutalism;
-  final asciiRule = terminal && style != null && item.color == null;
-  final ink = asciiRule
-      ? (dark ? '#358492' : '#6da8b1')
-      : _color(
-          style != null && item.color == null
-              ? palette?.border ?? item.stroke(theme.colors)
-              : item.stroke(theme.colors),
-        );
+  final ink = _color(item.ruleColor(theme));
+  final glyphRule =
+      terminal && !item.dashed && !vertical && item.thickness == 1;
   final size = _px(item.thickness);
   final gap = _px(item.margin ?? 0);
   final caption = item.caption;
@@ -93,7 +105,22 @@ h.Component _separator(
       !stacked && !vertical && (icon != null || (caption?.isNotEmpty ?? false));
   h.Component side() => _el(
     'span',
-    css: {'display': 'block', 'flex': '1', 'height': size, 'background': line},
+    attrs: {'aria-hidden': 'true'},
+    css: {
+      'display': 'block',
+      'flex': '1',
+      if (glyphRule) ...{
+        'font': '16px/1.6 ArcaneMono,monospace',
+        'color': ink,
+        'overflow': 'hidden',
+        'white-space': 'nowrap',
+        'user-select': 'none',
+      } else ...{
+        'height': size,
+        'background': line,
+      },
+    },
+    children: glyphRule ? [h.Component.text('─' * 400)] : null,
   );
   // The terminal stylesheet distributes the two rules and two empty
   // stretches equally, leaving the caption at its intrinsic width.
@@ -168,8 +195,7 @@ h.Component _separator(
             css: {
               'max-width': '60%',
               if (style != null) ..._textStyle(style),
-              if (asciiRule) 'color': ink,
-              if (comic && style != null) 'font-family': _family(theme.font),
+              if (terminal) 'color': ink,
               if (bold && style != null) 'text-transform': 'uppercase',
             },
             children: [h.Component.text(caption)],

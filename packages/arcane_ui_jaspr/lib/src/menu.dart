@@ -522,11 +522,11 @@ Map<String, String> _menuTriggerStyle(MenuFace f) => {
   'line-height': '${f.line / f.size}',
   'letter-spacing': _px(f.tracking),
   'text-transform': f.bold && !f.nav ? 'uppercase' : 'none',
-  'background': 'transparent',
+  'background': f.neon && !f.nav ? 'revert' : 'transparent',
   if (f.neon && !f.nav) ...{
     'appearance': 'auto',
     'color-scheme': f.theme.colors.roles?.isDark == true ? 'dark' : 'light',
-    'background-color': 'ButtonFace',
+    'background-color': 'revert',
   },
   'color': f.nav
       ? 'var(--muted)'

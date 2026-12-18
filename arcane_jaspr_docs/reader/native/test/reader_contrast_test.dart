@@ -43,6 +43,7 @@ Future<void> loadFonts() async {
     ('ArcaneCells', 'fonts/ArcaneCells-400.ttf'),
     ('Hack', 'fonts/Hack-Regular.ttf'),
     ('Bangers', 'fonts/Bangers-400.ttf'),
+    ('Syne', 'fonts/Syne-800.ttf'),
     ('Space Grotesk', 'fonts/SpaceGrotesk-700.ttf'),
     ('Pixelated MS Sans Serif', 'fonts/PixelatedMSSansSerif-400.ttf'),
     (

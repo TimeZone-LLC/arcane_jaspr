@@ -704,6 +704,21 @@ class Text extends Widget {
         !heading &&
         size == null &&
         style == null;
+    // The component sheets style heading2 as an h3. The display
+    // typeface belongs to page titles and article headings.
+    final subsection =
+        sheet != null &&
+        role == TextRole.subsection &&
+        heading &&
+        size == FontSize.xl2 &&
+        family == null;
+    final tracking = !subsection
+        ? null
+        : switch (sheet) {
+            ButtonStyleId.minimalism => -.045,
+            ButtonStyleId.neubrutalism || ButtonStyleId.neucomic => -.02,
+            _ => null,
+          };
     final pixels =
         style?.fontSize ??
         (size == null && heading
@@ -729,10 +744,14 @@ class Text extends Widget {
         FontFamily.mono => theme.fonts?.mono ?? 'monospace',
         FontFamily.sans => theme.fonts?.sans ?? 'sans-serif',
         FontFamily.heading => theme.fonts?.headingOrSans ?? theme.font,
+        null when subsection && sheet != ButtonStyleId.neubrutalism =>
+          theme.font,
         null when heading => theme.fonts?.headingOrSans ?? theme.font,
         _ => theme.font,
       },
-      letterSpacing: letterSpacing == null ? null : pixels * letterSpacing!.em,
+      letterSpacing: (letterSpacing?.em ?? tracking) == null
+          ? null
+          : pixels * (letterSpacing?.em ?? tracking!),
       decoration: decoration,
       fontStyle: fontStyle,
     );

@@ -1,48 +1,99 @@
 import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui/resize_face.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 Widget nativeResizable(
   a.ResizableLayout layout,
   Widget Function(a.Widget) render,
+  a.ArcaneTheme theme,
 ) {
+  final face = ResizeFace.resolve(theme);
   final across = layout.horizontal;
   final count = layout.sizes.length;
-  return SizedBox(
+  return Container(
     height: layout.config.height,
+    decoration: face != null && face.bold
+        ? BoxDecoration(
+            color: Color(face.colors.card),
+            border: Border.all(width: face.frame, color: Color(face.edge)),
+            boxShadow: face.brutal
+                ? [
+                    BoxShadow(
+                      color: Color(face.edge),
+                      offset: const Offset(3, 3),
+                    ),
+                  ]
+                : null,
+          )
+        : null,
     child: LayoutBuilder(
       builder: (context, bounds) {
         final length = across ? bounds.maxWidth : bounds.maxHeight;
         final available = length.isFinite
             ? length
             : MediaQuery.sizeOf(context).width;
-        final handle = math.min(layout.extent, available / count);
+        final handle = math.min(
+          face?.width(layout.config) ?? layout.extent,
+          available / count,
+        );
+        final target = math.min(layout.extent, available);
         final content = available - handle * (count - 1);
-        return Flex(
-          direction: across ? Axis.horizontal : Axis.vertical,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        final dividers = <Widget>[];
+        double offset = 0;
+        for (var i = 0; i < count - 1; i++) {
+          offset += content * layout.sizes[i] / 100;
+          final alignment = ResizeFace.alignment(layout, i);
+          final start = offset - (target - handle) * (1 + alignment) / 2;
+          dividers.add(
+            PositionedDirectional(
+              start: across ? start : 0,
+              end: across ? null : 0,
+              top: across ? 0 : start,
+              bottom: across ? 0 : null,
+              width: across ? target : null,
+              height: across ? null : target,
+              child: _Divider(layout, i, target, content, face, handle),
+            ),
+          );
+          offset += handle;
+        }
+        return Stack(
           children: [
-            for (final (i, panel) in layout.config.panels.indexed) ...[
-              SizedBox(
-                width: across ? content * layout.sizes[i] / 100 : null,
-                height: across ? null : content * layout.sizes[i] / 100,
-                child: Offstage(
-                  offstage: layout.sizes[i] == 0,
-                  child: ExcludeFocus(
-                    excluding: layout.sizes[i] == 0,
-                    child: Semantics(
-                      container: true,
-                      explicitChildNodes: true,
-                      label: layout.label(i),
-                      child: SingleChildScrollView(child: render(panel.child)),
+            Flex(
+              direction: across ? Axis.horizontal : Axis.vertical,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, panel) in layout.config.panels.indexed) ...[
+                  SizedBox(
+                    width: across ? content * layout.sizes[i] / 100 : null,
+                    height: across ? null : content * layout.sizes[i] / 100,
+                    child: Offstage(
+                      offstage: layout.sizes[i] == 0,
+                      child: ExcludeFocus(
+                        excluding: layout.sizes[i] == 0,
+                        child: Semantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          label: layout.label(i),
+                          child: SingleChildScrollView(
+                            child: render(panel.child),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              if (i + 1 < count) _Divider(layout, i, handle, content),
-            ],
+                  if (i + 1 < count)
+                    SizedBox(
+                      width: across ? handle : null,
+                      height: across ? null : handle,
+                    ),
+                ],
+              ],
+            ),
+            ...dividers,
           ],
         );
       },
@@ -54,7 +105,16 @@ class _Divider extends StatefulWidget {
   final a.ResizableLayout layout;
   final int index;
   final double extent, space;
-  const _Divider(this.layout, this.index, this.extent, this.space);
+  final ResizeFace? face;
+  final double handle;
+  const _Divider(
+    this.layout,
+    this.index,
+    this.extent,
+    this.space,
+    this.face,
+    this.handle,
+  );
   @override
   State<_Divider> createState() => _DividerState();
 }
@@ -65,6 +125,8 @@ class _DividerState extends State<_Divider> {
   Widget build(BuildContext context) {
     final layout = widget.layout;
     final i = widget.index;
+    final face = widget.face;
+    final alignment = ResizeFace.alignment(layout, i);
     final across = layout.horizontal;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final (low, high) = layout.limits(i);
@@ -127,18 +189,92 @@ class _DividerState extends State<_Divider> {
                     ? Border.all(color: colors.primary, width: 2)
                     : null,
               ),
-              alignment: Alignment.center,
-              child: Container(
-                width: across ? layout.config.handleSize : 36,
-                height: across ? 36 : layout.config.handleSize,
-                color: layout.config.showGrip
-                    ? colors.onSurface
-                    : colors.outline,
-              ),
+              alignment: across
+                  ? AlignmentDirectional(alignment, 0)
+                  : Alignment(0, alignment),
+              child: face != null
+                  ? _grip(face, across, layout.config.showGrip, widget.handle)
+                  : Container(
+                      width: across ? layout.config.handleSize : 36,
+                      height: across ? 36 : layout.config.handleSize,
+                      color: layout.config.showGrip
+                          ? colors.onSurface
+                          : colors.outline,
+                    ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+Widget _grip(ResizeFace face, bool across, bool show, double width) {
+  final side = BorderSide(color: Color(face.outline));
+  final direction = across ? Axis.vertical : Axis.horizontal;
+  Widget dots() => Flex(
+    direction: direction,
+    mainAxisSize: MainAxisSize.min,
+    spacing: face.spacing,
+    children: [
+      for (var i = 0; i < 3; i++)
+        Container(
+          width: 2,
+          height: 2,
+          decoration: BoxDecoration(
+            color: Color(face.dot),
+            shape: face.simple || face.neon
+                ? BoxShape.circle
+                : BoxShape.rectangle,
+          ),
+        ),
+    ],
+  );
+  return Container(
+    width: across ? width : double.infinity,
+    height: across ? double.infinity : width,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Color(face.track(show)),
+      border: face.classic || face.neon
+          ? (across ? BorderDirectional(start: side) : Border(top: side))
+          : null,
+    ),
+    child: !show
+        ? null
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              width: across ? face.breadth : face.length,
+              height: across ? face.length : face.breadth,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Color(face.fill),
+                border: face.stroke == 0
+                    ? null
+                    : Border.all(
+                        color: Color(face.outline),
+                        width: face.stroke,
+                      ),
+                borderRadius: BorderRadius.circular(face.corner),
+                boxShadow: face.brutal
+                    ? [
+                        BoxShadow(
+                          color: Color(face.edge),
+                          offset: const Offset(2, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: face.ascii
+                  ? Flex(
+                      direction: across ? Axis.horizontal : Axis.vertical,
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 2,
+                      children: [dots(), dots()],
+                    )
+                  : dots(),
+            ),
+          ),
+  );
 }

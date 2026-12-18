@@ -1,10 +1,21 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
-h.Component _resizable(a.ResizableLayout layout, _Host host) {
+h.Component _resizable(
+  a.ResizableLayout layout,
+  _Host host,
+  a.ArcaneTheme theme,
+) {
+  final face = ResizeFace.resolve(theme);
   final across = layout.horizontal;
   return _el(
     'div',
     css: {
+      if (face != null && face.bold) ...{
+        'box-sizing': 'border-box',
+        'border': '${_px(face.frame)} solid ${_color(face.edge)}',
+        'background': _color(face.colors.card),
+        if (face.brutal) 'box-shadow': '3px 3px ${_color(face.edge)}',
+      },
       'display': 'flex',
       'flex-direction': across ? 'row' : 'column',
       'height': _px(layout.config.height),
@@ -29,7 +40,7 @@ h.Component _resizable(a.ResizableLayout layout, _Host host) {
           },
           children: [host.render(panel.child)],
         ),
-        if (i + 1 < layout.sizes.length) _SplitHandle(layout, i),
+        if (i + 1 < layout.sizes.length) _SplitHandle(layout, i, face),
       ],
     ],
   );
@@ -38,7 +49,8 @@ h.Component _resizable(a.ResizableLayout layout, _Host host) {
 class _SplitHandle extends h.StatefulComponent {
   final a.ResizableLayout layout;
   final int index;
-  const _SplitHandle(this.layout, this.index);
+  final ResizeFace? face;
+  const _SplitHandle(this.layout, this.index, this.face);
   @override
   h.State<_SplitHandle> createState() => _SplitHandleState();
 }
@@ -56,6 +68,15 @@ class _SplitHandleState extends h.State<_SplitHandle> {
     final layout = component.layout;
     final i = component.index;
     final (low, high) = layout.limits(i);
+    final face = component.face;
+    final width = face?.width(layout.config) ?? layout.extent;
+    final alignment = ResizeFace.alignment(layout, i);
+    final overlap = (layout.extent - width) / 2;
+    final columns = !across
+        ? 3
+        : face?.ascii == true
+        ? 2
+        : 1;
     final thickness = _px(layout.config.handleSize);
     return _el(
       'div',
@@ -70,11 +91,20 @@ class _SplitHandleState extends h.State<_SplitHandle> {
         'aria-valuetext': '${layout.sizes[i].round()}%',
       },
       css: {
-        'flex': '0 0 min(${_px(layout.extent)}, ${100 / layout.sizes.length}%)',
+        'position': 'relative',
+        'z-index': '1',
+        'flex': '0 0 ${_px(layout.extent)}',
+        if (overlap > 0)
+          (across ? 'margin-inline' : 'margin-block'):
+              '${_px(-overlap * (1 + alignment))} ${_px(-overlap * (1 - alignment))}',
         'cursor': across ? 'col-resize' : 'row-resize',
         'touch-action': 'none',
         'display': 'grid',
         'place-items': 'center',
+        if (alignment != 0)
+          (across ? 'justify-items' : 'align-items'): alignment < 0
+              ? 'start'
+              : 'end',
         'user-select': 'none',
         'min-height': '0',
         'min-width': '0',
@@ -106,7 +136,13 @@ class _SplitHandleState extends h.State<_SplitHandle> {
           final length = (across ? parent.clientWidth : parent.clientHeight)
               .toDouble();
           final next = coordinate(e);
-          layout.drag(i, next - last, length, rtl: rtl(node));
+          final space = length - width * (layout.sizes.length - 1);
+          if (space > 0) {
+            layout.resize(
+              i,
+              (next - last) * 100 / space * (across && rtl(node) ? -1 : 1),
+            );
+          }
           last = next;
         },
         for (final event in [
@@ -122,19 +158,69 @@ class _SplitHandleState extends h.State<_SplitHandle> {
         if (layout.collapsible(i)) 'dblclick': (_) => layout.toggle(i),
       },
       children: [
-        _el(
-          'span',
-          css: {
-            'width': across ? thickness : '36px',
-            'height': across ? '36px' : thickness,
-            'max-width': '100%',
-            'max-height': '100%',
-            'background': layout.config.showGrip
-                ? 'var(--ink)'
-                : 'var(--muted)',
-            'pointer-events': 'none',
-          },
-        ),
+        if (face != null)
+          _el(
+            'span',
+            css: {
+              'pointer-events': 'none',
+              'box-sizing': 'border-box',
+              'display': 'grid',
+              'place-items': 'center',
+              'width': across ? _px(width) : '100%',
+              'height': across ? '100%' : _px(width),
+              'background': _color(face.track(layout.config.showGrip)),
+              if (face.classic || face.neon)
+                (across ? 'border-inline-start' : 'border-block-start'):
+                    '1px solid ${_color(face.outline)}',
+            },
+            children: [
+              if (layout.config.showGrip)
+                _el(
+                  'span',
+                  css: {
+                    'box-sizing': 'border-box',
+                    'display': 'grid',
+                    'grid-template-columns': 'repeat($columns,2px)',
+                    'place-content': 'center',
+                    'gap': _px(face.spacing),
+                    'width': _px(across ? face.breadth : face.length),
+                    'height': _px(across ? face.length : face.breadth),
+                    'background': _color(face.fill),
+                    'border':
+                        '${_px(face.stroke)} solid ${_color(face.outline)}',
+                    'border-radius': _px(face.corner),
+                    if (face.brutal)
+                      'box-shadow': '2px 2px ${_color(face.edge)}',
+                  },
+                  children: [
+                    for (var i = 0; i < (face.ascii ? 6 : 3); i++)
+                      _el(
+                        'span',
+                        css: {
+                          'width': '2px',
+                          'height': '2px',
+                          'background': _color(face.dot),
+                          if (face.simple || face.neon) 'border-radius': '50%',
+                        },
+                      ),
+                  ],
+                ),
+            ],
+          )
+        else
+          _el(
+            'span',
+            css: {
+              'width': across ? thickness : '36px',
+              'height': across ? '36px' : thickness,
+              'max-width': '100%',
+              'max-height': '100%',
+              'background': layout.config.showGrip
+                  ? 'var(--ink)'
+                  : 'var(--muted)',
+              'pointer-events': 'none',
+            },
+          ),
       ],
     );
   }

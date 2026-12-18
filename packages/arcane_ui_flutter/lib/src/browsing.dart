@@ -256,7 +256,8 @@ ButtonStyle _tabButton(TabFace face, bool selected) {
 class NativeScrollArea extends StatefulWidget {
   final a.ArcaneScrollArea area;
   final Widget child;
-  const NativeScrollArea(this.area, this.child, {super.key});
+  final a.ArcaneTheme theme;
+  const NativeScrollArea(this.area, this.child, this.theme, {super.key});
   @override
   State<NativeScrollArea> createState() => _Area();
 }
@@ -277,7 +278,9 @@ class _Area extends State<NativeScrollArea> {
   @override
   Widget build(BuildContext context) {
     final area = widget.area;
-    final padding = area.padding;
+    final frame = area.frame(widget.theme);
+    final padding =
+        area.padding ?? (frame == null ? null : const a.EdgeInsets.all(16));
     Widget child = widget.child;
     if (padding != null) {
       child = Padding(
@@ -341,6 +344,21 @@ class _Area extends State<NativeScrollArea> {
       child = MouseRegion(
         onEnter: (_) => setState(() => hover = true),
         onExit: (_) => setState(() => hover = false),
+        child: child,
+      );
+    }
+    if (frame != null) {
+      final edge = Color(frame.edge);
+      child = Container(
+        decoration: BoxDecoration(
+          color: Color(frame.fill),
+          border: Border.all(color: edge, width: frame.border),
+          borderRadius: BorderRadius.circular(frame.radius),
+          boxShadow: [
+            if (frame.depth > 0)
+              BoxShadow(color: edge, offset: Offset(frame.depth, frame.depth)),
+          ],
+        ),
         child: child,
       );
     }

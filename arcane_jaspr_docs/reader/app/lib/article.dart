@@ -214,6 +214,9 @@ class _ArticleState extends State<Article> {
           : null,
       style: TextStyle(
         fontFamily: font,
+        fontFamilyFallback: ascii && level == 1
+            ? [style.bodyFont, 'Hack', 'monospace']
+            : null,
         fontWeight: _weight(weight),
         fontSize: size,
         letterSpacing: spacing,

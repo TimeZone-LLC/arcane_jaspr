@@ -55,8 +55,21 @@ async function main() {
     assert.equal(page.url(),base+'#/jaspr')
     for (const name of families) {
       await choose(name)
-      const landing = article.getByText('Arcane Jaspr documentation.',{exact:true})
+      // ArcaneCells contains capitals and digits only. Lowercase letters
+      // would silently render with a system face in the same heading.
+      const title = 'Arcane Jaspr documentation.'
+      const landing = article.getByText(name === 'Ascii' ? title.toUpperCase() : title,{exact:true})
       await landing.waitFor()
+      if (name === 'Ascii' || name === 'NeuBrutalism') {
+        const family = name === 'Ascii' ? 'ArcaneCells' : 'Syne'
+        const actual = await landing.evaluate(async el => {
+          await document.fonts.ready
+          const style = getComputedStyle(el)
+          const faces = await document.fonts.load(style.fontWeight+' '+style.fontSize+' '+style.fontFamily,el.textContent)
+          return faces.map(face => face.family.replaceAll('"',''))
+        })
+        assert.equal(actual[0],family,name+' landing font')
+      }
       if (name === 'Ascii') {
         const scene = article.locator('pre[data-scene^=nebula]').first()
         await scene.waitFor()

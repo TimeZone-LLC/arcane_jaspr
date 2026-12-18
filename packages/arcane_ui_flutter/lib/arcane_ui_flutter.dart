@@ -961,7 +961,7 @@ h.Widget _primitive(
     return h.ExcludeFocusTraversal(excluding: !w.tabStop, child: control);
   }
   if (w is a.ArcaneTabBar) return NativeTabBar(w, render, t);
-  if (w is a.ArcaneScrollArea) return NativeScrollArea(w, render(w.child));
+  if (w is a.ArcaneScrollArea) return NativeScrollArea(w, render(w.child), t);
   if (w is a.SingleChildScrollView) {
     return h.SingleChildScrollView(
       scrollDirection: _axis(w.scrollDirection),
@@ -1018,7 +1018,7 @@ h.Widget _primitive(
       },
     );
   }
-  if (w is a.ResizableLayout) return nativeResizable(w, render);
+  if (w is a.ResizableLayout) return nativeResizable(w, render, t);
   if (w is a.DataTableView) {
     return nativeDataTable(w, render, t, disabled: groupDisabled);
   }

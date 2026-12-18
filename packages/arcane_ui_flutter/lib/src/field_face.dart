@@ -86,14 +86,14 @@ class StyledField extends StatelessWidget {
             child: GestureDetector(
               onTap: enabled ? focusLabel : null,
               child: Text(
-                label!,
+                face.comic && face.select ? label!.toUpperCase() : label!,
                 style: TextStyle(
                   fontFamily: face.labelFont,
                   color: Color(face.ink),
                   fontSize: face.labelSize,
                   fontWeight: FontWeight.values[face.labelWeight ~/ 100 - 1],
                   height: face.labelLineHeight / face.labelSize,
-                  letterSpacing: 0,
+                  letterSpacing: face.comic && face.select ? .66 : 0,
                 ),
               ),
             ),
@@ -247,6 +247,7 @@ Widget pickerTrigger(
   final enabled = open != null;
   final shrink = face.inline || f.ascii && face.date;
   final winMenu = f.classic && !face.date;
+  final inlineInk = f.palette.isDark ? 0xffffffff : 0xff000000;
   Widget mark = Text(
     face.glyph,
     style: TextStyle(
@@ -256,7 +257,7 @@ Widget pickerTrigger(
       height: 1,
       color: Color(
         face.inline
-            ? 0xff000000
+            ? inlineInk
             : f.classic || f.comic || f.ascii && face.date
             ? f.ink
             : f.palette.mutedForeground,
@@ -311,7 +312,7 @@ Widget pickerTrigger(
               style: TextStyle(
                 fontFamily: face.inline ? 'Arial' : f.font,
                 fontSize: face.size,
-                color: Color(face.inline ? 0xff000000 : f.ink),
+                color: Color(face.inline ? inlineInk : f.ink),
                 fontWeight: FontWeight.values[face.weight ~/ 100 - 1],
                 letterSpacing: 0,
               ),
@@ -327,8 +328,11 @@ Widget pickerTrigger(
   if (face.inline) {
     body = DecoratedBox(
       decoration: BoxDecoration(
-        color: Color(face.fill),
-        border: Border.all(color: Colors.grey),
+        color: Color(f.palette.isDark ? 0xff6b6b6b : face.fill),
+        border: f.palette.isDark
+            ? null
+            : Border.all(color: const Color(0xff767676)),
+        borderRadius: BorderRadius.circular(3),
       ),
       child: body,
     );

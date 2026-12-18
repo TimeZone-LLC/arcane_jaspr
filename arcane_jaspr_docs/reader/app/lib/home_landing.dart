@@ -33,7 +33,9 @@ class _Landing {
   bool get print => comic || style.id == 'neubrutalism';
   bool get modern => style.id == 'neon' || style.id == 'shadcn';
   bool get compact => width <= 700;
-  bool get split => width > 1100;
+  bool get split => width >= (print ? 742 : 790);
+  double get line => style.bodyLineHeight / style.bodySize;
+  double get resourcePadding => compact ? 19.2 : 25.6;
   int get ink => colors.foreground;
   int get muted => print || windows ? ink : colors.mutedForeground;
   double get inset => width < 360 ? 10 : 16;
@@ -47,13 +49,10 @@ class _Landing {
     child: Container(
       width: double.infinity,
       constraints: const BoxConstraints(maxWidth: 1280),
-      padding: EdgeInsets.all(
-        compact
-            ? inset
-            : print
-            ? 22
-            : 32,
-      ),
+      // The reader already supplies the original page gutters.
+      padding: print
+          ? const EdgeInsets.only(right: 9, bottom: 9)
+          : EdgeInsets.zero,
       child: Collection(
         gap: gap,
         children: [hero(), resources(), recommended()],
@@ -78,15 +77,28 @@ class _Landing {
       selectable: !link,
       transform: uppercase ? TextTransform.uppercase : null,
       style: TextStyle(
-        fontFamily: heading
+        fontFamily: role == TextRole.title && style.id == 'neubrutalism'
+            ? 'Syne'
+            : role == TextRole.section
+            ? style.h2Font
+            : heading
             ? style.headingFont
             : role == TextRole.code
             ? style.codeFont
             : style.bodyFont,
+        // ArcaneCells has capitals and digits only. The original sheet
+        // draws punctuation using the same monospace face as body text.
+        fontFamilyFallback: ascii && role == TextRole.title
+            ? [style.bodyFont, 'Hack', 'monospace']
+            : null,
         fontWeight: weight,
         fontSize: size,
         color: Color(color ?? ink),
-        letterSpacing: heading && print ? -.03 * size : 0,
+        letterSpacing: role == TextRole.section
+            ? style.h2Spacing
+            : role == TextRole.title
+            ? style.titleSpacing * size / style.titleSize
+            : 0,
         height: height,
       ),
     );
@@ -97,7 +109,7 @@ class _Landing {
   // The two original grids collapse at the same breakpoint. Use the actual
   // article width so a persistent navigation rail never squeezes a column.
   Widget pair(Widget first, Widget second, {bool reverse = false}) {
-    if (!split) return Collection(gap: gap, children: [first, second]);
+    if (!split) return Collection(gap: 24, children: [first, second]);
     return Row(
       spacing: 24,
       children: [
@@ -178,7 +190,7 @@ class _Landing {
   Widget kicker(String value) {
     final label = text(
       value,
-      uppercase: true,
+      uppercase: !windows,
       size: 12.8,
       height: 1,
       weight: FontWeight.w800,
@@ -186,10 +198,7 @@ class _Landing {
     if (!print) return label;
     return Align(
       alignment: Alignment.centerLeft,
-      child: frame(
-        Padding(padding: const EdgeInsets.all(6), child: label),
-        small: true,
-      ),
+      child: frame(label, small: true),
     );
   }
 
@@ -215,18 +224,16 @@ class _Landing {
     Widget child = text(
       action && ascii ? '[ $label ]' : label,
       size: action ? 15.2 : 16,
-      height: 1.25,
-      weight: FontWeight.w800,
+      height: action ? 1 : line,
+      weight: print && action ? FontWeight.w700 : FontWeight.w800,
       color: color,
       link: true,
     );
     if (action) {
       child = Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 16,
-          vertical: 12,
-        ),
+        constraints: BoxConstraints(minHeight: print ? (comic ? 42 : 38) : 44),
+        alignment: Alignment.center,
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
         decoration: BoxDecoration(
           color: ascii ? null : Color(fill),
           border: ascii || print || windows
@@ -250,31 +257,73 @@ class _Landing {
   }
 
   Widget hero() {
-    final padding = windows || compact ? inset : 48.0;
+    final padding = windows || compact ? 16.0 : 48.0;
+    final horizontal = compact && !windows ? 0.0 : padding;
     final available = split
-        ? (width - 184) * .55
-        : width - 2 * (padding + (compact ? inset : 32));
-    // The longest word must fit even at the narrowest reader width.
-    final size = (available / (ascii ? 9.2 : 8.5)).clamp(
-      20.0,
-      compact ? 44.0 : 64.0,
+        ? (width - 2 * horizontal - 24 - (print ? 15 : 0)) * .55
+        : width - 2 * horizontal - (print ? 15 : 0);
+    // The original display face is wider than the column at some sizes.
+    // Keep the word visible next to the terminal, including at 320px.
+    // The Ascii title spans 12ch at 0.6em per cell.
+    final preferred = ascii
+        ? (compact ? 25.6 : 38.88)
+        : print
+        ? (compact ? 40.0 : 72.0)
+        : 36.0;
+    // Allow the longest word to fit without leaving a letter or a full
+    // stop on its own line in the narrower reader column.
+    final titleEm = switch (style.id) {
+      'neubrutalism' => 13.0,
+      'neucomic' => 5.8,
+      'ascii' => 7.2,
+      'minimalism' => 7.0,
+      _ => 8.0,
+    };
+    final size = math.min(preferred, math.max(16.0, available / titleEm));
+    final title = text(
+      'Arcane Jaspr documentation.',
+      role: TextRole.title,
+      size: size,
+      weight: comic || ascii
+          ? FontWeight.w400
+          : print
+          ? FontWeight.w800
+          : style.id == 'minimalism'
+          ? FontWeight.w500
+          : FontWeight.w600,
+      height: print
+          ? .94
+          : ascii
+          ? 1.3
+          : 1.25,
+      uppercase: ascii,
+      color: style.heading,
     );
     final copy = Collection(
       gap: 19.2,
       children: [
         kicker('Arcane Lexicon'),
-        text(
-          'Arcane Jaspr documentation.',
-          role: TextRole.title,
-          size: size,
-          weight: print ? FontWeight.w800 : FontWeight.w900,
-          height: print ? 1 : .98,
+        Container(
+          constraints: BoxConstraints(
+            maxWidth: print
+                ? available.clamp(1.0, double.infinity)
+                : size * titleEm,
+          ),
+          margin: EdgeInsets.only(bottom: print ? 24 : 16),
+          child: title,
         ),
-        text(
-          'Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages.',
-          size: compact ? 16 : 18,
-          color: muted,
-          height: 1.65,
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: text(
+            'Start with the authoring model, open the component catalog, or follow the styling system from tokens to finished pages.',
+            size: windows
+                ? 24
+                : compact
+                ? 16
+                : 18,
+            color: style.body,
+            height: windows ? 1.5 : 1.65,
+          ),
         ),
         Wrap(
           spacing: 12,
@@ -294,8 +343,8 @@ class _Landing {
       Container(
         constraints: BoxConstraints(minHeight: split ? 448 : 0),
         padding: EdgeInsets.symmetric(
-          horizontal: compact && !windows && !print ? 0 : padding,
-          vertical: padding,
+          horizontal: windows ? 13 : horizontal,
+          vertical: windows ? 13 : padding,
         ),
         child: pair(copy, terminal()),
       ),
@@ -346,22 +395,28 @@ class _Landing {
     Widget entry(String label, String value) {
       final foreground = print ? 0xffffffff : ink;
       return Container(
-        padding: EdgeInsets.symmetric(vertical: 15, horizontal: print ? 10 : 0),
+        padding: const EdgeInsets.all(15.2),
         decoration: print
             ? BoxDecoration(
                 color: Color(colors.isDark ? 0xff080808 : 0xff1a1a1a),
                 border: Border.all(color: Color(colors.border)),
               )
+            : windows
+            ? BoxDecoration(
+                color: Color(colors.isDark ? 0xff242424 : 0xffffffff),
+                border: Border.all(color: Color(colors.border)),
+              )
             : null,
         child: Collection(
-          gap: 7,
+          gap: 7.2,
           children: [
             text(
               label,
               uppercase: true,
-              size: 11.5,
+              size: 11.52,
+              height: line,
               weight: FontWeight.w800,
-              color: print ? foreground : muted,
+              color: print ? foreground : ink,
             ),
             text(
               value,
@@ -370,7 +425,6 @@ class _Landing {
               size: 14.4,
               height: 1.35,
             ),
-            if (!print) rule(),
           ],
         ),
       );
@@ -380,19 +434,25 @@ class _Landing {
       Collection(
         gap: 0,
         children: [
-          if (!windows && !print) rule(),
+          if (modern || style.id == 'minimalism') rule(),
           caption,
           if (!windows) rule(),
           Padding(
-            padding: EdgeInsets.all(compact ? inset : 20),
+            padding: const EdgeInsets.all(20),
             child: Collection(
-              gap: print ? 15 : 0,
+              gap: windows
+                  ? 12
+                  : print
+                  ? 15.2
+                  : 16,
               children: [
                 entry('Author', 'Write Markdown once.'),
+                if (modern) rule(),
                 entry(
                   'Render',
                   'Lexicon owns nav, search, TOC, demos, and routing.',
                 ),
+                if (modern) rule(),
                 entry(
                   'Theme',
                   'Ascii, Minimalism, Shadcn, Neon, NeuComic, Neubrutalism, and Windows 95 share one component API.',
@@ -400,7 +460,7 @@ class _Landing {
               ],
             ),
           ),
-          if (!windows && !print) rule(),
+          if (modern || style.id == 'minimalism') rule(),
         ],
       ),
     );
@@ -415,22 +475,30 @@ class _Landing {
     ) {
       final content = frame(
         Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: print || windows ? inset : 0,
-            vertical: compact ? 16 : 20,
-          ),
+          padding: EdgeInsets.all(resourcePadding),
           child: Collection(
             gap: 16,
             children: [
               if (ascii) text('✦', color: colors.secondaryForeground),
-              text(
-                title,
-                role: TextRole.section,
-                size: 20,
-                weight: FontWeight.w800,
-                height: 1.1,
+              Padding(
+                padding: EdgeInsets.only(top: print ? 36 : 32, bottom: 16),
+                child: text(
+                  ascii ? '## $title' : title,
+                  role: TextRole.section,
+                  size: print && compact ? 32 : style.h2Size,
+                  weight: FontWeight.values[style.h2Weight ~/ 100 - 1],
+                  height: style.h2LineHeight / style.h2Size,
+                ),
               ),
-              text(description, color: muted, height: 1.55),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: text(
+                  description,
+                  size: style.bodySize,
+                  color: style.body,
+                  height: windows ? 1.5 : 1.55,
+                ),
+              ),
               Align(alignment: Alignment.centerLeft, child: link(label, path)),
             ],
           ),

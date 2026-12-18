@@ -590,6 +590,8 @@ Widget _triggerFace(
   VoidCallback? press,
 ) {
   final colors = f.theme.colors;
+  final inline = f.neon && !f.nav;
+  final dark = colors.roles?.isDark == true;
   return TextButton(
     focusNode: node,
     onPressed: press,
@@ -602,7 +604,7 @@ Widget _triggerFace(
           padding: EdgeInsets.symmetric(horizontal: f.padding + f.edge),
           foregroundColor: Color(f.nav ? colors.muted : colors.ink),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(f.radius),
+            borderRadius: BorderRadius.circular(inline ? 3 : f.radius),
           ),
           textStyle: TextStyle(
             fontFamily: f.font,
@@ -617,13 +619,15 @@ Widget _triggerFace(
                 states.contains(WidgetState.hovered) ||
                     states.contains(WidgetState.pressed)
                 ? Color(colors.roles?.muted ?? colors.surface)
-                : f.neon && !f.nav
-                ? Color(colors.surface)
+                : inline
+                ? Color(dark ? 0xff6b6b6b : 0xffefefef)
                 : Colors.transparent,
           ),
           side: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.focused)
                 ? BorderSide(color: Color(colors.focusRing), width: 2)
+                : inline && !dark
+                ? const BorderSide(color: Color(0xff767676))
                 : BorderSide.none,
           ),
         ),

@@ -336,7 +336,11 @@ class _PreviewState extends State<_Preview> {
         ButtonStyleId.neucomic || ButtonStyleId.neubrutalism => double.infinity,
         _ => null,
       },
-      'checkbox' || 'progress' || 'context-menu' || 'dropdown-menu' => 420.0,
+      'checkbox' ||
+      'switch' ||
+      'progress' ||
+      'context-menu' ||
+      'dropdown-menu' => 420.0,
       'date-picker' => 320.0,
       _ => null,
     };

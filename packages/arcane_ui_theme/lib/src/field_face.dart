@@ -184,14 +184,24 @@ class FieldFace {
   int get descriptionWeight => comic || brutal ? 600 : 400;
   int get descriptionInk => classic ? ink : palette.mutedForeground;
 
-  double get labelSize =>
-      _compact || (!multiline && !select) || comic ? 14 : 16;
-  int get labelWeight =>
-      (classic || ascii) && multiline || comic || brutal ? 700 : 500;
+  double get labelSize {
+    if (select && comic) return 12;
+    if (select && brutal) return 14;
+    return _compact || (!multiline && !select) || comic ? 14 : 16;
+  }
+
+  int get labelWeight {
+    if (select && comic) return 800;
+    if (select && classic) return 700;
+    return (classic || ascii) && multiline || comic || brutal ? 700 : 500;
+  }
+
   double get labelLineHeight => _compact
       ? 20
       : comic
       ? 16.8
+      : brutal && select
+      ? 23.8
       : labelSize == 14
       ? 17.5
       : brutal
@@ -291,7 +301,7 @@ extension StylesheetFields on ArcaneTheme {
       style,
       palette,
       family,
-      headline ? fonts?.heading ?? font : font,
+      headline && !select ? fonts?.heading ?? font : font,
       size,
       multiline,
       select,

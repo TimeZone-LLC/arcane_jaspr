@@ -44,6 +44,13 @@ async function exercise(id, sample, name) {
     const after = await bars.first().getAttribute('aria-valuenow')
     assert.notEqual(after,before,name)
     assert.equal(await bars.last().getAttribute('aria-valuenow'),after,name)
+  } else if (id === 'resizable') {
+    const handle = sample.getByRole('separator')
+    const before = Number(await handle.getAttribute('aria-valuenow'))
+    await handle.press('ArrowRight')
+    assert.equal(Number(await handle.getAttribute('aria-valuenow')),before + 5,name)
+    await handle.press('ArrowLeft')
+    assert.equal(Number(await handle.getAttribute('aria-valuenow')),before,name)
   } else if (id === 'skeleton') {
     const loading = sample.locator('[data-skeleton]')
     assert.equal(await loading.count(),6,name)
@@ -94,7 +101,10 @@ async function run() {
       'pagination','breadcrumb','alert','accordion','collapsible','badge','kbd','input-group','input-otp',
       'tabs','menubar','navigation-menu','slider','progress','chart','button-group','sidebar',
       'alert-dialog','context-menu','dropdown-menu','direction','item','separator','sonner',
-      'spinner','skeleton','card','carousel','empty','combobox','date-picker','field','checkbox','radio-group'
+      'spinner','skeleton','card','carousel','empty','combobox','date-picker','field','checkbox','radio-group',
+      'aspect-ratio','avatar','button','calendar','command','data-table','dialog','drawer','hover-card',
+      'input','popover','resizable','scroll-area','select','sheet','switch','table','textarea',
+      'toggle-group','toggle','tooltip','typography'
     ]
     for (const id of examples) {
       const route = 'docs/components/'+id
@@ -111,6 +121,14 @@ async function run() {
         })))
         const name = [id,theme,colorScheme].join('-')
         const pair = [reference,sample]
+        if (id === 'typography') {
+          const [sourceType,readerType] = await Promise.all(pair.map(el=>el.evaluate(n=>
+            Array.from(n.querySelectorAll('h3,p'),x=>{
+              const s=getComputedStyle(x)
+              return [x.textContent,s.fontFamily.split(',')[0].replaceAll('"',''),s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing]
+            }))))
+          assert.deepEqual(readerType,sourceType,name+' type')
+        }
         const [expected,actual] = await Promise.all(pair.map(el=>el.evaluate(n=>[n.offsetWidth,n.offsetHeight])))
         console.log(name,expected,actual)
         if (expected.some((value,i)=>Math.abs(value-actual[i])>1)) failures.push(name+' '+expected+' vs '+actual)

@@ -3,6 +3,7 @@ import 'dart:ui' show FrameTiming, ImageByteFormat;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/scene.dart' show NativeScene;
 import 'package:flutter/material.dart' as f;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,63 @@ class _PaintCount extends a.AsciiFieldController {
 }
 
 void main() {
+  for (final effect in [a.AsciiEffect.nebula, a.AsciiEffect.terrain]) {
+    testWidgets(
+      'mobile ${effect.name} batches atlas growth without dropping cells or frames',
+      (tester) async {
+        const size = f.Size(360, 420);
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = size * 3;
+        addTearDown(tester.view.reset);
+        final controller = _PaintCount();
+        await tester.pumpWidget(
+          f.MediaQuery.fromView(
+            view: tester.view,
+            child: NativeScene(
+              a.AsciiField(
+                effect: effect,
+                controller: controller,
+                child: const a.SizedBox(),
+                height: size.height,
+              ),
+              (enabled: true, intensity: 1),
+            ),
+          ),
+        );
+        final painter = tester
+            .widget<f.CustomPaint>(find.byType(f.CustomPaint))
+            .painter!;
+        final atlases = Set<Object>.identity();
+        final distinct = <String>{};
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(microseconds: 33333));
+          final canvas = TestRecordingCanvas();
+          painter.paint(canvas, size);
+          final draw = canvas.invocations
+              .singleWhere(
+                (call) => call.invocation.memberName == #drawRawAtlas,
+              )
+              .invocation
+              .positionalArguments;
+          atlases.add(draw.first as Object);
+          final cells = controller.capture();
+          distinct.add(cells);
+          expect(
+            (draw[1] as Float32List).length ~/ 4,
+            cells.codeUnits.where((code) => code != 32 && code != 10).length,
+          );
+        }
+        // Directly count image identities instead of timing a busy CI host.
+        expect(atlases.length, inInclusiveRange(2, 12));
+        expect(distinct.length, greaterThan(55));
+        await tester.pumpWidget(const f.SizedBox.shrink());
+      },
+      variant: const TargetPlatformVariant({
+        f.TargetPlatform.android,
+        f.TargetPlatform.iOS,
+      }),
+    );
+  }
   testWidgets(
     'static scenes retain pixels across label changes and ignore disabled brushes',
     (tester) async {
@@ -295,7 +353,7 @@ void main() {
       tester.platformDispatcher.onReportTimings!([
         for (var n = 0; n < 9; n++)
           FrameTiming(
-            frameNumber: 100 + n,
+            frameNumber: tester.platformDispatcher.frameData.frameNumber + n,
             vsyncStart: 0,
             buildStart: 0,
             buildFinish: 1000,
@@ -332,7 +390,7 @@ void main() {
     final controller = _PaintCount();
     tester.view.display.refreshRate = 60;
     addTearDown(tester.view.display.resetRefreshRate);
-    var frame = 100;
+    var frame = 0;
     void report(int count, {required bool slow, int queueUs = 0}) {
       final cost = slow ? 18000 : 2500;
       final start = 1000 + queueUs;
@@ -365,6 +423,8 @@ void main() {
 
     int rows() => controller.capture().split('\n').length;
     await render();
+    // Ignore timings predating visibility, just as the scene does.
+    frame = tester.platformDispatcher.frameData.frameNumber;
     final original = rows();
     expect(original, greaterThan(10));
     // Spikes expire even if timings are delivered across several batches.

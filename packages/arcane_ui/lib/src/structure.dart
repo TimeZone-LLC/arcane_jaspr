@@ -3,6 +3,9 @@ import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
 import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 
+int _asciiRule(Palette colors) =>
+    PaletteGenerator.blendColors(colors.accent, colors.background, .56);
+
 enum SkeletonShape { rectangle, circle, text }
 
 /// A decorative loading placeholder. Announce the operation once on the
@@ -80,8 +83,13 @@ class ArcaneSkeleton extends Widget {
     final palette = theme.colors.roles;
     if (palette == null) return fill(theme.colors);
     return switch (theme.controls?.buttonStyle) {
-      ButtonStyleId.ascii => palette.isDark ? 0xff358492 : 0xff6da8b1,
-      ButtonStyleId.neucomic => palette.isDark ? 0xff3a3c3f : 0xffe3e3e3,
+      ButtonStyleId.ascii => _asciiRule(theme.colors),
+      ButtonStyleId.neon => 0x00000000,
+      ButtonStyleId.neucomic => PaletteGenerator.blendColors(
+        palette.foreground,
+        palette.card,
+        .12,
+      ),
       ButtonStyleId.neubrutalism => palette.card,
       ButtonStyleId.minimalism || ButtonStyleId.shadcn => palette.muted,
       _ => fill(theme.colors),
@@ -330,20 +338,31 @@ class ArcaneSeparator extends Widget {
           : bold
           ? 12
           : 14,
-      fontFamily: bold ? theme.fonts?.headingOrSans : theme.font,
+      fontFamily: id == ButtonStyleId.neubrutalism
+          ? theme.fonts?.headingOrSans
+          : theme.font,
       height: id == ButtonStyleId.neucomic
           ? 1.5
           : id == ButtonStyleId.neubrutalism
           ? 1.7
           : 1.6,
-      color: Color(
-        ascii
-            ? theme.colors.roles?.border ?? theme.colors.muted
-            : theme.colors.muted,
-      ),
+      color: Color(ascii ? _asciiRule(theme.colors) : theme.colors.muted),
       fontWeight: bold ? FontWeight.w500 : FontWeight.normal,
       letterSpacing: bold ? .96 : 0,
     );
+  }
+
+  int ruleColor(ArcaneTheme theme) {
+    if (color != null || variant == SeparatorVariant.subtle) {
+      return stroke(theme.colors);
+    }
+    if (theme.controls?.buttonStyle == ButtonStyleId.ascii) {
+      return _asciiRule(theme.colors);
+    }
+    if (theme.controls != null && caption != null) {
+      return theme.colors.roles?.border ?? stroke(theme.colors);
+    }
+    return stroke(theme.colors);
   }
 
   int stroke(Palette colors) {

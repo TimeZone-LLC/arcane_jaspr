@@ -116,7 +116,8 @@ const _choiceCss =
 .arcane-ui .check:has(>input[data-choice=neucomic][role=switch]){line-height:1.5}
 .arcane-ui .check:has(>input[data-choice=neubrutalism][role=switch]){line-height:1.7}
 @media (pointer:fine),(pointer:none){
-  .arcane-ui .check:has(>input[data-choice]:not([role=switch])){min-height:0}
+  .arcane-ui .check:has(>input[data-choice]:not([role=switch])),
+  .arcane-ui .check:has(>input[role=switch]:is([data-choice=minimalism],[data-choice=shadcn],[data-choice=neon],[data-choice=win95])){min-height:0}
   .arcane-ui .check:has(>input[data-choice=ascii]:not([role=switch])){min-height:44px}
 }
 .arcane-ui .check:has(>input[data-choice][type=radio]),

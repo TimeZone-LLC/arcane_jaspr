@@ -218,5 +218,9 @@ class ToggleFace extends Button {
       : brutal
       ? (grouped ? 2 : 3)
       : 1;
-  double get corner => shadcn ? 8 : 0;
+  double get corner => shadcn
+      ? 8
+      : plain && !classic
+      ? 3
+      : 0;
 }
