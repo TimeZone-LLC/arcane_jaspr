@@ -1,6 +1,5 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/sidebar_face.dart';
-import 'package:arcane_ui_flutter/src/box.dart' show DashedBorder;
 import 'package:flutter/material.dart';
 
 Widget styledSidebarButton(
@@ -49,32 +48,25 @@ Widget styledSidebarButton(
             borderRadius: w.raised ? null : radius,
             border: focus
                 ? Border.all(color: Color(theme.colors.focusRing), width: 2)
-                : w.raised && !(face.neon && w.selected)
+                : w.raised
                 ? Border(top: top, left: top, right: bottom, bottom: bottom)
                 : press || w.border != 0
                 ? Border.all(color: press ? ink : border, width: 2)
                 : null,
           ),
           child: face.classic && w.selected
-              ? Stack(
-                  children: [
-                    child!,
-                    const Positioned.fill(
-                      left: 3,
-                      right: 3,
-                      top: 3,
-                      bottom: 3,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: DashedBorder(
-                              BorderSide(color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              ? CustomPaint(
+                  foregroundPainter: const Win95SelectionOutline(3),
+                  child: child,
+                )
+              : face.neon && w.selected && !focus
+              ? DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: ink),
+                    borderRadius: radius,
+                  ),
+                  child: child,
                 )
               : child,
         );
@@ -122,4 +114,31 @@ Widget styledSidebarButton(
           heightFactor: 1,
           child: action,
         );
+}
+
+/// One-pixel alternating dots around selected sidebar items and dates.
+class Win95SelectionOutline extends CustomPainter {
+  const Win95SelectionOutline(this.inset);
+  final double inset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..isAntiAlias = false;
+    final bounds = (Offset.zero & size).deflate(inset - 1);
+    if (bounds.isEmpty) return;
+    for (var x = bounds.left; x < bounds.right; x += 2) {
+      canvas.drawRect(Rect.fromLTWH(x, bounds.top, 1, 1), paint);
+      canvas.drawRect(Rect.fromLTWH(x, bounds.bottom - 1, 1, 1), paint);
+    }
+    for (var y = bounds.top; y < bounds.bottom; y += 2) {
+      canvas.drawRect(Rect.fromLTWH(bounds.left, y, 1, 1), paint);
+      canvas.drawRect(Rect.fromLTWH(bounds.right - 1, y, 1, 1), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(Win95SelectionOutline oldDelegate) =>
+      inset != oldDelegate.inset;
 }

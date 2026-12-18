@@ -449,6 +449,10 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
       '--muted': _color(p.muted),
       '--radius': _px(t.radius),
       '--target': _px(t.targetSize),
+      if (t.controls?.buttonStyle == a.ButtonStyleId.win95) ...{
+        '--choice-disabled': p.roles?.isDark == true ? '#aaa' : '#808080',
+        '--choice-highlight': p.roles?.isDark == true ? '#8e8e8e' : '#fff',
+      },
       '--ring': _color(p.focusRing),
       '--motion': _duration(timing.base.duration),
       '--easing': timing.base.easing.css,
@@ -3510,6 +3514,7 @@ h.Component _button(
       'data-arcane-control': w.variant.name,
       if (w is SidebarButton) ...{
         'data-sidebar-item': w.face.style.name,
+        if (w.selected) 'data-sidebar-selected': '',
         if (w.tree) 'data-sidebar-tree': '',
       },
       if (w is CalendarButton) ...{

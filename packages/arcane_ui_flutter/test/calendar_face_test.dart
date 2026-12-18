@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/sidebar.dart' show Win95SelectionOutline;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,26 @@ void main() {
         expect(find.text('April 2026'), findsOneWidget);
         final buttons = find.byType(TextButton);
         expect(buttons, findsNWidgets(45));
+        if (style == a.ButtonStyleId.win95) {
+          final prev = tester.getRect(find.widgetWithText(TextButton, '‹'));
+          final today = tester.getRect(
+            find.widgetWithText(TextButton, 'Today'),
+          );
+          expect(today.top - prev.bottom, closeTo(4, .01));
+          expect(today.width, closeTo(62.45, .01));
+          final selected = find.widgetWithText(TextButton, '24');
+          expect(
+            find.descendant(
+              of: selected,
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is CustomPaint &&
+                    w.foregroundPainter is Win95SelectionOutline,
+              ),
+            ),
+            findsOneWidget,
+          );
+        }
         for (final button in tester.widgetList<TextButton>(buttons)) {
           expect(button.style!.splashFactory, NoSplash.splashFactory);
           expect(

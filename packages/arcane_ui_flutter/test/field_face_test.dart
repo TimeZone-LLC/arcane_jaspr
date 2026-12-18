@@ -5,6 +5,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('ASCII date keeps separate ink-free open and clear targets', (
+    tester,
+  ) async {
+    final changes = <DateTime?>[];
+    final theme = a.ArcaneTheme(
+      'ascii',
+      columns: a.ArcaneTheme.grid,
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.ascii),
+    );
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: a.Center(
+            child: a.SizedBox(
+              width: 320,
+              child: a.ArcaneDatePicker(
+                label: 'Start date',
+                value: DateTime(2026, 4, 24),
+                onChanged: changes.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final open = find.ancestor(
+      of: find.text('['),
+      matching: find.byType(InkWell),
+    );
+    final clear = find.bySemanticsLabel('Clear date');
+    expect(tester.getSize(open).height, 44);
+    expect(tester.getSize(clear).width, 36);
+    expect(tester.widget<InkWell>(open).splashFactory, NoSplash.splashFactory);
+    await tester.tap(clear);
+    await tester.pump();
+    expect(changes, [null]);
+  });
+
   for (final id in a.ButtonStyleId.values) {
     testWidgets(
       '${id.name} fields keep fixed labels, focus, rows and selection',

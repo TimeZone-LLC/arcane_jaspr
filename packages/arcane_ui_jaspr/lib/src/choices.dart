@@ -42,7 +42,6 @@ Map<String, String> _choiceStyle(
       '--choice-on': _color(color == a.ColorVariant.primary ? p.success : fill),
     },
     if (style == a.ButtonStyleId.win95) ...{
-      '--choice-disabled': dark ? '#aaa' : '#808080',
       '--choice-ring': dark ? 'var(--win-dark)' : 'var(--win-light)',
       '--choice-well': dark
           ? 'inset -1px -1px #8e8e8e,inset 1px 1px #1c1c1c,inset -2px -2px #646464,inset 2px 2px #000'
@@ -139,9 +138,12 @@ final _choiceCss =
 .arcane-ui .check:has(>input[data-choice=minimalism][type=radio]){line-height:1}
 .arcane-ui .check:has(>input[data-choice=shadcn]:not([role=switch])) small,
 .arcane-ui .check:has(>input[data-choice=minimalism][type=radio]) small{line-height:1.6}
-.arcane-ui .check:has(>input[data-choice][type=checkbox]:not([role=switch]):disabled){color:var(--muted)}
+.arcane-ui .check:has(>input[data-choice][type=checkbox]:not([role=switch],[data-choice=win95]):disabled){color:var(--muted)}
 .arcane-ui .check:has(small) input:is([data-choice=ascii],[data-choice=win95])[type=checkbox]{margin-top:2px}
-.arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{margin-top:3px}
+.arcane-ui .check:has(>input[data-choice=minimalism][type=radio]) small{margin-top:3px}
+.arcane-ui .check:has(>input[data-choice=shadcn][type=radio]) small{
+  margin-top:2px;line-height:calc(1.6rem - 2px)
+}
 .arcane-ui .check:has(>input[data-choice=neon][type=checkbox]:not([role=switch])){align-items:flex-start}
 $_check[data-choice=neon]{margin-top:1px}
 .arcane-ui .check:has(>input[data-choice][role=switch]:disabled:not([data-choice=ascii],[data-choice=neon])){color:var(--muted)}
@@ -149,7 +151,14 @@ $_choice:disabled{opacity:.5}
 .arcane-ui .check:has(>input$_inkCheck:disabled){color:inherit;opacity:.5}
 $_choice$_inkCheck:disabled{opacity:1}
 $_choice:is([data-choice=ascii],[data-choice=win95]):disabled{opacity:1}
-$_radio[data-choice=win95]{margin-top:3px}
+.arcane-ui .check:has(>input[data-choice=win95]:not([role=switch]):disabled){
+  opacity:1;color:var(--choice-disabled);text-shadow:1px 1px var(--choice-highlight)
+}
+.arcane-ui .check:has(>input[data-choice=win95]:disabled) small{color:inherit!important}
+.arcane-ui .check:has(>input[type=radio]:is([data-choice=shadcn],[data-choice=win95])):not(:has(small)){
+  align-items:center
+}
+.arcane-ui .check:has(small) input[type=radio][data-choice=win95]{margin-top:3px}
 $_radio[data-choice=neon]{margin-top:1px}
 $_radio:is([data-choice=neucomic],[data-choice=neubrutalism]){margin-top:2px}
 $_radio:disabled{opacity:1}
@@ -270,8 +279,8 @@ $_choice:focus-visible{outline-offset:3px}
     top:50%;left:50%;transform:translate(-50%,-62%) rotate(45deg)
   }
 
-  $_switch[data-choice=win95]:checked::after{
-    width:12px;height:12px;border:0;transform:translate(-50%,-50%);background:currentColor;
+  $_check[data-choice=win95]:checked::after,$_switch[data-choice=win95]:checked::after{
+    top:50%;left:50%;width:12px;height:12px;border:0;transform:translate(-50%,-50%);background:currentColor;
     mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v2H0zM1 4h1v2H1zM2 5h1v2H2zM3 4h1v2H3zM4 3h1v2H4zM5 2h1v2H5zM6 1h1v2H6z'/%3E%3C/svg%3E") center/contain no-repeat
   }
   $_choice[data-choice=ascii]{

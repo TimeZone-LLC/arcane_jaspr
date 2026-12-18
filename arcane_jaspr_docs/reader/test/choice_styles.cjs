@@ -37,7 +37,21 @@ function measure(inputs, {id,role,source}) {
       checked,disabled,face:box(indicator),gap:parseFloat(getComputedStyle(outer).columnGap),
       opacity:parseFloat(getComputedStyle(outer).opacity) * parseFloat(getComputedStyle(indicator).opacity)
     }
+    if (radio && (id === 'shadcn' || id === 'win95')) {
+      const top = outer.getBoundingClientRect().top
+      result.indicatorTop = indicator.getBoundingClientRect().top - top
+      const description = outer.querySelector('small,.win95-radio-description,.arcane-radio-content > span')
+      if (description) {
+        const range = document.createRange()
+        range.selectNodeContents(description)
+        result.descriptionTop = range.getBoundingClientRect().top - top
+      }
+    }
     if (id === 'win95' && radio) {
+      if (disabled) {
+        const style = getComputedStyle(outer)
+        result.disabledLabel = {ink: rgba(style.color), shadow: style.textShadow}
+      }
       result.hasRing = getComputedStyle(indicator).backgroundImage.includes('data:image/svg+xml')
     }
     if (id === 'ascii') {

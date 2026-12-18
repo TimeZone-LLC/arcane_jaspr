@@ -89,6 +89,8 @@ for control in button selection choice field grid component; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
+node selection_focus.cjs
+node selection_focus.cjs --dark
 node preview_origins.cjs
 node preview_origins.cjs --dark
 node skeleton_motion.cjs

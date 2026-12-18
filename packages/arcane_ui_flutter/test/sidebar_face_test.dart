@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/sidebar.dart' show Win95SelectionOutline;
 import 'package:flutter/material.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,6 +64,19 @@ void main() {
             .onPressed,
         isNull,
       );
+      if (style == a.ButtonStyleId.win95 || style == a.ButtonStyleId.neon) {
+        final selection = find.byWidgetPredicate(
+          (w) => style == a.ButtonStyleId.win95
+              ? w is f.CustomPaint &&
+                    w.foregroundPainter is Win95SelectionOutline
+              : w is f.DecoratedBox &&
+                    w.position == f.DecorationPosition.foreground &&
+                    w.decoration is f.BoxDecoration &&
+                    (w.decoration as f.BoxDecoration).border?.top.width == 1,
+        );
+        expect(find.descendant(of: first, matching: selection), findsOneWidget);
+        expect(find.descendant(of: link, matching: selection), findsNothing);
+      }
       if (style == a.ButtonStyleId.ascii) {
         expect(find.text('└▶'), findsOneWidget);
         expect(find.text('├─'), findsOneWidget);

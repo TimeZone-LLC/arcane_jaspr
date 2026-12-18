@@ -126,6 +126,15 @@ async function run() {
         })))
         const name = [id,theme,colorScheme].join('-')
         const pair = [reference,sample]
+        if (theme === 'ascii' && id === 'date-picker') {
+          const [expectedTrigger,actualTrigger] = await Promise.all(pair.map(el=>
+            el.locator('button').first().evaluate(button=>{
+              const box = button.getBoundingClientRect()
+              const label = button.firstElementChild.getBoundingClientRect()
+              return [box.width,box.height,label.x-box.x,label.y-box.y,label.height]
+            })))
+          assert.deepEqual(actualTrigger,expectedTrigger,name+' bracket spacing and date baseline')
+        }
         if (theme === 'ascii' && (id === 'button' || id === 'input-group')) {
           const [sourceFrames,readerFrames] = await Promise.all(pair.map(el=>el.evaluate(n=>{
             const root = n.getBoundingClientRect()

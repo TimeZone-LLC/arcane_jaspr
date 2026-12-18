@@ -45,7 +45,11 @@ void main() {
                     a.ArcaneRadioGroup(
                       value: 'one',
                       options: const [
-                        a.RadioOption(value: 'one', label: 'One'),
+                        a.RadioOption(
+                          value: 'one',
+                          label: 'One',
+                          description: 'First choice',
+                        ),
                         a.RadioOption(value: 'two', label: 'Two'),
                       ],
                       onChanged: (v) => log.add(v),
@@ -62,6 +66,16 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        if (style == a.ButtonStyleId.win95) {
+          final label = tester.widget<Text>(find.text('Locked')).style!;
+          expect(label.color, const Color(0xff808080));
+          expect(label.shadows!.single.offset, const Offset(1, 1));
+          expect(label.shadows!.single.color, Colors.white);
+        }
+        if (style == a.ButtonStyleId.shadcn) {
+          final help = tester.widget<Text>(find.text('First choice')).style!;
+          expect(help.fontSize! * help.height!, closeTo(25.6, .01));
+        }
         if (style == a.ButtonStyleId.ascii) {
           for (final glyph in ['[×]', '[ ]', '(●)────', '(●)', '( )']) {
             expect(find.text(glyph), findsWidgets);

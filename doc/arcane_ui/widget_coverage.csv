@@ -134,7 +134,7 @@ ArcaneVirtualScroll,true,true,true
 AsciiArt,true,true,true
 AsciiDivider,false,true,true
 AsciiField,true,true,true
-AsciiFrame,false,true,true
+AsciiFrame,true,true,true
 AsciiHeading,true,true,true
 AsciiImage,true,true,true
 AsciiMotionScope,false,true,true

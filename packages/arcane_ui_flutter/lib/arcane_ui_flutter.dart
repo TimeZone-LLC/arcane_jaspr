@@ -1487,6 +1487,7 @@ h.Widget _primitive(
               tile,
               selected: selected == index,
               enabled: enabled,
+              hasDescription: option.description != null,
               inset: framed ? 10 : 0,
             ) ??
             tile,

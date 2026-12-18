@@ -375,19 +375,38 @@ Widget pickerTrigger(
       ),
     ),
   );
-  if (winMenu) {
+  if (f.ascii && face.date) {
+    mark = SizedBox.square(
+      dimension: face.iconSize,
+      child: Center(child: mark),
+    );
+  } else if (winMenu) {
     mark = _classicArrow(f, face.height - 4);
   } else if (f.classic) {
     mark = SizedBox.square(dimension: 20.8, child: Center(child: mark));
   }
-  Widget bracket(String value) => Text(
-    value,
-    style: TextStyle(
-      fontFamily: f.font,
-      color: Color(f.palette.primary),
-      fontSize: 22,
-    ),
-  );
+  Widget bracket(String value) {
+    final glyph = Text(
+      value,
+      style: TextStyle(
+        fontFamily: f.font,
+        color: Color(f.palette.primary),
+        fontSize: face.date ? 21.6 : 22,
+      ),
+    );
+    if (!face.date) return glyph;
+    // The date uses a 1.25ch inset even though the ornament is wider.
+    return SizedBox(
+      width: 1.25 * face.size * .602,
+      height: 21.6 * 1.6,
+      child: OverflowBox(
+        alignment: value == '[' ? Alignment.centerLeft : Alignment.centerRight,
+        maxWidth: double.infinity,
+        child: glyph,
+      ),
+    );
+  }
+
   Widget body = Padding(
     padding: EdgeInsets.only(
       left: f.ascii ? 0 : face.padding + f.borderWidth,
@@ -417,7 +436,7 @@ Widget pickerTrigger(
               ),
             ),
           ),
-          if (f.ascii && face.date) const SizedBox(width: 10),
+          if (f.ascii && face.date) SizedBox(width: face.size * .602),
           mark,
           if (f.ascii) bracket(']'),
         ],
@@ -443,7 +462,13 @@ Widget pickerTrigger(
     expanded: trigger.expanded,
     onTap: open,
     excludeSemantics: true,
-    child: InkWell(onTap: open, focusNode: focus, child: body),
+    child: InkWell(
+      splashFactory: NoSplash.splashFactory,
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      onTap: open,
+      focusNode: focus,
+      child: body,
+    ),
   );
   if (!f.ascii && !face.inline) {
     button = StyledField(
@@ -466,7 +491,11 @@ Widget pickerTrigger(
           child: Semantics(
             label: 'Clear date',
             button: true,
-            child: InkWell(onTap: enabled ? face.clear : null),
+            child: InkWell(
+              splashFactory: NoSplash.splashFactory,
+              overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+              onTap: enabled ? face.clear : null,
+            ),
           ),
         ),
     ],

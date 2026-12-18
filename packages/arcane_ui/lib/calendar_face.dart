@@ -71,7 +71,7 @@ class CalendarFace {
   double get todayWidth => ascii
       ? 94
       : classic
-      ? 63
+      ? (dark ? 60.08 : 62.45)
       : minimal || comic
       ? 67
       : 59;
@@ -139,7 +139,7 @@ class CalendarFace {
       final preferred = ascii
           ? 384.0
           : classic
-          ? (dark ? 288.0 : 291.0)
+          ? (dark ? 288.0 : 290.8125)
           : 320.0;
       // Close the gutters before shrinking the day targets. Reserve room
       // for the brackets around a selected two-digit ASCII date.
@@ -241,31 +241,39 @@ class CalendarFace {
           ),
         ),
       );
+      final header = Row(
+        spacing: classic ? 3 : 0,
+        children: [
+          nav('‹', 'Previous month', previous),
+          Expanded(
+            child: Center(
+              child: Text(
+                '${_months[month.month - 1]} ${month.year}',
+                style: TextStyle(
+                  fontSize: classic ? 17.6 : 16,
+                  height: 1.2,
+                  fontWeight: ascii || classic
+                      ? FontWeight.bold
+                      : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+          nav('›', 'Next month', next),
+        ],
+      );
       final body = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: classic ? 4 : 8,
+        spacing: classic ? 3 : 8,
         children: [
-          Row(
-            children: [
-              nav('‹', 'Previous month', previous),
-              Expanded(
-                child: Center(
-                  child: Text(
-                    '${_months[month.month - 1]} ${month.year}',
-                    style: TextStyle(
-                      fontSize: classic ? 17.6 : 16,
-                      height: 1.2,
-                      fontWeight: ascii || classic
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-              nav('›', 'Next month', next),
-            ],
-          ),
+          if (classic)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+              child: header,
+            )
+          else
+            header,
           if (showToday)
             Row(
               mainAxisAlignment: ascii || classic
@@ -284,7 +292,7 @@ class CalendarFace {
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: classic ? 3 : 0,
-              vertical: classic ? 1 : 0,
+              vertical: classic ? 2 : 0,
             ),
             child: Row(
               spacing: gap,

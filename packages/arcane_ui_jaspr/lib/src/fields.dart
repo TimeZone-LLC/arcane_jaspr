@@ -192,7 +192,8 @@ h.Component _pickerTrigger(
   final off = disabled || !control.enabled;
   final clear = face.clear;
   final winMenu = f.classic && !face.date;
-  final shrink = face.inline || f.ascii && face.date;
+  final terminalDate = f.ascii && face.date;
+  final shrink = face.inline || terminalDate;
   final marker = _el(
     'span',
     attrs: {'aria-hidden': 'true', if (winMenu) 'data-win95-arrow': ''},
@@ -207,6 +208,10 @@ h.Component _pickerTrigger(
                   ? f.ink
                   : f.palette.mutedForeground,
             ),
+      if (terminalDate) ...{
+        'width': _px(face.iconSize),
+        'text-align': 'center',
+      },
       if (winMenu) ...{
         'display': 'grid',
         'place-items': 'center',
@@ -256,6 +261,7 @@ h.Component _pickerTrigger(
         ),
       _el(
         'div',
+        attrs: {if (terminalDate) 'data-field': 'ascii'},
         css: {
           'position': 'relative',
           'max-width': '100%',
@@ -264,6 +270,7 @@ h.Component _pickerTrigger(
         children: [
           _el(
             'button',
+            classes: terminalDate ? 'au-picker' : null,
             attrs: {
               ...attrs,
               'type': 'button',
@@ -281,7 +288,15 @@ h.Component _pickerTrigger(
               'width': '100%',
               'height': 'auto',
               'min-height': _px(face.height),
-              'padding': f.ascii
+              if (terminalDate) ...{
+                'position': 'relative',
+                'line-height': '1.6',
+                '--field-mark': _color(f.palette.primary),
+                '--field-active': _color(f.palette.secondaryForeground),
+              },
+              'padding': terminalDate
+                  ? '0 1.25ch'
+                  : f.ascii
                   ? '0'
                   : winMenu
                   ? '2px 2px 2px 6px'
@@ -314,7 +329,7 @@ h.Component _pickerTrigger(
             },
             events: {if (!off) 'click': (_) => control.onPressed?.call()},
             children: [
-              if (f.ascii) bracket('['),
+              if (f.ascii && !terminalDate) bracket('['),
               _el(
                 'span',
                 css: {'flex': '1 1 auto', 'overflow-wrap': 'anywhere'},
@@ -322,7 +337,7 @@ h.Component _pickerTrigger(
               ),
               if (f.ascii && face.date) _el('span', css: {'width': '1ch'}),
               marker,
-              if (f.ascii) bracket(']'),
+              if (f.ascii && !terminalDate) bracket(']'),
             ],
           ),
           if (clear != null)

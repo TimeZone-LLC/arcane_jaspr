@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui_flutter/src/sidebar.dart' show Win95SelectionOutline;
 import 'package:flutter/material.dart';
 
 Widget styledCalendarButton(
@@ -69,7 +70,12 @@ Widget styledCalendarButton(
                     ),
                 ],
               ),
-              child: child,
+              child: face.classic && button.active
+                  ? CustomPaint(
+                      foregroundPainter: const Win95SelectionOutline(2),
+                      child: child,
+                    )
+                  : child,
             );
           },
         ),

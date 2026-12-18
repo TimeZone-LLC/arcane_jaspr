@@ -79,6 +79,7 @@ class ChoiceFace {
   Color get _hardEdge =>
       palette.isDark ? const Color(0xff080808) : Colors.black;
   Color get _input => Color(palette.input);
+  Color get _disabledInk => Color(palette.isDark ? 0xffaaaaaa : 0xff808080);
   Color get _shadcnLine {
     // CSS color-mix interpolates the premultiplied channels.
     final weight = palette.isDark ? .72 : .6;
@@ -110,6 +111,7 @@ class ChoiceFace {
   double _lineHeight(bool description) {
     if (toggle) return ascii ? 1.6 : 1.4;
     if (description) {
+      if (shadcn && radio) return 25.6 / 14;
       if (ascii && radio || shadcn || minimal && radio) return 1.6;
       if (comic || brutal) return radio ? 1.35 : 1.4;
       return ascii || classic ? 1.4 : 1.5;
@@ -135,7 +137,17 @@ class ChoiceFace {
         : FontWeight.w500,
     height: _lineHeight(description),
     letterSpacing: 0,
-    color: inkCheckbox
+    shadows: classic && !toggle && !enabled
+        ? [
+            Shadow(
+              color: Color(palette.isDark ? 0xff8e8e8e : 0xffffffff),
+              offset: const Offset(1, 1),
+            ),
+          ]
+        : null,
+    color: classic && !toggle && !enabled
+        ? _disabledInk
+        : inkCheckbox
         ? Color(palette.foreground).withValues(alpha: enabled ? 1 : .5)
         : Color(
             enabled && !description
@@ -184,14 +196,23 @@ class ChoiceFace {
         ],
       );
     }
+    // Align described options with the first line, retaining Material's
+    // full tap target and centering single-line controls.
+    final top = !hasDescription || toggle
+        ? null
+        : classic
+        ? (radio ? 11.0 : 10.0)
+        : inkCheckbox || shadcn && radio
+        ? 8.0
+        : null;
     return Stack(
       children: [
         control,
         PositionedDirectional(
           start: trailing ? null : inset,
           end: trailing ? inset : null,
-          top: inkCheckbox && hasDescription ? 8 : 0,
-          bottom: inkCheckbox && hasDescription ? null : 0,
+          top: top ?? 0,
+          bottom: top == null ? 0 : null,
           width: slot,
           child: Align(
             alignment: toggle
@@ -230,9 +251,7 @@ class ChoiceFace {
       );
     }
     if (toggle && !classic && !comic) return _track(selected);
-    final ink = classic && !enabled
-        ? Color(palette.isDark ? 0xffaaaaaa : 0xff808080)
-        : Color(palette.foreground);
+    final ink = classic && !enabled ? _disabledInk : Color(palette.foreground);
     final paper = Color(palette.card);
     final outline = switch (style) {
       a.ButtonStyleId.neubrutalism =>
@@ -502,6 +521,25 @@ class _ChoicePaint extends CustomPainter {
     paint
       ..color = ink
       ..style = PaintingStyle.fill;
+    if (classic) {
+      // The Windows tick is a centered 12px mask on a seven-unit grid.
+      const rows = [3, 4, 5, 4, 3, 2, 1];
+      const unit = 12 / 7;
+      final origin = rect.center - const Offset(6, 6);
+      final tick = Path();
+      for (final (x, y) in rows.indexed) {
+        tick.addRect(
+          Rect.fromLTWH(
+            origin.dx + x * unit,
+            origin.dy + y * unit,
+            unit,
+            2 * unit,
+          ),
+        );
+      }
+      canvas.drawPath(tick, paint);
+      return;
+    }
     if (radio) {
       if (square) {
         canvas.drawRect(

@@ -37,6 +37,12 @@ Map<String, String> _calendarButton(CalendarButton button) {
 }
 
 const _calendarCss = '''
+.arcane-ui button[data-calendar=win95][aria-pressed=true]:not(:focus-visible){
+  outline:1px dotted currentColor;outline-offset:-2px
+}
+.arcane-ui button[data-calendar=win95][aria-pressed=true]:focus-visible{
+  outline-color:currentColor
+}
 .arcane-ui button[data-calendar]:enabled:hover {
   opacity:1!important;
 }

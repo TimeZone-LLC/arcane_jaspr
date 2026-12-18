@@ -375,11 +375,46 @@ class _GlyphCache {
         );
       }
       surface.scale(atlasScale);
-      for (var index = reuse ? previous : 0; index < _codes.length; index++) {
+      // A Braille row has a constant advance. Include the transparent
+      // gutters in letter spacing so one layout can fill up to 32 tiles.
+      final pitch = cellWidth / atlasScale;
+      final spacing = pitch - width;
+      final rowStyle = _style.copyWith(letterSpacing: spacing);
+      var batch = true;
+      for (var index = reuse ? previous : 0; index < _codes.length;) {
         final dx = ((index % _stride) * cellWidth + gutter) / atlasScale;
         final dy = ((index ~/ _stride) * cellHeight + gutter) / atlasScale;
+        var end = index;
+        if (batch) {
+          do {
+            final code = _codes[end];
+            if (code < 0x2800 || code > 0x28ff) break;
+            end++;
+          } while (end < _codes.length && end % _stride != 0);
+        }
+        final length = end - index;
+        if (length > 1) {
+          _glyph.text = TextSpan(
+            text: String.fromCharCodes(_codes, index, end),
+            style: rowStyle,
+          );
+          _glyph.layout();
+          // A platform fallback can have a different Braille advance.
+          // Keep centering those glyphs individually.
+          batch = (_glyph.width - length * pitch).abs() < .01;
+          if (batch) {
+            surface.save();
+            surface.clipRect(
+              Rect.fromLTWH(dx, dy, (length - 1) * pitch + width, height),
+            );
+            _glyph.paint(surface, Offset(dx - spacing / 2, dy));
+            surface.restore();
+            index = end;
+            continue;
+          }
+        }
         _glyph.text = TextSpan(
-          text: String.fromCharCode(_codes[index]),
+          text: String.fromCharCode(_codes[index++]),
           style: _style,
         );
         _glyph.layout();

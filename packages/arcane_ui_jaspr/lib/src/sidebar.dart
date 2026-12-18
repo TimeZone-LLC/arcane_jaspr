@@ -30,10 +30,6 @@ Map<String, String> _sidebarButton(SidebarButton w) {
     'border':
         '${_px(w.border)} ${w.raised ? 'outset' : 'solid'} ${_color(w.edge)}',
     'border-radius': _px(w.radius),
-    if (face.classic && w.selected) ...{
-      'outline': '1px dotted white',
-      'outline-offset': '-4px',
-    },
     if (w.tree) ...{
       '--tree-mark': '"${w.prefix}"',
       '--tree-color': _color(
@@ -55,6 +51,15 @@ Map<String, String> _sidebarButton(SidebarButton w) {
 }
 
 const _sidebarCss = '''
+.arcane-ui [data-sidebar-item=win95][data-sidebar-selected]:not(:focus-visible){
+  outline:1px dotted white;outline-offset:-3px
+}
+.arcane-ui [data-sidebar-item=neon][data-sidebar-selected]:not(:focus-visible){
+  outline:1px solid currentColor;outline-offset:-1px
+}
+.arcane-ui [data-sidebar-item=win95][data-sidebar-selected]:focus-visible{
+  outline-color:currentColor
+}
 .arcane-ui [data-sidebar-tree]::before{
   content:var(--tree-mark) / "";color:var(--tree-color);white-space:pre;font-weight:400
 }
