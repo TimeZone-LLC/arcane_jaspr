@@ -79,7 +79,7 @@ Widget styledCalendarButton(
             );
           },
         ),
-        child: face.ascii && button.active
+        child: button.bracketed
             ? Text.rich(
                 TextSpan(
                   style: TextStyle(color: Color(button.palette.primary)),
@@ -94,7 +94,16 @@ Widget styledCalendarButton(
                 ),
                 semanticsLabel: button.accessibleName,
               )
-            : Text(button.caption, semanticsLabel: button.accessibleName),
+            : Text(
+                button.caption,
+                semanticsLabel: button.accessibleName,
+                style: button.underline
+                    ? TextStyle(
+                        decoration: TextDecoration.underline,
+                        decorationColor: ink,
+                      )
+                    : null,
+              ),
       ),
     ),
   );

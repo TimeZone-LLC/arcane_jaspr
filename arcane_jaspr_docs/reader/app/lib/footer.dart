@@ -14,6 +14,9 @@ final _sequences = {
     ],
 };
 
+// Long titles can wrap on just one side. Hosts size the two links together.
+const readerPaging = Slot<List<Widget>>('reader.paging');
+
 final _readingTimes = <String, String>{};
 
 extension _Footer on _Layout {
@@ -164,26 +167,29 @@ extension _Footer on _Layout {
       ariaLabel: 'Edit this page',
       padding: EdgeInsets.zero,
       border: false,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: 6,
-          children: [
-            if (ascii)
-              text('✎', size: 16, color: muted)
-            else
-              icon(ArcaneIcon.squarePen, ink: muted),
-            text(
-              'Edit this page',
-              size: 14,
-              height: _leading,
-              color: muted,
-              weight: brutal ? 700 : 400,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: 6,
+        children: [
+          // Keep the icon and label centered throughout the 44px tap target.
+          SizedBox(
+            width: 16,
+            height: 44,
+            child: Center(
+              child: ascii
+                  ? text('✎', size: 16, color: muted)
+                  : icon(ArcaneIcon.squarePen, ink: muted),
             ),
-          ],
-        ),
+          ),
+          text(
+            'Edit this page',
+            size: 14,
+            height: _leading,
+            color: muted,
+            weight: brutal ? 700 : 400,
+          ),
+        ],
       ),
     );
     return [
@@ -253,7 +259,10 @@ extension _Footer on _Layout {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (ascii)
-          text('◷', size: 16, height: 1, color: ink)
+          SizedBox(
+            width: 16,
+            child: Center(child: text('◷', size: 16, height: 1, color: ink)),
+          )
         else
           icon(ArcaneIcon.clock, ink: ink),
         text(
@@ -293,6 +302,10 @@ extension _Footer on _Layout {
   Widget _paging(LexiconPage? prev, LexiconPage? next) {
     final back = prev == null ? null : _PageLink(this, prev, false);
     final forward = next == null ? null : _PageLink(this, next, true);
+    final pair = [
+      back ?? const SizedBox.shrink(),
+      forward ?? const SizedBox.shrink(),
+    ];
     final links = scaled <= 640
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -300,12 +313,13 @@ extension _Footer on _Layout {
             spacing: 16,
             children: [?back, ?forward],
           )
-        : Row(
-            spacing: 16,
-            children: [
-              Expanded(child: back ?? const SizedBox.shrink()),
-              Expanded(child: forward ?? const SizedBox.shrink()),
-            ],
+        : PlatformSlot(
+            readerPaging,
+            pair,
+            fallback: Row(
+              spacing: 16,
+              children: [for (final link in pair) Expanded(child: link)],
+            ),
           );
     return NavigationRegion(
       label: 'Previous and next page',

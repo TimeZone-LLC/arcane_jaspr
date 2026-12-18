@@ -9,6 +9,67 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'Android drawer and page scroll without Material stretch or glow',
+    (tester) async {
+      for (final theme in a.ArcaneTheme.presets) {
+        final actions = <String>[];
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: theme,
+              child: a.Column(
+                children: [
+                  const a.ArcaneScrollArea(
+                    height: 200,
+                    child: a.SizedBox(height: 1200),
+                  ),
+                  a.ArcaneDrawer.left(
+                    isOpen: true,
+                    showCloseButton: false,
+                    child: a.Collection(
+                      children: [
+                        a.Button(
+                          label: 'Open',
+                          onPressed: () => actions.add('open'),
+                        ),
+                        const a.SizedBox(height: 1200),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final button = find.text('Open');
+        final scroll = Scrollable.of(tester.element(button)).position;
+        expect(scroll.maxScrollExtent, isPositive);
+        expect(
+          find.byType(StretchingOverscrollIndicator),
+          findsNothing,
+          reason: theme.name,
+        );
+        expect(
+          find.byType(GlowingOverscrollIndicator),
+          findsNothing,
+          reason: theme.name,
+        );
+        expect(Focus.of(tester.element(button)).hasFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(actions, ['open']);
+        await tester.drag(button, const Offset(0, -120));
+        await tester.pumpAndSettle();
+        expect(scroll.pixels, isPositive);
+        expect(actions, ['open']);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   for (final reduced in [false, true]) {
     testWidgets('Custom ghost card feedback (reduced motion: $reduced)', (
       tester,

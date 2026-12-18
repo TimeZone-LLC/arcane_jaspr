@@ -1241,8 +1241,31 @@ class ArcaneInputGroup extends StatelessWidget {
         ? null
         : context.theme.fieldFace(input.size.buttonSize);
     if (face != null) {
-      // The input has a preferred width, while its action keeps its own
-      // intrinsic size. Only wrap if the actual controls run out of space.
+      // The stylesheet lets the editor shrink before the action. Preserve
+      // wrapping for composite groups with additional controls.
+      Widget action(Button button) =>
+          (face.ascii || face.comic || face.classic) &&
+              button.runtimeType == Button
+          ? InputGroupButton._(button, face.height)
+          : button;
+      if (children case [final TextInput editor, final Button button]) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: gap,
+          children: [
+            Flexible(
+              key: editor.key,
+              child: Container(
+                width: double.infinity,
+                constraints: BoxConstraints(maxWidth: face.groupedWidth),
+                child: editor,
+              ),
+            ),
+            Flexible(flex: 0, key: button.key, child: action(button)),
+          ],
+        );
+      }
       return Wrap(
         spacing: gap,
         runSpacing: gap,
@@ -1251,10 +1274,8 @@ class ArcaneInputGroup extends StatelessWidget {
           for (final child in children)
             if (child is TextInput)
               Container(key: child.key, width: face.groupedWidth, child: child)
-            else if ((face.ascii || face.comic || face.classic) &&
-                child is Button &&
-                child.runtimeType == Button)
-              InputGroupButton._(child, face.height)
+            else if (child is Button)
+              action(child)
             else
               child,
         ],

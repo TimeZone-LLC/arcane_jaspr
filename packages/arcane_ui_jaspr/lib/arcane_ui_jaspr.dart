@@ -3906,7 +3906,7 @@ h.Component _button(
           render(glyph)
         else
           text(page.caption(w))
-      else if (w is CalendarButton && w.face.ascii && w.active) ...[
+      else if (w is CalendarButton && w.bracketed) ...[
         _el(
           'span',
           attrs: {'aria-hidden': 'true'},

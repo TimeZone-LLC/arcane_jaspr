@@ -42,6 +42,12 @@ body{margin:0;-webkit-font-smoothing:antialiased}
    The two navigation columns still have their own scrollbars. */
 .reader-document{--pin:var(--toolbar-height);min-height:100dvh}
 .reader-document[data-stylesheet=win95]{--pin:3px}
+.reader-paging{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* Stretch the hover target, anchor and painted face to the same row. */
+.reader-paging>div,.reader-paging a,.reader-paging a>div{
+  display:grid!important;grid-template-columns:minmax(0,1fr)
+}
+.reader-paging a>div{align-items:center}
 .reader-toolbar{position:sticky;top:0;z-index:50}
 /* The shared layout reserves a centered box. Block links otherwise shrink
    to the text line and leave the bottom of that box outside the target. */

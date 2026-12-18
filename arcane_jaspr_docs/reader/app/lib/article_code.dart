@@ -261,12 +261,13 @@ const listingFrame = Slot<({Widget child, bool lexicon, bool feedback})>(
 
 class _Code extends StatefulWidget {
   final String source, language;
-  final bool lexicon, compact;
+  final bool lexicon, compact, listItem;
   const _Code(
     this.source,
     this.language, {
     required this.lexicon,
     required this.compact,
+    required this.listItem,
   });
   @override
   State<_Code> createState() => _CodeState();
@@ -401,17 +402,20 @@ class _CodeState extends State<_Code> {
     );
     // Classic cards have a two-pixel bevel. The original code block instead
     // uses a single flat border with the width supplied by the stylesheet.
+    // Illustrated themes frame standalone listings. A nested example
+    // inside a list has only the code surface and its insets.
+    final framed = (brutal || comic) && !widget.listItem;
     final panel = brutal || comic || s.id == 'win95'
         ? Container(
             decoration: BoxDecoration(
               color: Color(s.codeBackground),
               border: Border.all(
                 color: Color(s.codeBorder),
-                width: s.codeBorderWidth,
+                width: s.id == 'win95' || framed ? s.codeBorderWidth : 0,
               ),
               borderRadius: comic ? Radius.md : Radius.none,
               boxShadow: [
-                if (brutal)
+                if (brutal && framed)
                   BoxShadow(color: Color(s.codeBorder), offsetX: 5, offsetY: 5),
               ],
             ),
@@ -431,8 +435,7 @@ class _CodeState extends State<_Code> {
     // A single glyph run keeps the rounded corners and horizontal stroke
     // on the same baseline even at fractional display scales.
     // The illustrated themes put the border on the positioning container.
-    final inset =
-        (lexicon ? 8.0 : 20.0) + (comic || brutal ? s.codeBorderWidth : 0.0);
+    final inset = (lexicon ? 8.0 : 20.0) + (framed ? s.codeBorderWidth : 0.0);
     final block = Stack(
       children: [
         if (ascii)

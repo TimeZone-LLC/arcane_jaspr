@@ -7,7 +7,12 @@ import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'reader_test_fonts.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadReaderTestFonts);
+
   final families = {
     for (final s in [...originalStyles, ...lexiconStyles]) (s.site, s.id): s,
   };

@@ -57,7 +57,7 @@ extension _Toolbar on _Layout {
   bool get minimal => css.id == 'minimalism';
   double get scale => bounds.textScale;
   double get controlHeight => math.max(
-    !desktop && !brutal && !neon && !classic ? 44 : css.searchHeight,
+    !desktop && !classic ? 44 : css.searchHeight,
     (classic ? 18 : 20) * scale + (classic ? 4 : 0),
   );
   int get quiet =>
@@ -104,7 +104,8 @@ extension _Toolbar on _Layout {
         : nav && !brutal || ascii || classic
         ? css.topbar
         : css.searchBackground;
-    final height = nav ? math.max(44.0, controlHeight) : controlHeight;
+    // Links, pickers, search and icon buttons share the theme’s row height.
+    final height = controlHeight;
     final shadow = active && nav ? (night ? 3.0 : 5.0) : controlShadow;
     final inner = Container(
       height: height - (classic && !nav ? 4 : 0),
@@ -513,7 +514,7 @@ extension _Toolbar on _Layout {
       alignment: Alignment.centerLeft,
       child: SizedBox(
         width: width,
-        height: framed ? controlHeight : math.max(44.0, controlHeight),
+        height: controlHeight,
         child: click(
           brand,
           framed
@@ -621,17 +622,8 @@ extension _Toolbar on _Layout {
       : neon && lexicon
       ? 14.0
       : 8.0;
-  double get toolbarButton => scaled < 600
-      ? 44.0
-      : classic
-      ? 22.0
-      : brutal
-      ? 39.1875
-      : neon || ascii
-      ? 40.0
-      : !desktop
-      ? 44.0
-      : 36.0;
+  // Keep the wide touch targets in the compact Win95 title bar.
+  double get toolbarButton => classic && scaled < 600 ? 44 : controlHeight;
   double get toolbarPadding => classic
       ? 4.0
       : ascii
@@ -652,7 +644,8 @@ extension _Toolbar on _Layout {
       );
     }
     final actions =
-        2 * (toolbarButton + toolbarGap) + (ascii && !lexicon ? 44 : 0);
+        2 * (toolbarButton + toolbarGap) +
+        (ascii && !lexicon ? toolbarButton : 0);
     final nextPicker = !palette && hasPalette
         ? pickerWidth(true) + pickerGap
         : 0;
@@ -681,7 +674,7 @@ extension _Toolbar on _Layout {
         2 * (outer + (classic ? 9 : pad)) -
         pickWidth -
         buttonCount * button -
-        (ascii && !lexicon ? 44 : 0) -
+        (ascii && !lexicon ? toolbarButton : 0) -
         (buttonCount + (toolbarPickers ? 1 : 0) + (toolbarSearch ? 1 : 0)) *
             gap;
     final nav =
@@ -756,7 +749,7 @@ extension _Toolbar on _Layout {
                     state.motionPaused ? ArcaneIcon.play : ArcaneIcon.pause,
                     ink: css.tokens.warning,
                   ),
-                  width: 44,
+                  width: button,
                 ),
                 state.toggleMotion,
               ),

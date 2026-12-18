@@ -11,15 +11,23 @@ const routes = {
   // Search ends with a nested list. Typography nests lists between items.
   'reference/search': ['Runtime UI Search', 'Configuration'],
   'reference/theming': ['NeubrutalismTheme Options', 'Examples'],
+  // An authored H1 moves author and date below the last list. Generated
+  // titles retain metadata before the live example or its theme hint.
+  'features/media': ['Media Embeds', 'YouTube Videos', 'Media guidelines', 'Edit this page'],
+  'features/ascii-motion': ['Minimalism Motion', 'A quiet background'],
 }
 
 async function measure(page, source, width, titles) {
   await resize(page, width, 900)
   return page.evaluate(({source, titles}) => {
-    const root = document.querySelector(source ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
-    const headings = [...root.querySelectorAll('h2,h3')]
+    const root = document.querySelector(source ? '.kb-style-slot-active .kb-article-panel' : '[aria-label=Article]')
+    const headings = [...root.querySelectorAll('h1,h2,h3')]
     let index = -1
     return titles.map(title => {
+      if (title === 'Edit this page') {
+        const edit = root.querySelector(source ? '.kb-edit-link a' : 'a[aria-label="Edit this page"]')
+        return edit.getBoundingClientRect().top
+      }
       // The theme reference repeats "Examples" under each theme.
       index = headings.findIndex((el, i) => i > index &&
         el.textContent.trim().toLowerCase() === title.toLowerCase())
@@ -38,6 +46,15 @@ async function main() {
         open(browser, new URL('/arcane_lexicon/' + route + '/', original).href),
         open(browser, reader + '#/lexicon/' + route),
       ])
+      if (route === 'features/media') {
+        const article = pages[1].locator('[aria-label=Article]')
+        for (const [name, href] of [
+          ['Watch on YouTube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'],
+          ['View post on X', 'https://x.com/i/status/1215212801876090880'],
+        ]) {
+          assert.equal(await article.getByRole('link', {name, exact:true}).getAttribute('href'), href)
+        }
+      }
       const styles = route === 'reference/theming' ? ['shadcn'] :
         ['minimalism', 'shadcn', 'neubrutalism', 'ascii', 'neon']
       for (const id of styles) {
@@ -68,7 +85,7 @@ async function main() {
       await Promise.all(pages.map(page => page.close()))
     }
     assert.deepEqual(failures, [], 'Lexicon section spacing (' + colorScheme + ')')
-    console.log('Lexicon lists, quotes, callouts and theming table matched at 375px and 1440px.')
+    console.log('Lexicon prose, media metadata and motion example matched at 375px and 1440px.')
   } finally {
     await browser.close()
   }

@@ -147,6 +147,8 @@ async function run() {
       if (mode === 'dark') await click('Dark mode')
       for (const theme of presets) {
         await choose(theme)
+        const logo = page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]')
+        await require('./toolbar_spacing.cjs').checkToolbar(logo,'jaspr',theme,1280,mode)
         const issues = await page.evaluate(inspectTheme,theme)
         failures.push(...issues.map(issue => theme+' '+mode+' '+issue))
         if (process.argv.includes('--screenshots')) {

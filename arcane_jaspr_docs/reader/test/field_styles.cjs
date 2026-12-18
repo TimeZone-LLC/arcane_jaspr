@@ -1,7 +1,48 @@
 // node field_styles.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {original, reader, colorScheme, themes, open, select} = require('./style_pages.cjs')
+const {original, reader, colorScheme, themes, open, select, resize} = require('./style_pages.cjs')
+
+async function groupedFields(browser) {
+  const route = 'docs/components/input-group'
+  const pages = await Promise.all([
+    open(browser,original+route+'/'), open(browser,reader+'#/jaspr/'+route),
+  ])
+  try {
+    for (const id of Object.keys(themes)) {
+      await Promise.all(pages.map(async (p,i) => {
+        await p.setViewportSize({width:1440,height:900})
+        await select(p,id,i===0)
+      }))
+      for (const width of [1440,375,320]) {
+        const [expected,actual] = await Promise.all(pages.map(async (p,i) => {
+          await resize(p,width,900)
+          return p.evaluate(reader => {
+            const root = document.querySelector(reader ? '[aria-label=Article] .arcane-ui' :
+              '.kb-style-slot-active .arcane-demo-preview-scope')
+            return ['input','button'].map(selector => {
+              const {x,y,width,height} = root.querySelector(selector).getBoundingClientRect()
+              return [x,y,width,height]
+            })
+          },i===1)
+        }))
+        const name = id+' '+colorScheme+' '+width+'px grouped field'
+        const [field,action] = actual
+        assert.ok(Math.abs(field[1]-action[1])<1 && action[0]>field[0] &&
+          action[0]+action[2]<=width, name+' must stay on one line')
+        // The original Windows 95 navigation consumes the phone's left column.
+        if (id==='win95' && width<600) continue
+        for (const [i,box] of actual.entries()) {
+          assert.ok(box.every((value,j)=>Math.abs(value-expected[i][j])<1),
+            name+' expected '+expected[i]+', got '+box)
+        }
+      }
+    }
+    console.log('Grouped input and action matched all seven styles in '+colorScheme)
+  } finally {
+    await Promise.all(pages.map(p=>p.close()))
+  }
+}
 
 // Compare rendered colors. The originals mix translucent CSS variables while
 // the shared theme also has to represent them as ARGB values for native apps.
@@ -32,6 +73,7 @@ async function run() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   const failures = []
   try {
+    await groupedFields(browser)
     for (const type of ['input','textarea','select']) {
       const path = 'docs/components/'+type
       const [reference, preview] = await Promise.all([

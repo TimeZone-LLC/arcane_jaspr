@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_docs_native/main.dart' show readerSlots;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart';
@@ -159,6 +160,41 @@ void main() {
     expect(divider.bottom, closeTo(row.bottom, .1));
     expect(divider.width, closeTo(row.width, .1));
   });
+
+  for (final id in lexiconStyles.map((s) => s.id).toSet()) {
+    testWidgets('Lexicon paging links align at 680px in $id', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(680, 900);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/lexicon/guide/advanced/github-integration';
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      final style = lexiconStyles.firstWhere((s) => s.id == id);
+      final services = a.PlatformServices()
+        ..register(
+          a.Operation.read,
+          (_) => a.Result.success(jsonEncode({'Lexicon': style.theme.name})),
+        );
+      await tester.pumpWidget(
+        ArcaneApp(
+          slots: readerSlots,
+          services: services,
+          child: const DocsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final previous = _label('Previous, Keyboard and Interaction Shortcuts');
+      final next = _label('Next, Sitemap Utility');
+      await tester.ensureVisible(previous);
+      await tester.pumpAndSettle();
+      final left = tester.getRect(previous.hitTestable());
+      final right = tester.getRect(next.hitTestable());
+      expect(left.right, lessThan(right.left));
+      expect(left.top, closeTo(right.top, .01));
+      expect(left.bottom, closeTo(right.bottom, .01));
+    });
+  }
 
   for (final id in ['neubrutalism', 'neucomic']) {
     testWidgets('$id desktop sidebar has no extra frame inset', (tester) async {

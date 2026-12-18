@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const {chromium} = require('playwright')
-const {original, reader, colorScheme, themes, open, select} = require('./style_pages.cjs')
+const {original, reader, colorScheme, themes, open, select, resize} = require('./style_pages.cjs')
 
 function inspect(root) {
   const rect = node => [node.offsetWidth,node.offsetHeight]
@@ -70,7 +70,7 @@ async function run() {
           await sample.getByText('April 2026',{exact:true}).waitFor()
           await sample.getByRole('button',{name:start,exact:true}).click()
           for (const width of [375,320]) {
-            await app.setViewportSize({width,height:790})
+            await resize(app,width,790)
             await app.getByRole('button',{name:'Browse docs'}).waitFor()
             // Wait for the layout observer to fit all seven columns.
             await app.waitForFunction(() => {
@@ -84,18 +84,27 @@ async function run() {
               })
             })
             assert.equal(await selected.getAttribute('aria-label'),start,name+' at '+width)
+            const minHeight = theme === 'ascii' ? 44 : theme === 'win95' ? 27.2 : 36
+            const height = (await days.first().boundingBox()).height
+            assert.ok(height >= minHeight - .1,name+' at '+width+' has '+height+'px days')
             if (theme === 'ascii') {
               const rails = await sample.getByText(/^┄+/).evaluateAll(nodes =>
                 nodes.map(n => getComputedStyle(n).overflowX === 'hidden' &&
                   n.clientWidth > 0 && n.scrollWidth > n.clientWidth))
               assert.deepEqual(rails,[true,true],name+' clipped separators at '+width)
-              const [digits,left,right] = await selected.evaluate(n =>
-                [n,...n.children].map(el=>getComputedStyle(el).color))
-              assert.ok(left && left===right && left!==digits,name+' selection brackets')
+              if (width === 320) {
+                const marker = await selected.evaluate(n =>
+                  [n.children.length,getComputedStyle(n).textDecorationLine])
+                assert.deepEqual(marker,[0,'underline'],name+' compact selection')
+              } else {
+                const [digits,left,right] = await selected.evaluate(n =>
+                  [n,...n.children].map(el=>getComputedStyle(el).color))
+                assert.ok(left && left===right && left!==digits,name+' selection brackets')
+              }
             }
           }
-          await app.setViewportSize({width:1440,height:920})
-          await app.getByRole('button',{name:'Reader theme'}).waitFor()
+          await resize(app,1440,920)
+          compare('after resizing',{size:a.size},await sample.evaluate(inspect))
         }
       }
       await Promise.all([source.close(),app.close()])

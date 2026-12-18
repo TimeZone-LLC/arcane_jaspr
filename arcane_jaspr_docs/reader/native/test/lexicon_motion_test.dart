@@ -50,10 +50,16 @@ void main() {
       // Widget tests substitute a square test font for system-ui.
       // Verify the wrapping measure independently of that face's glyphs.
       expect(heading.width, closeTo((width * .07).clamp(40, 68) * 4.5, .01));
-      expect(
-        tester.widget<Text>(find.text('Replay entrance')).style!.fontFamily,
-        style.theme.fonts!.mono,
-      );
+      // Ghost buttons supply their typography through DefaultTextStyle.
+      // Hack is the bundled face from the original button's mono stack.
+      final replay = find.text('Replay entrance');
+      final buttonFont = DefaultTextStyle.of(tester.element(replay)).style
+          .merge(tester.widget<Text>(replay).style);
+      expect(buttonFont.fontFamily, 'Hack');
+      expect(buttonFont.fontSize, 14);
+      expect(buttonFont.fontWeight, FontWeight.w500);
+      expect(buttonFont.letterSpacing, -.21);
+      expect(buttonFont.height, closeTo(20 / 14, .001));
       expect(orbit.width, orbit.height);
       if (width < 608) {
         expect(orbit.top, greaterThan(heading.bottom));

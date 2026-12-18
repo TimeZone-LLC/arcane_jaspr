@@ -247,9 +247,75 @@ Widget lexiconBlock(
         ],
       );
     case 'Endpoint':
+      final compact = viewportWidth <= 640;
+      final method = (attrs['method'] ?? 'GET').trim().toUpperCase();
+      final path = (attrs['path'] ?? attrs['url'] ?? node.textContent).trim();
+      final edge = Color(style.tokens.border);
+      final mono = body.copyWith(
+        fontFamily: style.codeFont,
+        height: style.bodyLineHeight / style.bodySize,
+        color: Color(style.tokens.foreground),
+      );
+      final verb = Text(
+        method,
+        role: TextRole.paragraph,
+        style: mono.copyWith(
+          fontSize: 12.16,
+          fontWeight: FontWeight.w800,
+          color: switch (method) {
+            'GET' => const Color(0xff22c55e),
+            'POST' => const Color(0xff3b82f6),
+            'PUT' || 'PATCH' => const Color(0xfff59e0b),
+            'DELETE' => const Color(0xffef4444),
+            _ => mono.color,
+          },
+        ),
+      );
+      final address = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8.8),
+        child: Text(
+          path.isEmpty ? '/' : path,
+          role: TextRole.paragraph,
+          style: mono.copyWith(fontSize: 13.76),
+        ),
+      );
+      return Container(
+        decoration: BoxDecoration(
+          color: Color(style.tokens.card),
+          border: Border(color: edge),
+        ),
+        child: compact
+            ? column([
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11.2,
+                    vertical: 8.8,
+                  ),
+                  child: verb,
+                ),
+                rule,
+                address,
+              ])
+            : Stack(
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(width: 72, child: Center(child: verb)),
+                      Expanded(child: address),
+                    ],
+                  ),
+                  Positioned(
+                    left: 71,
+                    top: 0,
+                    bottom: 0,
+                    width: 1,
+                    child: Container(color: edge),
+                  ),
+                ],
+              ),
+      );
     case 'ParamField':
     case 'ResponseField':
-      final endpoint = kind == 'Endpoint';
       final location = const [
         'query',
         'body',
@@ -261,8 +327,11 @@ Widget lexiconBlock(
         padding: type
             ? const EdgeInsets.symmetric(horizontal: 7.2, vertical: 4)
             : const EdgeInsets.symmetric(horizontal: 6.72, vertical: 3.52),
+        // Use a block line box so the surrounding paragraph's height
+        // does not increase the height of each compact field label.
         child: Text(
           text,
+          role: TextRole.paragraph,
           style: type
               ? muted.copyWith(fontSize: 11.84, height: 1)
               : small.copyWith(height: 1, letterSpacing: .2304, color: color),
@@ -276,20 +345,20 @@ Widget lexiconBlock(
             runSpacing: 5.6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (endpoint) label(attrs['method'] ?? 'GET'),
               Text(
-                endpoint
-                    ? attrs['path'] ?? node.textContent
-                    : attrs[location] ?? attrs['name'] ?? heading,
-                style: small.copyWith(fontSize: 14.24, height: 1.75),
+                attrs[location] ?? attrs['name'] ?? heading,
+                style: small.copyWith(
+                  fontSize: 14.24,
+                  height: style.bodyLineHeight / style.bodySize,
+                ),
               ),
-              if (!endpoint && location != null) label(location.toUpperCase()),
+              if (location != null) label(location.toUpperCase()),
               if (attrs['type'] case final String type) label(type, type: true),
               if (attrs['required'] == 'true')
                 label('REQUIRED', color: const Color(0xffef4444)),
             ],
           ),
-          if (!endpoint && children.isNotEmpty)
+          if (children.isNotEmpty)
             content(node, muted.copyWith(fontSize: 13.92, height: 1.55)),
         ], gap: 8),
       );
@@ -493,32 +562,103 @@ Widget lexiconBlock(
       ], gap: compact ? 14.4 : 0);
     case 'Tree':
     case 'Tree.Folder':
-      final branch = column([for (final item in items) nested(item)], gap: 4.8);
-      if (kind == 'Tree') return branch;
+      // The tree inherits list indentation, markers and item margins from
+      // the active prose style. A nested branch also keeps its list margin.
+      final root = kind == 'Tree';
+      final ascii = style.id == 'ascii';
+      final bold = style.id == 'neubrutalism';
+      final neon = style.id == 'neon';
+      final itemMargin = ascii || bold
+          ? 0.0
+          : neon
+          ? 4.0
+          : 8.0;
+      final indent = ascii
+          ? 19.28
+          : bold
+          ? 0.0
+          : 24.0;
+      final branch = column([
+        if (root) rule,
+        for (final item in items)
+          column([
+            if (ascii)
+              Text('+', style: body.copyWith(color: Color(style.link))),
+            Padding(
+              padding: EdgeInsets.only(left: indent, bottom: itemMargin),
+              child: item.attributes['kind'] == 'Tree.Folder'
+                  ? column([nested(item), rule])
+                  : nested(item),
+            ),
+          ]),
+      ], gap: root ? 0 : 4.8);
+      if (root) return branch;
+      // Minimal disclosures already provide 8px vertical padding on simple
+      // styles and 14px on Neubrutalism. The latter also pads the content.
+      final inset = bold
+          ? 0.0
+          : neon || ascii
+          ? 8.8
+          : .8;
       return ArcaneDisclosure.minimal(
         key: ValueKey(node),
-        summary: Text(
-          attrs['name'] ?? attrs['title'] ?? 'Folder',
-          style: title,
+        showTreeLines: false,
+        summary: Padding(
+          padding: EdgeInsets.symmetric(vertical: inset, horizontal: 11.2),
+          child: Text(
+            attrs['name'] ?? attrs['title'] ?? 'Folder',
+            style: title.copyWith(
+              fontSize: 13.92,
+              height: bold ? 1.25 : style.bodyLineHeight / 13.92,
+            ),
+          ),
         ),
         open: attrs['defaultOpen'] == 'true',
         child: Padding(
-          padding: const EdgeInsets.only(left: 24, bottom: 10),
+          padding: bold
+              ? EdgeInsets.zero
+              : EdgeInsets.only(
+                  right: 9.6,
+                  bottom:
+                      9.6 +
+                      (ascii
+                          ? 0
+                          : neon
+                          ? 16
+                          : 20),
+                ),
           child: branch,
         ),
       );
     case 'Tree.File':
-      return Row(
-        spacing: 8,
-        children: [
-          Icon.catalogue(ArcaneIcon.fileText, size: IconSize.sm, tint: ink),
-          Expanded(
-            child: Text(
-              attrs['name'] ?? attrs['title'] ?? '',
-              style: body.copyWith(fontSize: 14),
-            ),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8.8, 6.72, 8.8, 12.32),
+        child: column([
+          Row(
+            spacing: 6.08,
+            children: [
+              SizedBox(
+                width: 16,
+                height: style.bodyLineHeight,
+                child: Center(
+                  child: Icon.catalogue(
+                    ArcaneIcon.fileText,
+                    size: IconSize.sm,
+                    tint: ink,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  attrs['name'] ?? attrs['label'] ?? attrs['title'] ?? '',
+                  style: muted.copyWith(fontSize: 13.44),
+                ),
+              ),
+            ],
           ),
-        ],
+          if (children.isNotEmpty)
+            content(node, muted.copyWith(fontSize: 13.44)),
+        ], gap: 5.6),
       );
     default:
       final rich = attrs['richCallout'] == 'true';

@@ -70,9 +70,11 @@ void main() {
         isFalse,
       );
       final tree = render(group('Tree')) as Column;
-      final folder = tree.children.single as ArcaneDisclosure;
+      expect((tree.children.first as Container).height, 1);
+      final entry = (tree.children.last as Column).children.last as Padding;
+      final folder = (entry.child as Column).children.first as ArcaneDisclosure;
       expect(folder.open, isTrue);
-      expect((folder.summary as Text).data, 'content');
+      expect(((folder.summary as Padding).child as Text).data, 'content');
       expect(
         ((folder.child as Padding).child as Column).children,
         hasLength(3),
@@ -84,6 +86,40 @@ void main() {
       expect(branch().children, hasLength(1));
     },
   );
+
+  test('Tree files use list margins, terminal markers and full icon lines', () {
+    final tree = blocks('features/rich-markdown')
+        .singleWhere((n) => n.attributes['kind'] == 'Tree');
+    for (final (id, margin) in [
+      ('ascii', 0.0),
+      ('minimalism', 8.0),
+      ('neon', 4.0),
+      ('neubrutalism', 0.0),
+    ]) {
+      final style = lexiconStyles.firstWhere((s) => s.id == id).light;
+      final folder = render(
+        tree.children!.first as md.Element,
+        style: style,
+      ) as ArcaneDisclosure;
+      expect(folder.showTreeLines, isFalse);
+      final branch = (folder.child as Padding).child as Column;
+      expect(branch.spacing, 4.8);
+      final item = branch.children.first as Column;
+      if (id == 'ascii') {
+        expect((item.children.first as Text).data, '+');
+      } else {
+        expect(item.children, hasLength(1));
+      }
+      final inset = item.children.last as Padding;
+      expect(inset.padding!.bottom, margin);
+      final file = (inset.child as Padding).child as Column;
+      final row = file.children.first as Row;
+      expect((row.children.first as SizedBox).height, style.bodyLineHeight);
+      final name = (row.children.last as Expanded).child as Text;
+      expect(name.data, 'index.md');
+      expect(name.style!.fontSize, 13.44);
+    }
+  });
 
   test(
     'Step markers stack at 700px and connect only between desktop steps',
@@ -117,6 +153,26 @@ void main() {
     },
   );
 
+  test('Endpoint methods stack above their path through 640px', () {
+    final endpoints = blocks('reference/components')
+        .where((node) => node.attributes['kind'] == 'Endpoint');
+    expect(endpoints, hasLength(2));
+    for (final endpoint in endpoints) {
+      final phone = render(endpoint, viewportWidth: 640) as Container;
+      final desktop = render(endpoint, viewportWidth: 641) as Container;
+      expect(phone.decoration!.border!.width, 1);
+      final parts = (phone.child as Column).children;
+      final method = (parts.first as Padding).child as Text;
+      final path = (parts.last as Padding).child as Text;
+      expect(method.data, endpoint.attributes['method']);
+      expect(path.data, endpoint.attributes['path']);
+      expect((parts[1] as Container).height, 1);
+      final row = (desktop.child as Stack).children.first as Row;
+      expect((row.children.first as SizedBox).width, 72);
+      expect(row.children.last, isA<Expanded>());
+    }
+  });
+
   test('Rich groups have enclosing rules and distinguish required fields', () {
     final examples = blocks('reference/components');
     for (final kind in [
@@ -136,6 +192,7 @@ void main() {
         final field = (rows[1] as Padding).child as Column;
         final labels = field.children.first as Wrap;
         final required = (labels.children.last as Padding).child as Text;
+        expect(required.role, TextRole.paragraph);
         expect(required.data, 'REQUIRED');
         expect(required.style!.color!.value, 0xffef4444);
       }

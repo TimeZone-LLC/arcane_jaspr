@@ -151,7 +151,7 @@ class _ArticleState extends State<Article> {
     fontWeight: _weight(style.bodyWeight),
   );
 
-  Widget metadata(LexiconPage page) {
+  Widget metadata(LexiconPage page, {bool after = false}) {
     final ink = Color(style.tokens.mutedForeground);
     final label = body.copyWith(
       color: ink,
@@ -188,14 +188,15 @@ class _ArticleState extends State<Article> {
       ],
     );
     if (!boldTheme) {
+      final parts = <Widget>[
+        items,
+        const SizedBox(height: 16),
+        if (!ascii) Container(height: 1, color: Color(style.controlBorder)),
+      ];
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          items,
-          const SizedBox(height: 16),
-          if (!ascii) Container(height: 1, color: Color(style.controlBorder)),
-        ],
+        children: after ? parts.reversed.toList() : parts,
       );
     }
     final edge = Color(style.border);
@@ -375,6 +376,7 @@ class _ArticleState extends State<Article> {
       1 when ascii => (width * .027).clamp(25.6, 41.6),
       1 when generated => 30.0,
       1 when boldTheme => (width * .07).clamp(40.0, 72.0),
+      1 when lexicon => 36.0,
       1 => style.titleSize,
       2 when asciiLanding => (width * .03).clamp(20.0, 28.8),
       2 when boldTheme => (width * .04).clamp(32.0, 56.0),
@@ -385,6 +387,15 @@ class _ArticleState extends State<Article> {
       _ => style.h3Size,
     };
     final (font, weight, height, spacing, role) = switch (level) {
+      // An authored Lexicon title uses the prose H1 style. Generated
+      // page titles keep their separate 30px metadata heading.
+      1 when lexicon && !generated && !ascii => (
+        style.headingFont,
+        style.h2Weight,
+        boldTheme ? .94 : 1.25,
+        style.id == 'minimalism' ? -.045 * size : 0.0,
+        TextRole.title,
+      ),
       1 => (
         style.headingFont,
         style.titleWeight,
@@ -762,7 +773,12 @@ class _ArticleState extends State<Article> {
 
   // Adjacent block margins collapse. A section heading followed by a code
   // block, for instance, leaves the larger of the two margins between them.
-  Widget blocks(List<md.Node> nodes, {TextStyle? paragraphStyle}) {
+  Widget blocks(
+    List<md.Node> nodes, {
+    TextStyle? paragraphStyle,
+    bool listItem = false,
+    bool measureProse = false,
+  }) {
     final children = <Widget>[];
     final ids = HeadingIds();
     double after = 0;
@@ -770,6 +786,7 @@ class _ArticleState extends State<Article> {
     for (final node in nodes) {
       final tag = node is md.Element ? node.tag : '';
       final (before, bottom) = switch (tag) {
+        'h1' when lexicon && ascii => (0.0, 0.0),
         'h1' => (0.0, boldTheme ? 24.0 : 16.0),
         // The two Windows 95 font stacks have different section offsets.
         'h2' when asciiLanding => (32.0, 34.4),
@@ -786,6 +803,11 @@ class _ArticleState extends State<Article> {
         'blockquote' when lexicon && style.id == 'neon' => (16.0, 16.0),
         'hr' when ascii && lexicon => (0.0, 0.0),
         'hr' => (32.0, 32.0),
+        'lexicon'
+            when node is md.Element &&
+                (node.attributes['kind'] == 'FieldGroup' ||
+                    node.attributes['kind'] == 'Tree') =>
+          (24.0, 24.0),
         'lexicon'
             when node is md.Element &&
                 node.attributes.containsKey('richCallout') =>
@@ -807,15 +829,21 @@ class _ArticleState extends State<Article> {
         'table' when boldTheme => const EdgeInsets.symmetric(vertical: 24),
         _ => null,
       };
-      final rendered = block(node, paragraphStyle: paragraphStyle);
+      final rendered = block(
+        node,
+        paragraphStyle: paragraphStyle,
+        listItem: listItem,
+      );
       final content = inset == null
           ? rendered
           : Padding(padding: inset, child: rendered);
-      children.add(
-        tag == 'h2' || tag == 'h3'
-            ? ScrollTarget(id: ids.next(node.textContent), child: content)
-            : content,
-      );
+      final section = tag == 'h2' || tag == 'h3'
+          ? ScrollTarget(id: ids.next(node.textContent), child: content)
+          : content;
+      // A component name may exceed the paragraph measure. Give a single
+      // identifier the available article width before breaking it mid-word.
+      final identifier = tag == 'h1' && !node.textContent.contains(' ');
+      children.add(measureProse && !identifier ? _measured(section) : section);
       after = bottom;
       previousTag = tag;
     }
@@ -825,6 +853,15 @@ class _ArticleState extends State<Article> {
       children: children,
     );
   }
+
+  Widget _measured(Widget child) => Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxWidth: style.proseWidth),
+      child: child,
+    ),
+  );
 
   // The ASCII stylesheet limits paragraphs and lists to 76 monospace
   // columns. Headings and code frames use the full article width.
@@ -842,13 +879,14 @@ class _ArticleState extends State<Article> {
   Widget block(
     md.Node node, {
     bool hasNextItem = false,
+    bool listItem = false,
     TextStyle? paragraphStyle,
   }) {
     if (node is! md.Element) return Text(node.textContent, style: body);
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
       case 'lexicon':
-        return lexiconBlock(
+        final component = lexiconBlock(
           node,
           style,
           body,
@@ -858,6 +896,9 @@ class _ArticleState extends State<Article> {
           alertBody: (nodes, textStyle) =>
               blocks(nodes, paragraphStyle: textStyle),
         );
+        return node.attributes['kind'] == 'Tree'
+            ? textBlock(component)
+            : component;
       case 'p':
         return textBlock(prose(children, paragraphStyle: paragraphStyle));
       case 'hr':
@@ -876,6 +917,7 @@ class _ArticleState extends State<Article> {
           tag?.replaceFirst('language-', '') ?? '',
           lexicon: lexicon,
           compact: widget.viewportWidth < 1024,
+          listItem: listItem,
         );
       case 'table':
         return table(children);
@@ -994,7 +1036,14 @@ class _ArticleState extends State<Article> {
             spacing: nestedList ? 0 : 8,
             children: [
               if (first > 0) prose(children.take(first).toList()),
-              blocks(children.sublist(first)),
+              blocks(children.sublist(first), listItem: true),
+              // The 24px bottom margin on a nested code block collapses
+              // with the list's 4px item gap, not with the next paragraph.
+              if (!lexicon &&
+                  hasNextItem &&
+                  children.last is md.Element &&
+                  (children.last as md.Element).tag == 'pre')
+                const SizedBox(height: 20),
               // A trailing nested list shares the enclosing list's margin.
               // Only a following sibling needs extra space beyond the item gap.
               if (nestedList && hasNextItem && !compactProse)
@@ -1055,11 +1104,13 @@ class _ArticleState extends State<Article> {
       viewportWidth: widget.viewportWidth,
       viewportHeight: widget.viewportHeight,
     );
+    final authoredTitle =
+        nodes.firstOrNull is md.Element &&
+        (nodes.first as md.Element).tag == 'h1';
     final title =
         page.id != 'lexicon' &&
         (embedded == null || page.id.startsWith('lexicon/')) &&
-        !(nodes.firstOrNull is md.Element &&
-            (nodes.first as md.Element).tag == 'h1');
+        !authoredTitle;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1101,9 +1152,8 @@ class _ArticleState extends State<Article> {
         ],
         if (embedded != null && title) ...[
           embedded,
-          // Lexicon places its first paragraph directly below the motion note.
-          if (page.id != 'lexicon/features/ascii-motion' ||
-              style.id != 'minimalism')
+          // The specimen and its fallback note both touch the first paragraph.
+          if (page.id != 'lexicon/features/ascii-motion')
             const SizedBox(height: 32),
         ],
         // Home opens with the same introductory paragraph as Docs. Keep
@@ -1124,18 +1174,17 @@ class _ArticleState extends State<Article> {
           blocks(nodes.skip(1).toList()),
         ] else if (asciiLanding)
           studyNotes(nodes)
+        else if (style.proseWidth > 0 && demo != null && boldTheme)
+          blocks(nodes, measureProse: true)
         else if (style.proseWidth > 0 &&
             (demo != null || page.id.startsWith('lexicon/')))
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              width: double.infinity,
-              constraints: BoxConstraints(maxWidth: style.proseWidth),
-              child: blocks(nodes),
-            ),
-          )
+          _measured(blocks(nodes))
         else
           blocks(nodes),
+        if (authoredTitle && page.id.startsWith('lexicon/')) ...[
+          const SizedBox(height: 32),
+          metadata(page, after: true),
+        ],
       ],
     );
   }

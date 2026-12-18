@@ -17,27 +17,67 @@ void main() {
     ('Jaspr', 'ArcaneJaspr', '/jaspr/docs', originalStyles),
     ('Lexicon', 'Example Docs', '/lexicon/docs', lexiconStyles),
   ]) {
-    testWidgets('Dark NeuBrutalism keeps the $site link inside its logo', (
-      tester,
-    ) async {
+    Future<void> pumpDesktop(
+      WidgetTester tester,
+      OriginalStyle style, {
+      required bool dark,
+    }) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1600, 900);
       addTearDown(tester.view.reset);
       tester.platformDispatcher.defaultRouteNameTestValue = path;
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
-      final style = styles.firstWhere((s) => s.id == 'neubrutalism');
-      final css = style.dark;
       final services = a.PlatformServices()
         ..register(
           a.Operation.read,
           (_) => a.Result.success(
-            jsonEncode({site: style.theme.name, 'dark': true}),
+            jsonEncode({site: style.theme.name, 'dark': dark}),
           ),
         );
       await tester.pumpWidget(
         ArcaneApp(services: services, child: const DocsApp()),
       );
       await tester.pumpAndSettle();
+    }
+
+    for (final id in styles.map((s) => s.id).toSet()) {
+      final style = styles.firstWhere((s) => s.id == id);
+      for (final dark in [false, true]) {
+        testWidgets('$site $id ${dark ? "dark" : "light"} desktop toolbar '
+            'centers equal-height Docs, theme and mode controls', (
+          tester,
+        ) async {
+          await pumpDesktop(tester, style, dark: dark);
+          final css = dark ? style.dark : style.light;
+          // Win95 has a symmetric desktop bevel. Other bars end in a rule.
+          final center = switch (id) {
+            'win95' => 58 / 2,
+            'neubrutalism' => (css.topbarHeight - 3) / 2,
+            _ => (css.topbarHeight - 1) / 2,
+          };
+          for (final name in [
+            'Docs',
+            'Reader theme',
+            dark ? 'Light mode' : 'Dark mode',
+          ]) {
+            final control = find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == name,
+              description: name,
+            );
+            final rect = tester.getRect(control.first);
+            expect(rect.height, closeTo(css.searchHeight, .01), reason: name);
+            expect(rect.center.dy, closeTo(center, .01), reason: name);
+          }
+        }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+      }
+    }
+
+    testWidgets('Dark NeuBrutalism keeps the $site link inside its logo', (
+      tester,
+    ) async {
+      final style = styles.firstWhere((s) => s.id == 'neubrutalism');
+      final css = style.dark;
+      await pumpDesktop(tester, style, dark: true);
       final link = find.byWidgetPredicate(
         (w) =>
             w is Semantics &&

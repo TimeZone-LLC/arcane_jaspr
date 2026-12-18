@@ -13,6 +13,12 @@ part 'article_links.dart';
 
 final _slots = webSlots()
   ..registerLayout(
+    readerPaging,
+    (links, render) => dom.div(classes: 'reader-paging', [
+      for (final link in links) render(link),
+    ]),
+  )
+  ..registerLayout(
     readerToolbar,
     (child, render) => dom.header(classes: 'reader-toolbar', [render(child)]),
   )

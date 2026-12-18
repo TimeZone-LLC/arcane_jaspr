@@ -255,6 +255,15 @@ class _PreviewState extends State<_Preview> {
     );
   }
 
+  // Back and Continue need 247px in NeuBrutalism and 217px in NeuComic.
+  // Share the remaining space between the two frames, reserving 6px for
+  // the panel shadow and 8px for the outer gutter on the smallest phones.
+  double get actionInset {
+    final row = brutal ? 248.0 : 218.0;
+    final borders = brutal ? 6.0 : 2.0;
+    return (widget.viewportWidth - row) / 2 - 16 - borders;
+  }
+
   Widget stage() {
     final reader = ArcaneThemeProvider.of(context);
     final brightness = reader?.brightness ?? Brightness.light;
@@ -285,11 +294,15 @@ class _PreviewState extends State<_Preview> {
           null => 600.0,
           _ => null,
         },
-      // The ASCII month needs its own width before the host measures it.
-      'calendar'
-          when (selected ?? reader?.theme)?.controls?.buttonStyle ==
-              ButtonStyleId.ascii =>
-        384.0,
+      // Let the host measure the stage again when a narrow month expands.
+      'calendar' => switch ((selected ?? reader?.theme)
+          ?.controls
+          ?.buttonStyle) {
+        ButtonStyleId.ascii => 384.0,
+        ButtonStyleId.win95 => brightness == Brightness.dark ? 288.0 : 290.8125,
+        null => null,
+        _ => 320.0,
+      },
       'chart' => switch ((selected ?? reader?.theme)?.controls?.buttonStyle) {
         ButtonStyleId.minimalism || ButtonStyleId.shadcn => double.infinity,
         ButtonStyleId.ascii || null => 448.0,
@@ -319,10 +332,17 @@ class _PreviewState extends State<_Preview> {
     // The original sample box has 24px of padding even for intrinsic
     // controls. The two illustrated themes add a 20px outer frame.
     final inset = bold ? 44.0 : 24.0;
-    // Leave space for the chart's fixed labels and values on small phones.
-    final horizontal = widget.component == 'chart'
-        ? (inset - (375 - widget.viewportWidth) / 2).clamp(12.0, inset)
-        : inset;
+    // On small phones give the chart labels and all seven weekdays room
+    // inside the frame before falling back to scrolling.
+    final calendarBreakpoint = bold ? 396 : (classic ? 328 : 360);
+    double fit(double breakpoint, double minimum) =>
+        (inset - (breakpoint - widget.viewportWidth) / 2).clamp(minimum, inset);
+    final horizontal = switch (widget.component) {
+      'button-group' when bold => (actionInset - 20).clamp(6.0, inset),
+      'chart' => fit(375, 12),
+      'calendar' => fit(calendarBreakpoint.toDouble(), 4),
+      _ => inset,
+    };
     final card = Card(
       fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
@@ -604,6 +624,9 @@ class _PreviewState extends State<_Preview> {
       ),
     );
     const inset = 20.0;
+    final outerInset = widget.component == 'button-group' && bold
+        ? (actionInset - 6).clamp(8.0, inset)
+        : inset;
     // Win95 selects are 46px tall. Other action rows have 44px tap targets.
     final codeGap = (32 + 14 * label.height! - barHeight) / 2;
     final panel = Container(
@@ -678,7 +701,7 @@ class _PreviewState extends State<_Preview> {
                 : 12,
           ),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: bold ? inset : 0),
+            padding: EdgeInsets.symmetric(horizontal: bold ? outerInset : 0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

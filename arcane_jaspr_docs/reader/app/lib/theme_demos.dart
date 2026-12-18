@@ -470,21 +470,10 @@ class _LexiconMotionState extends State<_LexiconMotion> {
       required bool disabled,
       bool? pressed,
     }) => Button.ghost(
-      semanticLabel: label,
+      label: label,
       pressed: pressed,
       disabled: disabled,
       onPressed: onPressed,
-      child: Text(
-        label,
-        family: FontFamily.mono,
-        selectable: false,
-        style: const TextStyle(
-          fontSize: 14,
-          height: 20 / 14,
-          fontWeight: FontWeight.w500,
-          letterSpacing: -.21,
-        ),
-      ),
     );
     final rule = Container(
       height: 1,

@@ -158,18 +158,22 @@ class CalendarFace {
           : classic
           ? (dark ? 288.0 : 290.8125)
           : 320.0;
-      // Close the gutters before shrinking the day targets. Reserve room
-      // for the brackets around a selected two-digit ASCII date.
-      final available = bounds.maxWidth - 2 * inset;
-      final gap = classic
-          ? 1.0
-          : ((available - columns * (ascii ? 40 : 32) * scale) / (columns - 1))
-                .clamp(1.0, 4.0);
+      // Keep six rows of usable day targets when the columns narrow.
+      final gap = classic ? 1.0 : 4.0;
+      final (minDayWidth, minDayHeight) = switch (style) {
+        ButtonStyleId.ascii => (30.0, 44.0),
+        ButtonStyleId.win95 => (26.0, 27.2),
+        _ => (24.0, 36.0),
+      };
+      final minWidth = minDayWidth * scale;
+      final minHeight = minDayHeight * scale;
       final width = math.max(
-        2 * inset + (columns - 1) * gap + columns * (ascii ? 32 : 28) * scale,
+        2 * inset + (columns - 1) * gap + columns * minWidth,
         math.min(bounds.maxWidth, preferred * scale),
       );
       final side = (width - 2 * inset - gap * (columns - 1)) / columns;
+      final dayHeight = math.max(side, minHeight);
+      final monthWidth = width / scale;
       final labelHeight =
           (classic
               ? 22.4
@@ -183,7 +187,7 @@ class CalendarFace {
         alignment: Alignment.center,
         width: week ? side : null,
         height: week
-            ? side
+            ? dayHeight
             : ascii
             ? null
             : labelHeight,
@@ -194,7 +198,7 @@ class CalendarFace {
           label.toUpperCase(),
           style: TextStyle(
             fontSize: ascii
-                ? 14.4
+                ? (monthWidth * .046).clamp(12.0, 14.4)
                 : classic
                 ? math.min(15.2, side / (2.5 * scale))
                 : 12,
@@ -243,7 +247,9 @@ class CalendarFace {
                     this,
                     day(i),
                     side,
-                    side,
+                    dayHeight,
+                    minHeight: minHeight,
+                    monthWidth: monthWidth,
                     outside: i < 1 || i > days,
                     today: today == DateTime.utc(month.year, month.month, i),
                   ),
@@ -383,13 +389,15 @@ class CalendarFace {
 
 class CalendarButton extends Button {
   final CalendarFace face;
-  final double width, height;
+  final double width, height, minHeight, monthWidth;
   final bool outside, todayAction, today;
   CalendarButton(
     this.face,
     Button source,
     this.width,
     this.height, {
+    this.minHeight = 0,
+    this.monthWidth = 384,
     this.today = false,
     this.outside = false,
     this.todayAction = false,
@@ -405,19 +413,21 @@ class CalendarButton extends Button {
   ThemePalette get palette => face.palette;
   bool get day => pressed != null;
   bool get active => pressed == true;
+  bool get underline => face.ascii && active && monthWidth <= 272;
+  bool get bracketed => face.ascii && active && !underline;
   bool get raised => !day && face.classic;
   String get caption => face.comic && todayAction
       ? label!.toUpperCase()
       : face.ascii && todayAction
       ? '[ Today ]'
-      : face.ascii && active
+      : bracketed
       ? '[$label]'
       : label!;
   double get sizePx => face.ascii
       ? (todayAction
             ? 14.4
             : day
-            ? math.min(16.0, width / 2.5)
+            ? (monthWidth * .044).clamp(13.0, 16.0)
             : 18.4)
       : face.classic
       ? (todayAction ? 15.2 : 16.8)

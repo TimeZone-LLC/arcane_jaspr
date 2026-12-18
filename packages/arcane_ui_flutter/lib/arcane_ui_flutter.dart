@@ -107,6 +107,11 @@ class _AppState extends h.State<_Root>
   // The feedback builders capture the theme. Recreating these closures when
   // only the app child changes starts a spurious AnimatedTheme transition.
   final _fallbackTheme = controlTheme(h.ThemeData(), a.ArcaneTheme.shadcn);
+  // Keep platform scroll physics, including iOS bounce, while preventing
+  // Material's overscroll stretch or glow on pages and overlay panels.
+  static final _scrollBehavior = const h.MaterialScrollBehavior().copyWith(
+    overscroll: false,
+  );
   Uri? _initial;
   @override
   String? get restorationId =>
@@ -242,6 +247,7 @@ class _AppState extends h.State<_Root>
   h.Widget build(h.BuildContext context) => h.MaterialApp(
     navigatorKey: navigator,
     theme: _fallbackTheme,
+    scrollBehavior: _scrollBehavior,
     builder: WindowInsets.capture,
     onNavigationNotification: (notification) {
       _hostCanPop = notification.canHandlePop;

@@ -15,7 +15,9 @@ const articles = [
   ['jaspr/docs', 7],
   ['jaspr/docs/installation', 4],
   ['jaspr/docs/why-jaspr', 8],
+  ['jaspr/guides/deployment', 3],
   ['jaspr/docs/components/button', 1],
+  ['jaspr/docs/components/aspect-ratio', 1],
   [indexSlug, 3],
   ['lexicon/guide/basics/installation', 3],
   ['lexicon/features/navigation', 5],
@@ -38,6 +40,8 @@ async function sections(page, source, width, demo, index) {
     }
     return {
       tops: headings.map(el => rect(el).y),
+      edit: index ? null : rect(root.querySelector(source ? '.kb-edit-link a' : 'a[aria-label="Edit this page"]')),
+      headingHeight: demo ? rect(headings[0]).height : null,
       title: source || index ? null : rect(root.querySelector('h1')),
       intro: index ? rect([...prose.querySelectorAll('p,span')].findLast(el =>
         el.textContent.trim().startsWith('Arcane Lexicon transforms markdown'))) : null,
@@ -115,13 +119,24 @@ async function check(browser, slug, count, tableCount) {
             }
           }
         }
+        if (demo && width === 1440) {
+          assert.ok(Math.abs(expected.headingHeight-actual.headingHeight)<1,
+            name+' desktop title wraps differently from the source')
+        }
+        if (!index && (slug === 'jaspr/guides/deployment' || id === 'ascii')) {
+          for (const key of ['x','width','height',...(slug === 'jaspr/guides/deployment' ? ['y'] : [])]) {
+            if (Math.abs(expected.edit[key]-actual.edit[key]) > 1) {
+              differences.push(`${name} edit link ${key} expected ${expected.edit[key]}, got ${actual.edit[key]}`)
+            }
+          }
+        }
         for (const [i,top] of expected.tops.entries()) {
           if (Math.abs(top-actual.tops[i]) > 1) {
             differences.push(`${name} section ${i+1} expected y=${top}, got ${actual.tops[i]}`)
           }
         }
       }
-      if (demo && id === 'shadcn') {
+      if (slug === 'jaspr/docs/components/button' && id === 'shadcn') {
         const phone = pages[1]
         const options = phone.getByRole('button', {name:'Preview options',exact:true})
         await options.click()

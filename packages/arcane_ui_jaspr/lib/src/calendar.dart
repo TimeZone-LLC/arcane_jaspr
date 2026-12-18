@@ -11,7 +11,11 @@ Map<String, String> _calendarButton(CalendarButton button) {
     'width': _px(button.width),
     'height': face.classic && button.todayAction ? 'auto' : _px(button.height),
     'min-width': '0',
-    'min-height': '0',
+    'min-height': _px(button.minHeight),
+    if (button.underline) ...{
+      'text-decoration': 'underline',
+      'text-underline-offset': '.3em',
+    },
     'padding': face.classic && button.todayAction ? '2.4px 0' : '0',
     'font-family': face.minimal ? _family('Hack') : 'inherit',
     'font-size': _px(button.sizePx),

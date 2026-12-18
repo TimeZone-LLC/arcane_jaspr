@@ -1,7 +1,7 @@
 // Compare the reader's article endings with both original sites.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,original,reader,themes} = require('./style_pages.cjs')
+const {open,select,resize,original,reader,themes} = require('./style_pages.cjs')
 
 async function footer(page, source, width) {
   await page.setViewportSize({width,height:900})
@@ -108,11 +108,46 @@ async function check(browser, slug, file) {
   }
 }
 
+async function checkWrappedPagination(browser) {
+  const slug = 'lexicon/guide/advanced/github-integration'
+  const page = await open(browser,reader+'#/'+slug)
+  try {
+    const nav = page.getByRole('navigation',{name:'Previous and next page'})
+    for (const id of ['ascii','minimalism','neon','shadcn','neubrutalism']) {
+      await resize(page,1440,900)
+      await select(page,id,false)
+      for (const width of [680,1024]) {
+        await resize(page,width,900)
+        const title = slug+' '+id+' '+width
+        // A full-height link can still contain a shorter painted card.
+        const cards = await nav.getByRole('link').evaluateAll(links=>links.map(link=>{
+          const face = [link,...link.querySelectorAll('div')].find(el=>{
+            const style = getComputedStyle(el)
+            return parseFloat(style.borderTopWidth)>0 || style.backgroundColor!=='rgba(0, 0, 0, 0)'
+          })
+          if (!face) throw new Error('Missing painted card for '+link.getAttribute('aria-label'))
+          const {top,bottom} = face.getBoundingClientRect()
+          return {top,bottom}
+        }))
+        assert.equal(cards.length,2,title)
+        const [previous,next] = cards
+        for (const edge of ['top','bottom']) {
+          assert.ok(Math.abs(previous[edge]-next[edge])<=1,
+            title+' painted '+edge+' Previous '+previous[edge]+' Next '+next[edge])
+        }
+      }
+    }
+  } finally {
+    await page.close()
+  }
+}
+
 async function run() {
   const browser = await chromium.launch()
   try {
     await check(browser,'jaspr/docs','arcane_jaspr_docs/arcane_jaspr_docs_web/content/docs/index.md')
     await check(browser,'lexicon/guide/basics/installation','example/content/guide/basics/installation.md')
+    await checkWrappedPagination(browser)
   } finally {
     await browser.close()
   }
