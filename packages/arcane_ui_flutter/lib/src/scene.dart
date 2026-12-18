@@ -487,6 +487,7 @@ class _Painter extends CustomPainter {
         config.density != old.density ||
         config.strength != old.strength ||
         config.interaction != old.interaction ||
+        config.usesFittedGrid != old.usesFittedGrid ||
         (config.child != null) != (old.child != null);
   }
 
@@ -520,7 +521,7 @@ class _Painter extends CustomPainter {
       moving: moving,
     );
     cache.deltaMs = 0;
-    final position = pointer.value;
+    final position = moving || config.child == null ? pointer.value : null;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     cache.draw(

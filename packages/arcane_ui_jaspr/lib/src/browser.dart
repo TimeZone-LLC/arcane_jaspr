@@ -431,7 +431,13 @@ VoidCallback watchCssAnimation(
   final target = node.classList.contains('busy-bar')
       ? node.parentElement ?? node
       : node;
-  return _observeMotion(target, update);
+  final stop = _observeMotion(target, update);
+  return () {
+    stop();
+    // Detached elements receive no further render pass. Clear the marker
+    // on the animated node even when its parent was the observed track.
+    node.removeAttribute('data-motion-visible');
+  };
 }
 
 VoidCallback _observeMotion(web.Element node, ValueChanged<bool> update) {
@@ -508,7 +514,9 @@ VoidCallback animate(
     final w = field();
     final settings = motionSettings();
     final moving = w.speed > 0 && settings.enabled && !prefers.matches;
-    if (!moving) {
+    // A standalone field remains an interactive canvas when its clock
+    // stops. A decorative backdrop must stay still behind its controls.
+    if (!moving && w.child != null) {
       pendingPointer = null;
       x = y = null;
     }
@@ -664,7 +672,8 @@ VoidCallback animate(
   // common parent so pointer movement over the title reaches the field.
   final target = field().child == null ? node : node.parentElement ?? node;
   final moves = ((_Pointer e) {
-    if (!motionSettings().enabled || prefers.matches || field().speed <= 0) {
+    if (field().child != null &&
+        (!motionSettings().enabled || prefers.matches || field().speed <= 0)) {
       return;
     }
     pendingPointer = (e.clientX, e.clientY);

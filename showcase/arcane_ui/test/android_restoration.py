@@ -27,6 +27,7 @@ def locate(label, package=PACKAGE):
     # A cold Flutter launch can return from 'am start -W' several seconds
     # before Android exposes the first semantics tree on a hosted emulator.
     deadline = time.monotonic() + 30
+    waited = False
     while time.monotonic() < deadline:
         dump = adb('exec-out', 'uiautomator', 'dump', '/dev/tty')
         if '</hierarchy>' not in dump:
@@ -37,19 +38,38 @@ def locate(label, package=PACKAGE):
                   for node in root.iter('node') if node.get('package') == package}
         if label in labels:
             return map(int, re.findall(r'\d+', labels[label]))
+        # The emulator can put a system-process ANR above a healthy app.
+        # Wait once within the original deadline. Never dismiss an app error.
+        system = [n for n in root.iter('node') if n.get('package') == 'android']
+        if not waited and any(n.get('text', '').startswith(('System UI ', 'Process system '))
+                              for n in system):
+            wait = next((n for n in system if n.get('resource-id') == 'android:id/aerr_wait'
+                         and n.get('enabled') == 'true'), None)
+            if wait is not None:
+                print('Waiting for the Android system process to respond.')
+                tap(map(int, re.findall(r'\d+', wait.get('bounds'))))
+                waited = True
         time.sleep(.5)
     visible = [n.get('text') or n.get('content-desc')
                for n in root.iter('node') if n.get('package') == package
                and (n.get('text') or n.get('content-desc'))]
     packages = sorted({n.get('package', '') for n in root.iter('node')})
+    dialog = [(n.get('resource-id'), n.get('text') or n.get('content-desc'))
+              for n in root.iter('node') if n.get('package') == 'android'
+              and (n.get('text') or n.get('content-desc'))]
     raise RuntimeError(f'Missing {label!r} in {package}. Visible controls: {visible}. '
-                       f'Packages in the accessibility tree: {packages}')
+                       f'Packages in the accessibility tree: {packages}. '
+                       f'Android controls: {dialog}')
+
+
+def tap(bounds):
+    x1, y1, x2, y2 = bounds
+    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
+    time.sleep(.4)
 
 
 def press(label, package=PACKAGE):
-    x1, y1, x2, y2 = locate(label, package)
-    adb('shell', 'input', 'tap', str((x1 + x2) // 2), str((y1 + y2) // 2))
-    time.sleep(.4)
+    tap(locate(label, package))
 
 
 def end_background_process(before):

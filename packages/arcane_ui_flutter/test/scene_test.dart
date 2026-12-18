@@ -127,6 +127,70 @@ void main() {
     },
   );
 
+  testWidgets('a paused scene repaints when only fitGrid changes', (
+    tester,
+  ) async {
+    final controller = a.AsciiFieldController();
+    Future<String> render(bool fit) async {
+      await tester.pumpWidget(
+        f.MediaQuery.fromView(
+          view: tester.view,
+          child: f.Center(
+            child: f.SizedBox(
+              width: 360,
+              height: 240,
+              child: NativeScene(
+                a.AsciiField(controller: controller, fitGrid: fit),
+                (enabled: false, intensity: 1),
+              ),
+            ),
+          ),
+        ),
+      );
+      return controller.capture();
+    }
+
+    final initial = await render(false);
+    expect(initial.split('\n'), hasLength(20));
+    expect((await render(true)).split('\n'), hasLength(24));
+    expect(await render(false), initial);
+  });
+
+  for (final reduced in [false, true]) {
+    testWidgets(
+      '${reduced ? 'reduced motion' : 'pause'} keeps only the standalone brush active',
+      (tester) async {
+        final controller = a.AsciiFieldController();
+        for (final backdrop in [false, true]) {
+          await tester.pumpWidget(
+            f.MediaQuery(
+              data: f.MediaQueryData(disableAnimations: reduced),
+              child: NativeScene(
+                a.AsciiField(
+                  controller: controller,
+                  fitGrid: true,
+                  child: backdrop ? const a.SizedBox() : null,
+                ),
+                (enabled: reduced, intensity: 1),
+              ),
+            ),
+          );
+          final initial = controller.capture();
+          expect(initial.trim(), isNotEmpty);
+          final pointer = await tester.startGesture(const f.Offset(160, 150));
+          await tester.pump();
+          expect(
+            controller.capture(),
+            backdrop ? equals(initial) : isNot(initial),
+          );
+          await pointer.up();
+          await tester.pump();
+          expect(controller.capture(), initial);
+        }
+      },
+    );
+  }
+
   testWidgets('switching palettes repaints the same cells as a new field', (
     tester,
   ) async {

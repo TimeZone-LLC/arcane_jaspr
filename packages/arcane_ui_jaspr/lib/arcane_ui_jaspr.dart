@@ -2903,7 +2903,9 @@ class _SceneState extends h.State<_Scene> {
   @override
   void didUpdateComponent(_Scene oldComponent) {
     super.didUpdateComponent(oldComponent);
+    // A backdrop observes its parent so controls can share the hit area.
     if (oldComponent.field.controller != component.field.controller ||
+        (oldComponent.field.child == null) != (component.field.child == null) ||
         oldComponent.field.usesFittedGrid != component.field.usesFittedGrid) {
       stop?.call();
       start();
