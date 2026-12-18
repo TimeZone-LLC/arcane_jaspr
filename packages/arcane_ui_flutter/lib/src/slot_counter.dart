@@ -14,14 +14,25 @@ class NativeSlotCounter extends StatefulWidget {
 class _CounterState extends State<NativeSlotCounter>
     with SingleTickerProviderStateMixin, VisibleAnimation<NativeSlotCounter> {
   late final motion = a.SlotCounterMotion(widget.counter);
+  late final value = ValueNotifier<int>(motion.value);
 
   @override
   void onTick(Duration now) {
     if (!moving) return;
     final elapsed = now - (last ?? now);
     last = now;
-    if (motion.advance(widget.counter, elapsed)) setState(() {});
+    final settled = motion.settled;
+    if (motion.advance(widget.counter, elapsed)) value.value = motion.value;
+    // Sample changes only rebuild the display. Keep visibility and semantics
+    // unchanged until there is a new settled reading to announce.
+    if (settled != motion.settled) setState(() {});
     deferSample(motion.delay);
+  }
+
+  @override
+  void dispose() {
+    value.dispose();
+    super.dispose();
   }
 
   @override
@@ -35,8 +46,10 @@ class _CounterState extends State<NativeSlotCounter>
       Semantics(
         label: counter.description(motion.settled),
         excludeSemantics: true,
-        child: widget.render(
-          counter.display(moving ? motion.value : motion.settled),
+        child: ValueListenableBuilder<int>(
+          valueListenable: value,
+          builder: (context, sample, child) =>
+              widget.render(counter.display(moving ? sample : motion.settled)),
         ),
       ),
     );

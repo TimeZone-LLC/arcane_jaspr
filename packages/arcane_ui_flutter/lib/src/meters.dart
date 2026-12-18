@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/meter_face.dart';
+import 'package:arcane_ui_flutter/src/visible_animation.dart';
 import 'package:flutter/material.dart';
 
 Border _bevel(MeterFace f, {bool inner = false}) {
@@ -295,108 +296,118 @@ class MeterSpinner extends StatefulWidget {
 }
 
 class _SpinnerState extends State<MeterSpinner>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController controller = AnimationController(vsync: this);
-  @override
-  void initState() {
-    super.initState();
-    sync();
-  }
+    with SingleTickerProviderStateMixin, VisibleAnimation<MeterSpinner> {
+  final angle = ValueNotifier<double>(0);
+  int elapsedUs = 0;
+  int frame = 0;
 
   @override
   void didUpdateWidget(MeterSpinner old) {
     super.didUpdateWidget(old);
     if (old.paused != widget.paused ||
         old.face.interval != widget.face.interval) {
-      sync();
-    }
-  }
-
-  void sync() {
-    controller.reset();
-    if (!widget.paused) {
-      controller.repeat(period: Duration(milliseconds: widget.face.interval));
+      elapsedUs = frame = 0;
+      angle.value = 0;
+      last = null;
+      resumeSampling();
     }
   }
 
   @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    final f = widget.face;
+    final period = f.interval * Duration.microsecondsPerMillisecond;
+    elapsedUs = (elapsedUs + (now - (last ?? now)).inMicroseconds) % period;
+    last = now;
+    if (!f.classic && !f.ascii && !f.minimal) {
+      // An arc only changes its rotation. No widget layout is needed.
+      angle.value = 2 * math.pi * elapsedUs / period;
+      return;
+    }
+    // A glyph or hourglass frame stays unchanged between discrete steps.
+    final index = f.classic
+        ? hourglassEnds.indexWhere((end) => elapsedUs < end * 1000)
+        : elapsedUs * f.glyphs.length ~/ period;
+    final next = f.classic
+        ? hourglassEnds[index] * 1000
+        : (index + 1) * period ~/ f.glyphs.length;
+    deferSample(Duration(microseconds: next - elapsedUs));
+    if (index != frame) setState(() => frame = index);
+  }
+
+  @override
   void dispose() {
-    controller.dispose();
+    angle.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.face;
-    return Semantics(
-      label: widget.label,
-      excludeSemantics: true,
-      liveRegion: true,
-      child: AnimatedBuilder(
-        animation: controller,
-        builder: (context, child) {
-          final progress = controller.value % 1;
-          if (f.classic) {
-            final frame = hourglassEnds.indexWhere(
-              (end) => end > progress * f.interval,
-            );
-            return SizedBox.square(
-              dimension: 26,
-              child: ClipRect(
-                child: OverflowBox(
-                  alignment: Alignment.centerLeft,
-                  minWidth: 390,
-                  maxWidth: 390,
-                  child: Transform.translate(
-                    offset: Offset(-26.0 * frame, 0),
-                    child: Image.memory(
-                      hourglassStrip,
-                      width: 390,
-                      height: 26,
-                      filterQuality: FilterQuality.none,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-          if (f.ascii || f.minimal) {
-            final glyph = f.glyphs[(progress * f.glyphs.length).floor()];
-            return SizedBox(
-              width: f.ascii ? 9.64 : 24,
-              height: f.ascii ? 25.6 : 24,
-              child: Center(
-                child: Text(
-                  glyph,
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(
-                    fontFamily: f.ascii ? 'ArcaneMono' : 'Hack',
-                    fontWeight: f.ascii ? FontWeight.w400 : FontWeight.w600,
-                    fontSize: 16,
-                    height: 1,
-                    color: Color(f.p.foreground),
-                  ),
-                ),
-              ),
-            );
-          }
-          return Transform.rotate(
-            angle: progress * math.pi * 2,
-            child: CustomPaint(
-              size: const Size.square(24),
-              painter: _SpinnerArc(f),
-            ),
-          );
-        },
+    moving = !widget.paused;
+    return watchVisibility(
+      Semantics(
+        label: widget.label,
+        excludeSemantics: true,
+        liveRegion: true,
+        child: _indicator(widget.face),
       ),
+    );
+  }
+
+  Widget _indicator(MeterFace f) {
+    if (f.classic) {
+      return SizedBox.square(
+        dimension: 26,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.centerLeft,
+            minWidth: 390,
+            maxWidth: 390,
+            child: Transform.translate(
+              offset: Offset(-26.0 * frame, 0),
+              child: Image.memory(
+                hourglassStrip,
+                width: 390,
+                height: 26,
+                filterQuality: FilterQuality.none,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (f.ascii || f.minimal) {
+      return SizedBox(
+        width: f.ascii ? 9.64 : 24,
+        height: f.ascii ? 25.6 : 24,
+        child: Center(
+          child: Text(
+            f.glyphs[frame],
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontFamily: f.ascii ? 'ArcaneMono' : 'Hack',
+              fontWeight: f.ascii ? FontWeight.w400 : FontWeight.w600,
+              fontSize: 16,
+              height: 1,
+              color: Color(f.p.foreground),
+            ),
+          ),
+        ),
+      );
+    }
+    return CustomPaint(
+      size: const Size.square(24),
+      painter: _SpinnerArc(f, angle),
     );
   }
 }
 
 class _SpinnerArc extends CustomPainter {
   final MeterFace f;
-  const _SpinnerArc(this.f);
+  final ValueNotifier<double> angle;
+  _SpinnerArc(this.f, this.angle) : super(repaint: angle);
   @override
   void paint(Canvas canvas, Size size) {
     final rect = (Offset.zero & size).deflate(f.spinnerStroke / 2);
@@ -404,7 +415,7 @@ class _SpinnerArc extends CustomPainter {
       ..color = Color(f.spinnerBase)
       ..style = PaintingStyle.stroke
       ..strokeWidth = f.spinnerStroke;
-    final start = f.shadcn ? -math.pi * .75 : -math.pi * .25;
+    final start = angle.value - math.pi * (f.shadcn ? .75 : .25);
     canvas.drawArc(rect, start + math.pi / 2, math.pi * 1.5, false, paint);
     if (!f.neon) {
       canvas.drawArc(
@@ -418,7 +429,7 @@ class _SpinnerArc extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SpinnerArc old) => old.f != f;
+  bool shouldRepaint(_SpinnerArc old) => old.f != f || old.angle != angle;
 }
 
 /// Flutter's slider owns gestures, assistive actions and key handling. The

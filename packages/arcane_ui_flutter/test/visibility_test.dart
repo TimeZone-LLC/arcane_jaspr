@@ -3,7 +3,39 @@ import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
+a.ArcaneTheme _meterTheme(a.ButtonStyleId style) => a.ArcaneTheme(
+  style.name,
+  columns: a.ArcaneTheme.grid,
+  colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+  controls: a.ControlConfig(buttonStyle: style),
+);
+
 void main() {
+  testWidgets('a themed spinner requests a frame only when its glyph changes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: _meterTheme(a.ButtonStyleId.ascii),
+          child: const a.Center(child: a.ArcaneSpinner()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('⠋'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(find.text('⠋'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text('⠙'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('⠼'), findsOneWidget);
+    await tester.pumpWidget(const f.SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets(
     'avatar pulse keeps the badge opaque and respects reduced motion',
     (tester) async {
@@ -110,11 +142,18 @@ void main() {
     await tester.pumpWidget(const f.SizedBox.shrink());
   });
 
-  for (final (name, child) in const <(String, a.Widget)>[
-    ('skeleton', a.ArcaneSkeleton(width: 160, height: 20)),
-    ('badge', a.ArcaneAvatarBadge.online(pulse: true)),
-    ('spinner', a.ArcaneSpinner()),
-    ('progress', a.ProgressBar(value: 0, indeterminate: true)),
+  for (final (name, child) in <(String, a.Widget)>[
+    ('skeleton', const a.ArcaneSkeleton(width: 160, height: 20)),
+    ('badge', const a.ArcaneAvatarBadge.online(pulse: true)),
+    ('spinner', const a.ArcaneSpinner()),
+    (
+      'themed spinner',
+      a.Theme(
+        data: _meterTheme(a.ButtonStyleId.shadcn),
+        child: const a.ArcaneSpinner(),
+      ),
+    ),
+    ('progress', const a.ProgressBar(value: 0, indeterminate: true)),
   ]) {
     testWidgets('$name stops frames outside a scroll viewport', (tester) async {
       const marker = 'Below';

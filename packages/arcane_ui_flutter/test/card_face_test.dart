@@ -1,9 +1,73 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart' as f;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('card labels use normal or explicitly requested letter spacing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.Theme(
+          data: a.ArcaneTheme(
+            'Terminal',
+            columns: a.ArcaneTheme.grid,
+            controls: a.ControlConfig(buttonStyle: a.ButtonStyleId.ascii),
+          ),
+          child: a.Card(
+            variant: a.CardVariant.ghost,
+            child: a.Column(
+              children: [
+                a.Text('Overview'),
+                a.Text('Group', style: a.TextStyle(letterSpacing: .88)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    double tracking(String label) =>
+        tester
+            .renderObject<RenderParagraph>(find.text(label, findRichText: true))
+            .text
+            .style!
+            .letterSpacing ??
+        0;
+    expect(tracking('Overview'), 0);
+    expect(tracking('Group'), .88);
+  });
+
+  testWidgets('flat stylesheet cards reserve both edges of a custom border', (
+    tester,
+  ) async {
+    const theme = a.ArcaneTheme(
+      'Reader',
+      columns: a.ArcaneTheme.grid,
+      controls: a.ControlConfig(buttonStyle: a.ButtonStyleId.shadcn),
+    );
+    const content = a.SizedBox(width: 80, height: 28);
+    const panel = a.Card(
+      variant: a.CardVariant.flat,
+      padding: a.EdgeInsets.zero,
+      border: true,
+      borderColor: a.Color(0xff808080),
+      child: content,
+    );
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: a.Center(child: panel),
+        ),
+      ),
+    );
+    final edge = panel.outlineWidth(theme);
+    final card = find.byType(f.Material).last;
+    expect(tester.getSize(card), f.Size(80 + 2 * edge, 28 + 2 * edge));
+  });
+
   testWidgets('card insets and intrinsic carousel widths follow each sheet', (
     tester,
   ) async {

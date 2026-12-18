@@ -321,7 +321,10 @@ class _Area extends State<NativeScrollArea> {
     final frame = area.frame(widget.theme);
     final padding =
         area.padding ?? (frame == null ? null : const a.EdgeInsets.all(16));
-    Widget child = widget.child;
+    // The viewport invalidates its paint on every offset change. Retain
+    // the document below it so a scroll can translate the same layer
+    // without recording every paragraph and control, including clipped ones.
+    Widget child = RepaintBoundary(child: widget.child);
     if (padding != null) {
       child = Padding(
         padding: EdgeInsets.fromLTRB(

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
+import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 
 extension NativeFieldMetrics on a.FieldFace {
@@ -364,6 +365,7 @@ Widget pickerTrigger(
   final shrink = face.inline || f.ascii && face.date;
   final winMenu = f.classic && !face.date;
   final inlineInk = f.palette.isDark ? 0xffffffff : 0xff000000;
+  final fill = Color(face.inline && f.palette.isDark ? 0xff6b6b6b : face.fill);
   Widget mark = Text(
     face.glyph,
     style: TextStyle(
@@ -448,7 +450,7 @@ Widget pickerTrigger(
   if (face.inline) {
     body = DecoratedBox(
       decoration: BoxDecoration(
-        color: Color(f.palette.isDark ? 0xff6b6b6b : face.fill),
+        color: fill,
         border: f.palette.isDark
             ? null
             : Border.all(color: const Color(0xff767676)),
@@ -457,6 +459,40 @@ Widget pickerTrigger(
       child: body,
     );
   }
+  // Inline, terminal and clear targets lack StyledField's focus border.
+  // Shadcn's translucent outer halo also needs a solid inner edge.
+  final framed = !f.ascii && !face.inline;
+  Color focusColor() {
+    final base = Color.alphaBlend(fill, Color(f.palette.background));
+    for (final ink in [f.ring, face.inline ? inlineInk : f.ink]) {
+      final painted = Color.alphaBlend(Color(ink), base);
+      if (a.contrastRatio(painted.toARGB32(), base.toARGB32()) >= 3) {
+        return Color(ink);
+      }
+    }
+    return Color(a.PaletteGenerator.contrastingForeground(base.toARGB32()));
+  }
+
+  Widget focusMark([Widget? content]) => Builder(
+    builder: (context) => DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: enabled && Focus.of(context).hasFocus
+            ? Border.all(color: focusColor(), width: 2)
+            : null,
+        borderRadius: BorderRadius.circular(f.ascii ? 0 : 3),
+      ),
+      child: content,
+    ),
+  );
+  Widget action(VoidCallback? tap, Widget child, {FocusNode? node}) => InkWell(
+    enableFeedback: false,
+    splashFactory: NoSplash.splashFactory,
+    overlayColor: noOverlay,
+    onTap: tap,
+    focusNode: node,
+    child: child,
+  );
   Widget button = Semantics(
     label: trigger.accessibleName,
     button: true,
@@ -464,19 +500,17 @@ Widget pickerTrigger(
     expanded: trigger.expanded,
     onTap: open,
     excludeSemantics: true,
-    child: InkWell(
-      splashFactory: NoSplash.splashFactory,
-      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-      onTap: open,
-      focusNode: focus,
-      child: body,
+    child: action(
+      open,
+      framed && !f.shadcn ? body : focusMark(body),
+      node: focus,
     ),
   );
-  if (!f.ascii && !face.inline) {
+  if (framed) {
     button = StyledField(
       face: f,
       enabled: enabled,
-      fillColor: Color(face.fill),
+      fillColor: fill,
       edgeColor: Color(face.edge),
       child: button,
     );
@@ -493,11 +527,7 @@ Widget pickerTrigger(
           child: Semantics(
             label: 'Clear date',
             button: true,
-            child: InkWell(
-              splashFactory: NoSplash.splashFactory,
-              overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-              onTap: enabled ? face.clear : null,
-            ),
+            child: action(enabled ? face.clear : null, focusMark()),
           ),
         ),
     ],

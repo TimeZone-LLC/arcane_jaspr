@@ -7,6 +7,51 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'fractional code advances preserve source and follow text scaling',
+    (tester) async {
+      const style = a.TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 13,
+        height: 27.52 / 13,
+      );
+      const source = 'void main() {\n\n  print("ok");\n}';
+      const code = a.RichText(
+        style: style,
+        children: [
+          a.Text('void ', role: a.TextRole.code, style: style),
+          a.Text(
+            'main() {\n\n  print("ok");\n}',
+            role: a.TextRole.code,
+            style: style,
+          ),
+        ],
+      );
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final scale in [1.0, 1.25, 2.0]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpWidget(
+          const ArcaneApp(
+            child: a.Center(
+              child: a.SingleChildScrollView(
+                scrollDirection: a.Axis.horizontal,
+                child: code,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final run = find.text(source, findRichText: true);
+        expect(run, findsOneWidget);
+        expect(tester.getSize(run).height, closeTo(4 * scale * 27.52, .5));
+        expect(
+          find.ancestor(of: run, matching: find.byType(f.SelectionArea)),
+          findsOneWidget,
+        );
+      }
+    },
+  );
+
   testWidgets('Tab reaches an inline action and then leaves selectable text', (
     tester,
   ) async {

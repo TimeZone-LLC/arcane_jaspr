@@ -4,6 +4,51 @@ import 'package:flutter/widgets.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('spinning samples retain the settled semantics widget', (
+    tester,
+  ) async {
+    final settled = <int>[];
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: a.PlatformServices(),
+        child: a.ArcaneSlotCounter(
+          minValue: 10,
+          maxValue: 90,
+          label: 'Ping',
+          suffix: 'ms',
+          basePauseSeconds: 0,
+          randomPauseSeconds: 0,
+          spinDurationMs: 1000,
+          spinIntervalMs: 50,
+          onValueChange: settled.add,
+        ),
+      ),
+    );
+    await tester.pump();
+    final semantics = find.byWidgetPredicate(
+      (widget) =>
+          widget is f.Semantics && widget.properties.label == 'Ping 10ms',
+    );
+    final initial = tester.widget<f.Semantics>(semantics);
+    final samples = <String>{};
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      samples.add(
+        tester.widget<f.Text>(find.textContaining(RegExp(r'^\d+$'))).data!,
+      );
+      expect(tester.widget<f.Semantics>(semantics), same(initial));
+      expect(settled, isEmpty);
+    }
+    expect(samples.length, greaterThan(1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(settled, hasLength(1));
+    expect(find.bySemanticsLabel('Ping ${settled.single}ms'), findsOneWidget);
+    await tester.pumpWidget(const f.SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+    expect(settled, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final rtl in [false, true]) {
     testWidgets(
       'measurements wrap and preserve their labels at 200%, rtl=$rtl',

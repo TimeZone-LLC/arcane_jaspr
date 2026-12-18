@@ -13,7 +13,7 @@ void main() {
       final theme = a.ArcaneTheme(
         'win95',
         columns: a.ArcaneTheme.grid,
-        controls: a.ControlConfig(buttonStyle: a.ButtonStyleId.win95),
+        controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.win95),
         colors: a.Palette.fromSeed(
           a.ThemeSeed(primary: 0xff000080, isDark: dark),
         ),

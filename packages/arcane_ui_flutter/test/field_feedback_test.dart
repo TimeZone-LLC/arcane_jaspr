@@ -5,6 +5,114 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final style in a.ButtonStyleId.values) {
+    testWidgets('${style.name} custom actions own holds and picker focus', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final theme = a.ArcaneTheme(
+        style.name,
+        columns: a.ArcaneTheme.grid,
+        colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+        controls: a.ControlConfig(buttonStyle: style),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: theme,
+            child: a.Column(
+              children: [
+                a.Button(
+                  child: const a.Text('Custom'),
+                  onPressed: () => log.add('Custom'),
+                ),
+                a.ArcaneToggleGroup(
+                  items: const [
+                    a.ToggleGroupItem(
+                      value: 'Toggle',
+                      child: a.Container(child: a.Text('Toggle')),
+                    ),
+                  ],
+                  onChanged: (value) => log.add(value!),
+                ),
+                const a.Text('Prose'),
+                a.ArcaneDatePicker.controlled(
+                  label: 'Date',
+                  displayText: 'Choose date',
+                  value: DateTime(2026, 4, 24),
+                  onToggle: () => log.add('Date'),
+                  onClear: () => log.add('Clear'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder selection(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byType(SelectionArea),
+      );
+      expect(selection('Prose'), findsOneWidget);
+      for (final label in ['Custom', 'Toggle']) {
+        expect(selection(label), findsNothing);
+        final hold = await tester.startGesture(
+          tester.getCenter(find.text(label)),
+        );
+        await tester.pump(const Duration(milliseconds: 900));
+        expect(log, isNot(contains(label)));
+        await hold.up();
+        await tester.pumpAndSettle();
+        expect(log.last, label);
+      }
+      final date = find.ancestor(
+        of: find.text('Choose date'),
+        matching: find.byType(InkWell),
+      );
+      final clear = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Clear date',
+        ),
+        matching: find.byType(InkWell),
+      );
+      for (final target in [date, clear]) {
+        final ink = tester.widget<InkWell>(target);
+        expect(ink.enableFeedback, isFalse);
+        expect(ink.splashFactory, NoSplash.splashFactory);
+        expect(
+          ink.overlayColor!.resolve({WidgetState.pressed}),
+          Colors.transparent,
+        );
+        if (target == date) {
+          Focus.of(tester.element(find.text('Choose date'))).requestFocus();
+        } else {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        }
+        await tester.pumpAndSettle();
+        if (target == clear ||
+            style == a.ButtonStyleId.ascii ||
+            style == a.ButtonStyleId.neon) {
+          expect(
+            find.descendant(
+              of: target,
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is DecoratedBox &&
+                    w.position == DecorationPosition.foreground &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration as BoxDecoration).border != null,
+              ),
+            ),
+            findsOneWidget,
+          );
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+      }
+      expect(log, ['Custom', 'Toggle', 'Date', 'Clear']);
+    });
+  }
+
   const theme = a.ArcaneTheme.win95;
   testWidgets('native controls keep callbacks without Material highlights', (
     tester,

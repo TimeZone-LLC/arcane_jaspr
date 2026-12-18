@@ -249,15 +249,22 @@ class _AppState extends h.State<_Root>
       return true;
     },
     debugShowCheckedModeBanner: false,
-    initialRoute: '/',
-    home: h.Overlay.wrap(
-      child: h.Scaffold(
-        body: _Host(
-          services,
-          widget.app.slots,
-        ).render(a.Routes(history: history, child: widget.app.child)),
-      ),
+    // WidgetsApp prioritizes a platform link over initialRoute. Arcane
+    // already applied the link to history, so the host needs only its root.
+    onGenerateInitialRoutes: (_) => h.Navigator.defaultGenerateInitialRoutes(
+      navigator.currentState!,
+      h.Navigator.defaultRouteName,
     ),
+    routes: {
+      h.Navigator.defaultRouteName: (_) => h.Overlay.wrap(
+        child: h.Scaffold(
+          body: _Host(
+            services,
+            widget.app.slots,
+          ).render(a.Routes(history: history, child: widget.app.child)),
+        ),
+      ),
+    },
   );
 }
 
@@ -1086,22 +1093,24 @@ h.Widget _primitive(
     final text = h.Text.rich(
       h.TextSpan(
         style: w.style == null ? null : _textStyle(w.style!),
-        children: [
-          for (final item in w.children)
-            if (item is a.TextSpan && item.decorated)
-              h.WidgetSpan(
-                alignment: h.PlaceholderAlignment.baseline,
-                baseline: h.TextBaseline.alphabetic,
-                child: render(item),
-              )
-            else if (item is a.Text)
-              h.TextSpan(
-                text: item.displayed,
-                style: _textStyle(item.resolve(t)),
-              )
-            else
-              h.WidgetSpan(child: render(item)),
-        ],
+        children:
+            codeLines(context, w, (run) => _textStyle(run.resolve(t))) ??
+            [
+              for (final item in w.children)
+                if (item is a.TextSpan && item.decorated)
+                  h.WidgetSpan(
+                    alignment: h.PlaceholderAlignment.baseline,
+                    baseline: h.TextBaseline.alphabetic,
+                    child: render(item),
+                  )
+                else if (item is a.Text)
+                  h.TextSpan(
+                    text: item.displayed,
+                    style: _textStyle(item.resolve(t)),
+                  )
+                else
+                  h.WidgetSpan(child: render(item)),
+            ],
       ),
     );
     return ActionContent.contains(context) ? text : NativeSelectableText(text);
@@ -1220,13 +1229,22 @@ h.Widget _primitive(
     final padding =
         _insets(w.padding) ?? h.EdgeInsets.all(style?.padding ?? t.gap * 1.5);
     final borderWidth = style?.border ?? w.outlineWidth(t);
+    final stylesheet = t.controls?.buttonStyle != null;
+    // Material paints its border over the child. Flat stylesheet cards
+    // also need to reserve that inset when they specify their own colors.
+    final insetBorder =
+        style != null || (stylesheet && w.variant == a.CardVariant.flat);
     final content = h.Padding(
-      padding: style == null
-          ? padding
-          : padding + h.EdgeInsets.all(borderWidth),
+      padding: insetBorder ? padding + h.EdgeInsets.all(borderWidth) : padding,
       child: render(style?.content(w) ?? w.content),
     );
     final face = h.Material(
+      // The component stylesheets specify normal tracking for card labels.
+      // Retain Material's default tracking outside those stylesheets.
+      textStyle: !stylesheet
+          ? null
+          : h.Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(letterSpacing: 0),
       clipBehavior: w.clipContent ? h.Clip.antiAlias : h.Clip.none,
       color: fill,
       shape: h.RoundedRectangleBorder(
@@ -1656,7 +1674,7 @@ h.Widget _primitive(
     if (slider.isRange) {
       return h.SliderTheme(
         data: theme,
-        child: NativeRangeSlider(slider, scope, color, groupDisabled),
+        child: NativeRangeSlider(slider, scope, color, groupDisabled, theme: t),
       );
     }
     final face = MeterFace.slider(t, slider);
@@ -2429,7 +2447,7 @@ h.Widget _button(
   if (w is SidebarButton) {
     return styledSidebarButton(w, t, render, focusNode, press);
   }
-  final button = w is a.PageButton && w.face != null
+  final faceButton = w is a.PageButton && w.face != null
       ? styledPageButton(w, t, render, focusNode, press)
       : w is CalendarButton
       ? styledCalendarButton(w, t, focusNode, press)
@@ -2438,6 +2456,9 @@ h.Widget _button(
       : face == null
       ? _defaultButton(context, w, t, render, focusNode, press)
       : styledButton(context, w, t, face, focusNode, press);
+  final button = w.child == null
+      ? faceButton
+      : ActionContent(child: faceButton);
   final control = w is a.ChoiceTrigger
       ? h.MergeSemantics(
           child: h.Semantics(expanded: w.expanded, child: button),

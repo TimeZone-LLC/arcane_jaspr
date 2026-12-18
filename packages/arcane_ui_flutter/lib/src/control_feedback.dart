@@ -41,7 +41,19 @@ ThemeData controlTheme(ThemeData data, a.ArcaneTheme theme) {
       overlayColor: noOverlay,
       splashRadius: 0,
     ),
-    sliderTheme: data.sliderTheme.copyWith(overlayColor: Colors.transparent),
+    // FieldFeedback paints the press state. Material's thumbs otherwise
+    // animate a shadow even with a transparent overlay.
+    sliderTheme: data.sliderTheme.copyWith(
+      overlayColor: Colors.transparent,
+      thumbShape: const RoundSliderThumbShape(
+        elevation: 0,
+        pressedElevation: 0,
+      ),
+      rangeThumbShape: const RoundRangeSliderThumbShape(
+        elevation: 0,
+        pressedElevation: 0,
+      ),
+    ),
     menuButtonTheme: MenuButtonThemeData(style: style),
     iconButtonTheme: IconButtonThemeData(style: style),
     filledButtonTheme: FilledButtonThemeData(style: style),

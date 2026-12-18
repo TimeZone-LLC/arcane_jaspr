@@ -1,3 +1,4 @@
+import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:flutter/material.dart';
 
 /// Text can take focus for copying without adding a tab stop before each
@@ -22,4 +23,61 @@ class _NativeSelectableTextState extends State<NativeSelectableText> {
   @override
   Widget build(BuildContext context) =>
       SelectionArea(focusNode: _selection, child: widget.child);
+}
+
+/// Flutter rounds each line's advance separately. Round the cumulative
+/// advance instead, so a fractional pixel does not accumulate over a long
+/// source listing. Leave wrapping prose and mixed line metrics to Flutter.
+List<TextSpan>? codeLines(
+  BuildContext context,
+  a.RichText source,
+  TextStyle Function(a.Text) styleOf,
+) {
+  final first = source.children.firstOrNull;
+  final size = source.style?.fontSize;
+  final height = source.style?.height;
+  if (size == null ||
+      height == null ||
+      height <= 1 ||
+      first is! a.Text ||
+      first.role != a.TextRole.code) {
+    return null;
+  }
+  final direction = Scrollable.maybeOf(context)?.axisDirection;
+  if (direction != AxisDirection.left && direction != AxisDirection.right) {
+    return null;
+  }
+  final scaled = MediaQuery.textScalerOf(context).scale(size);
+  final advance = scaled * height;
+  if (!advance.isFinite || advance < 1 || advance == advance.round()) {
+    return null;
+  }
+  final result = <TextSpan>[];
+  var line = 0;
+  for (final token in source.children) {
+    if (token is! a.Text ||
+        token.role != a.TextRole.code ||
+        token is a.TextSpan && token.decorated ||
+        token.style?.fontSize != size ||
+        token.style?.height != height) {
+      return null;
+    }
+    final style = styleOf(token);
+    final text = token.displayed;
+    var start = 0;
+    while (start < text.length) {
+      final newline = text.indexOf('\n', start);
+      final end = newline < 0 ? text.length : newline + 1;
+      final pixels = ((line + 1) * advance).round() - (line * advance).round();
+      result.add(
+        TextSpan(
+          text: text.substring(start, end),
+          style: style.copyWith(height: pixels / scaled),
+        ),
+      );
+      if (newline >= 0) line++;
+      start = end;
+    }
+  }
+  return line == 0 ? null : result;
 }

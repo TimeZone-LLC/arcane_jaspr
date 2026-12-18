@@ -7,6 +7,75 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final range in [false, true]) {
+    testWidgets(
+      '${range ? "Range" : "Primitive"} slider holds use field feedback without Material shadows',
+      (tester) async {
+        final changes = <double>[];
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: a.ArcaneTheme.ascii,
+              child: a.Center(
+                child: a.SizedBox(
+                  width: 320,
+                  child: range
+                      ? a.ArcaneSlider.range(
+                          id: 'cost',
+                          label: 'Cost',
+                          minValue: 25,
+                          maxValue: 75,
+                          onRangeChanged: (low, high) => changes.add(low),
+                        )
+                      : a.Slider(
+                          label: 'Cost',
+                          value: .5,
+                          onChanged: changes.add,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final track = find.byType(range ? f.RangeSlider : f.Slider);
+        final thumb = range ? find.bySemanticsIdentifier('cost-min') : track;
+        final decoration = find
+            .ancestor(of: track, matching: find.byType(f.CustomPaint))
+            .first;
+        f.CustomPainter? fieldPaint() =>
+            tester.widget<f.CustomPaint>(decoration).painter;
+        expect(fieldPaint(), isNull);
+        final hold = await tester.startGesture(tester.getCenter(thumb));
+        await tester.pump(const Duration(milliseconds: 800));
+        expect(fieldPaint(), isNotNull);
+        final theme = f.SliderTheme.of(tester.element(track));
+        expect(theme.overlayColor, f.Colors.transparent);
+        if (range) {
+          final shape = theme.rangeThumbShape! as f.RoundRangeSliderThumbShape;
+          expect(shape.elevation, 0);
+          expect(shape.pressedElevation, 0);
+        } else {
+          final shape = theme.thumbShape! as f.RoundSliderThumbShape;
+          expect(shape.elevation, 0);
+          expect(shape.pressedElevation, 0);
+        }
+        await hold.moveBy(const f.Offset(36, 0));
+        await tester.pump();
+        await hold.up();
+        await tester.pumpAndSettle();
+        expect(changes.last, greaterThan(range ? 25 : .5));
+        expect(fieldPaint(), isNull);
+        final cancelled = await tester.startGesture(tester.getCenter(thumb));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(fieldPaint(), isNotNull);
+        await cancelled.cancel();
+        await tester.pumpAndSettle();
+        expect(fieldPaint(), isNull);
+      },
+    );
+  }
+
   testWidgets('the range exposes two named, adjustable controls', (
     tester,
   ) async {

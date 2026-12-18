@@ -3,6 +3,7 @@ import 'dart:ui' show SemanticsValidationResult;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:arcane_ui_flutter/src/feedback.dart' show FieldTarget;
+import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,6 +11,7 @@ import 'package:flutter/services.dart';
 /// including when both values occupy the same position.
 class NativeRangeSlider extends StatefulWidget {
   final a.ArcaneSlider slider;
+  final a.ArcaneTheme theme;
   final a.ArcaneFieldScope? scope;
   final Color color;
   final bool disabled;
@@ -18,6 +20,7 @@ class NativeRangeSlider extends StatefulWidget {
     this.scope,
     this.color,
     this.disabled, {
+    required this.theme,
     super.key,
   });
 
@@ -152,24 +155,28 @@ class _NativeRangeSliderState extends State<NativeRangeSlider> {
           children: [
             ExcludeFocus(
               child: ExcludeSemantics(
-                child: RangeSlider(
-                  overlayColor: noOverlay,
-                  values: RangeValues(low, high),
-                  min: slider.min,
-                  max: slider.max,
-                  divisions: slider.divisions,
-                  activeColor: widget.color,
-                  semanticFormatterCallback: slider.format,
-                  onChanged: !enabled
-                      ? null
-                      : (values) {
-                          if (values.start != low) {
-                            start.requestFocus();
-                          } else if (values.end != high) {
-                            _end.requestFocus();
-                          }
-                          slider.changeRange(values.start, values.end);
-                        },
+                child: FieldFeedback(
+                  theme: widget.theme,
+                  enabled: enabled,
+                  child: RangeSlider(
+                    overlayColor: noOverlay,
+                    values: RangeValues(low, high),
+                    min: slider.min,
+                    max: slider.max,
+                    divisions: slider.divisions,
+                    activeColor: widget.color,
+                    semanticFormatterCallback: slider.format,
+                    onChanged: !enabled
+                        ? null
+                        : (values) {
+                            if (values.start != low) {
+                              start.requestFocus();
+                            } else if (values.end != high) {
+                              _end.requestFocus();
+                            }
+                            slider.changeRange(values.start, values.end);
+                          },
+                  ),
                 ),
               ),
             ),
