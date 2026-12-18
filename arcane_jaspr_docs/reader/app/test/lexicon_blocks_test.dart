@@ -252,6 +252,18 @@ void main() {
     },
   );
 
+  test('rich callout descriptions preserve literal backticks', () {
+    final note = blocks('reference/components')
+        .singleWhere((n) => n.attributes['title'] == 'Pro Tip');
+    final style = lexiconStyles.firstWhere((s) => s.id == 'ascii').light;
+    final frame = render(note, style: style) as Column;
+    final panel = frame.children[1] as Padding;
+    final text = (panel.child as Column).children.last as Text;
+    expect(text.data, 'Use `title` to override the default heading text.');
+    expect(text.style!.fontSize, 14);
+    expect(text.style!.height, 1.625);
+  });
+
   test('quotes keep paragraphs, themed borders and inline emphasis', () {
     final quote = articleNodes(
       book.pages.singleWhere((p) => p.id == 'lexicon/features/typography'),

@@ -111,12 +111,14 @@ Widget lexiconBlock(
     if (nodes case [md.Element(tag: 'p', children: final spans?)]) {
       // Lexicon renders plain component descriptions literally, including
       // backticks. Keep real links and richer Markdown on the article path.
-      final literal = const {
-        'Tile',
-        'Step',
-        'Accordion',
-        'Expandable',
-      }.contains(item.attributes['kind']);
+      final literal =
+          item.attributes['richCallout'] == 'true' ||
+          const {
+            'Tile',
+            'Step',
+            'Accordion',
+            'Expandable',
+          }.contains(item.attributes['kind']);
       if (spans.every(
         (n) => n is md.Text || literal && n is md.Element && n.tag == 'code',
       )) {

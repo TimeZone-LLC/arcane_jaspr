@@ -428,6 +428,33 @@ void main() {
     expect(measured.any((box) => box.child is RichText), isTrue);
   });
 
+  test('Jaspr table punctuation follows the original HTML line breaks', () {
+    final view = render(
+      'jaspr/docs/concepts/permeability',
+      'shadcn',
+      width: 375,
+    );
+    final notes = view.content.children
+        .whereType<ProseTable>()
+        .expand((table) => table.rows)
+        .map((row) => row.last.child)
+        .whereType<RichText>()
+        .map(
+          (cell) =>
+              cell.children.whereType<Text>().map((run) => run.data).join(),
+        );
+    expect(
+      notes,
+      contains("Full CSS border shorthand (e.g. '1px solid var(--border)')."),
+    );
+    expect(
+      notes,
+      contains(
+        'Typed bounded radius token ( Radius.xs , Radius.sm , or Radius.md ).',
+      ),
+    );
+  });
+
   test('ASCII Jaspr tables stack rich cells only through 38rem', () {
     Widget layout(String slug, double width) {
       final view = render(slug, 'ascii', width: width);

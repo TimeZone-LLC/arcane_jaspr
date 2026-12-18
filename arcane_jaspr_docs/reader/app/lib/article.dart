@@ -782,12 +782,21 @@ class _ArticleState extends State<Article> {
           ),
         );
       }
-      // The original static table puts inline tags on separate HTML lines.
-      // Keep the collapsed spaces at code boundaries, including punctuation.
+      // Jaspr 0.23.5 wraps table cell HTML after 100 characters. A code
+      // element adds 13 characters for its tags. Only multiline cells gain
+      // collapsed whitespace beside punctuation in the rendered article.
+      final codeCount = nodes
+          .whereType<md.Element>()
+          .where((n) => n.tag == 'code')
+          .length;
+      final multiline =
+          !lexicon &&
+          codeCount > 0 &&
+          cell.textContent.length + 13 * codeCount > 100;
       final inline = <md.Node>[];
       for (final node in nodes) {
         final previous = inline.lastOrNull;
-        if (!lexicon &&
+        if (multiline &&
             previous != null &&
             (node is md.Element || previous is md.Element) &&
             previous.textContent.trimRight() == previous.textContent &&
@@ -925,6 +934,7 @@ class _ArticleState extends State<Article> {
                 const {
                   'CardGroup',
                   'Columns',
+                  'Panel',
                   'Steps',
                   'AccordionGroup',
                   'Update',
@@ -947,7 +957,12 @@ class _ArticleState extends State<Article> {
                 }.contains(node.attributes['kind']) =>
           (20.0, 20.0),
         'lexicon'
-            when node is md.Element && node.attributes['kind'] == 'Tooltip' =>
+            when node is md.Element &&
+                const {
+                  'Tooltip',
+                  'BadgeRow',
+                  'IconRow',
+                }.contains(node.attributes['kind']) =>
           (
             0.0,
             compactProse
