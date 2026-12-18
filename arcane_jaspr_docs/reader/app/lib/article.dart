@@ -15,6 +15,54 @@ import 'package:markdown/markdown.dart' as md;
 part 'article_code.dart';
 part 'article_preview.dart';
 
+// Match color-mix(in srgb, var(--cyan) 56%, var(--background)).
+// Adjacent box-drawing glyphs overlap. Blending before painting avoids
+// a second application of alpha at every join.
+Color asciiRuleColor(OriginalChrome style) {
+  final ink = Color(style.link);
+  final paper = Color(style.background);
+  int channel(int a, int b) => (a * .56 + b * .44).round();
+  return Color.fromARGB(
+    255,
+    channel(ink.red, paper.red),
+    channel(ink.green, paper.green),
+    channel(ink.blue, paper.blue),
+  );
+}
+
+/// Use the same box-drawing cells across the article and its navigation.
+/// A positioned run keeps the long line out of intrinsic width calculations.
+Widget asciiRule(
+  OriginalChrome style, {
+  double height = 16,
+  String prefix = '',
+  bool dotted = true,
+}) => Stack(
+  children: [
+    SizedBox(width: double.infinity, height: height),
+    Positioned(
+      left: 0,
+      right: 0,
+      top: (height - 16) / 2,
+      height: 16,
+      child: Text(
+        prefix + (dotted ? '┄' * 360 : '─' * 440),
+        maxLines: 1,
+        selectable: false,
+        excludeSemantics: true,
+        whiteSpace: WhiteSpace.nowrap,
+        overflow: TextOverflow.clip,
+        style: TextStyle(
+          fontFamily: style.bodyFont,
+          fontSize: 16,
+          height: 1,
+          color: asciiRuleColor(style),
+        ),
+      ),
+    ),
+  ],
+);
+
 /// Render the document tree with shared widgets. Keep its original h1 when
 /// present, including pages whose navigation title differs from their heading.
 List<md.Node> articleNodes(LexiconPage page) {
@@ -73,6 +121,10 @@ class _ArticleState extends State<Article> {
 
   OriginalChrome get style => originalChrome(context.theme);
   bool get ascii => style.id == 'ascii';
+  bool get asciiLanding =>
+      ascii && (widget.page.id == 'jaspr' || widget.page.id == 'jaspr/ascii');
+  double get studyMargin => (widget.viewportWidth * .07).clamp(48.0, 96.0);
+
   bool get classic => style.id == 'win95';
   bool get lexicon => widget.page.id.startsWith('lexicon');
   bool get spaciousProse =>
@@ -286,6 +338,7 @@ class _ArticleState extends State<Article> {
       1 when generated => 30.0,
       1 when boldTheme => (width * .07).clamp(40.0, 72.0),
       1 => style.titleSize,
+      2 when asciiLanding => (width * .03).clamp(20.0, 28.8),
       2 when boldTheme => (width * .04).clamp(32.0, 56.0),
       2 => style.h2Size,
       3 when boldTheme => (width * .03).clamp(24.0, 32.0),
@@ -304,8 +357,8 @@ class _ArticleState extends State<Article> {
       2 => (
         style.h2Font,
         style.h2Weight,
-        style.h2LineHeight / style.h2Size,
-        style.h2Spacing * size / style.h2Size,
+        asciiLanding ? 1.35 : style.h2LineHeight / style.h2Size,
+        asciiLanding ? -.045 * size : style.h2Spacing * size / style.h2Size,
         TextRole.section,
       ),
       _ => (
@@ -383,13 +436,17 @@ class _ArticleState extends State<Article> {
       children: [
         if (ascii)
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: asciiLanding && level == 2
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            spacing: asciiLanding && level == 2 ? size * .72246 : 0,
             children: [
               Text(
                 '${'#' * level}\u00a0',
                 style: TextStyle(
                   fontFamily: font,
                   fontSize: size * .7,
+                  height: asciiLanding && level == 2 ? 1.35 / .7 : null,
                   fontWeight: _weight(weight),
                   letterSpacing: spacing,
                   color: Color(style.keyword),
@@ -654,6 +711,7 @@ class _ArticleState extends State<Article> {
       final (before, bottom) = switch (tag) {
         'h1' => (0.0, boldTheme ? 24.0 : 16.0),
         // The two Windows 95 font stacks have different section offsets.
+        'h2' when asciiLanding => (32.0, 34.4),
         'h2' when classic => (style.tokens.isDark ? 54.0 : 51.0, 18.0),
         'h2' => (boldTheme ? 68.0 : 32.0, 12.0),
         'h3' => classic ? (38.4, 14.4) : (25.6, 9.6),
@@ -663,6 +721,7 @@ class _ArticleState extends State<Article> {
         'h4' || 'h5' || 'h6' => (24.0, 8.0),
         'p' || 'ul' || 'ol' when spaciousProse => (0.0, 20.0),
         'p' || 'ul' || 'ol' when compactProse => (0.0, 0.0),
+        'blockquote' when ascii => (16.0, 16.0),
         'pre' || 'table' || 'hr' || 'blockquote' => (24.0, 24.0),
         _ => (0.0, 16.0),
       };
@@ -714,10 +773,18 @@ class _ArticleState extends State<Article> {
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
       case 'lexicon':
-        return lexiconBlock(node, style, body, blocks, link: link);
+        return lexiconBlock(
+          node,
+          style,
+          body,
+          blocks,
+          viewportWidth: widget.viewportWidth,
+          link: link,
+        );
       case 'p':
         return textBlock(prose(children));
       case 'hr':
+        if (ascii) return asciiRule(style);
         return Container(height: 1, color: Color(style.border));
       case 'pre':
         final tag = children
@@ -740,6 +807,27 @@ class _ArticleState extends State<Article> {
       case 'h6':
         return heading(node.textContent, int.parse(node.tag[1]));
       case 'blockquote':
+        if (ascii) {
+          Widget marker(String glyphs) => Text(
+            glyphs,
+            selectable: false,
+            excludeSemantics: true,
+            style: body.copyWith(color: Color(style.tokens.warning)),
+          );
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                marker('╭─ !'),
+                blocks(children),
+                if (!compactProse) const SizedBox(height: 16),
+                marker('╰───'),
+              ],
+            ),
+          );
+        }
         return Stack(
           children: [
             Padding(
@@ -815,6 +903,19 @@ class _ArticleState extends State<Article> {
     }
   }
 
+  // The prose below the ASCII studies shares their centered 60rem column.
+  Widget studyNotes(List<md.Node> notes) => Center(
+    child: Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(maxWidth: 960),
+      padding: EdgeInsets.only(
+        top: widget.page.id == 'jaspr' ? studyMargin - 32 : 0,
+        bottom: studyMargin,
+      ),
+      child: blocks(notes),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final page = widget.page;
@@ -833,7 +934,7 @@ class _ArticleState extends State<Article> {
           JasprLanding(open: widget.open, viewportWidth: widget.viewportWidth),
           if (showcase == null) ThemeLaboratory(key: Key(style.id)),
           if (showcase != null)
-            blocks(
+            (asciiLanding ? studyNotes : blocks)(
               articleNodes(
                 book.pages.firstWhere((p) => p.id == 'jaspr/${style.id}'),
               ),
@@ -858,7 +959,7 @@ class _ArticleState extends State<Article> {
       children: [
         if (embedded != null && !title) ...[
           embedded,
-          const SizedBox(height: 32),
+          SizedBox(height: asciiLanding ? studyMargin : 32),
         ],
         if (demo != null && code != null) ...[
           preview(demo!, code),
@@ -893,7 +994,10 @@ class _ArticleState extends State<Article> {
         ],
         if (embedded != null && title) ...[
           embedded,
-          const SizedBox(height: 32),
+          // Lexicon places its first paragraph directly below the motion note.
+          if (page.id != 'lexicon/features/ascii-motion' ||
+              style.id != 'minimalism')
+            const SizedBox(height: 32),
         ],
         // Home opens with the same introductory paragraph as Docs. Keep
         // the showcase between the intro and the first linked section.
@@ -911,7 +1015,9 @@ class _ArticleState extends State<Article> {
             ThemeLaboratory(key: Key(style.id)),
           const SizedBox(height: 32),
           blocks(nodes.skip(1).toList()),
-        ] else if (style.proseWidth > 0 &&
+        ] else if (asciiLanding)
+          studyNotes(nodes)
+        else if (style.proseWidth > 0 &&
             (demo != null || page.id.startsWith('lexicon/')))
           Align(
             alignment: Alignment.centerLeft,

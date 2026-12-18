@@ -459,91 +459,190 @@ class _LexiconMotionState extends State<_LexiconMotion> {
       );
     }
     final moving = !paused && !theme.reducedMotion;
+    final caption = TextStyle(
+      fontFamily: theme.fonts?.mono,
+      fontSize: 12,
+      height: 1.6,
+    );
+    Button action(
+      String label,
+      VoidCallback onPressed, {
+      required bool disabled,
+      bool? pressed,
+    }) => Button.ghost(
+      semanticLabel: label,
+      pressed: pressed,
+      disabled: disabled,
+      onPressed: onPressed,
+      child: Text(
+        label,
+        family: FontFamily.mono,
+        selectable: false,
+        style: const TextStyle(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -.21,
+        ),
+      ),
+    );
+    final rule = Container(
+      height: 1,
+      color: Color(originalChrome(theme).tokens.border),
+    );
     return Collection(
+      gap: 0,
       children: [
         Collection(
           key: Key('entrance-$replay'),
+          gap: 0,
           children: [
             MinimalismDatum(
               label: 'Motion specimen',
               value: 'Minimalism',
               animated: moving,
             ),
-            MinimalismReveal(
-              animated: moving,
-              child: const Text(
+            LayoutBuilder(
+              builder: (_, bounds) => _composition(bounds, moving, caption),
+            ),
+          ],
+        ),
+        rule,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              action(
+                moving ? 'Pause motion' : 'Resume motion',
+                () => setState(() => paused = !paused),
+                disabled: theme.reducedMotion,
+                pressed: !moving,
+              ),
+              action(
+                'Replay entrance',
+                () => setState(() => replay++),
+                disabled: !moving,
+              ),
+              Text(
+                moving ? 'Motion enabled' : 'Motion paused',
+                muted: true,
+                style: caption,
+              ),
+            ],
+          ),
+        ),
+        rule,
+        const SizedBox(height: 12),
+        Text(
+          'Your system’s reduced-motion preference takes priority.',
+          muted: true,
+          style: caption,
+        ),
+      ],
+    );
+  }
+
+  Widget _composition(BoxConstraints bounds, bool moving, TextStyle caption) {
+    final scale = math.max(1.0, bounds.textScale);
+    final width = bounds.maxWidth / scale;
+    final wide = width >= 608;
+    final titleSize = (width * .07).clamp(40.0, 68.0);
+    final labelSize = (width * .06).clamp(20.0, 40.0);
+    // The original balances its title over two lines. A 4.5em measure
+    // keeps “the words.” together on both hosts without a hard line break.
+    final copy = Collection(
+      gap: 20,
+      children: [
+        MinimalismReveal(
+          animated: moving,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 4.5 * titleSize * scale),
+              child: Text(
                 'Space for the words.',
+                heading: true,
+                role: TextRole.section,
                 style: TextStyle(
-                  fontSize: 40,
+                  fontSize: titleSize,
+                  fontWeight: FontWeight.w400,
                   height: 1.02,
-                  letterSpacing: -2.2,
+                  letterSpacing: -.055 * titleSize,
                 ),
               ),
             ),
-            MinimalismReveal(
-              animated: moving,
-              delay: const Duration(milliseconds: 100),
+          ),
+        ),
+        MinimalismReveal(
+          animated: moving,
+          delay: const Duration(milliseconds: 100),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 31 * .63 * 16 * scale),
               child: const Text(
                 'Open space, fine lines, and a quiet orbit. Labels resolve once; the page stays readable.',
                 muted: true,
+                style: TextStyle(fontSize: 16, height: 1.65),
               ),
             ),
-            MinimalismText(
-              'Paper / ink / motion',
-              motion: moving
-                  ? MinimalismTextMotion.decode
-                  : MinimalismTextMotion.none,
-              duration: const Duration(milliseconds: 850),
-            ),
-            Center(
+          ),
+        ),
+        MinimalismText(
+          'Paper / ink / motion',
+          style: caption,
+          motion: moving
+              ? MinimalismTextMotion.decode
+              : MinimalismTextMotion.none,
+          duration: const Duration(milliseconds: 850),
+        ),
+      ],
+    );
+    final orbit = Center(
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(maxWidth: 368 * scale),
+        child: Stack(
+          children: [
+            MinimalismOrbit(animated: moving),
+            Positioned.fill(
               child: Container(
-                constraints: const BoxConstraints(maxWidth: 260),
-                child: Stack(
-                  children: [
-                    MinimalismOrbit(animated: moving),
-                    Positioned.fill(
-                      child: Container(
-                        width: double.infinity,
-                        height: double.infinity,
-                        alignment: Alignment.center,
-                        child: Container(
-                          color: Color(theme.colors.background),
-                          padding: const EdgeInsets.all(4),
-                          child: const Text(
-                            'Minimalism',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w400,
-                              letterSpacing: -1.2,
-                            ),
-                          ),
-                        ),
-                      ),
+                width: double.infinity,
+                height: double.infinity,
+                alignment: Alignment.center,
+                child: Container(
+                  color: Color(context.theme.colors.background),
+                  padding: const EdgeInsets.all(4),
+                  child: Text(
+                    'Minimalism',
+                    style: TextStyle(
+                      fontSize: labelSize,
+                      fontWeight: FontWeight.w400,
+                      height: 1.6,
+                      letterSpacing: -.06 * labelSize,
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        _row([
-          Button.ghost(
-            label: moving ? 'Pause motion' : 'Resume motion',
-            disabled: theme.reducedMotion,
-            onPressed: () => setState(() => paused = !paused),
-          ),
-          Button.ghost(
-            label: 'Replay entrance',
-            disabled: !moving,
-            onPressed: () => setState(() => replay++),
-          ),
-          Text(moving ? 'Motion enabled' : 'Motion paused'),
-        ]),
-        const Text(
-          'Your system’s reduced-motion preference takes priority.',
-          muted: true,
-        ),
-      ],
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(top: wide ? 48 : 32, bottom: wide ? 32 : 16),
+      child: wide
+          ? Row(
+              spacing: 32,
+              children: [
+                Expanded(child: copy),
+                Expanded(child: orbit),
+              ],
+            )
+          : Collection(gap: 24, children: [copy, orbit]),
     );
   }
 }

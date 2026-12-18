@@ -403,6 +403,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                       Expanded(
                         child: Text(
                           '┄' * 120,
+                          excludeSemantics: true,
                           selectable: false,
                           whiteSpace: WhiteSpace.nowrap,
                           overflow: TextOverflow.clip,

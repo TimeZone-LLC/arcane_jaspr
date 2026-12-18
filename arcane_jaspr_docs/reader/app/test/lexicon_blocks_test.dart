@@ -13,11 +13,12 @@ List<md.Element> blocks(String path) =>
         .where((n) => n.tag == 'lexicon')
         .toList();
 
-Widget render(md.Element node) => lexiconBlock(
+Widget render(md.Element node, {double viewportWidth = 1440}) => lexiconBlock(
   node,
   lexiconStyles.first.light,
   const TextStyle(),
   (nodes) => Text(nodes.map((n) => n.textContent).join()),
+  viewportWidth: viewportWidth,
 );
 
 StateBinding mount(StatefulWidget w) {
@@ -109,6 +110,7 @@ void main() {
       lexiconStyles.first.light,
       const TextStyle(),
       (nodes) => Text(nodes.first.textContent),
+      viewportWidth: 1440,
       link: (title, href, child) {
         links[title] = href;
         return Card(child: child);
@@ -125,12 +127,37 @@ void main() {
       'External Link': 'https://docs.page/schultek/jaspr',
       'Read the Guide': '/guide/basics/configuration',
     });
-    final columns = makeRow(
-      rich.singleWhere((n) => n.attributes['kind'] == 'Columns'),
-    ) as Carpet;
-    expect(columns.columns(320), 1);
-    expect(columns.columns(520), 2);
   });
+
+  test(
+    'Columns uses the viewport breakpoint and honors the requested count',
+    () {
+      final node = blocks('reference/components')
+          .singleWhere((n) => n.attributes['kind'] == 'Columns');
+      ResponsiveGrid grid(double width) =>
+          render(node, viewportWidth: width) as ResponsiveGrid;
+      expect(node.attributes['cols'], '2');
+      expect(grid(900).columns!.at(600), 1);
+      expect(grid(901).columns!.at(600), 2);
+      expect(grid(1440).children, hasLength(2));
+      expect(grid(1440).spacing, 14.4);
+
+      node.attributes.remove('cols');
+      expect(grid(1440).columns!.at(1024), 2);
+      for (final (raw, expected) in [
+        ('invalid', 2),
+        ('0', 1),
+        ('1', 1),
+        ('3', 3),
+        ('4', 4),
+        ('9', 4),
+      ]) {
+        node.attributes['cols'] = raw;
+        expect(grid(1440).columns!.at(520), expected, reason: raw);
+        expect(grid(900).columns!.at(800), 1, reason: raw);
+      }
+    },
+  );
 
   test(
     'published samples preserve swatches, field metadata and both code fences',

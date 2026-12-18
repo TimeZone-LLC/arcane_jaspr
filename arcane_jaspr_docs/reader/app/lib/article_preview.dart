@@ -164,28 +164,11 @@ class _PreviewState extends State<_Preview> {
     value,
     whiteSpace: WhiteSpace.pre,
     selectable: false,
+    excludeSemantics: true,
     style: label.copyWith(color: color, fontSize: size, height: 1),
   );
 
-  // Keep the 16px rule out of the enclosing text line so the label
-  // determines the height of the preview header.
-  Widget get rule => Expanded(
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        '┄' * 160,
-        selectable: false,
-        whiteSpace: WhiteSpace.nowrap,
-        overflow: TextOverflow.clip,
-        style: label.copyWith(
-          color: cyan.withAlpha(145),
-          fontSize: 16,
-          height: 1,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-    ),
-  );
+  Widget get rule => Expanded(child: asciiRule(style));
 
   // Win95 uses a raised panel with recessed sample and source surfaces.
   Widget bevel(Widget child, {bool raised = false}) {
@@ -538,7 +521,7 @@ class _PreviewState extends State<_Preview> {
         ],
         if (!ascii || expanded) ...[
           source(),
-          if (ascii) Row(children: [glyph('╰', cyan), rule]),
+          if (ascii) asciiRule(style, prefix: '╰'),
         ],
       ],
     );
@@ -670,7 +653,7 @@ class _PreviewState extends State<_Preview> {
                       Container(height: brutal ? 3 : 1, color: edge),
                   ],
                   source(),
-                  if (ascii) Row(children: [glyph('╰', cyan), rule]),
+                  if (ascii) asciiRule(style, prefix: '╰'),
                 ],
                 if (bold) SizedBox(height: inset),
               ],

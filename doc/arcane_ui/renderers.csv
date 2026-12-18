@@ -221,7 +221,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "MinimalismDatum","MinimalismWidget","MinimalismWidget"
 "MinimalismOrbit","MinimalismWidget","MinimalismWidget"
 "MinimalismReveal","MinimalismWidget","MinimalismWidget"
-"MinimalismText","MinimalismWidget","MinimalismWidget"
+"MinimalismText","MinimalismWidget","MinimalismText"
 "MutableText","StatefulWidget","StatefulWidget"
 "NavigationAction","NavigationAction","NavigationAction"
 "NavigationRegion","NavigationRegion","NavigationRegion"

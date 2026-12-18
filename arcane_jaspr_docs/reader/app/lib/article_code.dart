@@ -319,30 +319,43 @@ class _CodeState extends State<_Code> {
       border: false,
       borderRadius: s.radiusXs,
       padding: EdgeInsets.zero,
-      child: Container(
-        width: ascii ? null : 40,
-        height: ascii ? 44 : 40,
-        padding: ascii && !lexicon ? const EdgeInsets.all(6) : null,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: visible && (ascii || outlined) ? Color(s.background) : null,
-          border: outlined && visible
-              ? Border.all(color: Color(s.border))
-              : null,
-          borderRadius: Radius.xs,
-        ),
-        child: ascii
-            ? Text(
-                status == 'Copied' ? '[ ✓ ]' : '[ ${status ?? 'Copy'} ]',
-                selectable: false,
-                style: TextStyle(
-                  fontFamily: s.bodyFont,
-                  fontSize: 16,
-                  height: 1,
-                  color: tint,
+      child: ascii
+          // Only the rule needs a backing color. The 44px tap target
+          // extends into the listing and must stay transparent there.
+          ? SizedBox(
+              height: 44,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Container(
+                  height: 24,
+                  padding: EdgeInsets.symmetric(horizontal: lexicon ? 0 : 6),
+                  alignment: Alignment.center,
+                  color: visible ? Color(s.background) : null,
+                  child: Text(
+                    status == 'Copied' ? '[ ✓ ]' : '[ ${status ?? 'Copy'} ]',
+                    selectable: false,
+                    style: TextStyle(
+                      fontFamily: s.bodyFont,
+                      fontSize: 16,
+                      height: 1,
+                      color: tint,
+                    ),
+                  ),
                 ),
-              )
-            : Icon.catalogue(
+              ),
+            )
+          : Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: visible && outlined ? Color(s.background) : null,
+                border: outlined && visible
+                    ? Border.all(color: Color(s.border))
+                    : null,
+                borderRadius: Radius.xs,
+              ),
+              child: Icon.catalogue(
                 status == 'Copied'
                     ? ArcaneIcon.check
                     : status == null
@@ -351,7 +364,7 @@ class _CodeState extends State<_Code> {
                 tint: tint,
                 size: IconSize.sm,
               ),
-      ),
+            ),
     );
 
     final text = highlightArticleCode(
@@ -415,25 +428,8 @@ class _CodeState extends State<_Code> {
             child: content,
           );
 
-    Widget rule({required bool top}) {
-      final ink = TextStyle(
-        fontFamily: s.bodyFont,
-        color: Color(s.link).withAlpha(145),
-        fontSize: 16,
-        height: 1,
-      );
-      return SizedBox(
-        height: 16,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Text(top ? '╭─\u00a0' : '╰', style: ink, selectable: false),
-            Expanded(child: Container(height: 1, color: ink.color)),
-          ],
-        ),
-      );
-    }
-
+    // A single glyph run keeps the rounded corners and horizontal stroke
+    // on the same baseline even at fractional display scales.
     // The illustrated themes put the border on the positioning container.
     final inset =
         (lexicon ? 8.0 : 20.0) + (comic || brutal ? s.codeBorderWidth : 0.0);
@@ -445,7 +441,11 @@ class _CodeState extends State<_Code> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [rule(top: true), panel, rule(top: false)],
+              children: [
+                asciiRule(s, prefix: '╭', dotted: false),
+                panel,
+                asciiRule(s, prefix: '╰', dotted: false),
+              ],
             ),
           )
         else

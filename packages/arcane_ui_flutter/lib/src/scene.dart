@@ -42,9 +42,10 @@ class _Scene extends State<NativeScene>
 
   void _timings(List<FrameTiming> frames) {
     if (!mounted || !tickerActive || !moving) return;
+    final refreshRate = View.of(context).display.refreshRate;
     for (final frame in frames) {
       if (frame.frameNumber < firstFrame) continue;
-      _cache.sampling.observe(frame);
+      _cache.sampling.observe(frame, refreshRate: refreshRate);
     }
   }
 
@@ -183,16 +184,30 @@ class SceneSampling extends a.AsciiSampling {
 
   double get scale => compact ? 1.75 : (_lighter ? 1.5 : 1);
 
-  void observe(FrameTiming frame) {
+  void observe(FrameTiming frame, {required double refreshRate}) {
+    // Keep the 60 Hz targets on slower or unknown displays. Faster displays
+    // need the same proportion of their shorter frame for recovery headroom.
+    final hz = refreshRate.isFinite && refreshRate > 60 ? refreshRate : 60.0;
+    final budgetScale = 60 / hz;
     final raster = frame.rasterDuration.inMicroseconds;
     final build = frame.buildDuration.inMicroseconds;
     final span = frame.totalSpan.inMicroseconds;
-    final fast = raster < 8000 && build < 6000 && span < 16000;
+    final fast =
+        raster < 8000 * budgetScale &&
+        build < 6000 * budgetScale &&
+        span < 16000 * budgetScale;
     if (compact) {
+      // This limit protects the 30 Hz sample cadence on every display.
       final overloaded = raster > 28000 || build > 28000 || span > 45000;
       _overload = (_overload + (overloaded ? 1 : -1)).clamp(0, 12);
     }
-    record(slow: raster > 12000 || build > 12000 || span > 33000, fast: fast);
+    record(
+      slow:
+          raster > 12000 * budgetScale ||
+          build > 12000 * budgetScale ||
+          span > 33000 * budgetScale,
+      fast: fast,
+    );
     if (_lighter) {
       _headroom = fast ? _headroom + 1 : 0;
       if (_headroom >= 90) reset();
@@ -204,7 +219,7 @@ class SceneSampling extends a.AsciiSampling {
     while (_misses.isNotEmpty && _sample - _misses.first >= 30) {
       _misses.removeFirst();
     }
-    if (span > 16667) _misses.addLast(_sample);
+    if (span > (1000000 / hz).round()) _misses.addLast(_sample);
     _lighter = _misses.length >= 4;
   }
 
@@ -877,7 +892,7 @@ class NativeFrame extends StatelessWidget {
                         color: frame.cornerColor == null
                             ? (diagonal ? secondary : ink)
                             : Color(frame.cornerColor!.value),
-                        fontSize: diagonal ? 16 : 14,
+                        fontSize: frame.cornerSize,
                       ),
                     ),
                   ),

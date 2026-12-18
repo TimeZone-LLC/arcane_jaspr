@@ -393,18 +393,25 @@ class _Layout {
         color: Color(line),
       );
     }
-    final count = ((length ?? width) / 4).floor();
-    final dots = [
-      for (var i = 0; i < count; i++)
-        Container(
-          width: vertical ? 1 : 3,
-          height: vertical ? 3 : 1,
-          color: Color(line).withAlpha(145),
+    if (!vertical) return asciiRule(css, height: 1);
+    final rows = ((length ?? height) / (16 * bounds.textScale)).floor();
+    return SizedBox(
+      width: 9.64 * bounds.textScale,
+      height: length,
+      child: Text(
+        List.filled(rows, '┊').join('\n'),
+        excludeSemantics: true,
+        selectable: false,
+        whiteSpace: WhiteSpace.pre,
+        overflow: TextOverflow.clip,
+        style: TextStyle(
+          fontFamily: css.bodyFont,
+          fontSize: 16,
+          height: 1,
+          color: asciiRuleColor(css),
         ),
-    ];
-    return vertical
-        ? Column(spacing: 1, children: dots)
-        : Row(spacing: 1, children: dots);
+      ),
+    );
   }
 
   Widget build() {

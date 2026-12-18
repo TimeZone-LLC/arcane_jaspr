@@ -56,7 +56,7 @@ const checkPressed = {
     assert.equal(s.fill, 'rgba(9, 9, 11, 0.9)')
   },
   neon: s => assert.equal(s.opacity, 0.88),
-  neucomic: s => assert.equal(parseFloat(s.translate), 3),
+  neucomic: s => assert.equal(s.translate, s.card ? '2px 2px' : '3px 3px'),
   neubrutalism: s => assert.equal(parseFloat(s.translate), 2)
 }
 
@@ -78,6 +78,10 @@ async function pointer(browser) {
       } else {
         check(held)
         assert.notDeepEqual(held, rest, selector)
+        if (id === 'neucomic') {
+          await page.waitForTimeout(600)
+          assert.deepEqual(await state(control), held, selector+' hold')
+        }
       }
       await page.mouse.up()
       await page.mouse.move(0,0)
@@ -93,6 +97,15 @@ async function pointer(browser) {
   assert.equal(held.shadow, 'none')
   await page.keyboard.up('Space')
   assert.notEqual((await state(bold)).shadow, 'none')
+  for (const selector of ['#neucomic', '[aria-label="neucomic-card"]']) {
+    const control = page.locator(selector)
+    await control.scrollIntoViewIfNeeded()
+    const {x,y,width,height} = await control.boundingBox()
+    await page.mouse.move(x+width/2, y+height/2)
+    await page.mouse.down()
+    assert.equal((await state(control)).translate, 'none', selector+' reduced motion')
+    await page.mouse.up()
+  }
 }
 
 async function touch(browser) {

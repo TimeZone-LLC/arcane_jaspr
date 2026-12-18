@@ -43,12 +43,14 @@ enum MinimalismTextMotion { decode, typewriter, none }
 final class MinimalismText extends MinimalismWidget {
   final String text;
   final MinimalismTextMotion motion;
+  final TextStyle? style;
   final Duration duration, delay;
   final bool cursor;
 
   const MinimalismText(
     this.text, {
     this.motion = MinimalismTextMotion.decode,
+    this.style,
     this.duration = const Duration(milliseconds: 900),
     this.delay = Duration.zero,
     this.cursor = false,

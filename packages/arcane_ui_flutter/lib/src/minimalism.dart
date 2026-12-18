@@ -260,7 +260,7 @@ class _MinimalismState extends State<NativeMinimalism>
         text.duration;
     final cursorVisible =
         cursorTime >= Duration.zero && cursorTime.inMilliseconds % 600 < 300;
-    final ink = Color(widget.theme.colors.ink);
+    final ink = Color(text.style?.color?.value ?? widget.theme.colors.ink);
     InlineSpan letter(a.MinimalismLetter unit) {
       final fraction =
           (elapsed - unit.start).inMicroseconds / unit.duration.inMicroseconds;

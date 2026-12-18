@@ -19,6 +19,7 @@ class _Minimalism extends h.StatefulComponent {
 class _MinimalismState extends h.State<_Minimalism> {
   bool? visible;
   bool revealed = false;
+  bool orbitStarted = false;
   a.VoidCallback? stop;
 
   void complete() {
@@ -59,12 +60,21 @@ class _MinimalismState extends h.State<_Minimalism> {
           _ => true,
         };
 
+    // Keep the same CSS animation attached across pause and resume. Orbits
+    // that start static need no animation or compositor work.
+    if (w is a.MinimalismOrbit) {
+      orbitStarted =
+          !theme.reducedMotion &&
+          w.duration > Duration.zero &&
+          (orbitStarted || animate);
+    }
     if (w is a.MinimalismReveal && !animate) revealed = true;
     // Jaspr reconciles attributes on every update. Own the observed flags
     // here so toggling animation cannot erase an existing intersection.
     final attrs = {
       'data-minimalism': '',
       if (animate) 'data-animate': '',
+      if (orbitStarted) 'data-orbit-started': '',
       if (visible != null) 'data-observed': '',
       if (visible == true) 'data-motion-visible': '',
       if (revealed) 'data-revealed': '',
@@ -102,10 +112,14 @@ class _MinimalismState extends h.State<_Minimalism> {
           ],
         );
       case a.MinimalismText():
-        if (!animate) return _el('span', children: [h.Component.text(w.text)]);
+        final css = w.style == null ? null : _textStyle(w.style!);
+        if (!animate) {
+          return _el('span', css: css, children: [h.Component.text(w.text)]);
+        }
         element = _el(
           'span',
           classes: 'au-letters',
+          css: css,
           attrs: {...attrs, 'data-motion': w.motion.name},
           children: [
             _el(
@@ -227,7 +241,7 @@ const _minimalismCss = r'''
 /* At large text sizes the distance between rings can be less than one line.
    Let static labels size their rows, leaving decorative marks on the rings. */
 @container (max-width:11rem){
-.arcane-ui .au-orbit:not([data-animate])>.au-track:not([aria-hidden]){position:static;transform:none;max-width:100%;flex:none}
+.arcane-ui .au-orbit:not([data-orbit-started])>.au-track:not([aria-hidden]){position:static;transform:none;max-width:100%;flex:none}
 @media (prefers-reduced-motion:reduce){
 .arcane-ui .au-orbit>.au-track:not([aria-hidden]){position:static;transform:none;max-width:100%;flex:none}
 }
@@ -236,7 +250,8 @@ const _minimalismCss = r'''
 .arcane-ui [data-minimalism]{--au-play:paused}
 .arcane-ui [data-minimalism][data-motion-visible]{--au-play:running}
 .arcane-ui .au-orbit:is(:hover,:focus-within)[data-minimalism]{--au-play:paused}
-.arcane-ui .au-orbit[data-animate]>.au-track{animation:au-turn var(--period) linear infinite var(--au-play)}
+.arcane-ui .au-orbit:not([data-animate]){--au-play:paused}
+.arcane-ui .au-orbit[data-orbit-started]>.au-track{animation:au-turn var(--period) linear infinite var(--au-play)}
 .arcane-ui .au-datum[data-observed][data-animate]>.au-rule{animation:au-draw .7s ease-out both var(--au-play)}
 .arcane-ui .au-reveal[data-observed][data-animate]:not([data-revealed]):not(:focus-within){animation:au-enter var(--span) cubic-bezier(.22,1,.36,1) var(--at) both var(--au-play)}
 .arcane-ui .au-letters[data-observed] .au-unit>span{animation:au-letter var(--span) ease-out var(--at) both var(--au-play)}

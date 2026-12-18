@@ -112,8 +112,12 @@ node lettering.cjs
 node lettering.cjs --dark
 node palette_styles.cjs
 node palette_styles.cjs --dark
+node ascii_rules.cjs
+node ascii_rules.cjs --dark
 node code_geometry.cjs
 node code_geometry.cjs --dark
+node lexicon_columns.cjs
+node lexicon_columns.cjs --dark
 node lexicon_breadcrumbs.cjs
 node lexicon_breadcrumbs.cjs --dark
 node article_spacing.cjs

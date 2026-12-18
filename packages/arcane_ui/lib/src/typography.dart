@@ -383,6 +383,9 @@ class Text extends Widget {
   final WhiteSpace? whiteSpace;
   final int? maxLines;
   final bool selectable, muted, heading;
+
+  /// Hide purely decorative text such as box-drawing rules from screen readers.
+  final bool excludeSemantics;
   final TextStyle? style;
   final bool? softWrap;
   final TextRole role;
@@ -402,6 +405,7 @@ class Text extends Widget {
     this.whiteSpace,
     this.maxLines,
     this.selectable = true,
+    this.excludeSemantics = false,
     this.style,
     this.softWrap,
     this.muted = false,

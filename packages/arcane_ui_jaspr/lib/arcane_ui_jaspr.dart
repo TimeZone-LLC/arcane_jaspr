@@ -1227,6 +1227,7 @@ h.Component _primitive(
     };
     return _el(
       tag,
+      attrs: {if (w.excludeSemantics) 'aria-hidden': 'true'},
       css: {
         'margin': '0',
         ..._textStyle(style),
@@ -2614,7 +2615,7 @@ h.Component _primitive(
                 attrs: {'aria-hidden': 'true'},
                 css: {
                   'position': 'absolute',
-                  'font': diagonal ? '16px/1 $_artFont' : '14px/1 $_artFont',
+                  'font': '${_px(w.cornerSize)}/1 $_artFont',
                   'user-select': 'none',
                   'pointer-events': 'none',
                   'color': w.cornerColor == null

@@ -271,7 +271,13 @@ class AsciiFrame extends Widget {
     this.alternateMotif,
     super.key,
   }) : assert(alternateMotif == null || motif != null);
+  double get cornerSize => switch (style) {
+    AsciiFrameStyle.single || AsciiFrameStyle.heavy => 14,
+    _ => 16,
+  };
+
   List<String> get corners => switch (style) {
+    AsciiFrameStyle.corners => const ['╭', '╮', '╰', '╯'],
     AsciiFrameStyle.heavy => const ['╔', '╗', '╚', '╝'],
     AsciiFrameStyle.dotted => const ['╭── ✧ ', '╮', '╰── +', '╯'],
     AsciiFrameStyle.diagonal => const ['┌──', '', '', '──┘'],

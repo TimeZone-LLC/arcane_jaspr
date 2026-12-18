@@ -73,6 +73,7 @@ class SurfaceAction extends StatefulWidget {
     this.onSecondaryTap,
     this.onLongPress,
     this.excludeFromSemantics = false,
+    this.card = false,
     this.borderRadius,
     this.fill,
     super.key,
@@ -82,6 +83,7 @@ class SurfaceAction extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap, onDoubleTap, onSecondaryTap, onLongPress;
   final bool excludeFromSemantics;
+  final bool card;
   final BorderRadius? borderRadius;
   final Color? fill;
 
@@ -116,6 +118,7 @@ class _SurfaceActionState extends State<SurfaceAction> {
         widget.theme,
         a.ButtonVariant.ghost,
         fill: widget.fill,
+        card: widget.card,
         radius: widget.borderRadius?.topLeft.x,
       ),
       child: widget.child,
@@ -210,6 +213,7 @@ ButtonLayerBuilder buttonFeedback(
   Color? fill,
   double? radius,
   bool field = false,
+  bool card = false,
   bool outerEffect = false,
 }) => (context, states, child) {
   final enabled = !states.contains(WidgetState.disabled);
@@ -228,8 +232,10 @@ ButtonLayerBuilder buttonFeedback(
   final interactive = held || hover;
   if (style == a.SurfaceStyle.bold && motion && !field) {
     final comic = theme.name.toLowerCase().contains('neucomic');
+    // Card presses use the sidebar offset even in the Comic theme.
+    final comicPress = comic && !card;
     final offset = held
-        ? (comic ? const Offset(3, 3) : const Offset(2, 2))
+        ? (comicPress ? const Offset(3, 3) : const Offset(2, 2))
         : hover
         ? (comic ? const Offset(0, -1) : const Offset(-2, -2))
         : Offset.zero;

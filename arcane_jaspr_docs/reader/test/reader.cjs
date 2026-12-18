@@ -107,7 +107,6 @@ async function run() {
     const title = name => page.locator('h1').filter({hasText:name}).waitFor()
     const base = 'http://127.0.0.1:'+server.address().port+'/'
     await page.goto(base, {waitUntil:'networkidle'})
-    page.setDefaultTimeout(6000)
     const reader = role('button','Reader theme')
     const preview = role('combobox','Preview theme')
     const presets = ['Ascii','Minimalism','Windows 95','Shadcn','Neon','NeuComic','NeuBrutalism']
@@ -291,21 +290,53 @@ async function run() {
     await article.getByText('Enter an address with an @.',{exact:true}).waitFor()
     await email.fill('reader@example.org')
     await article.getByText('Enter an address with an @.',{exact:true}).waitFor({state:'hidden'})
+    // At a 1280px viewport the two sidebars leave 587px for the article.
+    // Exercise the two-column layout above its 608px container breakpoint.
+    await page.setViewportSize({width:1440,height:920})
     await page.goto(base+'#/lexicon/features/ascii-motion')
     await title('Minimalism Motion')
     await choose('Minimalism')
     const replay = article.getByRole('button',{name:'Replay entrance',exact:true})
     await replay.click()
     const orbit = article.locator('.au-orbit')
-    await orbit.waitFor()
+    const specimen = article.getByText('Space for the words.',{exact:true})
     const bounds = await measureRect(orbit)
     assert.ok(bounds.width >= 250 && Math.abs(bounds.height - bounds.width) <= 1,
       'The centered Minimalism orbit should fill its square')
+    const heading = await measureRect(specimen)
+    assert.ok(heading.x + heading.width <= bounds.x, 'Wide Lexicon specimens use two columns')
+    await orbit.scrollIntoViewIfNeeded()
+    await page.mouse.move(0,0)
+    const track = orbit.locator('.au-track').first()
+    await page.waitForFunction(() => document.querySelector('.au-track')?.getAnimations()[0]?.currentTime > 0)
+    const animation = await track.evaluateHandle(n => n.getAnimations()[0])
     await article.getByRole('button',{name:'Pause motion',exact:true}).click()
     assert.ok(await replay.isDisabled())
-    await article.getByRole('button',{name:'Resume motion',exact:true}).click()
+    const resume = article.getByRole('button',{name:'Resume motion',exact:true})
+    assert.equal(await resume.getAttribute('aria-pressed'),'true')
+    const frozen = await animation.evaluate(async a => {
+      await a.ready
+      return a.currentTime
+    })
+    assert.ok(frozen > 0, 'Pause retains the current orbit position')
+    assert.ok(await track.evaluate(async (n,a) => {
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      return n.getAnimations()[0] === a && a.playState === 'paused'
+    },animation))
+    assert.equal(await animation.evaluate(a => a.currentTime), frozen)
+    await resume.click()
     assert.ok(await replay.isEnabled())
+    await orbit.scrollIntoViewIfNeeded()
+    await page.waitForFunction(({a,frozen}) => a.currentTime > frozen, {a:animation,frozen})
+    await animation.dispose()
+    await page.setViewportSize({width:320,height:820})
+    await role('button','Browse docs').waitFor()
+    const phone = await measureRect(orbit)
+    const compact = await measureRect(specimen)
+    assert.ok(compact.y + compact.height <= phone.y, 'Phone Lexicon specimens stack')
+    assert.ok(phone.width >= 250 && phone.x >= 0 && phone.x + phone.width <= 321)
     assert.deepEqual(errors,[])
+    if (!useWebKit) await require('./ascii_rules.cjs').checkRules(browser,base)
     console.log('Reader passed desktop contrast, navigation, live themes, saved pages, reload, resizing and Lexicon links.')
   } finally {
     await browser.close()

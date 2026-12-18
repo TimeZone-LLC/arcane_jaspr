@@ -532,7 +532,12 @@ extension _Navigation on _Layout {
           : classic
           ? 3
           : 6,
-      ascii ? 20.6 : left,
+      // The desktop rail now occupies a full character in the right gutter.
+      ascii && !mobile
+          ? math.max(0, 21.6 - 9.64 * bounds.textScale)
+          : ascii
+          ? 20.6
+          : left,
       12,
     );
     final body = Container(
@@ -767,13 +772,7 @@ extension _Navigation on _Layout {
                     : 12,
               ),
             ),
-            if (ascii)
-              Expanded(
-                child: Container(
-                  height: 1,
-                  color: Color(css.link).withAlpha(140),
-                ),
-              ),
+            if (ascii) Expanded(child: asciiRule(css)),
           ],
         ),
       ),

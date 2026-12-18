@@ -9,6 +9,83 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'NeuComic ${kind.name} navigation hold preserves primary feedback '
+        '(reduced motion: $reduced)',
+        (tester) async {
+          final taps = <String>[];
+          await tester.pumpWidget(
+            ArcaneApp(
+              child: a.Theme(
+                data: a.ArcaneTheme.neuComic.preferences(reduceMotion: reduced),
+                child: a.Column(
+                  children: [
+                    a.Card(
+                      variant: a.CardVariant.ghost,
+                      padding: a.EdgeInsets.zero,
+                      border: false,
+                      onTap: () => taps.add('Documentation'),
+                      child: const a.Container(
+                        width: 180,
+                        height: 48,
+                        alignment: a.Alignment.center,
+                        child: a.Text('Documentation'),
+                      ),
+                    ),
+                    a.Button(
+                      label: 'Primary',
+                      variant: a.ButtonVariant.primary,
+                      onPressed: () => taps.add('Primary'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          for (final label in ['Documentation', 'Primary']) {
+            final text = find.text(label);
+            final target = find
+                .ancestor(of: text, matching: find.byType(InkWell))
+                .first;
+            final bounds = tester.getRect(target);
+            final rest = tester.getRect(text);
+            final delta = reduced
+                ? Offset.zero
+                : label == 'Documentation'
+                ? const Offset(2, 2)
+                : const Offset(3, 3);
+            // Both release and cancellation must restore the resting position.
+            for (final cancel in [false, true]) {
+              final pointer = await tester.startGesture(
+                bounds.center,
+                kind: kind,
+              );
+              await tester.pumpAndSettle();
+              expect(tester.getRect(text), rest.shift(delta));
+              await tester.pump(const Duration(seconds: 1));
+              expect(tester.getRect(text), rest.shift(delta));
+              expect(tester.getRect(target), bounds);
+              expect(taps, isEmpty);
+              if (cancel) {
+                await pointer.cancel();
+              } else {
+                await pointer.up();
+              }
+              await pointer.removePointer();
+              await tester.pumpAndSettle();
+              expect(tester.getRect(text), rest);
+              expect(taps, cancel ? isEmpty : [label]);
+              taps.clear();
+            }
+          }
+        },
+      );
+    }
+  }
+
   for (final theme in a.ArcaneTheme.presets) {
     testWidgets(
       '${theme.name} controls paint hover, hold and focus without ink',

@@ -295,6 +295,20 @@ void main() {
     },
   );
 
+  testWidgets('ASCII corner frames use rounded 16px cells', (tester) async {
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.AsciiFrame(
+          style: a.AsciiFrameStyle.corners,
+          child: a.SizedBox(width: 240, height: 120),
+        ),
+      ),
+    );
+    for (final glyph in ['╭', '╮', '╰', '╯']) {
+      expect(tester.widget<f.Text>(find.text(glyph)).style!.fontSize, 16);
+    }
+  });
+
   testWidgets('frame motifs alternate only with motion enabled', (
     tester,
   ) async {
@@ -469,6 +483,73 @@ void main() {
     expect(samples, [0, .1, .2]);
   });
 
+  for (final hz in [90, 120]) {
+    testWidgets('scene adapts to the $hz Hz display budget', (tester) async {
+      tester.view.display.refreshRate = hz.toDouble();
+      addTearDown(tester.view.display.resetRefreshRate);
+      final controller = _PaintCount();
+      await tester.pumpWidget(
+        ArcaneApp(child: a.AsciiField(controller: controller, height: 240)),
+      );
+      await tester.pump();
+      final interval = Duration(microseconds: (1000000 / hz).round());
+      var frame = tester.platformDispatcher.frameData.frameNumber;
+      void report(int count, int build, int raster) {
+        tester.platformDispatcher.onReportTimings!([
+          for (var i = 0; i < count; i++)
+            FrameTiming(
+              frameNumber: ++frame,
+              vsyncStart: 0,
+              buildStart: 0,
+              buildFinish: build,
+              rasterStart: build,
+              rasterFinish: build + raster,
+              rasterFinishWallTime: build + raster,
+            ),
+        ]);
+      }
+
+      int rows() => controller.capture().split('\n').length;
+      final full = rows();
+      final start = controller.paints;
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(interval);
+      }
+      expect(controller.paints, start + 5);
+      // Individual phases fit, but the pipeline misses the display deadline.
+      final half = interval.inMicroseconds ~/ 2 + 1;
+      report(4, half, half);
+      await tester.pump(interval);
+      final lighter = rows();
+      expect(lighter, lessThan(full));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+
+      // Sustained work above the refresh budget selects the compact grid.
+      // Both timings would fit the old 60 Hz thresholds.
+      report(5, hz == 120 ? 9000 : 10000, 2000);
+      await tester.pump(interval);
+      expect(rows(), lessThan(lighter));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      final resting = controller.capture();
+      final finger = await tester.startGesture(const f.Offset(360, 120));
+      await tester.pump();
+      expect(controller.capture(), isNot(resting));
+      await finger.cancel();
+      await tester.pump();
+      expect(controller.capture(), resting);
+
+      // A 6 ms raster is fast at 60 Hz, but lacks headroom here.
+      report(90, 1000, 6000);
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(rows(), lessThan(lighter));
+      report(90, 1000, 2000);
+      await tester.pump(const Duration(milliseconds: 34));
+      expect(rows(), full);
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pumpWidget(const f.SizedBox.shrink());
+    });
+  }
+
   test('late ticker dispatch does not add a refresh to compact scenes', () {
     // Model vsync, callback dispatch and the timer's millisecond precision.
     // At 60/120 Hz a compact scene should stay on its target cadence even
@@ -486,6 +567,7 @@ void main() {
               rasterFinish: 51000,
               rasterFinishWallTime: 51000,
             ),
+            refreshRate: hz.toDouble(),
           );
         }
         final frames = hz ~/ (overloaded ? 20 : 30);

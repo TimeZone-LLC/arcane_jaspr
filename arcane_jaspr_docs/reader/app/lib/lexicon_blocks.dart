@@ -9,6 +9,7 @@ Widget lexiconBlock(
   OriginalChrome style,
   TextStyle body,
   Widget Function(List<md.Node>) blocks, {
+  required double viewportWidth,
   Widget Function(String, String, Widget)? link,
 }) {
   final attrs = node.attributes;
@@ -32,8 +33,14 @@ Widget lexiconBlock(
   final muted = body.copyWith(color: Color(style.tokens.mutedForeground));
   final heading = attrs['title'] ?? attrs['label'] ?? '';
   final small = title.copyWith(fontSize: 11.52, fontWeight: FontWeight.w700);
-  Widget nested(md.Element child) =>
-      lexiconBlock(child, style, body, blocks, link: link);
+  Widget nested(md.Element child) => lexiconBlock(
+    child,
+    style,
+    body,
+    blocks,
+    viewportWidth: viewportWidth,
+    link: link,
+  );
   Widget linked(Widget child) {
     final href = attrs['href'];
     if (href == null || link == null) return child;
@@ -102,7 +109,14 @@ Widget lexiconBlock(
         ),
       );
     case 'Columns':
-      return Carpet(gap: 14.4, children: items.map(nested).toList());
+      final digits = (attrs['cols'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+      final count = (int.tryParse(digits) ?? 2).clamp(1, 4);
+      // Lexicon stacks by window width even when the article is narrower.
+      return ResponsiveGrid(
+        columns: Adaptive(compact: viewportWidth <= 900 ? 1 : count),
+        spacing: 14.4,
+        children: items.map(nested).toList(),
+      );
     case 'Column':
       return items.firstOrNull?.tag == 'lexicon'
           ? column(items.map(nested).toList())

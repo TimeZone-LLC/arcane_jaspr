@@ -60,6 +60,7 @@ Map<String, String> _interactionStyle(a.ArcaneTheme theme) {
         : 'none',
     '--control-lift': move ? (comic ? '0 -1px' : '-2px -2px') : 'none',
     '--control-push': move ? (comic ? '3px 3px' : '2px 2px') : 'none',
+    '--card-push': move ? '2px 2px' : 'none',
   };
 }
 
@@ -189,6 +190,7 @@ $_enabled:is(:active,[data-arcane-held]){
   $_enabled{transition:background-color var(--transition),color var(--transition),filter var(--transition-fast),opacity var(--transition-fast),box-shadow var(--transition-fast)}
   @media (hover:hover){$_enabled:hover{translate:var(--control-lift)}}
   $_enabled:is(:active,[data-arcane-held]){translate:var(--control-push)}
+  $_enabled[data-arcane-control=card]:is(:active,[data-arcane-held]){translate:var(--card-push)}
 }
 /* Keep the visual face compact. The transparent area remains tappable. */
 .arcane-ui [data-button-style]:not([data-ascii-label])::before{

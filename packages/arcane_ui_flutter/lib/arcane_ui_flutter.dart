@@ -828,7 +828,19 @@ h.Widget _primitive(
     return NativeGalleryGrip(w, render(a.ArcaneIcon.grip()));
   }
   if (w is a.MinimalismWidget) {
-    return NativeMinimalism(w, t, render, key: h.ValueKey(w.runtimeType));
+    final content = NativeMinimalism(
+      w,
+      t,
+      render,
+      key: h.ValueKey(w.runtimeType),
+    );
+    if (w is a.MinimalismText && w.style != null) {
+      return h.DefaultTextStyle.merge(
+        style: _textStyle(w.style!),
+        child: content,
+      );
+    }
+    return content;
   }
   if (w is a.FlexiCardRun) {
     return nativeFlexiCards(context, w, t, render, groupDisabled);
@@ -1097,6 +1109,7 @@ h.Widget _primitive(
     );
     final content = h.Semantics(
       header: w.heading,
+      excludeSemantics: w.excludeSemantics,
       child: w.selectable && !ActionContent.contains(context)
           ? NativeSelectableText(text)
           : text,
@@ -1134,6 +1147,7 @@ h.Widget _primitive(
                 else if (item is a.Text)
                   h.TextSpan(
                     text: item.displayed,
+                    semanticsLabel: item.excludeSemantics ? '' : null,
                     style: _textStyle(item.resolve(t)),
                   )
                 else
@@ -1300,6 +1314,7 @@ h.Widget _primitive(
                 : SurfaceAction(
                     theme: t,
                     fill: fill,
+                    card: true,
                     onTap: action,
                     borderRadius: radius,
                     child: ActionContent(child: face),

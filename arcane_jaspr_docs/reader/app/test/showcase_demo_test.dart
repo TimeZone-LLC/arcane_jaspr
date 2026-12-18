@@ -23,11 +23,14 @@ Iterable<Widget> widgets(StateBinding preview) {
   Iterable<Widget> visit(Widget w) sync* {
     yield w;
     switch (w) {
-      case Flex(:final children) || Wrap(:final children):
+      case Flex(:final children) ||
+          Wrap(:final children) ||
+          Stack(:final children):
         yield* children.expand(visit);
       case Container(child: final child?) ||
           ArcaneThemeProvider(:final child) ||
           SingleChildScrollView(:final child) ||
+          Positioned(:final child) ||
           Align(:final child):
         yield* visit(child);
       case Builder():
@@ -68,6 +71,13 @@ void main() {
         widgets(preview)
             .whereType<Text>()
             .any((t) => t.data == jasprCode('button'));
+    final bottom = widgets(preview)
+        .whereType<Text>()
+        .singleWhere((t) => t.data.startsWith('╰'));
+    expect(bottom.data, '╰${'┄' * 360}');
+    expect(bottom.style?.fontSize, 16);
+    expect(bottom.overflow, TextOverflow.clip);
+    expect(bottom.wrap, isFalse);
     expect(shown(), isTrue);
     expect(widgets(preview).whereType<ArcaneSelect>(), isEmpty);
     action('Hide code').onTap!();
