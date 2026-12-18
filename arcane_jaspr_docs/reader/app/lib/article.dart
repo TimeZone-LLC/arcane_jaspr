@@ -112,16 +112,46 @@ class _ArticleState extends State<Article> {
       if (n is md.Text) {
         final value = n.text.replaceAll('\n', ' ');
         if (code) {
-          yield Text(
-            ascii ? value : '\u2009$value\u2009',
+          final lexicon = widget.page.id.startsWith('lexicon/');
+          final plain =
+              lexicon && (style.id == 'minimalism' || style.id == 'shadcn');
+          final comic = style.id == 'neucomic';
+          final size = ascii && lexicon ? 16.0 : style.bodySize * .875;
+          yield TextSpan(
+            value,
+            role: TextRole.code,
+            padding: ascii
+                ? null
+                : EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: boldTheme ? 1 : 2,
+                  ),
+            border: boldTheme
+                ? Border(color: Color(style.codeBorder), width: comic ? 1 : 2)
+                : null,
+            borderRadius: switch (style.id) {
+              'neucomic' => 3,
+              'ascii' || 'win95' || 'neubrutalism' => 0,
+              'minimalism' when lexicon => 0,
+              'shadcn' when lexicon => 6,
+              _ => 4,
+            },
             style: TextStyle(
               color: Color(style.inlineInk),
               backgroundColor: Color(style.inlineBackground),
-              fontFamily: style.codeFont,
+              fontFamily: lexicon && !ascii && !boldTheme
+                  ? 'Hack'
+                  : style.codeFont,
               fontFamilyFallback: _codeFallback(style),
-              fontSize: style.bodySize * .875,
-              fontWeight: boldTheme ? FontWeight.w700 : FontWeight.w500,
-              height: 1.7,
+              fontSize: size,
+              fontWeight: boldTheme
+                  ? FontWeight.w700
+                  : plain || ascii && lexicon
+                  ? FontWeight.w400
+                  : FontWeight.w500,
+              height: lexicon && (plain || ascii || boldTheme)
+                  ? style.bodyLineHeight / style.bodySize
+                  : 1.7,
             ),
           );
         } else {

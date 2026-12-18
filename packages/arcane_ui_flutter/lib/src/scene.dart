@@ -688,16 +688,56 @@ class NativeFrame extends StatelessWidget {
   const NativeFrame(this.frame, this.theme, this.child, {super.key});
   @override
   Widget build(BuildContext context) {
-    final ink = Color(theme.colors.muted);
+    final dotted = frame.style == a.AsciiFrameStyle.dotted;
+    final diagonal = frame.style == a.AsciiFrameStyle.diagonal;
+    final palette = frame.palette ?? theme.colors.roles;
+    final primary = Color(palette?.primary ?? theme.colors.accent);
+    final secondary = Color(palette?.accentForeground ?? theme.colors.ink);
+    final ink = dotted
+        ? primary.withValues(alpha: .56)
+        : Color(theme.colors.muted);
+    const mono = TextStyle(
+      fontFamily: 'ArcaneMono',
+      fontFamilyFallback: _artFallback,
+      height: 1,
+      fontSize: 14,
+    );
+    const inset = 16 + 12.8 * .602;
     return Stack(
       children: [
+        if (frame.motif case final art?)
+          for (final reverse in [false, true])
+            Positioned(
+              left: reverse ? null : inset,
+              top: reverse ? null : inset,
+              right: reverse ? inset : null,
+              bottom: reverse ? inset : null,
+              child: ExcludeSemantics(
+                child: RotatedBox(
+                  quarterTurns: reverse ? 2 : 0,
+                  child: Text(
+                    art,
+                    softWrap: false,
+                    textScaler: TextScaler.noScaling,
+                    style: mono.copyWith(
+                      fontSize: 12.8,
+                      height: 1.5,
+                      color: (reverse ? primary : secondary).withValues(
+                        alpha: .56,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: frame.horizontalPadding,
-            vertical: 14,
+            vertical: dotted || diagonal ? frame.horizontalPadding : 14,
           ),
           decoration: BoxDecoration(
-            border: frame.style == a.AsciiFrameStyle.corners
+            border:
+                dotted || diagonal || frame.style == a.AsciiFrameStyle.corners
                 ? null
                 : Border.all(
                     color: ink,
@@ -706,24 +746,90 @@ class NativeFrame extends StatelessWidget {
           ),
           child: child,
         ),
-        for (final (index, glyph) in frame.corners.indexed)
-          Positioned(
-            left: index.isEven ? 0 : null,
-            right: index.isOdd ? 0 : null,
-            top: index < 2 ? 0 : null,
-            bottom: index >= 2 ? 0 : null,
-            child: ExcludeSemantics(
-              child: Text(
-                glyph,
-                style: TextStyle(
-                  color: ink,
-                  fontFamily: 'ArcaneMono',
-                  fontFamilyFallback: _artFallback,
-                  height: 1,
+        if (dotted)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: LayoutBuilder(
+                  builder: (_, bounds) {
+                    const advance = 16 * .602;
+                    final columns = (bounds.maxWidth / advance).ceil();
+                    final rows = (bounds.maxHeight / 16).ceil();
+                    Widget line(String value, {Color? color}) => Text(
+                      value,
+                      softWrap: false,
+                      textScaler: TextScaler.noScaling,
+                      style: mono.copyWith(color: color ?? ink, fontSize: 16),
+                    );
+                    return Stack(
+                      children: [
+                        for (final bottom in [false, true])
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: bottom ? null : 0,
+                            bottom: bottom ? 0 : null,
+                            child: Row(
+                              textDirection: TextDirection.ltr,
+                              children: [
+                                Expanded(
+                                  child: line(
+                                    frame.corners[bottom ? 2 : 0] +
+                                        '┄' * columns,
+                                  ),
+                                ),
+                                line(frame.corners[bottom ? 3 : 1]),
+                              ],
+                            ),
+                          ),
+                        if (rows > 2)
+                          for (final right in [false, true])
+                            Positioned(
+                              left: right ? null : 0,
+                              right: right ? 0 : null,
+                              top: 16,
+                              bottom: 16,
+                              child: line('┊\n' * rows),
+                            ),
+                        if (rows > 2)
+                          Positioned(
+                            right: 0,
+                            top: 16 + (bounds.maxHeight - 32) * .28,
+                            child: line(
+                              '✦',
+                              color: Color(
+                                palette?.warning ?? theme.colors.accent,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
-          ),
+          )
+        else
+          for (final (index, glyph) in frame.corners.indexed)
+            if (glyph.isNotEmpty)
+              Positioned(
+                left: index.isEven ? 0 : null,
+                right: index.isOdd ? 0 : null,
+                top: index < 2 ? 0 : null,
+                bottom: index >= 2 ? 0 : null,
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: Text(
+                      glyph,
+                      textScaler: TextScaler.noScaling,
+                      style: mono.copyWith(
+                        color: diagonal ? secondary : ink,
+                        fontSize: diagonal ? 16 : 14,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
       ],
     );
   }

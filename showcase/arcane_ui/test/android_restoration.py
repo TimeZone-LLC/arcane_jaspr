@@ -52,14 +52,17 @@ def press(label, package=PACKAGE):
     time.sleep(.4)
 
 
-def end_background_process():
-    adb('shell', 'am', 'kill', PACKAGE)
-    for _ in range(20):
-        if not adb('shell', 'pidof', PACKAGE, check=False):
-            break
+def end_background_process(before):
+    # Camera2 can expose its shutter while the caller still has foreground
+    # priority. Android ignores am kill until that transition finishes.
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        if adb('shell', 'pidof', PACKAGE, check=False) != before:
+            return
+        adb('shell', 'am', 'kill', PACKAGE)
         time.sleep(.5)
-    else:
-        raise RuntimeError('The app process is still alive')
+    if adb('shell', 'pidof', PACKAGE, check=False) == before:
+        raise RuntimeError(f'The original app process {before} is still alive')
 
 
 def show_attachment():
@@ -75,7 +78,7 @@ def interrupted_capture():
     before = adb('shell', 'pidof', PACKAGE)
     press('Take photo')
     locate('Shutter', camera)
-    end_background_process()
+    end_background_process(before)
     press('Shutter', camera)
     press('Done', camera)
     locate('Add session')
@@ -100,7 +103,7 @@ def main():
     before = adb('shell', 'pidof', PACKAGE)
     adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
     time.sleep(2)
-    end_background_process()
+    end_background_process(before)
     launch()
     after = adb('shell', 'pidof', PACKAGE)
     if before == after:

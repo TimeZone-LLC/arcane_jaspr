@@ -913,15 +913,38 @@ const _snippets = <String, String>{
   );
 }''',
   'colors': r'''Widget colorsExample() {
-  Widget tile(String label, Background background, TextColor color) =>
-      ArcaneBox(
-        width: 120,
+  Widget tile(String label, Background background, TextColor color) => Builder(
+    builder: (context) {
+      final theme = context.theme;
+      final ascii = theme.controls?.buttonStyle == ButtonStyleId.ascii;
+      final palette = theme.colors.roles;
+      final ink = Color(switch (background) {
+        Background.primary => palette?.primary ?? theme.colors.accent,
+        Background.info => palette?.accentForeground ?? theme.colors.ink,
+        _ => theme.colors.ink,
+      });
+      return ArcaneBox(
+        width: ascii ? 144 : 120,
         padding: PaddingPreset.lg,
         background: background,
         border: BorderPreset.standard,
         borderRadius: Radius.md,
-        child: Text.body(label, color: color, textAlign: TextAlign.center),
+        child: ascii
+            ? Collection(
+                gap: 4,
+                children: [
+                  for (final line in ['░▒▓██▓▒░', label])
+                    Text.body(
+                      line,
+                      style: TextStyle(color: ink),
+                      textAlign: TextAlign.center,
+                    ),
+                ],
+              )
+            : Text.body(label, color: color, textAlign: TextAlign.center),
       );
+    },
+  );
   return Wrap(
     alignment: WrapAlignment.center,
     crossAxisAlignment: WrapCrossAlignment.center,

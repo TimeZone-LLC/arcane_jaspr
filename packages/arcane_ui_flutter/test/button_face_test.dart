@@ -25,6 +25,75 @@ Widget app(a.ArcaneTheme theme, a.Widget button) => ArcaneApp(
 );
 
 void main() {
+  test('standard presets keep their existing ghost buttons', () {
+    for (final preset in a.ArcaneTheme.presets) {
+      expect(preset.buttonFace(a.ButtonVariant.ghost, a.ButtonSize.md), isNull);
+    }
+  });
+
+  testWidgets(
+    'ghost buttons use the original styles and retain a single label',
+    (tester) async {
+      const heights = {
+        a.ButtonStyleId.ascii: 44.0,
+        a.ButtonStyleId.minimalism: 36.0,
+        a.ButtonStyleId.win95: 30.0,
+        a.ButtonStyleId.neon: 40.0,
+        a.ButtonStyleId.shadcn: 36.0,
+        a.ButtonStyleId.neucomic: 42.0,
+        a.ButtonStyleId.neubrutalism: 51.2,
+      };
+      for (final entry in heights.entries) {
+        final theme = themeFor(entry.key);
+        var taps = 0;
+        await tester.pumpWidget(
+          app(
+            theme,
+            a.Button.ghost(label: 'Quiet action', onPressed: () => taps++),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final face = theme.buttonFace(a.ButtonVariant.ghost, a.ButtonSize.md)!;
+        final button = find.byType(FilledButton);
+        final surface = find.descendant(
+          of: button,
+          matching: find.byType(AnimatedContainer),
+        );
+        expect(tester.getSize(surface).height, closeTo(entry.value, .01));
+        final label = find.text(face.comic ? 'QUIET ACTION' : 'Quiet action');
+        expect(
+          DefaultTextStyle.of(tester.element(label)).style.fontFamily,
+          face.font,
+        );
+        expect(
+          tester.getSemantics(button),
+          isSemantics(label: 'Quiet action', hasTapAction: true),
+        );
+        if (!face.classic) expect(face.fill, 0);
+        expect(face.shadowOffset, 0);
+        if (face.terminal) {
+          expect(find.text('‹'), findsOneWidget);
+          expect(find.text('›'), findsOneWidget);
+        }
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(button));
+        await tester.pumpAndSettle();
+        if (face.terminal) {
+          expect(find.text('['), findsOneWidget);
+          expect(find.text(']'), findsOneWidget);
+        }
+        final fill =
+            tester.widget<AnimatedContainer>(surface).decoration!
+                as BoxDecoration;
+        expect(fill.color, Color(face.hoverFill));
+        await mouse.removePointer();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(taps, 1);
+      }
+    },
+  );
   for (final style in a.ButtonStyleId.values) {
     testWidgets('${style.name} draws its face within a stationary target', (
       tester,

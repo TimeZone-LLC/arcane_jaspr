@@ -1162,6 +1162,13 @@ h.Component _primitive(
       css: {
         'margin': '0',
         ..._textStyle(style),
+        if (w is a.TextSpan && w.decorated) ...{
+          if (w.padding != null) 'padding': _insets(w.padding!),
+          if (w.border case final edge?)
+            'border':
+                '${_px(edge.width)} ${edge.dashed ? 'dashed' : 'solid'} ${_color(edge.color.value)}',
+          'border-radius': _px(w.borderRadius),
+        },
         if (w.textAlign != null) 'text-align': w.textAlign!.name,
         if (!w.selectable) 'user-select': 'none',
         if (w.whiteSpace != null)
@@ -1259,7 +1266,8 @@ h.Component _primitive(
     );
   }
   if (w is a.Icon) {
-    final ink = w.tint?.value ?? w.color?.resolve(p);
+    final tint = w.tint;
+    final ink = tint?.withAlpha(255).value ?? w.color?.resolve(p);
     return _el(
       'span',
       attrs: w.label.isEmpty
@@ -1273,6 +1281,9 @@ h.Component _primitive(
         },
         if (w.size != null) 'font-size': _px(w.size!),
         if (ink != null) 'color': _color(ink),
+        // Composite the rasterized glyph as a whole, as the original
+        // empty-state icon wrapper does.
+        if (tint != null && tint.alpha < 255) 'opacity': '${tint.opacity}',
       },
       children: [text(w.glyph)],
     );
@@ -2439,32 +2450,71 @@ h.Component _primitive(
     );
   }
   if (w is a.AsciiFrame) {
+    final dotted = w.style == a.AsciiFrameStyle.dotted;
+    final diagonal = w.style == a.AsciiFrameStyle.diagonal;
+    final palette = w.palette ?? t.colors.roles;
+    final primary = _color(palette?.primary ?? t.colors.accent);
+    final secondary = _color(palette?.accentForeground ?? t.colors.ink);
     return _el(
       'div',
+      attrs: {if (dotted) 'data-ascii-dotted': ''},
       css: {
         'position': 'relative',
-        'padding': '14px ${_px(w.horizontalPadding)}',
-        if (w.style != a.AsciiFrameStyle.corners)
+        'padding': dotted || diagonal
+            ? _px(w.horizontalPadding)
+            : '14px ${_px(w.horizontalPadding)}',
+        if (dotted) ...{
+          '--frame-primary': primary,
+          '--frame-secondary': secondary,
+          '--frame-mark': _color(palette?.warning ?? t.colors.accent),
+        } else if (!diagonal && w.style != a.AsciiFrameStyle.corners)
           'border': w.style == a.AsciiFrameStyle.heavy
               ? '3px double var(--muted)'
               : '1px solid var(--muted)',
       },
       children: [
-        render(w.child),
-        for (final (index, glyph) in w.corners.indexed)
-          _el(
-            'span',
-            attrs: {'aria-hidden': 'true'},
-            css: {
-              'position': 'absolute',
-              'font': '14px/1 $_artFont',
-              'user-select': 'none',
-              'color': 'var(--muted)',
-              (index.isEven ? 'left' : 'right'): '0',
-              (index < 2 ? 'top' : 'bottom'): '0',
-            },
-            children: [text(glyph)],
-          ),
+        if (w.motif case final art?)
+          for (final reverse in [false, true])
+            _el(
+              'span',
+              attrs: {'aria-hidden': 'true'},
+              css: {
+                'position': 'absolute',
+                (reverse ? 'right' : 'left'): 'calc(1rem + 1ch)',
+                (reverse ? 'bottom' : 'top'): 'calc(1rem + 1ch)',
+                'font': 'normal .8rem/1.5 $_artFont',
+                'white-space': 'pre',
+                'color': reverse ? primary : secondary,
+                'opacity': '.56',
+                if (reverse) 'transform': 'rotate(180deg)',
+                'pointer-events': 'none',
+                'user-select': 'none',
+              },
+              children: [text(art)],
+            ),
+        if (w.motif != null)
+          _el('div', css: {'position': 'relative'}, children: [render(w.child)])
+        else
+          render(w.child),
+        if (dotted)
+          _frameEdges()
+        else
+          for (final (index, glyph) in w.corners.indexed)
+            if (glyph.isNotEmpty)
+              _el(
+                'span',
+                attrs: {'aria-hidden': 'true'},
+                css: {
+                  'position': 'absolute',
+                  'font': diagonal ? '16px/1 $_artFont' : '14px/1 $_artFont',
+                  'user-select': 'none',
+                  'pointer-events': 'none',
+                  'color': diagonal ? secondary : 'var(--muted)',
+                  (index.isEven ? 'left' : 'right'): '0',
+                  (index < 2 ? 'top' : 'bottom'): '0',
+                },
+                children: [text(glyph)],
+              ),
       ],
     );
   }
@@ -3478,6 +3528,7 @@ h.Component _button(
       : w.icon;
   final face =
       page == null &&
+          menu == null &&
           w is! SidebarButton &&
           w is! CalendarButton &&
           w is! ToggleFace &&
@@ -3526,8 +3577,10 @@ h.Component _button(
         if (w.grouped) 'data-grouped': '',
         if (w.comic || w.framed) 'aria-label': ?w.accessibleName,
       },
-      if (terminal) 'data-ascii-label': '',
+      if (terminal || face?.terminal == true) 'data-ascii-label': '',
       if (face != null) 'data-button-style': face.style.name,
+      if (w is a.InputGroupButton && face?.classic == true)
+        'data-win95-input-action': '',
       ...attributes,
       if (location == null &&
           (disabled || !w.enabled || (managed && formAction == null)))
@@ -3542,6 +3595,7 @@ h.Component _button(
       if (w is a.PageButton && w.current) 'aria-current': 'page',
       if (w.pressed != null) 'aria-pressed': '${w.pressed}',
       if (terminal ||
+          face?.terminal == true ||
           face?.uppercase == true ||
           icon != null ||
           w.semanticLabel != null)
@@ -3600,7 +3654,9 @@ h.Component _button(
         },
         if (w is a.InputGroupButton && face.comic)
           'min-height': 'max(${_px(face.height)},${_px(w.editorHeight)})',
-        if (w is a.InputGroupButton && face.classic && (disabled || !w.enabled))
+        if ((w is a.InputGroupButton || face.ghost) &&
+            face.classic &&
+            (disabled || !w.enabled))
           'text-shadow': '1px 1px var(--choice-highlight)',
         if (w is a.InputGroupButton && face.terminal) ...{
           'padding-inline': _px(a.InputGroupButton.paddingX),
@@ -3665,7 +3721,9 @@ h.Component _button(
         },
     },
     children: [
-      if (face?.terminal == true && w.variant != a.ButtonVariant.secondary)
+      if (face?.terminal == true &&
+          w.variant != a.ButtonVariant.secondary &&
+          w.variant != a.ButtonVariant.ghost)
         _frameEdges(),
       if (w is ToggleFace && w.framed) text('['),
       if (icon != null && w.iconPosition == a.ButtonIconPosition.leading)

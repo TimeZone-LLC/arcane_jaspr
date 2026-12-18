@@ -35,8 +35,9 @@ h.Component _meterBar(MeterBar bar) {
         'box-shadow': _sunkenMeter(f),
       },
       if (f.neon && bar.showValue) ...{
-        'background': _color(f.ink),
+        'background': _color(f.p.secondary),
         'border-radius': '2px',
+        'overflow': 'hidden',
       },
     },
     children: [
@@ -52,7 +53,11 @@ h.Component _meterBar(MeterBar bar) {
           ],
         )
       else if (f.neon && bar.showValue)
-        h.Component.text(bar.percentage)
+        _el(
+          'div',
+          css: {'background': _color(f.ink), 'border-radius': 'inherit'},
+          children: [h.Component.text(bar.percentage)],
+        )
       else ...[
         _el(
           'div',
@@ -88,8 +93,8 @@ h.Component _meterBar(MeterBar bar) {
                 if (f.minimal)
                   'background-image':
                       'repeating-linear-gradient(90deg,transparent 0 6px,${_color(f.p.background)} 6px 8px)',
-                if (f.brutal && bar.value > 0)
-                  'border-right': '3px solid ${_color(f.edge)}',
+                if (f.brutal && bar.value > 0 && bar.value < 1)
+                  'border-right': '2px solid ${_color(f.edge)}',
               },
             ),
           ],
@@ -100,7 +105,7 @@ h.Component _meterBar(MeterBar bar) {
             css: {
               'text-align': 'right',
               'font-size': '.75rem',
-              'font-variant-numeric': 'tabular-nums',
+              if (f.bold) 'font-variant-numeric': 'tabular-nums',
               if (f.classic) ...{
                 'padding': '1px 2px 0',
                 'line-height': '1.2',
@@ -175,8 +180,9 @@ h.Component _meterCircle(a.ArcaneCircularProgress w, MeterFace f) {
               'border-radius': '50%',
               'background':
                   'conic-gradient(${_color(f.ink)} ${angle}deg,${_color(f.classic ? f.p.card : f.p.muted)} 0)',
-              'mask':
-                  'radial-gradient(closest-side,transparent $cut,black $cut)',
+              'mask': f.classic
+                  ? 'radial-gradient(circle closest-side, transparent 0 $cut, black $cut 100%)'
+                  : 'radial-gradient(farthest-side, transparent $cut, white $cut)',
             },
           ),
         if (w.showPercentage)
@@ -185,6 +191,7 @@ h.Component _meterCircle(a.ArcaneCircularProgress w, MeterFace f) {
             css: {
               'font-size': '${f.percentSize / 16}rem',
               'line-height': '${f.percentHeight}',
+              if (f.minimal || f.bold) 'font-variant-numeric': 'tabular-nums',
               'font-weight': f.neon
                   ? '400'
                   : f.bold

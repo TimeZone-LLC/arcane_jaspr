@@ -158,7 +158,7 @@ package,enum,shared,status,original_members,shared_members,missing,added,changed
 "arcane_jaspr","WrapCrossAlignment","WrapCrossAlignment","same members","start, end, center","start, end, center","","",""
 "arcane_jaspr","ZIndex","","unmapped","auto, below, base, dropdown, sticky, fixed, fab, modalBackdrop, modal, popover, tooltip, toast","","","",""
 "arcane_jaspr_ascii","AsciiEffect","AsciiEffect","same members","nebula, wave, dust, constellation, ripple, flow, pulse, morph, trace, aurora, tide, rain, terrain, bloom, meteors, blackHole, ocean, cybercity, dna, topography, fireflies, constellations, vortex","nebula, wave, dust, constellation, ripple, flow, pulse, morph, trace, aurora, tide, rain, terrain, bloom, meteors, blackHole, ocean, cybercity, dna, topography, fireflies, constellations, vortex","","",""
-"arcane_jaspr_ascii","AsciiFrameStyle","AsciiFrameStyle","same members","corners, single, heavy","corners, single, heavy","","",""
+"arcane_jaspr_ascii","AsciiFrameStyle","AsciiFrameStyle","review","corners, single, heavy","corners, single, heavy, dotted, diagonal","","dotted, diagonal",""
 "arcane_jaspr_ascii","AsciiGlyphs","AsciiGlyphs","same members","original, terminal, blocks, stars, binary","original, terminal, blocks, stars, binary","","",""
 "arcane_jaspr_ascii","AsciiImageColor","AsciiImageColor","same members","palette, original, single","palette, original, single","","",""
 "arcane_jaspr_ascii","AsciiInteraction","AsciiInteraction","same members","scene, attract, disperse, ripple","scene, attract, disperse, ripple","","",""

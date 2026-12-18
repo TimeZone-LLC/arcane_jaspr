@@ -7,7 +7,8 @@ const {difference} = require('./pixels.cjs')
 const {themes} = require('./style_pages.cjs')
 
 async function main() {
-  const folder = process.argv[2] || process.env.ARCANE_COMPONENT_CAPTURES
+  const args = process.argv.slice(2)
+  const folder = args.find(arg=>!arg.startsWith('--')) || process.env.ARCANE_COMPONENT_CAPTURES
   assert.ok(folder,'Pass the directory containing both sets of component screenshots.')
   const pairs = new Map()
   for (const file of fs.readdirSync(folder)) {
@@ -17,7 +18,9 @@ async function main() {
     pairs.get(match[1])[match[2]] = path.join(folder,file)
   }
   const components = new Set([...pairs.keys()].map(key=>key.split('-').slice(0,-2).join('-')))
-  assert.equal(components.size,56,'Expected the full component set')
+  const guides = [...components].filter(name=>/^(styles|concepts)-/.test(name))
+  assert.equal(guides.length,args.includes('--guides') ? 10 : 0,'Expected the requested guide set')
+  assert.equal(components.size-guides.length,56,'Expected the full component set')
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   try {
     const canvas = await browser.newPage()

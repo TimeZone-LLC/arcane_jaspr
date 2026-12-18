@@ -19,7 +19,9 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
   'min-height': f.classic && !f.select && !f.multiline
       ? 'max(${f.height / 16}rem,var(--field-editor-min,0px))'
       : '${f.height / 16}rem',
-  if (!f.multiline) 'height': '${f.height / 16}rem',
+  // Native text layout centers the baseline differently at a fixed height.
+  if (!f.multiline)
+    'height': f.ascii && !f.select ? 'auto' : '${f.height / 16}rem',
   'color': _color(f.ink),
   'background': _color(f.fill),
   'border': f.borderWidth == 0
@@ -125,6 +127,8 @@ final _fieldCss =
   box-shadow:0 1px 2px #0000000d,0 0 0 3px color-mix(in srgb,var(--field-focus) 50%,transparent)
 }
 .arcane-ui .field-layout [data-field=win95] input:not([data-digit]){--field-editor-min:2rem}
+/* Keep fractional glyph advances when the Win95 editor shares a row with an action. */
+.arcane-ui div:has(>[data-win95-input-action])>div:has(>[data-field=win95]){width:fit-content!important}
 .arcane-ui [data-field=win95] :is(input,textarea,select):focus{
   outline:1px dotted currentColor;outline-offset:-4px
 }

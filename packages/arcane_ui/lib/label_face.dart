@@ -21,6 +21,9 @@ class LabelFace {
       minWidth,
       minHeight;
   final bool uppercase, bevel, bracketed;
+  // Only Minimalism and Shadcn give a badge its intrinsic width even
+  // when it is a direct child of a stretched column.
+  final bool fitBadge;
   final ThemePalette palette;
 
   const LabelFace._(
@@ -47,6 +50,7 @@ class LabelFace {
     this.bevel = false,
     this.bracketed = false,
     this.minWidth = 0,
+    this.fitBadge = false,
     this.minHeight = 0,
     int? mark,
   }) : mark = mark ?? ink;
@@ -64,10 +68,16 @@ class LabelFace {
         badge.background != null ||
         badge.labelColor != null ||
         badge.borderColor != null ||
-        badge.accentColor != null ||
-        badge.variant != BadgeVariant.status) {
+        badge.accentColor != null) {
       return null;
     }
+    final status = badge.variant == BadgeVariant.status;
+    final primary = badge.variant == BadgeVariant.primary;
+    if (!status && !primary && badge.variant != BadgeVariant.secondary) {
+      return null;
+    }
+    final fill = primary ? p.primary : p.secondary;
+    final ink = primary ? p.primaryForeground : p.secondaryForeground;
     final tone = switch (badge.status) {
       StatusType.online || StatusType.success => p.success,
       StatusType.away || StatusType.warning => p.warning,
@@ -85,23 +95,31 @@ class LabelFace {
         };
         return LabelFace._(
           p,
-          symbol == '●' ? p.foreground : tone,
+          !status
+              ? (primary ? p.primary : p.foreground)
+              : symbol == '●'
+              ? p.foreground
+              : tone,
           14,
           1.6,
           font: 'ArcaneMono',
           gap: 4.21436,
-          symbol: symbol,
+          symbol: status ? symbol : null,
+          bracketed: !status,
+          mark: status ? null : p.secondaryForeground,
         );
       case ButtonStyleId.minimalism:
       case ButtonStyleId.shadcn:
         return LabelFace._(
           p,
-          tone,
+          status ? tone : ink,
           12,
           4 / 3,
+          fitBadge: true,
           weight: 500,
-          fill: Color(tone).withAlpha(26).value,
-          border: Color(tone).withAlpha(64).value,
+          gap: status ? 6 : 4,
+          fill: status ? Color(tone).withAlpha(26).value : fill,
+          border: status ? Color(tone).withAlpha(64).value : 0,
           stroke: 1,
           radius: style == ButtonStyleId.shadcn ? 6 : 0,
           x: 8,
@@ -116,7 +134,7 @@ class LabelFace {
           1.6,
           font: p.isDark ? 'Akzidenz-GroteskPro' : 'Pixelated MS Sans Serif',
           fill: p.card,
-          weight: 700,
+          weight: status ? 700 : 400,
           bevel: true,
           x: 8,
           y: 1.6,
@@ -124,6 +142,7 @@ class LabelFace {
           diameter: 8,
         );
       case ButtonStyleId.neon:
+        if (!status) return LabelFace._(p, p.foreground, 16, 1.6, gap: 0);
         return LabelFace._(
           p,
           p.isDark ? 0xff34d399 : 0xff065f46,
@@ -144,33 +163,33 @@ class LabelFace {
       case ButtonStyleId.neucomic:
         return LabelFace._(
           p,
-          p.foreground,
+          primary ? p.primaryForeground : p.foreground,
           12,
           1.4,
-          weight: 600,
-          fill: p.card,
+          weight: status ? 600 : 800,
+          fill: status ? p.card : fill,
           border: p.isDark ? 0xff111315 : p.foreground,
           stroke: 2,
           radius: 1,
           x: 6,
           y: 2,
-          gap: 7,
+          gap: status ? 7 : 6,
           diameter: 7,
           mark: tone,
         );
       case ButtonStyleId.neubrutalism:
         return LabelFace._(
           p,
-          p.foreground,
+          primary ? p.primaryForeground : p.foreground,
           12,
           1.7,
           font: 'Hack',
-          fill: p.card,
+          fill: status ? p.card : fill,
           border: p.isDark ? 0xff080808 : p.foreground,
           stroke: 2,
           x: 12,
           y: 4,
-          gap: 7,
+          gap: status ? 7 : 6,
           diameter: 8,
           dotStroke: 2,
           mark: tone,

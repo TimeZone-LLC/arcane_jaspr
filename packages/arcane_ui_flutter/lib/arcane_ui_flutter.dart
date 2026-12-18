@@ -520,44 +520,45 @@ h.Alignment _alignment(a.Alignment value) =>
 
 h.Axis _axis(a.Axis axis) =>
     axis == a.Axis.horizontal ? h.Axis.horizontal : h.Axis.vertical;
-h.TextStyle _textStyle(a.TextStyle s) => h.TextStyle(
-  inherit: s.inherit,
-  color: s.color == null ? null : h.Color(s.color!.value),
-  backgroundColor: s.backgroundColor == null
-      ? null
-      : h.Color(s.backgroundColor!.value),
-  fontSize: s.fontSize,
-  fontFamily: s.fontFamily == 'sans-serif' ? null : s.fontFamily,
-  fontFamilyFallback:
-      s.fontFamilyFallback ??
-      (s.fontFamily == 'Courier New' || s.fontFamily == 'Courier'
-          ? const ['monospace']
-          : null),
-  fontWeight: s.fontWeight == null
-      ? null
-      : h.FontWeight.values[s.fontWeight!.index],
-  fontStyle: s.fontStyle == null
-      ? null
-      : s.fontStyle == a.FontStyle.normal
-      ? h.FontStyle.normal
-      : h.FontStyle.italic,
-  letterSpacing: s.letterSpacing,
-  wordSpacing: s.wordSpacing,
-  height: s.height == 0 ? null : s.height,
-  decoration: switch (s.decoration) {
-    a.TextDecoration.none => h.TextDecoration.none,
-    a.TextDecoration.underline => h.TextDecoration.underline,
-    a.TextDecoration.overline => h.TextDecoration.overline,
-    a.TextDecoration.lineThrough => h.TextDecoration.lineThrough,
-    null => null,
-  },
-  decorationColor: s.decorationColor == null
-      ? null
-      : h.Color(s.decorationColor!.value),
-  overflow: s.overflow == null
-      ? null
-      : h.TextOverflow.values.byName(s.overflow!.name),
-);
+h.TextStyle _textStyle(a.TextStyle s, {bool paintBackground = true}) =>
+    h.TextStyle(
+      inherit: s.inherit,
+      color: s.color == null ? null : h.Color(s.color!.value),
+      backgroundColor: !paintBackground || s.backgroundColor == null
+          ? null
+          : h.Color(s.backgroundColor!.value),
+      fontSize: s.fontSize,
+      fontFamily: s.fontFamily == 'sans-serif' ? null : s.fontFamily,
+      fontFamilyFallback:
+          s.fontFamilyFallback ??
+          (s.fontFamily == 'Courier New' || s.fontFamily == 'Courier'
+              ? const ['monospace']
+              : null),
+      fontWeight: s.fontWeight == null
+          ? null
+          : h.FontWeight.values[s.fontWeight!.index],
+      fontStyle: s.fontStyle == null
+          ? null
+          : s.fontStyle == a.FontStyle.normal
+          ? h.FontStyle.normal
+          : h.FontStyle.italic,
+      letterSpacing: s.letterSpacing,
+      wordSpacing: s.wordSpacing,
+      height: s.height == 0 ? null : s.height,
+      decoration: switch (s.decoration) {
+        a.TextDecoration.none => h.TextDecoration.none,
+        a.TextDecoration.underline => h.TextDecoration.underline,
+        a.TextDecoration.overline => h.TextDecoration.overline,
+        a.TextDecoration.lineThrough => h.TextDecoration.lineThrough,
+        null => null,
+      },
+      decorationColor: s.decorationColor == null
+          ? null
+          : h.Color(s.decorationColor!.value),
+      overflow: s.overflow == null
+          ? null
+          : h.TextOverflow.values.byName(s.overflow!.name),
+    );
 
 h.Widget _primitive(
   a.Widget w,
@@ -1035,6 +1036,7 @@ h.Widget _primitive(
   }
   if (w is a.Text) {
     final style = w.resolve(t);
+    final decorated = w is a.TextSpan && w.decorated;
     final text = h.Text(
       w.displayed,
       textAlign: w.textAlign == null
@@ -1042,13 +1044,28 @@ h.Widget _primitive(
           : h.TextAlign.values.byName(w.textAlign!.name),
       maxLines: w.maxLines,
       softWrap: w.wrap,
-      style: _textStyle(style),
+      style: _textStyle(style, paintBackground: !decorated),
     );
-    return h.Semantics(
+    final content = h.Semantics(
       header: w.heading,
       child: w.selectable && !ActionContent.contains(context)
           ? NativeSelectableText(text)
           : text,
+    );
+    if (w is! a.TextSpan || !decorated) return content;
+    final edge = w.border;
+    return h.Container(
+      padding: _insets(w.padding),
+      decoration: h.BoxDecoration(
+        color: style.backgroundColor == null
+            ? null
+            : h.Color(style.backgroundColor!.value),
+        borderRadius: h.BorderRadius.circular(w.borderRadius),
+        border: edge == null
+            ? null
+            : h.Border.all(color: h.Color(edge.color.value), width: edge.width),
+      ),
+      child: content,
     );
   }
   if (w is a.RichText) {
@@ -1057,7 +1074,13 @@ h.Widget _primitive(
         style: w.style == null ? null : _textStyle(w.style!),
         children: [
           for (final item in w.children)
-            if (item is a.Text)
+            if (item is a.TextSpan && item.decorated)
+              h.WidgetSpan(
+                alignment: h.PlaceholderAlignment.baseline,
+                baseline: h.TextBaseline.alphabetic,
+                child: render(item),
+              )
+            else if (item is a.Text)
               h.TextSpan(
                 text: item.displayed,
                 style: _textStyle(item.resolve(t)),

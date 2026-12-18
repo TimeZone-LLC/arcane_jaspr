@@ -92,6 +92,13 @@ class CardFace {
   }
 
   Widget _text(Widget item) {
+    if (style == ButtonStyleId.shadcn && item is Align && item.child is Text) {
+      return Align(
+        key: item.key,
+        alignment: item.alignment,
+        child: _text(item.child),
+      );
+    }
     if (item is! Text ||
         item.style != null ||
         item.family != null ||
@@ -105,6 +112,26 @@ class CardFace {
         item.fontStyle != null ||
         item.whiteSpace != null) {
       return item;
+    }
+    // Plain card labels inherit the card's foreground. Explicit text
+    // colors and the typography components keep their own roles.
+    if (style == ButtonStyleId.shadcn &&
+        item.role == TextRole.inline &&
+        !item.heading &&
+        item.color == null &&
+        item.size == null) {
+      return Text(
+        item.data,
+        key: item.key,
+        weight: item.weight,
+        textAlign: item.textAlign,
+        softWrap: item.softWrap,
+        lineHeight: item.lineHeight,
+        style: TextStyle(
+          color: Color(colors.cardForeground),
+          height: item.lineHeight?.scale ?? 1.6,
+        ),
+      );
     }
     // Component typography uses the stylesheet's 16px baseline, independent
     // of the surrounding document's paragraph scale.

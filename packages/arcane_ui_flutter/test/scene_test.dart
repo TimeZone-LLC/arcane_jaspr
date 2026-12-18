@@ -198,6 +198,39 @@ void main() {
     expect(grown, orderedEquals(rebuilt));
   });
 
+  testWidgets(
+    'dotted ASCII frame mirrors its motif behind interactive content',
+    (tester) async {
+      const art = '⠙⠷⣄⡀';
+      var pressed = false;
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.AsciiFrame(
+            horizontalPadding: 0,
+            style: a.AsciiFrameStyle.dotted,
+            motif: art,
+            child: a.Center(
+              child: a.Button(label: 'Run', onPressed: () => pressed = true),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(art), findsNWidgets(2));
+      final rotations = tester.widgetList<f.RotatedBox>(
+        find.ancestor(of: find.text(art), matching: find.byType(f.RotatedBox)),
+      );
+      expect(
+        rotations.map((turn) => turn.quarterTurns),
+        unorderedEquals([0, 2]),
+      );
+      expect(find.text('╮'), findsOneWidget);
+      expect(find.text('╯'), findsOneWidget);
+      await tester.tap(find.text('Run'));
+      expect(pressed, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('ASCII art and its frame use the same fixed-width face', (
     tester,
   ) async {

@@ -43,6 +43,18 @@ async function measure(page,reference) {
       const s = getComputedStyle(el)
       return [s.fontSize,s.fontWeight,s.lineHeight,parseFloat(s.letterSpacing)||0,...rgba(s.color)]
     }
+    const heading = document.querySelector(reference
+      ? '.kb-style-slot-active .kb-toc-panel .toc-title'
+      : '[aria-label="Page contents"] [aria-label="On this page"]')
+    const label = reference ? heading.querySelector('.arcane-text') || heading
+      : [...heading.querySelectorAll('span')].find(n=>/^on this page$/i.test(n.textContent))
+    const toc = getComputedStyle(label)
+    // Compare the real inline code run. Padding characters change selection,
+    // wrap positions and the text that gets copied to the clipboard.
+    const inline = reference ? root.querySelector('.prose p code')
+      : [...root.querySelectorAll('code')].find(n=>['html.dart','arcane_lexicon'].includes(n.textContent.trim()))
+    if (!inline) throw Error('Missing inline code in '+location.href)
+    const code = getComputedStyle(inline)
     const r = title.getBoundingClientRect()
     const nav = reference ? root.querySelector('.kb-sidebar-panel')
       : document.querySelector('[aria-label="Documentation navigation"]')
@@ -55,6 +67,8 @@ async function measure(page,reference) {
     const iconWidth = glyph ? Math.round(glyph.getBoundingClientRect().width) : 0
     return {
       title:text(title), body:text(body), fill:fill(title), iconWidth,
+      contents:[label.innerText.trim(),toc.fontSize,toc.lineHeight,parseFloat(toc.letterSpacing)||0],
+      inline:[inline.textContent,code.fontSize,code.padding,code.borderTopWidth,code.borderRadius],
       rect:[r.x,r.y,r.width,r.height], content:title.innerText.trim(),
       overflow:document.documentElement.scrollWidth-innerWidth,
     }

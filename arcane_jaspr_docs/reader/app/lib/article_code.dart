@@ -170,7 +170,8 @@ class _CodeState extends State<_Code> {
           ),
       ],
     );
-    final panel = brutal
+    final comic = s.id == 'neucomic';
+    final panel = brutal || comic
         ? Container(
             decoration: BoxDecoration(
               color: Color(s.codeBackground),
@@ -178,8 +179,10 @@ class _CodeState extends State<_Code> {
                 color: Color(s.codeBorder),
                 width: s.codeBorderWidth,
               ),
+              borderRadius: comic ? Radius.md : Radius.none,
               boxShadow: [
-                BoxShadow(color: Color(s.codeBorder), offsetX: 5, offsetY: 5),
+                if (brutal)
+                  BoxShadow(color: Color(s.codeBorder), offsetX: 5, offsetY: 5),
               ],
             ),
             child: content,

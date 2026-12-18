@@ -111,8 +111,14 @@ async function run() {
       'input','popover','resizable','scroll-area','select','sheet','switch','table','textarea',
       'toggle-group','toggle','tooltip','typography'
     ]
-    for (const id of examples) {
-      const route = 'docs/components/'+id
+    const guides = [
+      'concepts/aliases','concepts/styling','concepts/theming','concepts/tokens',
+      'styles/borders','styles/colors','styles/display','styles/effects','styles/spacing','styles/typography'
+    ]
+    const routes = process.argv.includes('--guides') ? guides : examples.map(id=>'components/'+id)
+    for (const page of routes) {
+      const id = page.startsWith('components/') ? page.split('/')[1] : page.replace('/','-')
+      const route = 'docs/'+page
       const [source,app] = await Promise.all([
         open(browser,original+route+'/'),open(browser,reader+'#/jaspr/'+route)
       ])
@@ -120,6 +126,14 @@ async function run() {
       const sample = app.locator('[aria-label=Article] .arcane-ui section').first()
       for (const theme of Object.keys(themes)) {
         await Promise.all([select(source,theme,true),select(app,theme,false)])
+        if (theme === 'ascii' && guides.includes(page)) {
+          // The outer theme link can finish before the nested demo sheet.
+          // A cold load otherwise captures browser-default fonts and buttons.
+          await source.waitForFunction(() => {
+            const demo = document.querySelector('.kb-style-slot-active [data-ascii-demo]')
+            return demo && getComputedStyle(demo).fontFamily.includes('ArcaneMono')
+          })
+        }
         await Promise.all([source,app].map(page=>page.evaluate(async()=>{
           await document.fonts.ready
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -178,13 +192,24 @@ async function run() {
           assert.equal(sourceButtons.length,3,name)
           assert.deepEqual(readerButtons,sourceButtons,name+' backgrounds')
         }
-        if (id === 'typography' || id === 'spinner') {
+        if (id === 'typography' || id === 'spinner' || guides.includes(page)) {
           const [sourceType,readerType] = await Promise.all(pair.map(el=>el.evaluate((n,theme)=>
-            Array.from(n.querySelectorAll('h3,p'),x=>{
+            Array.from(n.querySelectorAll('h3,h4,p'),x=>{
               const s=getComputedStyle(x)
               return [x.textContent,s.fontFamily.split(',')[0].replaceAll('"',''),s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing,theme === 'win95' ? s.color : null]
             }),theme)))
-          assert.deepEqual(readerType,sourceType,name+' type')
+          // The ASCII colors example replaces CSS pseudo-elements with
+          // explicit swatches so the same art can be painted on Flutter.
+          try {
+            if (id === 'styles-colors' && theme === 'ascii') {
+              assert.equal(readerType.filter(row=>row[0]==='░▒▓██▓▒░').length,3,name)
+              assert.deepEqual(readerType.filter(row=>row[0]!=='░▒▓██▓▒░'),sourceType,name+' labels')
+            } else {
+              assert.deepEqual(readerType,sourceType,name+' type')
+            }
+          } catch (error) {
+            failures.push(error.message)
+          }
         }
         const [expected,actual] = await Promise.all(pair.map(el=>el.evaluate(n=>[n.offsetWidth,n.offsetHeight])))
         console.log(name,expected,actual)

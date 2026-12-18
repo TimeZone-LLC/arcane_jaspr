@@ -22,7 +22,8 @@ Widget styledButton(
       theme.reducedMotion || MediaQuery.disableAnimationsOf(context);
   final target = theme.targetSize;
   final command = face.classic && a.ArcaneToolbar.isCommand(button);
-  final classicAction = button is a.InputGroupButton && face.classic;
+  final classicAction =
+      face.classic && (button is a.InputGroupButton || face.ghost);
   final dark = theme.colors.roles!.isDark;
   final minimum = command
       ? (MediaQuery.sizeOf(context).width <= 600 ||
@@ -82,14 +83,18 @@ Widget styledButton(
               : face.ink,
         );
         final secondary = button.variant == a.ButtonVariant.secondary;
+        final bracketed = hover || states.contains(WidgetState.focused);
+        final chevrons = face.ghost && !bracketed;
         Widget glyph(String text) => ExcludeSemantics(
           child: Text(
             text,
-            style: secondary && !disabled
+            style: (secondary || face.ghost) && !disabled
                 ? TextStyle(
                     color: Color(
-                      hover || states.contains(WidgetState.focused)
+                      bracketed
                           ? theme.colors.accent
+                          : face.ghost
+                          ? theme.colors.muted
                           : face.hoverInk,
                     ),
                   )
@@ -114,10 +119,12 @@ Widget styledButton(
                   mainAxisSize: MainAxisSize.min,
                   spacing: face.size * .4215,
                   children: [
-                    if (secondary) glyph('['),
+                    if (secondary || face.ghost) glyph(chevrons ? '‹' : '['),
                     Flexible(child: child!),
                     glyph(
-                      secondary
+                      chevrons
+                          ? '›'
+                          : secondary || face.ghost
                           ? ']'
                           : disabled
                           ? '×'
@@ -150,7 +157,7 @@ Widget styledButton(
             : face.shadowOffset;
         final shadow = disabled && button is a.InputGroupButton && face.comic
             ? null
-            : face.shadcn
+            : face.shadcn && !face.ghost
             ? const BoxShadow(
                 color: Color(0x0d000000),
                 offset: Offset(0, 1),
@@ -166,8 +173,15 @@ Widget styledButton(
         Widget result = CustomPaint(
           painter: shadow == null ? null : OuterCardShadow(radius, shadow),
           foregroundPainter: face.classic
-              ? Win95Bevel(dark, held, face.borderWidth)
-              : face.terminal && button.variant != a.ButtonVariant.secondary
+              ? Win95Bevel(
+                  dark,
+                  held,
+                  face.borderWidth,
+                  thin: face.ghost && !active,
+                )
+              : face.terminal &&
+                    !face.ghost &&
+                    button.variant != a.ButtonVariant.secondary
               ? TerminalFrame(
                   face.font,
                   Color(
@@ -256,8 +270,8 @@ Widget styledButton(
 }
 
 class Win95Bevel extends CustomPainter {
-  const Win95Bevel(this.dark, this.held, this.inset);
-  final bool dark, held;
+  const Win95Bevel(this.dark, this.held, this.inset, {this.thin = false});
+  final bool dark, held, thin;
   final double inset;
 
   @override
@@ -273,17 +287,19 @@ class Win95Bevel extends CustomPainter {
       ).paint(canvas, (Offset.zero & size).deflate(inset + depth));
     }
 
-    band(0, dark ? const Color(0xff8e8e8e) : Colors.white, Colors.black);
-    band(
-      1,
-      Color(dark ? 0xff646464 : 0xffdfdfdf),
-      Color(dark ? 0xff1c1c1c : 0xff808080),
-    );
+    final highlight = dark ? const Color(0xff8e8e8e) : Colors.white;
+    final shade = Color(dark ? 0xff1c1c1c : 0xff808080);
+    band(0, highlight, thin ? shade : Colors.black);
+    if (thin) return;
+    band(1, Color(dark ? 0xff646464 : 0xffdfdfdf), shade);
   }
 
   @override
   bool shouldRepaint(Win95Bevel old) =>
-      dark != old.dark || held != old.held || inset != old.inset;
+      dark != old.dark ||
+      held != old.held ||
+      inset != old.inset ||
+      thin != old.thin;
 }
 
 class TerminalFrame extends CustomPainter {

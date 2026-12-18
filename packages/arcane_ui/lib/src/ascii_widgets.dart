@@ -4,6 +4,7 @@ import 'package:arcane_ui/src/art.dart';
 import 'package:arcane_ui/src/grid.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
+import 'package:arcane_ui_theme/arcane_ui_theme.dart' show ThemePalette;
 
 /// Motion preferences resolved for an Ascii subtree. Hosts also check the
 /// operating system's reduced-motion preference before starting a clock.
@@ -202,21 +203,31 @@ class AsciiDivider extends StatelessWidget {
   Widget build(BuildContext context) => AsciiArt(pattern * 320, clip: true);
 }
 
-enum AsciiFrameStyle { corners, single, heavy }
+enum AsciiFrameStyle { corners, single, heavy, dotted, diagonal }
 
 class AsciiFrame extends Widget {
   final Widget child;
   final AsciiFrameStyle style;
   final double horizontalPadding;
+  final ThemePalette? palette;
+
+  /// Decorative text repeated at opposite corners, behind the frame content.
+  final String? motif;
+
   const AsciiFrame({
     required this.child,
     this.style = AsciiFrameStyle.single,
     this.horizontalPadding = 14,
+    this.palette,
+    this.motif,
     super.key,
   });
-  List<String> get corners => style == AsciiFrameStyle.heavy
-      ? const ['╔', '╗', '╚', '╝']
-      : const ['┌', '┐', '└', '┘'];
+  List<String> get corners => switch (style) {
+    AsciiFrameStyle.heavy => const ['╔', '╗', '╚', '╝'],
+    AsciiFrameStyle.dotted => const ['╭── ✧ ', '╮', '╰── +', '╯'],
+    AsciiFrameStyle.diagonal => const ['┌──', '', '', '──┘'],
+    _ => const ['┌', '┐', '└', '┘'],
+  };
 }
 
 class AsciiRadialMeter extends StatelessWidget {

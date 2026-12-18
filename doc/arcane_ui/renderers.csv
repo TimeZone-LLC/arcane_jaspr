@@ -266,7 +266,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "TextArea","TextArea","TextArea"
 "TextButtonMenu","StatelessWidget","StatelessWidget"
 "TextInput","TextInput","TextInput"
-"TextSpan","Text","Text"
+"TextSpan","TextSpan","TextSpan"
 "Theme","Theme","Theme"
 "Tile","StatelessWidget","StatelessWidget"
 "ToastStack","ToastStack","ToastStack"

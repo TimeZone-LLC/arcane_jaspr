@@ -66,9 +66,11 @@ h.Component _otpSlots(
                 ..._fieldStyle(face),
                 'display': 'block',
                 'box-sizing': 'border-box',
-                'width': 'max(${_px(face.digitWidth)}, 1.5em)',
+                'width': face.ascii
+                    ? '2.5ch'
+                    : 'max(${_px(face.digitWidth)}, 1.5em)',
                 'min-height': 'max(${_px(face.digitHeight)}, 1.5em)',
-                'height': _px(face.digitHeight),
+                if (!face.ascii) 'height': _px(face.digitHeight),
                 'padding': '0',
                 'font-family': _family(face.digitFont),
                 'font-size': '${face.digitSize / 16}rem',
@@ -161,7 +163,7 @@ h.Component _otpSlots(
       css: {
         'display': 'flex',
         'flex-wrap': 'wrap',
-        'gap': _px(face?.digitGap ?? 6),
+        'gap': face?.ascii == true ? '.6ch' : _px(face?.digitGap ?? 6),
         'align-items': 'center',
       },
       children: [

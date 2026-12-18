@@ -73,7 +73,7 @@ Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
       return 'inset -1px -1px #000,inset 1px 1px $high,'
           'inset -2px -2px $low,inset 2px 2px $mid';
     }
-    if (f.shadcn) return '0 1px 2px rgb(0 0 0 / 5%)';
+    if (f.shadcn && !f.ghost) return '0 1px 2px rgb(0 0 0 / 5%)';
     if (offset == 0) return 'none';
     return '${offset}px ${offset}px ${_color(f.shadowColor)}';
   }
@@ -107,13 +107,15 @@ Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
     '--button-hover-edge': _color(f.hoverBorder),
     '--button-hover-ink': _color(f.hoverInk),
     '--button-held-ink': _color(f.heldInk),
-    '--control-rest': shadow(f.shadowOffset),
+    '--control-rest': f.classic && f.ghost
+        ? 'inset -1px -1px $low,inset 1px 1px $high'
+        : shadow(f.shadowOffset),
     '--control-hover': shadow(f.hoverShadowOffset),
     '--control-pressed': f.classic
         ? 'inset -1px -1px $high,inset 1px 1px #000,inset -2px -2px $mid,inset 2px 2px $low'
         : shadow(0),
     if (f.shadcn) '--control-pressed-opacity': '1',
-    if (f.comic && f.shadowOffset == 0) ...{
+    if (f.ghost || f.comic && f.shadowOffset == 0) ...{
       '--control-lift': 'none',
       '--control-push': 'none',
     },
@@ -164,6 +166,7 @@ $_actions{
   user-select:none;
   touch-action:manipulation
 }
+.arcane-ui [data-button-style=win95][data-arcane-control=ghost],
 .arcane-ui [data-arcane-control]:not([data-arcane-control=card],[data-arcane-control=link],[data-arcane-control=ghost]){
   box-shadow:var(--control-rest)
 }
@@ -212,6 +215,14 @@ $_enabled[data-button-style]:is(:active,[data-arcane-held]){
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
   font:400 16px/1 ArcaneMono,monospace;direction:ltr;text-align:left;white-space:pre
 }
+.arcane-ui [data-ascii-dotted]>[data-ascii-frame]{
+  --tl:"╭── ✧ ";--tr:"╮";--bl:"╰── +";--br:"╯";--across:"${'┄' * 360}";--down:"${'┊' * 360}";
+  color:color-mix(in srgb,var(--frame-primary) 56%,transparent);user-select:none;letter-spacing:0
+}
+.arcane-ui [data-ascii-dotted]:focus-within>[data-ascii-frame]{color:var(--frame-secondary)}
+.arcane-ui [data-ascii-dotted]>[data-ascii-frame]>[data-edge=right]::after{
+  content:"✦";position:absolute;top:28%;left:0;color:var(--frame-mark)
+}
 .arcane-ui [data-alert]>[data-ascii-frame]{
   --tl:"┌";--tr:"┐";--bl:"└";--br:"┘";--across:"${'─' * 160}";color:var(--alert-tone)
 }
@@ -241,6 +252,11 @@ $_enabled:is(:hover,:active,[data-arcane-held],[aria-pressed=true])>[data-ascii-
 .arcane-ui [data-ascii-label][data-arcane-control=primary]:disabled::after{content:"×" / ""}
 $_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visible,[aria-pressed=true])::before,
 $_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visible,[aria-pressed=true])::after{color:var(--accent)}
+.arcane-ui [data-ascii-label][data-arcane-control=ghost]::before{content:"‹" / "";color:var(--muted)}
+.arcane-ui [data-ascii-label][data-arcane-control=ghost]::after{content:"›" / "";color:var(--muted)}
+$_enabled[data-ascii-label][data-arcane-control=ghost]:is(:hover,:focus-visible,[aria-pressed=true])::before{content:"[" / "";color:var(--accent)}
+$_enabled[data-ascii-label][data-arcane-control=ghost]:is(:hover,:focus-visible,[aria-pressed=true])::after{content:"]" / "";color:var(--accent)}
+$_enabled[data-ascii-label][data-arcane-control=ghost][aria-pressed=true]{color:var(--ascii-secondary)!important}
 /* Text ornaments mirror the Ascii stylesheet and stay out of the label. */
 .arcane-ui [data-ascii-label][data-arcane-control=primary]::after{content:"→" / ""}
 .arcane-ui [data-ascii-label][data-arcane-control=secondary]::before{content:"[" / "";color:var(--ascii-secondary)}

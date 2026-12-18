@@ -217,89 +217,23 @@ class _PreviewState extends State<_Preview> {
   );
 
   Widget asciiStage(Widget sample, Color background) {
-    final ink = cyan.withAlpha(145);
-    final amber = Color(style.tokens.warning);
-    final (art, color) = switch (widget.component) {
-      'progress' || 'slider' => (
-        '        ⣀\n ⢀⣴⡀  ⣰⠋\n⣠⠋ ⠙⢦⡴⠃\n·  ·  ·',
-        Color(style.tokens.success),
-      ),
-      'checkbox' ||
-      'radio-group' ||
-      'switch' ||
-      'select' ||
-      'input' ||
-      'input-otp' => (' 1   +  ·\n 0   :\n ·  1   0\n    ·   :', cyan),
-      'calendar' ||
-      'tabs' ||
-      'breadcrumb' ||
-      'menubar' => ('╭─┬─╮  ·\n│ + ╰──○\n╰─┼──╮\n  ·  ◇', amber),
-      _ => ('⠙⠷⣄⡀    ·\n ⠈⠙⠳⣄\n +  ⠈⠳⡄\n     ⠈⢧⡀\n  ·   ⠈⠃', violet),
-    };
-    Widget motif(String value, Color ink) => Text(
-      value,
-      selectable: false,
-      whiteSpace: WhiteSpace.pre,
-      style: widget.body.copyWith(
-        color: ink.withAlpha(143),
-        fontSize: 12.8,
-        height: 1.5,
-      ),
-    );
+    const arc = '⠙⠷⣄⡀    ·\n ⠈⠙⠳⣄\n +  ⠈⠳⡄\n     ⠈⢧⡀\n  ·   ⠈⠃';
     return LayoutBuilder(
-      builder: (_, bounds) => Stack(
-        children: [
-          Positioned.fill(
-            left: 5,
-            right: 5,
-            top: 8,
-            bottom: 8,
-            child: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                color: background,
-                border: Border.all(color: ink, dashed: true),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 5,
-            top: 0,
-            child: Container(
-              color: background,
-              child: glyph('╭── ✧ ', ink, size: 16),
-            ),
-          ),
-          Positioned(
-            left: 5,
-            bottom: 0,
-            child: Container(
-              color: background,
-              child: glyph('╰── +', ink, size: 16),
-            ),
-          ),
-          Positioned(top: 80, right: 0, child: glyph('✦', amber)),
-          if (bounds.maxWidth >= 768) ...[
-            Positioned(left: 24, top: 24, child: motif(art, color)),
-            Positioned(
-              right: 24,
-              bottom: 24,
-              child: motif(
-                '  ⠰⣄  ✦\n   ⠙⢦⡀\n    ⠈⠳⡄ ·\n      ⠙⢦⡀\n +     ⠈⠳⣄',
-                cyan,
-              ),
-            ),
-          ],
-          // Keep the interactive surface above the decorative corners.
-          Container(
+      builder: (_, bounds) => Container(
+        color: background,
+        child: AsciiFrame(
+          style: AsciiFrameStyle.dotted,
+          palette: style.tokens,
+          horizontalPadding: 0,
+          motif: bounds.maxWidth >= 768 ? arc : null,
+          child: Container(
             key: const Key('ascii-sample'),
             constraints: const BoxConstraints(minHeight: 256),
             padding: EdgeInsets.all(widget.compact ? 12 : 32),
             alignment: Alignment.center,
             child: sample,
           ),
-        ],
+        ),
       ),
     );
   }
@@ -356,6 +290,12 @@ class _PreviewState extends State<_Preview> {
       'context-menu' ||
       'dropdown-menu' => 420.0,
       'date-picker' => 320.0,
+      // The concept and style pages use a full-width demo up to the
+      // max-width declared by their original ArcaneBox.
+      'spacing' => 420.0,
+      'aliases' || 'effects' => 460.0,
+      'theming' || 'typography-styles' => 500.0,
+      'display' || 'styling' || 'tokens' => 520.0,
       _ => null,
     };
     final fullWidth = maxWidth != null;

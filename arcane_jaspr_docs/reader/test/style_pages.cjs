@@ -33,8 +33,15 @@ async function select(page, id, source) {
           const sheet = document.getElementById(prefix+id+'-'+root.dataset.arcanePalette)
           // The outer sheet may be present while a palette or control
           // stylesheet it imports is still downloading.
-          return sheet?.media === 'all' && !!sheet.sheet &&
-            [...sheet.sheet.cssRules].every(rule=>!(rule instanceof CSSImportRule) || rule.styleSheet)
+          if (sheet?.media !== 'all' || !sheet.sheet) return false
+          try {
+            return [...sheet.sheet.cssRules].every(rule=>!(rule instanceof CSSImportRule) || rule.styleSheet)
+          } catch (error) {
+            // Chromium can expose the link while replacing its sheet. Wait
+            // for the same-origin rules to be readable on the next frame.
+            if (error.name === 'SecurityError' && new URL(sheet.href).origin === location.origin) return false
+            throw error
+          }
         })
     }, {id,colorScheme})
   } else {

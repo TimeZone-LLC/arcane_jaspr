@@ -118,14 +118,16 @@ class TabFace {
     if (modern && dark && !selected) return palette.mutedForeground;
     if (brutal && dark && !selected) return 0xffffffff;
     if ((neon || comic) && !selected) return palette.mutedForeground;
-    if ((brutal || minimal) && selected) return palette.primaryForeground;
+    if (minimal && selected) return palette.background;
+    if (brutal && selected) return palette.primaryForeground;
     return palette.foreground;
   }
 
   int fill(bool selected) {
     if (classic) return palette.card;
     if (!selected) return brutal ? palette.card : 0;
-    if (minimal || brutal) return palette.primary;
+    if (minimal) return palette.foreground;
+    if (brutal) return palette.primary;
     if (comic) return dark ? 0xff383d44 : 0xffe5dfd2;
     if (neon) return palette.card;
     if (modern) return dark ? 0x0bffffff : palette.background;

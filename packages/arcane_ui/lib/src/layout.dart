@@ -1,3 +1,4 @@
+import 'package:arcane_ui/src/ascii_widgets.dart';
 import 'package:arcane_ui/src/components.dart';
 import 'package:arcane_ui/src/indicators.dart';
 import 'package:arcane_ui/src/runtime.dart';
@@ -818,6 +819,7 @@ class ArcaneBox extends StatelessWidget {
     final fill = background?.resolve(colors);
     final stroke = switch (border) {
       null || BorderPreset.none => null,
+      BorderPreset.subtle ||
       BorderPreset.dashedSubtle => colors.roles?.input ?? theme.borderColor,
       BorderPreset.dashedStandard => colors.roles?.border ?? theme.borderColor,
       BorderPreset.success => colors.fill(ButtonVariant.success),
@@ -837,14 +839,26 @@ class ArcaneBox extends StatelessWidget {
         border == BorderPreset.accentThick ||
         border == BorderPreset.brandThick ||
         border == BorderPreset.focus;
-    final blur = switch (shadow) {
-      null || Shadow.none => 0.0,
-      Shadow.xs => 2.0,
-      Shadow.sm => 4.0,
-      Shadow.md => 6.0,
-      Shadow.lg => 12.0,
-      Shadow.xl => 24.0,
-      Shadow.card => theme.shadowBlur,
+    final ascii =
+        theme.controls?.buttonStyle == ButtonStyleId.ascii && stroke != null;
+    final content = child ?? Collection(children: children!);
+    // The original structural shadows use neutral ink and two offset layers.
+    BoxShadow shade(double y, double blur, int alpha) =>
+        BoxShadow(color: Color(alpha << 24), offsetY: y, blurRadius: blur);
+    final shadows = switch (shadow) {
+      null || Shadow.none => null,
+      Shadow.xs => [shade(1, 2, 13)],
+      Shadow.sm => [shade(1, 3, 26), shade(1, 2, 15)],
+      Shadow.md => [shade(4, 6, 26), shade(2, 4, 15)],
+      Shadow.lg => [shade(10, 15, 26), shade(4, 6, 13)],
+      Shadow.xl => [shade(20, 25, 38), shade(8, 10, 10)],
+      Shadow.card => [
+        BoxShadow(
+          color: Color(theme.shadowColor),
+          blurRadius: theme.shadowBlur,
+          spreadRadius: theme.shadowSpread,
+        ),
+      ],
     };
     return Container(
       width: width,
@@ -853,30 +867,28 @@ class ArcaneBox extends StatelessWidget {
           ? null
           : BoxConstraints(maxWidth: maxWidth!),
       margin: margin?.insets,
-      padding: padding?.insets,
+      padding: ascii ? null : padding?.insets,
       decoration: BoxDecoration(
-        color: fill == null ? null : Color(fill),
+        color: ascii || fill == null ? null : Color(fill),
         borderRadius: borderRadius,
         border: stroke == null
             ? null
             : Border.all(
-                color: Color(stroke),
+                color: Color(ascii ? 0 : stroke),
                 width: thick ? 2 : 1,
                 dashed:
                     border == BorderPreset.dashedSubtle ||
                     border == BorderPreset.dashedStandard,
               ),
-        boxShadow: blur == 0
-            ? null
-            : [
-                BoxShadow(
-                  color: Color(theme.shadowColor),
-                  blurRadius: blur,
-                  spreadRadius: theme.shadowSpread,
-                ),
-              ],
+        boxShadow: ascii ? null : shadows,
       ),
-      child: child ?? Collection(children: children!),
+      child: ascii
+          ? AsciiFrame(
+              style: AsciiFrameStyle.diagonal,
+              horizontalPadding: 0,
+              child: Container(padding: padding?.insets, child: content),
+            )
+          : content,
     );
   }
 }

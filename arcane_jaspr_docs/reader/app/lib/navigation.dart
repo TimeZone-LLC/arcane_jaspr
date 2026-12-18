@@ -648,6 +648,7 @@ extension _Navigation on _Layout {
   }
 
   Widget toc(List<String> titles, {bool inline = false}) {
+    final minimal = css.id == 'minimalism';
     final open = inline ? state.contentsOpen : !state.contentsOpen;
     final frame = comic ? 2.0 : 4.0;
     final headingHeight = inline
@@ -657,9 +658,11 @@ extension _Navigation on _Layout {
         : brutal
         ? (comic ? 55.6 : 58.96)
         : classic
-        ? 27.0
+        ? 24.0
         : neon
         ? 19.2
+        : minimal
+        ? 15.0
         : 18.0;
     final heading = click(
       'On this page',
@@ -683,7 +686,28 @@ extension _Navigation on _Layout {
               flex: 3,
               child: text(
                 standard ? 'ON THIS PAGE' : 'On this page',
-                color: ascii ? accent : css.heading,
+                color: ascii
+                    ? accent
+                    : standard
+                    ? css.tokens.secondaryForeground
+                    : css.heading,
+                family: minimal
+                    ? (lexicon ? 'monospace' : css.codeFont)
+                    : brutal && !comic
+                    ? 'Space Grotesk'
+                    : null,
+                letterSpacing: minimal
+                    ? .8
+                    : standard
+                    ? .3
+                    : null,
+                height: classic || neon
+                    ? 1.6
+                    : ascii
+                    ? 1.55
+                    : brutal && !comic
+                    ? 1.7
+                    : 1.5,
                 weight: brutal ? 900 : 700,
                 size: ascii
                     ? 14.4
@@ -691,6 +715,8 @@ extension _Navigation on _Layout {
                     ? 16.8
                     : classic
                     ? 15
+                    : minimal
+                    ? 10
                     : 12,
               ),
             ),
@@ -710,7 +736,7 @@ extension _Navigation on _Layout {
       final selected =
           title == (state.selectedHeading ?? (ascii ? titles.first : null));
       final color = selected
-          ? css.link
+          ? (classic ? css.activeInk : css.link)
           : ascii
           ? css.tokens.mutedForeground
           : css.body;
@@ -761,7 +787,7 @@ extension _Navigation on _Layout {
               Expanded(
                 child: text(
                   title,
-                  wrap: true,
+                  wrap: !classic || bounds.textScale > 1,
                   size: size,
                   height: leading,
                   weight: brutal ? 800 : 400,
@@ -773,6 +799,9 @@ extension _Navigation on _Layout {
         ),
         () => state.selectHeading(title),
       );
+      if (classic && selected) {
+        return Container(color: Color(css.active), child: link);
+      }
       if (!standard || inline) return link;
       final ink = _navigationLine(contents: true);
       final middle = y + size * leading / 2;
@@ -800,7 +829,7 @@ extension _Navigation on _Layout {
 
     final body = Container(
       padding: EdgeInsets.symmetric(
-        horizontal: ascii && !inline
+        horizontal: ascii && !inline && !lexicon
             ? 6.4
             : classic
             ? 18
@@ -826,6 +855,11 @@ extension _Navigation on _Layout {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           heading,
+          if (classic) ...[
+            const SizedBox(height: 1),
+            Container(height: 1, color: Color(night ? 0xff1c1c1c : 0xff808080)),
+            Container(height: 1, color: Color(night ? 0xff8e8e8e : 0xffffffff)),
+          ],
           if (open) ...[
             if (brutal)
               Container(height: frame, color: Color(line))
@@ -838,7 +872,7 @@ extension _Navigation on _Layout {
                     : 16,
               ),
             for (final (index, title) in titles.indexed) ...[
-              if (brutal && index > 0) rule(),
+              if (brutal) rule(),
               item(index, title),
             ],
           ],

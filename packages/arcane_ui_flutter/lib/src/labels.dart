@@ -2,7 +2,12 @@ import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/label_face.dart';
 import 'package:flutter/material.dart';
 
-Widget _label(LabelFace f, String value, {Widget? leading}) {
+Widget _label(
+  LabelFace f,
+  String value, {
+  Widget? leading,
+  bool start = false,
+}) {
   final hi = BorderSide(color: Color(f.highlight));
   final lo = BorderSide(color: Color(f.shade));
   final style = TextStyle(
@@ -47,7 +52,9 @@ Widget _label(LabelFace f, String value, {Widget? leading}) {
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: start
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.center,
       spacing: bracket ? 4.21436 : f.gap,
       children: [
         ?leading,
@@ -92,6 +99,7 @@ Widget themedBadge(
             ),
           );
   }
+  if (!f.fitBadge) return _label(f, badge.label, leading: leading, start: true);
   return Align(
     alignment: AlignmentDirectional.centerStart,
     widthFactor: 1,

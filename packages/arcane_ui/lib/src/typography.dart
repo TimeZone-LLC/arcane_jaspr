@@ -1,4 +1,5 @@
 import 'package:arcane_ui/src/runtime.dart';
+import 'package:arcane_ui/src/widgets.dart' show Border, EdgeInsets;
 import 'package:arcane_ui_theme/arcane_ui_theme.dart';
 import 'package:characters/characters.dart';
 import 'package:meta/meta.dart';
@@ -704,13 +705,13 @@ class Text extends Widget {
         !heading &&
         size == null &&
         style == null;
-    // The component sheets style heading2 as an h3. The display
+    // The component sheets style heading2/3 as h3/h4. The display
     // typeface belongs to page titles and article headings.
     final subsection =
         sheet != null &&
-        role == TextRole.subsection &&
+        ((role == TextRole.subsection && size == FontSize.xl2) ||
+            (role == TextRole.minorHeading && size == FontSize.xl)) &&
         heading &&
-        size == FontSize.xl2 &&
         family == null;
     final tracking = !subsection
         ? null
@@ -724,12 +725,14 @@ class Text extends Widget {
         (size == null && heading
             ? theme.headingSize
             : theme.bodySize * (size?.scale ?? 1));
-    // The Win95 sheet uses window text for body paragraphs, including
-    // secondary copy. Muted labels and explicit styles keep their own ink.
+    // Win95 uses window text for paragraphs, including color swatches.
+    // Explicit TextStyle overrides still apply in the merge below.
     final windowText =
         sheet == ButtonStyleId.win95 &&
         role == TextRole.paragraph &&
-        color == TextColor.muted;
+        (color == TextColor.muted ||
+            color == TextColor.onPrimary ||
+            color == TextColor.infoForeground);
     final base = TextStyle(
       color: Color(
         windowText
@@ -775,6 +778,12 @@ class Text extends Widget {
 }
 
 class TextSpan extends Text {
+  /// Inline decoration leaves the original characters intact for selection.
+  final EdgeInsets? padding;
+  final Border? border;
+  final double borderRadius;
+  bool get decorated => padding != null || border != null || borderRadius > 0;
+
   const TextSpan(
     super.data, {
     super.size,
@@ -784,8 +793,12 @@ class TextSpan extends Text {
     super.family,
     super.fontStyle,
     super.style,
+    super.role,
+    this.padding,
+    this.border,
+    this.borderRadius = 0,
     super.key,
-  });
+  }) : assert(borderRadius >= 0 && borderRadius < double.infinity);
   String get text => data;
 }
 

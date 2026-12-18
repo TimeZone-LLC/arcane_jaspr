@@ -301,6 +301,7 @@ class _Layout {
     bool wrap = false,
     bool underline = false,
     double height = 1.35,
+    double? letterSpacing,
   }) => Text(
     data,
     selectable: false,
@@ -308,6 +309,7 @@ class _Layout {
     style: TextStyle(
       fontSize: size ?? css.navSize,
       fontFamily: family ?? css.bodyFont,
+      letterSpacing: letterSpacing,
       fontWeight:
           FontWeight.values[((weight ?? css.navWeight) ~/ 100 - 1).clamp(0, 8)],
       height: height,

@@ -15,6 +15,7 @@ enum ButtonStyleId {
 /// independently of the face, and grow the face if the label wraps.
 class ButtonFace {
   final ButtonStyleId style;
+  final ButtonVariant variant;
   final String font;
   final double height,
       paddingX,
@@ -35,7 +36,8 @@ class ButtonFace {
   final double shadowOffset, hoverShadowOffset;
 
   const ButtonFace._(
-    this.style, {
+    this.style,
+    this.variant, {
     required this.font,
     required this.size,
     required this.weight,
@@ -61,6 +63,7 @@ class ButtonFace {
        heldInk = heldInk ?? hoverInk ?? ink,
        hoverShadowOffset = hoverShadowOffset ?? shadowOffset;
 
+  bool get ghost => variant == ButtonVariant.ghost;
   bool get terminal => style == ButtonStyleId.ascii;
   bool get classic => style == ButtonStyleId.win95;
   bool get comic => style == ButtonStyleId.neucomic;
@@ -76,16 +79,25 @@ extension StylesheetButtons on ArcaneTheme {
     final primary = variant == ButtonVariant.primary;
     final secondary = variant == ButtonVariant.secondary;
     final outline = variant == ButtonVariant.outline;
+    final ghost = variant == ButtonVariant.ghost;
     // High contrast replaces the palette and deliberately bypasses the skin.
     if (style == null ||
         p == null ||
         size != ButtonSize.md ||
-        !(primary || secondary || outline)) {
+        !(primary || secondary || outline || ghost)) {
       return null;
     }
     final dark = p.isDark;
-    final fill = primary ? p.primary : p.secondary;
-    final ink = primary ? p.primaryForeground : p.secondaryForeground;
+    final fill = ghost
+        ? 0
+        : primary
+        ? p.primary
+        : p.secondary;
+    final ink = ghost
+        ? p.foreground
+        : primary
+        ? p.primaryForeground
+        : p.secondaryForeground;
     int alpha(int color, double factor) =>
         ((color >>> 24) * factor).round() << 24 | (color & 0xffffff);
     const blend = PaletteGenerator.blendColors;
@@ -93,20 +105,22 @@ extension StylesheetButtons on ArcaneTheme {
       case ButtonStyleId.ascii:
         return ButtonFace._(
           style,
+          variant,
           font: 'ArcaneMono',
           size: 16,
           weight: 600,
-          height: secondary ? 44 : 52,
+          height: secondary || ghost ? 44 : 52,
           lineHeight: 21.6,
-          paddingX: secondary ? 10.4 : 23.11875,
+          paddingX: secondary || ghost ? 10.4 : 23.11875,
           borderWidth: 0,
-          ink: secondary ? p.foreground : p.primary,
+          ink: secondary || ghost ? p.foreground : p.primary,
           hoverInk: p.secondaryForeground,
           heldInk: p.success,
         );
       case ButtonStyleId.win95:
         return ButtonFace._(
           style,
+          variant,
           font: dark ? 'Akzidenz-GroteskPro' : 'Pixelated MS Sans Serif',
           size: 16,
           weight: 400,
@@ -123,6 +137,7 @@ extension StylesheetButtons on ArcaneTheme {
         final minimal = style == ButtonStyleId.minimalism;
         return ButtonFace._(
           style,
+          variant,
           font: minimal ? 'Hack' : 'Akzidenz-GroteskPro',
           size: 14,
           weight: 500,
@@ -134,14 +149,18 @@ extension StylesheetButtons on ArcaneTheme {
           fill: outline ? (dark ? alpha(p.input, .3) : p.background) : fill,
           ink: outline ? p.foreground : ink,
           border: outline ? p.input : 0,
-          hoverFill: outline
+          hoverFill: ghost
+              ? (dark ? alpha(p.accent, .5) : p.accent)
+              : outline
               ? (dark ? alpha(p.input, .5) : p.accent)
               : alpha(fill, primary ? .9 : .8),
-          hoverInk: outline && !dark ? p.accentForeground : null,
+          hoverInk: ghost || (outline && !dark) ? p.accentForeground : null,
         );
       case ButtonStyleId.neon:
+        final accentInk = dark ? 0xff34d399 : 0xff065f46;
         return ButtonFace._(
           style,
+          variant,
           font: 'Akzidenz-GroteskPro',
           size: 14,
           weight: 600,
@@ -150,18 +169,20 @@ extension StylesheetButtons on ArcaneTheme {
           paddingX: 12,
           radius: 4,
           fill: outline ? 0 : fill,
-          ink: outline ? (dark ? 0xff34d399 : 0xff065f46) : ink,
+          ink: outline ? accentInk : ink,
+          hoverInk: ghost ? accentInk : null,
           border: outline
               ? blend(p.primary, p.border, .55)
               : secondary
               ? p.border
               : 0,
-          hoverBorder: blend(p.primary, p.border, .68),
-          hoverFill: outline ? alpha(p.primary, .12) : null,
+          hoverBorder: ghost ? 0 : blend(p.primary, p.border, .68),
+          hoverFill: outline || ghost ? alpha(p.primary, .12) : null,
         );
       case ButtonStyleId.neucomic:
         return ButtonFace._(
           style,
+          variant,
           font: 'Akzidenz-GroteskPro',
           size: 13,
           weight: 800,
@@ -170,8 +191,14 @@ extension StylesheetButtons on ArcaneTheme {
           paddingX: 17.6,
           tracking: .585,
           borderWidth: primary ? 3 : 2,
-          border: dark ? 0xff767b83 : 0xff171717,
-          fill: primary
+          border: ghost
+              ? 0
+              : dark
+              ? 0xff767b83
+              : 0xff171717,
+          fill: ghost
+              ? 0
+              : primary
               ? p.primary
               : dark
               ? p.card
@@ -185,22 +212,31 @@ extension StylesheetButtons on ArcaneTheme {
         final edge = dark ? 0xff080808 : 0xff000000;
         return ButtonFace._(
           style,
+          variant,
           font: 'Space Grotesk',
           size: 16,
           weight: 700,
-          height: 57.2,
+          height: ghost ? 51.2 : 57.2,
           lineHeight: 27.2,
           paddingX: 24,
-          borderWidth: 3,
+          borderWidth: ghost ? 0 : 3,
           border: primary ? edge : p.border,
           fill: outline ? p.card : fill,
           ink: outline ? p.foreground : ink,
-          hoverFill: outline ? p.primary : null,
-          hoverInk: outline ? p.primaryForeground : null,
+          hoverFill: outline || ghost ? p.primary : null,
+          hoverInk: outline || ghost ? p.primaryForeground : null,
           hoverBorder: outline ? edge : null,
           shadowColor: edge,
-          shadowOffset: dark ? 3 : 5,
-          hoverShadowOffset: dark ? 4 : 8,
+          shadowOffset: ghost
+              ? 0
+              : dark
+              ? 3
+              : 5,
+          hoverShadowOffset: ghost
+              ? 0
+              : dark
+              ? 4
+              : 8,
         );
     }
   }

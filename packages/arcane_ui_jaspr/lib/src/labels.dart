@@ -45,7 +45,10 @@ h.Component _themedBadge(
   return _el(
     'span',
     attrs: {'data-badge': badge.variant.name},
-    css: _labelCss(face),
+    css: {
+      ..._labelCss(face),
+      if (!face.fitBadge) ...{'width': 'auto', 'justify-content': 'flex-start'},
+    },
     children: [
       if (badge.icon != null)
         render(badge.icon!)
@@ -67,7 +70,9 @@ h.Component _themedBadge(
                 'border': '${_px(face.dotStroke)} solid ${_color(face.border)}',
             },
           ),
+      if (face.bracketed) _labelMark(face, '['),
       _el('span', children: [h.Component.text(badge.label)]),
+      if (face.bracketed) _labelMark(face, ']'),
     ],
   );
 }
