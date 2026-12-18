@@ -41,13 +41,13 @@ Map<String, String> _tabStyle(TabFace f, bool selected) {
       'text-transform': 'uppercase',
       if (selected) ...{
         'transform': 'rotate(-.7deg)',
-        'background-image': 'radial-gradient(#0001 1px,transparent 1px)',
+        'background-image': 'radial-gradient(circle at 1px 1px,color-mix(in srgb,currentColor 12%,transparent) .6px,transparent .8px)',
         'background-size': '4px 4px',
       },
     },
     if (selected && (f.brutal || f.comic))
       'box-shadow':
-          '2px 2px ${_color(f.comic ? f.palette.secondary : f.palette.border)}',
+          '${_px(f.shadowOffset)} ${_px(f.shadowOffset)} ${_color(f.shadow)}',
   };
 }
 

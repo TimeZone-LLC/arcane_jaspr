@@ -2,6 +2,41 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('loading cycles preserve the stylesheet opacity range and timing', () {
+    const placeholder = ArcaneSkeleton();
+    for (final (id, low, high, ms, steps) in [
+      (ButtonStyleId.ascii, .4, 1.0, 950, 4),
+      (ButtonStyleId.minimalism, .45, .9, 900, 0),
+      (ButtonStyleId.neubrutalism, .55, .85, 700, 0),
+    ]) {
+      final theme = ArcaneTheme(
+        id.name,
+        columns: ArcaneTheme.grid,
+        controls: ControlConfig(buttonStyle: id),
+      );
+      expect(placeholder.pulse(theme), (
+        start: low,
+        end: high,
+        milliseconds: ms,
+        steps: steps,
+      ));
+      expect(placeholder.pulse(theme.preferences(reduceMotion: true)), isNull);
+      expect(const ArcaneSkeleton(animate: false).pulse(theme), isNull);
+    }
+    for (final id in [
+      ButtonStyleId.neon,
+      ButtonStyleId.win95,
+      ButtonStyleId.neucomic,
+    ]) {
+      final theme = ArcaneTheme(
+        id.name,
+        columns: ArcaneTheme.grid,
+        controls: ControlConfig(buttonStyle: id),
+      );
+      expect(placeholder.pulse(theme), isNull);
+    }
+  });
+
   test(
     'loading placeholders have bounded geometry and allow fractional lines',
     () {

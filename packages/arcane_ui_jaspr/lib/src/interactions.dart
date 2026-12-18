@@ -221,6 +221,9 @@ $_enabled[data-button-style]:is(:active,[data-arcane-held]){
 $_enabled:is(:hover,:active,[data-arcane-held],[aria-pressed=true])>[data-ascii-frame]{
   --tl:"╔";--tr:"╗";--bl:"╚";--br:"╝";--across:"${'═' * 160}";--down:"${'║' * 24}";color:inherit
 }
+.arcane-ui [data-ascii-label]:disabled>[data-ascii-frame]{
+  --across:"${'┄' * 160}";--down:"${'┊' * 24}";color:var(--muted)
+}
 .arcane-ui [data-ascii-frame]>span{position:absolute;display:block;overflow:hidden}
 .arcane-ui [data-edge=top],.arcane-ui [data-edge=bottom]{left:0;right:0;height:1em}
 .arcane-ui [data-edge=top]{top:0}

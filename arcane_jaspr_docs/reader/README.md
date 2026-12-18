@@ -89,11 +89,17 @@ for control in button selection choice field grid component; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
+node preview_origins.cjs
+node preview_origins.cjs --dark
+node skeleton_motion.cjs
+node skeleton_motion.cjs --dark
 node lettering.cjs
 node lettering.cjs --dark
 node palette_styles.cjs
 node palette_styles.cjs --dark
 ```
+
+The preview origin test compares fractional positions and sizes of the preview frame and its contents. The skeleton motion test samples opacity at seven points in the original animation cycle.
 
 The palette test switches through the 33 Jaspr and 21 Lexicon variants. It compares the introduction and installation pages against their original renders, including the fonts Chromium used, heading geometry, text and background colors, and the installation icon.
 

@@ -7,6 +7,12 @@ class _AsciiShowcase extends StatefulWidget {
 }
 
 class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
+  static const _artFallback = [
+    'Hack',
+    'SFMono-Regular',
+    'Consolas',
+    'monospace',
+  ];
   static const _scenes = {
     AsciiEffect.nebula: 'Nebula',
     AsciiEffect.aurora: 'Aurora',
@@ -356,7 +362,8 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                   whiteSpace: WhiteSpace.pre,
                   softWrap: false,
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: 'ArcaneMono',
+                    fontFamilyFallback: _artFallback,
                     fontSize: math.min(
                       27.5,
                       bounds.maxWidth * 1.56 / (text.length * 6 - 1),
@@ -565,7 +572,10 @@ const field = AsciiMotionScope(
           child: Text(
             text,
             whiteSpace: WhiteSpace.pre,
-            style: const TextStyle(fontFamily: 'monospace'),
+            style: const TextStyle(
+              fontFamily: 'ArcaneMono',
+              fontFamilyFallback: _artFallback,
+            ),
           ),
         ),
     ]);

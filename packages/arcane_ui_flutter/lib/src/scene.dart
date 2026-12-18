@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+const _artFallback = ['Hack', 'SFMono-Regular', 'Consolas', 'monospace'];
+
 class NativeScene extends StatefulWidget {
   final a.AsciiField config;
   final a.AsciiMotionSettings motion;
@@ -258,7 +260,7 @@ class _GlyphCache {
     fontSize: 12,
     // The scene face gives Braille, blocks and spaces the same advance.
     fontFamily: 'ArcaneMono',
-    fontFamilyFallback: ['Hack', 'SFMono-Regular', 'Consolas', 'monospace'],
+    fontFamilyFallback: _artFallback,
     height: 1,
     color: Colors.white,
   );
@@ -587,7 +589,8 @@ class _ArtState extends State<NativeArt> {
       );
     }
     final style = TextStyle(
-      fontFamily: 'monospace',
+      fontFamily: 'ArcaneMono',
+      fontFamilyFallback: _artFallback,
       fontSize: art.heading ? 14 : 12,
       height: 1,
       color: Color(
@@ -679,7 +682,8 @@ class NativeFrame extends StatelessWidget {
                 glyph,
                 style: TextStyle(
                   color: ink,
-                  fontFamily: 'monospace',
+                  fontFamily: 'ArcaneMono',
+                  fontFamilyFallback: _artFallback,
                   height: 1,
                 ),
               ),

@@ -67,21 +67,27 @@ Widget nativeSkeleton(
               ? CustomPaint(painter: _Dither(dark))
               : null,
         );
+        final pulse = item.pulse(theme);
+        final moving =
+            pulse != null && !MediaQuery.disableAnimationsOf(context);
         return Align(
           alignment: AlignmentDirectional.centerStart,
           widthFactor: 1,
           heightFactor: 1,
-          child: motionPulse(
-            context,
-            theme,
-            item.animate && !classic && style != a.ButtonStyleId.neon,
-            brutal
-                ? Opacity(
-                    opacity: item.animate && !theme.reducedMotion ? .85 : .55,
-                    child: shape,
-                  )
-                : shape,
-          ),
+          child: moving
+              ? motionPulse(
+                  context,
+                  theme,
+                  true,
+                  shape,
+                  start: pulse.start,
+                  end: pulse.end,
+                  duration: Duration(milliseconds: pulse.milliseconds),
+                  steps: pulse.steps,
+                )
+              : brutal
+              ? Opacity(opacity: item.restingOpacity(theme), child: shape)
+              : shape,
         );
       },
     ),

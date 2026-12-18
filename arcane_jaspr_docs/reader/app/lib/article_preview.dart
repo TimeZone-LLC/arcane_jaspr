@@ -101,8 +101,17 @@ class _PreviewState extends State<_Preview> {
   Color get edge {
     final line = Color(bold ? style.heading : style.tokens.border);
     return style.id == 'shadcn'
-        ? line.withAlpha((line.alpha * .52).round())
+        ? line.withAlpha(
+            (line.alpha * (style.tokens.isDark ? .64 : .52)).round(),
+          )
         : line;
+  }
+
+  int get previewFill {
+    final tokens = style.tokens;
+    return style.id == 'shadcn'
+        ? PaletteGenerator.blendColors(tokens.card, tokens.background, .96)
+        : tokens.card;
   }
 
   Color get cyan => Color(style.tokens.primary);
@@ -129,17 +138,22 @@ class _PreviewState extends State<_Preview> {
     style: label.copyWith(color: color, fontSize: size, height: 1),
   );
 
+  // Keep the 16px rule out of the enclosing text line so the label
+  // determines the height of the preview header.
   Widget get rule => Expanded(
-    child: Text(
-      '┄' * 160,
-      selectable: false,
-      whiteSpace: WhiteSpace.nowrap,
-      overflow: TextOverflow.clip,
-      style: label.copyWith(
-        color: cyan.withAlpha(145),
-        fontSize: 16,
-        height: 1,
-        fontWeight: FontWeight.w400,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        '┄' * 160,
+        selectable: false,
+        whiteSpace: WhiteSpace.nowrap,
+        overflow: TextOverflow.clip,
+        style: label.copyWith(
+          color: cyan.withAlpha(145),
+          fontSize: 16,
+          height: 1,
+          fontWeight: FontWeight.w400,
+        ),
       ),
     ),
   );
@@ -345,11 +359,13 @@ class _PreviewState extends State<_Preview> {
       _ => null,
     };
     final fullWidth = maxWidth != null;
+    // The original sample box has 24px of padding even for intrinsic
+    // controls. The two illustrated themes add a 20px outer frame.
     final inset = widget.compact
         ? 8.0
-        : fullWidth
-        ? (bold ? 44.0 : 24.0)
-        : 20.0;
+        : bold
+        ? 44.0
+        : 24.0;
     final card = Card(
       fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
@@ -377,7 +393,7 @@ class _PreviewState extends State<_Preview> {
             theme == null
                 ? classic
                       ? style.sidebar
-                      : style.tokens.card
+                      : previewFill
                 : inner.theme.colors.surface,
           );
           if (ascii) return asciiStage(sample, background);
@@ -536,7 +552,7 @@ class _PreviewState extends State<_Preview> {
       ),
       decoration: ascii || style.id == 'neon'
           ? null
-          : frame(Color(style.tokens.card)),
+          : frame(Color(previewFill)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,7 +566,12 @@ class _PreviewState extends State<_Preview> {
                   Color(style.tokens.success),
                 ),
                 if (widget.compact)
-                  Expanded(child: Text(title, style: label))
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(title, style: label),
+                    ),
+                  )
                 else ...[
                   Text(title, style: label),
                   rule,
@@ -575,7 +596,8 @@ class _PreviewState extends State<_Preview> {
                       vertical: 10,
                     ),
                     color: Color(style.tokens.primary).withAlpha(61),
-                    child: kicker,
+                    // The original inline-flex label sizes to its own line.
+                    child: Wrap(children: [kicker]),
                   ),
                 ),
               ),
@@ -584,7 +606,7 @@ class _PreviewState extends State<_Preview> {
             kicker,
           SizedBox(
             height: ascii
-                ? 7
+                ? 7.2
                 : bold
                 ? 16
                 : 12,

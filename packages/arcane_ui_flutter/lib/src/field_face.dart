@@ -15,7 +15,27 @@ extension NativeFieldMetrics on a.FieldFace {
     letterSpacing: 0,
   );
 
+  Widget get selectIcon {
+    if (ascii) return const SizedBox(width: 16);
+    if (classic) return _classicArrow(this, height - 4);
+    return ExcludeSemantics(
+      child: Text(
+        a.ArcaneIcon.chevronDown().character,
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+          fontFamily: 'ArcaneLucide',
+          package: 'arcane_ui_flutter',
+          fontSize: 16,
+          height: 1,
+          fontWeight: FontWeight.normal,
+          color: Color(comic || brutal ? ink : palette.mutedForeground),
+        ),
+      ),
+    );
+  }
+
   EdgeInsets get padding {
+    if (classic && select) return const EdgeInsets.fromLTRB(6, 2, 2, 2);
     final gutter = ascii ? (select ? 12.04 : 14.4) : 0.0;
     return EdgeInsets.symmetric(
       horizontal: paddingX + gutter + borderWidth,
@@ -133,23 +153,42 @@ class StyledField extends StatelessWidget {
                         ? null
                         : OuterCardShadow(radius, shadow),
                     foregroundPainter: face.ascii
-                        ? TerminalFrame(
-                            face.font,
-                            invalid || error != null
-                                ? alert
-                                : Color(focused ? face.ring : face.ink),
-                            false,
-                            focused,
-                            !enabled,
-                            square: true,
-                          )
+                        ? face.select
+                              ? null
+                              : TerminalFrame(
+                                  face.font,
+                                  invalid || error != null
+                                      ? alert
+                                      : Color(
+                                          focused
+                                              ? face.palette.secondaryForeground
+                                              : face.hint,
+                                        ),
+                                  false,
+                                  focused,
+                                  !enabled,
+                                  square: true,
+                                  dashed: true,
+                                  ornament: !enabled
+                                      ? '─ × '
+                                      : invalid || error != null
+                                      ? '─ ! '
+                                      : focused
+                                      ? '═╤'
+                                      : '─┬',
+                                )
                         : _FieldEdges(face, edge, focused),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: radius,
                         color: fillColor ?? Color(face.fill),
                       ),
-                      child: Semantics(label: label, child: child),
+                      child: Semantics(
+                        label: label,
+                        child: face.ascii && face.select
+                            ? _terminalSelect(child, face, focused)
+                            : child,
+                      ),
                     ),
                   ),
                 );
@@ -171,6 +210,43 @@ class StyledField extends StatelessWidget {
       ],
     );
   }
+}
+
+Widget _terminalSelect(Widget menu, a.FieldFace face, bool focused) {
+  Widget mark(String value, Color ink, {double? right, double size = 21.6}) =>
+      Positioned(
+        top: 0,
+        bottom: 0,
+        left: right == null ? 0 : null,
+        right: right,
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            child: Center(
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontFamily: face.font,
+                  fontSize: size,
+                  height: 1,
+                  color: ink,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+  final cyan = Color(face.palette.primary);
+  return Stack(
+    children: [
+      menu,
+      mark(
+        focused ? '›' : '[',
+        focused ? Color(face.palette.secondaryForeground) : cyan,
+      ),
+      mark(']', cyan, right: 0),
+      mark('⌄', Color(face.hint), right: 14, size: 16),
+    ],
+  );
 }
 
 class _FieldEdges extends CustomPainter {
@@ -235,6 +311,41 @@ class _FieldEdges extends CustomPainter {
       old.face != face || old.edge != edge || old.focused != focused;
 }
 
+Widget _classicArrow(a.FieldFace field, double height) {
+  final dark = field.palette.isDark;
+  final top = BorderSide(color: Color(dark ? 0xff8e8e8e : 0xffffffff));
+  final bottom = BorderSide(color: Color(dark ? 0xff1c1c1c : 0xff808080));
+  return Container(
+    width: 18.4,
+    height: height,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Color(field.palette.card),
+      border: Border(top: top, left: top, bottom: bottom, right: bottom),
+    ),
+    child: CustomPaint(
+      size: const Size(8, 5),
+      painter: _DownTriangle(Color(field.ink)),
+    ),
+  );
+}
+
+class _DownTriangle extends CustomPainter {
+  final Color ink;
+  const _DownTriangle(this.ink);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final triangle = Path()
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(triangle, Paint()..color = ink);
+  }
+
+  @override
+  bool shouldRepaint(_DownTriangle oldDelegate) => ink != oldDelegate.ink;
+}
+
 /// Preserve dialog keyboard navigation and expose clearing as an independent
 /// action rather than consuming the trailing tap inside the dialog button.
 Widget pickerTrigger(
@@ -265,21 +376,9 @@ Widget pickerTrigger(
     ),
   );
   if (winMenu) {
-    mark = Container(
-      width: 18,
-      height: 26,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Color(f.palette.card),
-        border: const Border(
-          top: BorderSide(color: Colors.white),
-          left: BorderSide(color: Colors.white),
-          bottom: BorderSide(),
-          right: BorderSide(),
-        ),
-      ),
-      child: mark,
-    );
+    mark = _classicArrow(f, face.height - 4);
+  } else if (f.classic) {
+    mark = SizedBox.square(dimension: 20.8, child: Center(child: mark));
   }
   Widget bracket(String value) => Text(
     value,

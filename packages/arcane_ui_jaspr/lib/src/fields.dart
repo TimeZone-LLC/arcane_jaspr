@@ -53,6 +53,10 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
   '--field-error': _color(f.palette.destructive),
 };
 
+String _raisedArrow(a.FieldFace face) => face.palette.isDark
+    ? 'inset -1px -1px #1c1c1c,inset 1px 1px #8e8e8e'
+    : 'inset -1px -1px #808080,inset 1px 1px #fff';
+
 h.Component _fieldShell(a.FieldFace? f, h.Component field) {
   if (f == null || (!f.ascii && !f.select)) return field;
   return _el(
@@ -60,13 +64,37 @@ h.Component _fieldShell(a.FieldFace? f, h.Component field) {
     classes: f.select ? 'au-picker' : 'au-terminal-field',
     css: {
       'position': 'relative',
+      if (f.classic) ...{
+        '--arrow-face': _color(f.palette.card),
+        '--arrow-shadow': _raisedArrow(f),
+        '--arrow-ink': _color(f.ink),
+      },
       if (f.ascii) 'padding-inline': f.select ? '1.25ch' : '.9rem',
       '--field-mark': _color(
         f.ascii ? f.palette.primary : f.palette.mutedForeground,
       ),
       '--field-error': _color(f.palette.destructive),
+      if (f.ascii) '--field-active': _color(f.palette.secondaryForeground),
     },
-    children: [field, if (!f.select) _frameEdges()],
+    children: [
+      field,
+      if (!f.select) _frameEdges(),
+      if (f.ascii && f.select)
+        _el(
+          'span',
+          attrs: {'aria-hidden': 'true'},
+          css: {
+            'position': 'absolute',
+            'right': '14px',
+            'top': '50%',
+            'transform': 'translateY(-50%)',
+            'pointer-events': 'none',
+            'color': 'var(--muted)',
+            'font': '16px/1.6 ArcaneMono,monospace',
+          },
+          children: const [h.Component.text('⌄')],
+        ),
+    ],
   );
 }
 
@@ -113,19 +141,21 @@ final _fieldCss =
   --field-state-edge:var(--field-focus)
 }
 .arcane-ui .au-terminal-field>[data-ascii-frame]{
-  --tl:"┌─┬";--tr:"┐";--bl:"└";--br:"┘";color:var(--muted)
+  --tl:"┌─┬";--tr:"┐";--bl:"└";--br:"┘";--down:"${'┊' * 24}";color:var(--muted)
 }
 .arcane-ui .au-terminal-field:focus-within>[data-ascii-frame]{
-  --tl:"╔═╤";--tr:"╗";--bl:"╚";--br:"╝";--across:"${'═' * 160}";--down:"${'║' * 24}";color:var(--field-mark)
+  --tl:"╔═╤";--tr:"╗";--bl:"╚";--br:"╝";--across:"${'═' * 160}";--down:"${'║' * 24}";color:var(--field-active)
 }
 .arcane-ui .au-terminal-field:has(:disabled)>[data-ascii-frame]{--tl:"┌─ × "}
 .arcane-ui .au-terminal-field:has([aria-invalid=true])>[data-ascii-frame]{--tl:"┌─ ! ";color:var(--field-error)}
 .arcane-ui .au-terminal-field>:is(input,textarea){max-width:100%;display:block}
 .arcane-ui .au-picker>select{width:100%;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .arcane-ui .au-picker::after{
-  content:"";position:absolute;right:1rem;top:50%;width:.42rem;height:.42rem;
-  border:solid var(--field-mark);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none
+  content:"${a.ArcaneIcon.chevronDown().character}" / "";position:absolute;right:14px;top:50%;
+  width:1rem;height:1rem;transform:translateY(-50%);pointer-events:none;
+  font:1rem/1 ArcaneLucide;color:var(--field-mark)
 }
+.arcane-ui [data-field=ascii] .au-picker::after{font:inherit}
 .arcane-ui [data-field=neucomic]:has(>.au-picker)>label{text-transform:uppercase;letter-spacing:.055em}
 .arcane-ui :is([data-field=neucomic],[data-field=neubrutalism]) .au-picker::after{
   content:"${a.ArcaneIcon.chevronDown().character}" / "";font:1rem/1 ArcaneLucide;
@@ -138,10 +168,17 @@ final _fieldCss =
 }
 .arcane-ui [data-field=ascii] .au-picker::before{content:"[" / "";left:0}
 .arcane-ui [data-field=ascii] .au-picker::after{content:"]" / "";right:0}
+.arcane-ui [data-field=ascii] .au-picker:is(:hover,:focus-within)::before{content:"›" / "";color:var(--field-active)}
+.arcane-ui [data-field=win95] .au-picker::before{
+  content:"";position:absolute;top:2px;bottom:2px;right:2px;width:1.15rem;
+  background:var(--arrow-face);box-shadow:var(--arrow-shadow);pointer-events:none
+}
+.arcane-ui [data-field=win95] .au-picker::after,.arcane-ui [data-win95-arrow]::after{
+  content:"";width:0;height:0;border:4px solid transparent;
+  border-top:5px solid currentColor;border-bottom:none
+}
 .arcane-ui [data-field=win95] .au-picker::after{
-  width:1.15rem;height:calc(100% - 6px);right:3px;transform:translateY(-50%);
-  background:var(--surface);border:none;box-shadow:inset 1px 1px #fff,inset -1px -1px #000;
-  content:"▾" / "";display:grid;place-items:center
+  right:calc(.575rem - 2px);color:var(--arrow-ink)
 }
 ''';
 
@@ -158,7 +195,7 @@ h.Component _pickerTrigger(
   final shrink = face.inline || f.ascii && face.date;
   final marker = _el(
     'span',
-    attrs: {'aria-hidden': 'true'},
+    attrs: {'aria-hidden': 'true', if (winMenu) 'data-win95-arrow': ''},
     css: {
       'font-family': face.iconFont ? 'ArcaneLucide' : _family(f.font),
       'font-size': winMenu ? '10px' : _px(face.iconSize),
@@ -173,13 +210,18 @@ h.Component _pickerTrigger(
       if (winMenu) ...{
         'display': 'grid',
         'place-items': 'center',
-        'width': '18px',
-        'height': '26px',
+        'width': '1.15rem',
+        'height': '1.65rem',
         'background': _color(f.palette.card),
-        'box-shadow': 'inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf',
+        'box-shadow': _raisedArrow(f),
+      } else if (f.classic) ...{
+        'display': 'grid',
+        'place-items': 'center',
+        'width': '1.3rem',
+        'height': '1.3rem',
       },
     },
-    children: [h.Component.text(face.glyph)],
+    children: [if (!winMenu) h.Component.text(face.glyph)],
   );
   h.Component bracket(String symbol) => _el(
     'span',
@@ -244,7 +286,12 @@ h.Component _pickerTrigger(
                   : winMenu
                   ? '2px 2px 2px 6px'
                   : '0 ${_px(face.padding)}',
-              'gap': f.ascii || face.inline ? '0' : '8px',
+              'gap': f.ascii || face.inline
+                  ? '0'
+                  : winMenu
+                  ? '4.8px'
+                  : '8px',
+              if (f.classic && face.date) 'line-height': '1.2',
               'font-size': _px(face.size),
               'font-weight': '${face.weight}',
               'background': _color(face.fill),

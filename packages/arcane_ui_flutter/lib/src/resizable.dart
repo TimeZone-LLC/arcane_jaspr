@@ -41,10 +41,21 @@ Widget nativeResizable(
         );
         final target = math.min(layout.extent, available);
         final content = available - handle * (count - 1);
+        final sized = face?.sizedPane(layout.config);
+        final space = sized == null ? content : available;
+        double paneLength(int index) {
+          if (sized == null) return content * layout.sizes[index] / 100;
+          final fixed = math.min(
+            content,
+            available * layout.sizes[sized] / 100,
+          );
+          return index == sized ? fixed : content - fixed;
+        }
+
         final dividers = <Widget>[];
         double offset = 0;
         for (var i = 0; i < count - 1; i++) {
-          offset += content * layout.sizes[i] / 100;
+          offset += paneLength(i);
           final alignment = ResizeFace.alignment(layout, i);
           final start = offset - (target - handle) * (1 + alignment) / 2;
           dividers.add(
@@ -55,7 +66,7 @@ Widget nativeResizable(
               bottom: across ? 0 : null,
               width: across ? target : null,
               height: across ? null : target,
-              child: _Divider(layout, i, target, content, face, handle),
+              child: _Divider(layout, i, target, space, face, handle),
             ),
           );
           offset += handle;
@@ -68,8 +79,8 @@ Widget nativeResizable(
               children: [
                 for (final (i, panel) in layout.config.panels.indexed) ...[
                   SizedBox(
-                    width: across ? content * layout.sizes[i] / 100 : null,
-                    height: across ? null : content * layout.sizes[i] / 100,
+                    width: across ? paneLength(i) : null,
+                    height: across ? null : paneLength(i),
                     child: Offstage(
                       offstage: layout.sizes[i] == 0,
                       child: ExcludeFocus(
@@ -210,7 +221,7 @@ class _DividerState extends State<_Divider> {
 }
 
 Widget _grip(ResizeFace face, bool across, bool show, double width) {
-  final side = BorderSide(color: Color(face.outline));
+  final side = BorderSide(color: Color(face.outline), width: face.leadingEdge);
   final direction = across ? Axis.vertical : Axis.horizontal;
   Widget dots() => Flex(
     direction: direction,
@@ -236,7 +247,7 @@ Widget _grip(ResizeFace face, bool across, bool show, double width) {
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: Color(face.track(show)),
-      border: face.classic || face.neon
+      border: face.leadingEdge > 0
           ? (across ? BorderDirectional(start: side) : Border(top: side))
           : null,
     ),

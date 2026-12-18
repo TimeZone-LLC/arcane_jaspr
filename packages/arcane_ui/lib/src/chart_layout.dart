@@ -128,7 +128,7 @@ Widget _chartLayout(
             '${point.value}',
             size,
             end: true,
-            weight: FontWeight.w500,
+            weight: classic ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ],

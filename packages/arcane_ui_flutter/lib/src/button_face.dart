@@ -273,11 +273,12 @@ class TerminalFrame extends CustomPainter {
     this.hover,
     this.disabled, {
     this.square = false,
+    this.dashed = false,
     this.ornament = '',
   });
   final String font;
   final Color ink;
-  final bool primary, hover, disabled, square;
+  final bool primary, hover, disabled, square, dashed;
   final String ornament;
 
   @override
@@ -291,12 +292,12 @@ class TerminalFrame extends CustomPainter {
         : '╭╮╰╯';
     final across = hover
         ? '═'
-        : disabled || primary
+        : disabled || dashed || primary
         ? '┄'
         : '─';
     final down = hover
         ? '║'
-        : disabled
+        : disabled || dashed
         ? '┊'
         : '│';
     final pen = TextPainter(textDirection: TextDirection.ltr);
@@ -344,6 +345,7 @@ class TerminalFrame extends CustomPainter {
   bool shouldRepaint(TerminalFrame old) =>
       ornament != old.ornament ||
       square != old.square ||
+      dashed != old.dashed ||
       font != old.font ||
       ink != old.ink ||
       primary != old.primary ||

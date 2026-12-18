@@ -31,7 +31,10 @@ async function select(page, id, source) {
       return root.dataset.arcaneTheme === id && root.classList.contains(colorScheme) &&
         ['arcane-theme-vars-', 'arcane-component-styles-'].every(prefix => {
           const sheet = document.getElementById(prefix+id+'-'+root.dataset.arcanePalette)
-          return sheet?.media === 'all' && !!sheet.sheet
+          // The outer sheet may be present while a palette or control
+          // stylesheet it imports is still downloading.
+          return sheet?.media === 'all' && !!sheet.sheet &&
+            [...sheet.sheet.cssRules].every(rule=>!(rule instanceof CSSImportRule) || rule.styleSheet)
         })
     }, {id,colorScheme})
   } else {

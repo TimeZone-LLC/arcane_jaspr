@@ -498,6 +498,8 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
   );
 }
 
+const _artFont = 'ArcaneMono, Hack, SFMono-Regular, Consolas, monospace';
+
 const _css = """
 @font-face{font-family:ArcaneLucide;src:url(packages/arcane_ui_jaspr/fonts/lucide.woff2) format("woff2");font-display:block}
 .arcane-ui{min-height:100dvh;line-height:1.45;overflow-wrap:anywhere}
@@ -559,7 +561,7 @@ const _css = """
 @container (min-width:600px){.arcane-ui .grid{grid-template-columns:repeat(var(--medium),minmax(0,1fr))}}
 @container (min-width:1024px){.arcane-ui .grid{grid-template-columns:repeat(var(--expanded),minmax(0,1fr))}}
 @container (min-width:1440px){.arcane-ui .grid{grid-template-columns:repeat(var(--wide),minmax(0,1fr))}}
-@keyframes arcane-pulse{50%{opacity:.5}}
+@keyframes arcane-pulse{from{opacity:var(--skeleton-from,1)}to{opacity:var(--skeleton-to,.5)}}
 .arcane-ui .arcane-pulse{animation:arcane-pulse 2s ease-in-out infinite}
 @keyframes arcane-avatar-pulse{50%{transform:scale(.85)}}
 .arcane-ui .arcane-pulse:where([data-avatar-badge]){animation-name:arcane-avatar-pulse}
@@ -701,6 +703,11 @@ h.Component _primitive(
   if (w is a.Positioned) {
     return box(w.child, {
       'position': 'absolute',
+      // Pass a definite height to the child, including empty bevel strips.
+      if (w.height != null || (w.top != null && w.bottom != null)) ...{
+        'display': 'grid',
+        'grid-template': 'minmax(0,1fr) / minmax(0,1fr)',
+      },
       if (w.left != null) 'left': _px(w.left!),
       if (w.right != null) 'right': _px(w.right!),
       if (w.top != null) 'top': _px(w.top!),
@@ -908,19 +915,23 @@ h.Component _primitive(
     final uri = a.linkDestination(w.href);
     if (uri == null) return render(w.child);
     final content = w.linkContent(t);
+    final styled = !identical(content, w.child);
     final local = !uri.hasScheme && w.onNavigate != null;
     return _el(
       'a',
       attrs: {
         'href': uri.toString(),
-        if (!identical(content, w.child))
-          'data-item-link': t.controls!.buttonStyle!.name,
+        if (styled) 'data-item-link': t.controls!.buttonStyle!.name,
         if (w.external && !local) ...{
           'target': '_blank',
           'rel': 'noopener noreferrer',
         },
       },
-      css: {'display': 'block', 'color': 'inherit', 'text-decoration': 'none'},
+      css: {
+        'display': styled ? 'grid' : 'block',
+        'color': 'inherit',
+        'text-decoration': 'none',
+      },
       events: {if (local) 'click': _localNavigation(uri, w.onNavigate!)},
       children: [render(content)],
     );
@@ -2394,7 +2405,7 @@ h.Component _primitive(
           'justify-content': 'center',
         },
         'max-width': '100%',
-        'font': w.heading ? 'bold 14px/1 monospace' : '12px/1.18 monospace',
+        'font': w.heading ? 'bold 14px/1 $_artFont' : '12px/1.18 $_artFont',
         'color': _color(
           w.picture == null ? p.textInk(p.accent) : w.palette.foreground,
         ),
@@ -2442,7 +2453,7 @@ h.Component _primitive(
             attrs: {'aria-hidden': 'true'},
             css: {
               'position': 'absolute',
-              'font': '14px/1 monospace',
+              'font': '14px/1 $_artFont',
               'user-select': 'none',
               'color': 'var(--muted)',
               (index.isEven ? 'left' : 'right'): '0',
@@ -2782,8 +2793,7 @@ class _SceneState extends h.State<_Scene> {
         'overflow': 'hidden',
         'background': _color(w.palette.background),
         'position': 'relative',
-        'font':
-            '12px/12px ArcaneMono, Hack, SFMono-Regular, Consolas, monospace',
+        'font': '12px/12px $_artFont',
       },
       children: [
         for (final (index, layer) in layers.indexed)

@@ -2007,7 +2007,12 @@ h.Widget _primitive(
         focusNode: scope == null ? null : FieldTarget.of(context),
         isExpanded: w.fullWidth || face != null,
         padding: face?.padding,
-        iconSize: face == null ? 24 : 16,
+        icon: face?.selectIcon,
+        iconSize: face == null
+            ? 24
+            : face.classic
+            ? face.height - 4
+            : 16,
         iconEnabledColor: face == null ? null : h.Color(face.ink),
         isDense: controls != null,
         style:

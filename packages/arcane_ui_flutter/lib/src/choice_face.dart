@@ -293,7 +293,20 @@ class ChoiceFace {
         border: classic ? null : Border.all(width: side, color: outline),
         boxShadow: _shadows,
       ),
-      child: inkCheckbox && selected
+      child: !radio && selected && (neon || shadcn)
+          ? Text(
+              a.ArcaneIcon.check().character,
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontFamily: 'ArcaneLucide',
+                package: 'arcane_ui_flutter',
+                fontSize: neon ? 12 : metric(12, 14, 16),
+                color: check,
+                height: 1,
+                fontWeight: FontWeight.normal,
+              ),
+            )
+          : inkCheckbox && selected
           ? Text(
               '✓',
               textScaler: TextScaler.noScaling,

@@ -54,9 +54,9 @@ class TabFace {
       : neon
       ? 4
       : 0;
-  int get frameFill => minimal
-      ? 0
-      : modern || neon
+  int get frameFill => neon
+      ? palette.secondary
+      : modern && !minimal
       ? palette.muted
       : 0;
   double get fontSize => classic
@@ -114,7 +114,9 @@ class TabFace {
       : 42.4;
   int ink(bool selected) {
     if (ascii && selected) return palette.accentForeground;
-    if (neon && selected) return palette.primary;
+    if (neon && selected) return dark ? 0xff34d399 : 0xff065f46;
+    if (modern && dark && !selected) return palette.mutedForeground;
+    if (brutal && dark && !selected) return 0xffffffff;
     if ((neon || comic) && !selected) return palette.mutedForeground;
     if ((brutal || minimal) && selected) return palette.primaryForeground;
     return palette.foreground;
@@ -124,14 +126,19 @@ class TabFace {
     if (classic) return palette.card;
     if (!selected) return brutal ? palette.card : 0;
     if (minimal || brutal) return palette.primary;
-    if (comic) return palette.muted;
-    if (neon) return palette.background;
+    if (comic) return dark ? 0xff383d44 : 0xffe5dfd2;
+    if (neon) return palette.card;
     if (modern) return dark ? 0x0bffffff : palette.background;
     return 0;
   }
 
+  double get shadowOffset => brutal && dark ? 1 : 2;
+  int get shadow => comic ? (dark ? 0xff55534d : 0xffded5c3) : border(true);
+
   int border(bool selected) {
-    if (brutal || comic && selected) return palette.border;
+    if (brutal && selected && dark) return 0xff080808;
+    if (comic && selected) return dark ? 0xff767b83 : 0xff171717;
+    if (brutal) return palette.border;
     if (modern && selected && dark) return palette.input;
     return 0;
   }

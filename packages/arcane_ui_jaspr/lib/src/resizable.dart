@@ -7,6 +7,7 @@ h.Component _resizable(
 ) {
   final face = ResizeFace.resolve(theme);
   final across = layout.horizontal;
+  final sized = face?.sizedPane(layout.config);
   return _el(
     'div',
     css: {
@@ -32,7 +33,11 @@ h.Component _resizable(
             if (layout.sizes[i] == 0) 'inert': '' else 'tabindex': '0',
           },
           css: {
-            'flex': '${layout.sizes[i]} 1 0px',
+            'flex': sized == i
+                ? '0 1 ${layout.sizes[i]}%'
+                : sized != null
+                ? '1 1 0px'
+                : '${layout.sizes[i]} 1 0px',
             'min-height': '0',
             'min-width': '0',
             'overflow': 'auto',
@@ -136,7 +141,9 @@ class _SplitHandleState extends h.State<_SplitHandle> {
           final length = (across ? parent.clientWidth : parent.clientHeight)
               .toDouble();
           final next = coordinate(e);
-          final space = length - width * (layout.sizes.length - 1);
+          final space = face?.sizedPane(layout.config) != null
+              ? length
+              : length - width * (layout.sizes.length - 1);
           if (space > 0) {
             layout.resize(
               i,
@@ -169,9 +176,9 @@ class _SplitHandleState extends h.State<_SplitHandle> {
               'width': across ? _px(width) : '100%',
               'height': across ? '100%' : _px(width),
               'background': _color(face.track(layout.config.showGrip)),
-              if (face.classic || face.neon)
+              if (face.leadingEdge > 0)
                 (across ? 'border-inline-start' : 'border-block-start'):
-                    '1px solid ${_color(face.outline)}',
+                    '${_px(face.leadingEdge)} solid ${_color(face.outline)}',
             },
             children: [
               if (layout.config.showGrip)

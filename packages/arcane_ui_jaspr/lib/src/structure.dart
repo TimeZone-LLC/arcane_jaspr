@@ -10,17 +10,20 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
   final edge = dark ? '#080808' : '#000';
   final depth = dark ? '1px' : '2px';
   final stripe = _color(theme.colors.background);
+  final pulse = item.pulse(theme);
   return _motionElement(
     'div',
-    animation:
-        item.animate &&
-            !classic &&
-            style != a.ButtonStyleId.neon &&
-            !theme.reducedMotion
-        ? 'arcane-pulse'
-        : null,
+    animation: pulse == null ? null : 'arcane-pulse',
     attrs: {'aria-hidden': 'true', 'data-skeleton': item.shape.name},
     css: {
+      if (pulse != null) ...{
+        '--skeleton-from': '${pulse.start}',
+        '--skeleton-to': '${pulse.end}',
+        'animation-duration': '${pulse.milliseconds}ms',
+        'animation-direction': 'alternate',
+        if (pulse.steps > 0)
+          'animation-timing-function': 'steps(${pulse.steps})',
+      },
       'flex': 'none',
       'align-self': 'start',
       'max-width': '100%',
@@ -32,11 +35,6 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
         'font': '16px/1 ArcaneMono,monospace',
         'word-break': 'break-all',
         'overflow': 'hidden',
-        if (item.animate && !theme.reducedMotion) ...{
-          'animation-duration': '.95s',
-          'animation-timing-function': 'steps(4)',
-          'animation-direction': 'alternate',
-        },
       } else if (classic) ...{
         'background':
             'repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px',
@@ -48,14 +46,12 @@ h.Component _skeleton(a.ArcaneSkeleton item, a.ArcaneTheme theme) {
         if (style == a.ButtonStyleId.minimalism) ...{
           'background-image':
               'repeating-linear-gradient(90deg,transparent 0 6px,$stripe 6px 8px)',
-          'animation-duration': '1.8s',
         },
         if (style == a.ButtonStyleId.neubrutalism) ...{
           'box-sizing': 'border-box',
           'border': '2px solid $edge',
           'box-shadow': '$depth $depth $edge',
-          'opacity': item.animate && !theme.reducedMotion ? '.85' : '.55',
-          'animation-duration': '1.4s',
+          'opacity': '${item.restingOpacity(theme)}',
         },
       },
     },

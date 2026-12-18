@@ -198,6 +198,19 @@ void main() {
     expect(grown, orderedEquals(rebuilt));
   });
 
+  testWidgets('ASCII art and its frame use the same fixed-width face', (
+    tester,
+  ) async {
+    const art = '⠄ ⣀█✦';
+    const frame = a.AsciiFrame(child: a.AsciiArt(art));
+    await tester.pumpWidget(const ArcaneApp(child: frame));
+    for (final run in [art, ...frame.corners]) {
+      final style = tester.widget<f.Text>(find.text(run)).style!;
+      expect(style.fontFamily, 'ArcaneMono');
+      expect(style.fontFamilyFallback?.last, 'monospace');
+    }
+  });
+
   testWidgets(
     'equivalent ASCII images retain their rich text across rebuilds',
     (tester) async {

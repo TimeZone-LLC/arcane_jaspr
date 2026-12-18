@@ -63,7 +63,7 @@ void main() {
       for (final dark in [false, true]) {
         // Input width, total OTP row width and digit height measured at 1x.
         final rows = {
-          'ascii': (247, 173, 44),
+          'ascii': (246.5625, 173, 44),
           'minimalism': (200, 256, 36),
           'win95': (dark ? 150 : 167, 187, 32),
           'neon': (154, 264, 40),

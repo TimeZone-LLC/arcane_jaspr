@@ -40,6 +40,28 @@ class ResizeFace extends CardFace {
   int get outline => classic && dark ? 0xff4a4a4a : edge;
   int track(bool showGrip) => simple || bold || !showGrip && ascii ? edge : 0;
 
+  /// A styled sidebar or split view measures its sized pane against the
+  /// whole frame. Its unbounded sibling absorbs the divider width.
+  int? sizedPane(ArcaneResizable config) {
+    final panels = config.panels;
+    if (panels.length != 2) return null;
+    final index = panels.first.defaultSize != null ? 0 : 1;
+    final other = panels[1 - index];
+    if (panels[index].defaultSize == null ||
+        other.defaultSize != null ||
+        other.minimum != 0 ||
+        other.maximum != 100) {
+      return null;
+    }
+    return index;
+  }
+
+  double get leadingEdge => brutal
+      ? 2
+      : comic || neon || classic
+      ? 1
+      : 0;
+
   // Keep the full pointer target inside the layout when an end panel closes.
   static double alignment(ResizableLayout layout, int index) {
     if (index == 0 && layout.sizes.first == 0) return -1;
@@ -61,15 +83,6 @@ class ResizeFace extends CardFace {
       : classic
       ? (dark ? 0xffbcbcbc : 0xff404040)
       : colors.mutedForeground;
-  double width(ArcaneResizable config) => math.max(
-    config.handleSize,
-    config.showGrip
-        ? breadth +
-              (brutal
-                  ? 2
-                  : comic || neon || classic
-                  ? 1
-                  : 0)
-        : 0,
-  );
+  double width(ArcaneResizable config) =>
+      math.max(config.handleSize, config.showGrip ? breadth + leadingEdge : 0);
 }

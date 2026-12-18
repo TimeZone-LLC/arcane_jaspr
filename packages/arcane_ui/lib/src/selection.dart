@@ -480,7 +480,7 @@ class PickerFace {
   double get height {
     if (inline) return 19;
     if (field.ascii) return 44;
-    if (field.classic) return 30;
+    if (field.classic) return 30.4;
     if (_print) {
       return date
           ? 48
@@ -499,7 +499,7 @@ class PickerFace {
   double get padding => inline
       ? 0
       : field.classic
-      ? 6
+      ? (date ? 6.4 : 6)
       : date && _print
       ? 16
       : 12;

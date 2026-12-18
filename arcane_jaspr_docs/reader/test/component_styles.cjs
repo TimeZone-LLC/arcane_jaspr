@@ -126,6 +126,24 @@ async function run() {
         })))
         const name = [id,theme,colorScheme].join('-')
         const pair = [reference,sample]
+        if (theme === 'ascii' && (id === 'button' || id === 'input-group')) {
+          const [sourceFrames,readerFrames] = await Promise.all(pair.map(el=>el.evaluate(n=>{
+            const root = n.getBoundingClientRect()
+            return {
+              controls: Array.from(n.querySelectorAll('input,button'),control=>{
+                const rect = control.getBoundingClientRect()
+                return [rect.width,rect.height,rect.top-root.top]
+              }),
+              rails: Array.from(n.querySelectorAll('.ascii-west,[data-edge=left]'),rail=>
+                getComputedStyle(rail,'::before').content.slice(1,2))
+            }
+          })))
+          assert.deepEqual(readerFrames,sourceFrames,name+' control positions and rail glyphs')
+        }
+        if (theme === 'ascii' && id === 'select') {
+          const chevron = sample.locator('select + [aria-hidden=true]')
+          assert.equal(await chevron.textContent(),'⌄',name+' chevron')
+        }
         if (id === 'button-group' && theme === 'win95') {
           const [sourceRows,readerRows] = await Promise.all(pair.map(el=>el.evaluate(n=>
             Array.from(n.querySelectorAll('button'),btn=>btn.offsetHeight))))

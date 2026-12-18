@@ -207,9 +207,9 @@ Widget _actionSurface(
     padding: padding ?? inset,
     constraints: classic && !panel ? const BoxConstraints(minHeight: 48) : null,
     decoration: BoxDecoration(
-      color: classic && !panel
+      color: (classic || id == ButtonStyleId.neon) && !panel
           ? Color(p.background)
-          : brutal || !panel && (outline || id == ButtonStyleId.ascii)
+          : brutal || !panel && id == ButtonStyleId.ascii
           ? Color(p.card)
           : null,
       border: outline ? Border.all(color: edge, width: brutal ? 3 : 1) : null,

@@ -79,6 +79,38 @@ class ArcaneSkeleton extends Widget {
     }.clamp(0, extent / 2);
   }
 
+  /// The original skeletons breathe at different rates. Duration measures
+  /// one direction of the cycle, from the first opacity to the second.
+  ({double start, double end, int milliseconds, int steps})? pulse(
+    ArcaneTheme theme,
+  ) {
+    if (!animate || theme.reducedMotion) return null;
+    return switch (theme.controls?.buttonStyle) {
+      ButtonStyleId.neon ||
+      ButtonStyleId.win95 ||
+      ButtonStyleId.neucomic => null,
+      ButtonStyleId.neubrutalism => (
+        start: .55,
+        end: .85,
+        milliseconds: 700,
+        steps: 0,
+      ),
+      ButtonStyleId.minimalism => (
+        start: .45,
+        end: .9,
+        milliseconds: 900,
+        steps: 0,
+      ),
+      ButtonStyleId.ascii => (start: .4, end: 1.0, milliseconds: 950, steps: 4),
+      _ => (start: 1.0, end: .5, milliseconds: 1000, steps: 0),
+    };
+  }
+
+  double restingOpacity(ArcaneTheme theme) =>
+      theme.controls?.buttonStyle == ButtonStyleId.neubrutalism
+      ? (animate ? .7 : .55)
+      : 1;
+
   int surface(ArcaneTheme theme) {
     final palette = theme.colors.roles;
     if (palette == null) return fill(theme.colors);

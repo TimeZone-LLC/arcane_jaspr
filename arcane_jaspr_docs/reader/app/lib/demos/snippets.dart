@@ -116,6 +116,7 @@ const _snippets = <String, String>{
       spacing: 8,
       runSpacing: 8,
       alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Button.primary(
           label: 'Clicked ${state.count}',

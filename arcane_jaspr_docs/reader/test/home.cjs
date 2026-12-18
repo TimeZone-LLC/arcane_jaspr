@@ -74,6 +74,15 @@ async function main() {
         const scene = article.locator('pre[data-scene^=nebula]').first()
         await scene.waitFor()
         await scene.scrollIntoViewIfNeeded()
+        // Mixed fallback fonts shift the Braille plots, banner and frame corners.
+        for (const art of [
+          article.locator('pre:not([data-scene])').filter({hasText:/[\u2800-\u28ff]/}).first(),
+          article.getByText('┌',{exact:true}).first(),
+          article.getByText(/▓██/).first()
+        ]) {
+          const family = await art.evaluate(el=>getComputedStyle(el).fontFamily.split(',')[0].replaceAll('"',''))
+          assert.equal(family,'ArcaneMono','ASCII art font')
+        }
         const widths = await scene.evaluate(async el => {
           const style = getComputedStyle(el)
           const ctx = document.createElement('canvas').getContext('2d')

@@ -69,7 +69,7 @@ class FieldFace {
 
   /// Intrinsic width of a single-line editor next to an action.
   double get groupedWidth => switch (style) {
-    ButtonStyleId.ascii => 247,
+    ButtonStyleId.ascii => 246.5625,
     ButtonStyleId.minimalism => 200,
     ButtonStyleId.win95 => _dark ? 150 : 167,
     ButtonStyleId.neucomic => 204,

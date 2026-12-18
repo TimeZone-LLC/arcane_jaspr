@@ -41,6 +41,12 @@ See the [release guide](release.md) for additional behavior and accessibility ch
 
 Use the same checkout and PowerShell session. Pub fetches the pinned Arcane Lexicon revision automatically. The test opens the reader, searches for Button and interacts with its preview.
 
+For the same typography as the local Mac preview, run the following command before building the reader. It links Akzidenz-Grotesk Pro and ITC Avant Garde from the checkout into both hosts. Use a single NTFS volume for the checkout. A build without these links uses Inter and Space Grotesk. Confirm font rights before distributing builds that include the preview fonts.
+
+```powershell
+python "$root/arcane_jaspr_docs/reader/native/fonts/preview.py"
+```
+
 ```powershell
 Set-Location "$root/arcane_jaspr_docs/reader/app"
 dart pub get

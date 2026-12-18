@@ -99,7 +99,7 @@ const _inkCheck =
     '[type=checkbox]:not([role=switch]):is([data-choice=neucomic],[data-choice=neubrutalism])';
 const _radio = '$_choice[type=radio]';
 const _switch = '$_choice[role=switch]';
-const _choiceCss =
+final _choiceCss =
     '''
 .arcane-ui .check:has(>input[data-choice]){
   gap:8px;min-width:var(--target);font-size:.875rem;font-weight:500;line-height:1.5
@@ -142,6 +142,7 @@ const _choiceCss =
 .arcane-ui .check:has(>input[data-choice][type=checkbox]:not([role=switch]):disabled){color:var(--muted)}
 .arcane-ui .check:has(small) input:is([data-choice=ascii],[data-choice=win95])[type=checkbox]{margin-top:2px}
 .arcane-ui .check:has(>input:is([data-choice=shadcn],[data-choice=minimalism])[type=radio]) small{margin-top:3px}
+.arcane-ui .check:has(>input[data-choice=neon][type=checkbox]:not([role=switch])){align-items:flex-start}
 $_check[data-choice=neon]{margin-top:1px}
 .arcane-ui .check:has(>input[data-choice][role=switch]:disabled:not([data-choice=ascii],[data-choice=neon])){color:var(--muted)}
 $_choice:disabled{opacity:.5}
@@ -169,6 +170,11 @@ $_choice:focus-visible{outline-offset:3px}
     content:"";position:absolute;width:calc(var(--choice-size)*.3);height:calc(var(--choice-size)*.54);
     border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-12%) rotate(45deg)
   }
+  $_check:is([data-choice=neon],[data-choice=shadcn]):checked::after{
+    content:"${a.ArcaneIcon.check().character}" / "";position:static;transform:none;
+    width:auto;height:auto;border:0;font:12px/1 ArcaneLucide
+  }
+  $_check[data-choice=shadcn]:checked::after{font-size:min(16px,calc(var(--choice-size) - 2px))}
   $_choice$_inkCheck:checked::after{
     content:"✓" / "";position:static;width:auto;height:auto;border:0;transform:none;
     font:900 calc(var(--choice-size)*.5 + 3px)/1 Akzidenz-GroteskPro,sans-serif

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
@@ -72,58 +73,73 @@ class _Tabs extends State<NativeTabBar> {
           : a.ButtonVariant.outline;
       final press = item.disabled ? null : () => bar.select(i);
       nodes[i].skipTraversal = i != tabStop;
-      tabButtons.add(
-        Semantics(
-          role: SemanticsRole.tab,
-          container: true,
-          selected: selected,
-          enabled: !item.disabled,
-          label: item.caption,
-          onTap: press,
-          excludeSemantics: true,
-          child: OutlinedButton(
-            focusNode: nodes[i],
-            onPressed: press,
-            style: face == null
-                ? OutlinedButton.styleFrom(
-                    overlayColor: Colors.transparent,
-                    minimumSize: Size(
-                      widget.theme.targetSize,
-                      widget.theme.targetSize,
-                    ),
-                    backgroundBuilder: buttonFeedback(
-                      widget.theme,
-                      variant,
-                      borderWidth: 1,
-                    ),
-                    backgroundColor: Color(palette.fill(variant)),
-                    foregroundColor: Color(palette.foreground(variant)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(widget.theme.radius),
-                    ),
-                    side: BorderSide(
-                      color: Color(selected ? palette.accent : palette.muted),
-                    ),
-                  )
-                : _tabButton(face, selected),
-            child: Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 6,
-              children: [
-                if (item.icon != null) widget.render(item.icon!),
-                Text(
-                  face?.ascii == true && selected
-                      ? '[ ${item.caption} ]'
-                      : face?.comic == true
-                      ? item.caption.toUpperCase()
-                      : item.caption,
-                ),
-              ],
-            ),
+      Widget button = Semantics(
+        role: SemanticsRole.tab,
+        container: true,
+        selected: selected,
+        enabled: !item.disabled,
+        label: item.caption,
+        onTap: press,
+        excludeSemantics: true,
+        child: OutlinedButton(
+          focusNode: nodes[i],
+          onPressed: press,
+          style: face == null
+              ? OutlinedButton.styleFrom(
+                  overlayColor: Colors.transparent,
+                  minimumSize: Size(
+                    widget.theme.targetSize,
+                    widget.theme.targetSize,
+                  ),
+                  backgroundBuilder: buttonFeedback(
+                    widget.theme,
+                    variant,
+                    borderWidth: 1,
+                  ),
+                  backgroundColor: Color(palette.fill(variant)),
+                  foregroundColor: Color(palette.foreground(variant)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(widget.theme.radius),
+                  ),
+                  side: BorderSide(
+                    color: Color(selected ? palette.accent : palette.muted),
+                  ),
+                )
+              : _tabButton(face, selected),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            children: [
+              if (item.icon != null) widget.render(item.icon!),
+              Text(
+                face?.ascii == true && selected
+                    ? '[ ${item.caption} ]'
+                    : face?.comic == true
+                    ? item.caption.toUpperCase()
+                    : item.caption,
+              ),
+            ],
           ),
         ),
       );
+      if (selected && face != null && (face.brutal || face.comic)) {
+        button = DecoratedBox(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Color(face.shadow),
+                offset: Offset(face.shadowOffset, face.shadowOffset),
+              ),
+            ],
+          ),
+          child: button,
+        );
+        if (face.comic) {
+          button = Transform.rotate(angle: -.7 * math.pi / 180, child: button);
+        }
+      }
+      tabButtons.add(button);
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -191,6 +207,24 @@ class _Tabs extends State<NativeTabBar> {
   }
 }
 
+class _TabPrint extends CustomPainter {
+  const _TabPrint(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (double y = 3; y < size.height - 2; y += 4) {
+      for (double x = 3; x < size.width - 2; x += 4) {
+        canvas.drawCircle(Offset(x, y), .7, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TabPrint old) => old.color != color;
+}
+
 Widget _strip(TabFace? face, Widget child) {
   if (face == null) return child;
   return Align(
@@ -221,6 +255,12 @@ ButtonStyle _tabButton(TabFace face, bool selected) {
     padding: EdgeInsets.symmetric(
       horizontal: face.horizontal(selected) + face.edge,
     ),
+    backgroundBuilder: face.comic && selected
+        ? (_, _, child) => CustomPaint(
+            painter: _TabPrint(Color(face.ink(true)).withValues(alpha: .12)),
+            child: child,
+          )
+        : null,
     backgroundColor: Color(face.fill(selected)),
     foregroundColor: Color(face.ink(selected)),
     overlayColor: Colors.transparent,

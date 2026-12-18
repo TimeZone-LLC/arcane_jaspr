@@ -1,7 +1,37 @@
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:arcane_ui/tab_face.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('tab faces preserve selection ink, paper and dark outlines', () {
+    TabFace face(ButtonStyleId style, ThemeSeed seed) => TabFace.resolve(
+      ArcaneTheme(
+        style.name,
+        columns: ArcaneTheme.grid,
+        controls: ControlConfig(buttonStyle: style),
+        colors: Palette.fromSeed(seed),
+      ),
+    )!;
+    final neon = face(ButtonStyleId.neon, NeonTheme.green.lightSeed);
+    expect(neon.frameFill, neon.palette.secondary);
+    expect(neon.fill(true), neon.palette.card);
+    expect(neon.ink(true), 0xff065f46);
+    final comic = face(
+      ButtonStyleId.neucomic,
+      NeubrutalismTheme.red.lightSeed(NeubrutalismVariant.neuComic),
+    );
+    expect(comic.fill(true), 0xffe5dfd2);
+    expect(comic.border(true), 0xff171717);
+    expect(comic.border(false), 0);
+    final brutal = face(
+      ButtonStyleId.neubrutalism,
+      NeubrutalismTheme.yellow.darkSeed(NeubrutalismVariant.classic),
+    );
+    expect(brutal.border(true), 0xff080808);
+    expect(brutal.border(false), brutal.palette.border);
+    expect(brutal.shadowOffset, 1);
+  });
+
   test(
     'virtual lists forward offsets and clamp invalid or stale positions',
     () {

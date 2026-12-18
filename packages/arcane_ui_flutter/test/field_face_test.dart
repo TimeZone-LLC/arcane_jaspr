@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/button_face.dart' show TerminalFrame;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -48,6 +49,21 @@ void main() {
         final editor = find.byType(TextField).first;
         final multiline = find.byType(TextField).last;
         final select = find.byType(DropdownButton<String>);
+        TerminalFrame editorFrame() => tester
+            .widgetList<CustomPaint>(
+              find.ancestor(of: editor, matching: find.byType(CustomPaint)),
+            )
+            .map((paint) => paint.foregroundPainter)
+            .whereType<TerminalFrame>()
+            .single;
+        if (input.ascii) {
+          expect(editorFrame().ornament, '─┬');
+          expect(editorFrame().dashed, isTrue);
+          expect(editorFrame().ink, Color(input.hint));
+          expect(find.text('⌄'), findsOneWidget);
+          expect(find.text(']'), findsOneWidget);
+          expect(find.bySemanticsLabel('⌄'), findsNothing);
+        }
         final field = tester.widget<TextField>(editor);
         expect(field.decoration!.labelText, isNull);
         expect(field.style!.fontFamily, input.font);
@@ -69,6 +85,10 @@ void main() {
         await tester.tap(find.text('Email'));
         await tester.pumpAndSettle();
         expect(field.focusNode!.hasFocus, isTrue);
+        if (input.ascii) {
+          expect(editorFrame().ornament, '═╤');
+          expect(editorFrame().ink, Color(input.palette.secondaryForeground));
+        }
         await tester.enterText(editor, 'Ada');
         await tester.pumpAndSettle();
         expect(tester.getRect(find.text('Email')), title);

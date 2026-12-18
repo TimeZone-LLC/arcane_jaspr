@@ -1,4 +1,5 @@
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:arcane_ui/resize_face.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -25,6 +26,37 @@ void main() {
     addTearDown(binding.dispose);
     return binding;
   }
+
+  test('only a free sibling absorbs the full styled divider', () {
+    final face = ResizeFace(
+      ButtonStyleId.neubrutalism,
+      NeubrutalismTheme.yellow.resolve().colors.roles!,
+    );
+    final group = ArcaneResizable.sidebarLayout(sidebar: child, content: child);
+    expect(face.sizedPane(group), 0);
+    expect(face.width(group), 16);
+    expect((mount(group).build() as ResizableLayout).extent, 44);
+    expect(face.sizedPane(const ArcaneResizable(panels: [other, sidebar])), 1);
+    expect(
+      face.sizedPane(const ArcaneResizable(panels: [other, other])),
+      isNull,
+    );
+    expect(
+      face.sizedPane(
+        const ArcaneResizable(
+          panels: [
+            sidebar,
+            ResizablePanelData(child: child, minSize: 10),
+          ],
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      face.sizedPane(const ArcaneResizable(panels: [sidebar, other, other])),
+      isNull,
+    );
+  });
 
   test('automatic sizes fill the available space without violating limits', () {
     expect(const ArcaneResizable(panels: [sidebar, other]).initialSizes(), [
