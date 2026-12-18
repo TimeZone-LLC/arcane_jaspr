@@ -38,6 +38,32 @@ import 'package:test/test.dart';
 }
 
 void main() {
+  test('Lexicon strong emphasis follows the theme at both widths', () {
+    for (final width in [375.0, 1440.0]) {
+      for (final (theme, weight) in [
+        ('ascii', FontWeight.w700),
+        ('neubrutalism', FontWeight.w800),
+        ('shadcn', FontWeight.w600),
+        ('minimalism', FontWeight.w600),
+        ('neon', FontWeight.w600),
+      ]) {
+        final view = render(
+          'lexicon/guide/basics/installation',
+          theme,
+          width: width,
+        );
+        final first = view.content.children.first;
+        final paragraph = first is Align
+            ? (first.child as Container).child
+            : first;
+        final emphasis = (paragraph as RichText).children
+            .whereType<Text>()
+            .singleWhere((t) => t.data == 'breadcrumbs');
+        expect(emphasis.style!.fontWeight, weight, reason: '$theme at $width');
+      }
+    }
+  });
+
   test('Lexicon index uses the article width without the home demo', () {
     for (final theme in ['shadcn', 'minimalism', 'neon']) {
       final index = render('lexicon/docs', theme, width: 1160);

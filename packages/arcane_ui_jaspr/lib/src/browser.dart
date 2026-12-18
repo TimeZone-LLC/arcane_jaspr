@@ -516,7 +516,7 @@ VoidCallback animate(
     final moving = w.speed > 0 && settings.enabled && !prefers.matches;
     // A standalone field remains an interactive canvas when its clock
     // stops. A decorative backdrop must stay still behind its controls.
-    if (!moving && w.child != null) {
+    if ((!settings.enabled || prefers.matches) && w.child != null) {
       pendingPointer = null;
       x = y = null;
     }
@@ -673,7 +673,7 @@ VoidCallback animate(
   final target = field().child == null ? node : node.parentElement ?? node;
   final moves = ((_Pointer e) {
     if (field().child != null &&
-        (!motionSettings().enabled || prefers.matches || field().speed <= 0)) {
+        (!motionSettings().enabled || prefers.matches)) {
       return;
     }
     pendingPointer = (e.clientX, e.clientY);

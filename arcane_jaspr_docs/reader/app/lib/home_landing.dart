@@ -256,7 +256,10 @@ class _Landing {
     if (!print) return label;
     return Align(
       alignment: Alignment.centerLeft,
-      child: frame(Collection(gap: 0, children: [label]), small: true),
+      child: frame(
+        Collection(fillWidth: false, gap: 0, children: [label]),
+        small: true,
+      ),
     );
   }
 

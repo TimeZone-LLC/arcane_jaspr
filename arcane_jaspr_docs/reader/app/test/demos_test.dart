@@ -99,7 +99,7 @@ void main([List<String> args = const []]) {
     expect(keys, isNotEmpty);
     expect(jaspr.keys, containsAll(keys));
     expect(examples.keys, unorderedEquals(jaspr.keys));
-    expect(componentNames, unorderedEquals(jaspr.keys));
+    expect(componentNames, orderedEquals(jaspr.keys));
     for (final key in jaspr.keys) {
       expect(
         jasprCode(key),

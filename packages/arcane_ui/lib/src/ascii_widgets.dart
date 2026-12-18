@@ -88,6 +88,7 @@ class AsciiArt extends Widget {
   final AsciiLettering? lettering;
   final int? percent;
   final AsciiPicture? picture;
+  final bool showcase;
   final AsciiPalette palette;
   const AsciiArt(
     this.text, {
@@ -97,6 +98,7 @@ class AsciiArt extends Widget {
     this.clip = false,
     this.percent,
     this.picture,
+    this.showcase = false,
     this.palette = AsciiPalette.deepSpace,
     super.key,
   });
@@ -131,15 +133,24 @@ class AsciiImage extends StatelessWidget {
   final AsciiPicture picture;
   final String label;
   final AsciiPalette palette;
+
+  /// Fit large artwork to the column and the available screen height.
+  final bool showcase;
   const AsciiImage(
     this.picture, {
     required this.label,
+    this.showcase = false,
     this.palette = AsciiPalette.deepSpace,
     super.key,
   });
   @override
-  Widget build(BuildContext context) =>
-      AsciiArt(picture.text, label: label, picture: picture, palette: palette);
+  Widget build(BuildContext context) => AsciiArt(
+    picture.text,
+    label: label,
+    picture: picture,
+    palette: palette,
+    showcase: showcase,
+  );
 }
 
 /// Two display cells per pixel, followed by the half-block stroke below it.

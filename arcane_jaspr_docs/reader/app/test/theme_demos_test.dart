@@ -116,19 +116,29 @@ void main() {
   test('relay changes metric, then confirms a station rename', () {
     final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);
     final items = _preview(binding);
-    final plot = items.whereType<AsciiArt>().single;
-    expect(plot.text.split('\n'), everyElement(hasLength(30)));
-    expect(plot.label, isNull);
+    final traffic = items.whereType<ArcaneChart>().single;
+    expect(traffic.title, 'Requests / min');
+    expect(traffic.points.map((p) => p.label), [
+      'East',
+      'West',
+      'North',
+      'South',
+    ]);
+    expect(traffic.points.map((p) => p.value), [618, 825, 410, 994]);
+    expect(items.whereType<AsciiArt>(), isEmpty);
     final signal = items.whereType<AsciiSignal>().single;
     expect(signal.label, 'Traffic · live sample');
+    final trafficValue = signal.sample(1);
     _tap(binding, 'Latency');
     final updated = _preview(binding);
-    expect(
-      updated.whereType<AsciiSignal>().single.label,
-      'Latency · live sample',
-    );
-    expect(updated.whereType<AsciiArt>().single.text, isNot(plot.text));
-    expect(updated.whereType<ArcaneChart>().single.points.first.value, 41);
+    final sample = updated.whereType<AsciiSignal>().single;
+    expect(sample.label, 'Latency · live sample');
+    expect(sample.history, hasLength(32));
+    expect(sample.history, isNot(signal.history));
+    expect(sample.sample(1), isNot(trafficValue));
+    final latency = updated.whereType<ArcaneChart>().single;
+    expect(latency.title, 'Latency · ms');
+    expect(latency.points.map((p) => p.value), [41, 43, 38, 62]);
     updated
         .whereType<TextInput>()
         .singleWhere((w) => w.label == 'Station name')

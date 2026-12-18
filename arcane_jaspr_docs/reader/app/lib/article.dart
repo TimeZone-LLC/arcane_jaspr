@@ -231,7 +231,12 @@ class _ArticleState extends State<Article> {
             style: body.copyWith(
               fontStyle: italic ? FontStyle.italic : null,
               decoration: strike ? TextDecoration.lineThrough : null,
-              fontWeight: bold ? FontWeight.w600 : null,
+              fontWeight: switch (style.id) {
+                _ when !bold => null,
+                'ascii' when lexicon => FontWeight.w700,
+                'neubrutalism' when lexicon => FontWeight.w800,
+                _ => FontWeight.w600,
+              },
               color: bold ? Color(style.heading) : null,
             ),
           );

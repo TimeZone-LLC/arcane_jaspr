@@ -20,6 +20,7 @@ enum AsciiAction {
   compactHero,
   effect,
   compactCopy,
+  compactReset,
 }
 
 /// Paint metrics in logical pixels. A renderer can expand the hit region
@@ -131,6 +132,7 @@ extension StylesheetButtons on ArcaneTheme {
           AsciiAction.compactStep => (14.4, 3.2, .2),
           AsciiAction.effect => (14.4, 3.9, .25),
           AsciiAction.compactCopy => (14.0, 9.1, .7),
+          AsciiAction.compactReset => (14.0, 3.5, .7),
           AsciiAction.compactHero => (14.4, 10.4, .45),
           null => (16.0, secondary || ghost ? 10.4 : 23.11875, .7),
         };

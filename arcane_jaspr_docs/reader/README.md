@@ -98,7 +98,10 @@ done
 node home_geometry.cjs
 node landing_geometry.cjs
 node home_labs.cjs
+node home_labs.cjs --dark
 node image_study.cjs
+node hourglass.cjs
+node hourglass.cjs --dark
 node selection_focus.cjs
 node selection_focus.cjs --dark
 node preview_origins.cjs
@@ -120,6 +123,8 @@ node reader_links.cjs --webkit
 node lexicon_blocks.cjs
 node lexicon_blocks.cjs --dark
 ```
+
+The lab checks compare the Ascii example list and reset control and the expanded Minimalism index at 320, 375 and 1440 pixels. The Windows 95 hourglass check compares all 15 frames and their durations with the original GIF and APNG at 1×, 2× and 3× display densities.
 
 The image study check opens the file picker with offline fixtures, compares the generated text and checks cancellation, invalid files, inversion, copying and restoration of the sample.
 
@@ -156,7 +161,7 @@ For visual comparison, serve the original sites at the same paths on a separate 
 
 ## Reader limits
 
-Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. On Ascii Home, **Choose image** converts a local PNG, JPEG or WebP up to 16 MiB and 16 megapixels. The reader converts the first frame locally and scales the longer edge to at most 640 pixels. **Restore sample** brings back the bundled landscape. Saved pages and appearance preferences stay on the current device or browser.
+Flutter and the shared web reader draw their own navigation and article widgets. Text metrics, metadata and component examples can differ from the original sites. The reader translates Lexicon markup into a portable Markdown subset and renders shared widgets. Raw HTML is never inserted into the page. On Ascii Home, **Choose image** converts a local PNG, JPEG or WebP up to 16 MiB and 16 megapixels. The reader converts the first frame locally and scales the longer edge to at most 640 pixels. **Restore sample** restores the original ringed planet. Saved pages and appearance preferences stay on the current device or browser.
 
 ### Compare reader layout with the original site
 

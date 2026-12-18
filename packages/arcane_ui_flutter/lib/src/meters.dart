@@ -367,7 +367,8 @@ class _SpinnerState extends State<MeterSpinner>
             child: Transform.translate(
               offset: Offset(-26.0 * frame, 0),
               child: Image.memory(
-                hourglassStrip,
+                hourglassStripFor(MediaQuery.devicePixelRatioOf(context)),
+                gaplessPlayback: true,
                 width: 390,
                 height: 26,
                 filterQuality: FilterQuality.none,

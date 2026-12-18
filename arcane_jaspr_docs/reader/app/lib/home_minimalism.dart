@@ -440,17 +440,17 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                 onPressed: () => setState(() => dark = !dark),
               ),
             ]),
-          ],
-        ),
-        ScrollTargets(
-          controller: targets,
-          child: ScrollTarget(
-            id: 'component-lab',
-            child: _MinimalismLab(
-              animated: animate,
-              viewportWidth: widget.viewportWidth,
+            ScrollTargets(
+              controller: targets,
+              child: ScrollTarget(
+                id: 'component-lab',
+                child: _MinimalismLab(
+                  animated: animate,
+                  viewportWidth: widget.viewportWidth,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ],
       fullBleed: true,
@@ -623,6 +623,7 @@ class _MinimalismLabState extends State<_MinimalismLab> {
   String component = 'button';
   String query = '';
   int revision = 0;
+  bool indexOpen = false;
 
   String label(String id) => id
       .split('-')
@@ -750,26 +751,91 @@ class _MinimalismLabState extends State<_MinimalismLab> {
             key: Key('$component-$revision'),
           ),
         ),
-        ArcaneDisclosure(
-          summary: Text('Browse all $count examples'),
+        _exampleIndex(context),
+      ],
+    );
+  }
+
+  Widget _exampleIndex(BuildContext context) {
+    final chrome = originalChrome(context.theme);
+    final edge = Container(height: 1, color: Color(chrome.tokens.border));
+    final labelStyle = TextStyle(
+      fontFamily: chrome.codeFont,
+      fontSize: 13,
+      height: 28 / 13,
+    );
+    return Collection(
+      gap: 0,
+      children: [
+        const SizedBox(height: 8),
+        edge,
+        const SizedBox(height: 16),
+        ArcaneDisclosure.minimal(
+          open: indexOpen,
+          onOpenChange: (value) => setState(() => indexOpen = value),
           showTreeLines: false,
-          child: Collection(
+          showChevron: false,
+          summary: Row(
+            spacing: 8,
             children: [
-              for (final entry in families.entries) ...[
-                Text.heading3(entry.key),
-                Wrap(
-                  children: [
-                    for (final id in entry.value)
-                      Button.ghost(
-                        label: label(id),
-                        onPressed: () => select(id),
-                      ),
-                  ],
+              Text(indexOpen ? '▼' : '▶', style: labelStyle),
+              Flexible(
+                child: Text(
+                  'Browse all ${_MinimalismLab.count} examples',
+                  style: labelStyle,
                 ),
-              ],
+              ),
             ],
           ),
+          child: LayoutBuilder(
+            builder: (_, box) => Container(
+              padding: const EdgeInsets.only(top: 16),
+              child: ResponsiveGrid(
+                columns: Adaptive(
+                  compact: (widget.viewportWidth ?? box.maxWidth) <= 720
+                      ? 1
+                      : 2,
+                ),
+                spacing: 24,
+                children: [
+                  for (final entry in _MinimalismLab.families.entries)
+                    Collection(
+                      gap: 8,
+                      children: [
+                        Text(
+                          entry.key,
+                          heading: true,
+                          role: TextRole.subsection,
+                          style: TextStyle(
+                            fontFamily: chrome.headingFont,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            height: 1.6,
+                            letterSpacing: -.525,
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            for (final id in entry.value)
+                              MinimalismButton(
+                                familyTab: true,
+                                variant: ButtonVariant.ghost,
+                                label: label(id),
+                                onPressed: () => select(id),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
+        const SizedBox(height: 16),
+        edge,
       ],
     );
   }

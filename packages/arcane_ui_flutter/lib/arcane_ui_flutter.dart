@@ -731,6 +731,15 @@ h.Widget _primitive(
     final b = w.constraints;
     final decoration = w.decoration;
     final border = decoration?.border;
+    final alignment = w.alignment == null ? null : _alignment(w.alignment!);
+    // Under Wrap's loose constraints, an aligned action label would otherwise
+    // claim the entire row. Explicit widths and stretched parents still win.
+    final fitLabel =
+        alignment != null &&
+        w.width == null &&
+        w.child is a.Text &&
+        ActionContent.contains(context);
+    final child = w.child == null ? null : render(w.child!);
     final box = h.Container(
       width: w.width,
       height: w.height,
@@ -772,7 +781,7 @@ h.Widget _primitive(
                   .toList(),
             ),
       color: w.color == null ? null : h.Color(w.color!.value),
-      alignment: w.alignment == null ? null : _alignment(w.alignment!),
+      alignment: fitLabel ? null : alignment,
       constraints: b == null
           ? null
           : h.BoxConstraints(
@@ -781,7 +790,9 @@ h.Widget _primitive(
               minHeight: b.minHeight,
               maxHeight: b.maxHeight,
             ),
-      child: w.child == null ? null : render(w.child!),
+      child: fitLabel
+          ? h.Align(alignment: alignment, widthFactor: 1, child: child)
+          : child,
     );
     final margin = w.margin;
     if (margin is! a.AutoMargin) return box;

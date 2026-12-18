@@ -11,6 +11,76 @@ a.ArcaneTheme _meterTheme(a.ButtonStyleId style) => a.ArcaneTheme(
 );
 
 void main() {
+  testWidgets(
+    'Win95 hourglass switches density and keeps its size and timing',
+    (tester) async {
+      addTearDown(tester.view.reset);
+      final app = ArcaneApp(
+        child: a.Theme(
+          data: _meterTheme(a.ButtonStyleId.win95),
+          child: const a.Center(child: a.ArcaneSpinner()),
+        ),
+      );
+      for (final (ratio, scale) in [
+        (1.0, 1),
+        (1.25, 2),
+        (2.0, 2),
+        (2.625, 3),
+        (3.0, 3),
+        (4.0, 3),
+      ]) {
+        tester.view.devicePixelRatio = ratio;
+        await tester.pumpWidget(app);
+        final image = tester.widget<f.Image>(find.byType(f.Image));
+        final bytes = (image.image as f.MemoryImage).bytes;
+        final header = bytes.buffer.asByteData(bytes.offsetInBytes);
+        expect(header.getUint32(16), 390 * scale);
+        expect(header.getUint32(20), 26 * scale);
+        expect(image.filterQuality, f.FilterQuality.none);
+        expect(tester.getSize(find.byType(f.Image)), const f.Size(390, 26));
+        final clip = find
+            .ancestor(
+              of: find.byType(f.Image),
+              matching: find.byType(f.ClipRect),
+            )
+            .first;
+        expect(tester.getSize(clip), const f.Size.square(26));
+      }
+      final parent = find
+          .ancestor(
+            of: find.byType(f.Image),
+            matching: find.byType(f.Transform),
+          )
+          .first;
+      double x() =>
+          tester.widget<f.Transform>(parent).transform.getTranslation().x;
+      // Millisecond durations from the original Win98 GIF and APNG.
+      const durations = [
+        350,
+        350,
+        400,
+        350,
+        350,
+        350,
+        300,
+        350,
+        350,
+        350,
+        350,
+        450,
+        100,
+        100,
+        150,
+      ];
+      for (final (index, duration) in durations.indexed) {
+        expect(x(), -26.0 * index);
+        await tester.pump(Duration(milliseconds: duration));
+      }
+      expect(x(), 0);
+      await tester.pumpWidget(const f.SizedBox.shrink());
+    },
+  );
+
   testWidgets('a themed spinner requests a frame only when its glyph changes', (
     tester,
   ) async {

@@ -122,36 +122,63 @@ class _LaboratoryState extends State<_Laboratory> {
               .join(' '):
           id,
   };
-  late String title = examples.keys.firstWhere(
-    (key) => examples[key] == widget.initial,
-  );
+  late String component = widget.initial;
   int revision = 0;
 
   @override
   Widget build(BuildContext context) => Collection(
     children: [
-      _row([
-        _picker(
-          'Component',
-          examples.keys.toList()..sort(),
-          title,
-          (name) => setState(() => title = name),
-        ),
-        Button.outline(
-          label: 'Reset',
-          onPressed: () => setState(() => revision++),
-        ),
-      ]),
+      if (widget.viewportWidth case final width?)
+        Row(
+          spacing: width <= 720 ? 4.8 : 16,
+          crossAxisAlignment: width <= 720
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: ArcaneSelect(
+                label: '${examples.length} examples',
+                ariaLabel: 'Component',
+                fullWidth: true,
+                value: component,
+                options: [
+                  for (final id in componentNames)
+                    ArcaneSelectOption(label: id, value: id),
+                ],
+                onChanged: (id) => setState(() => component = id),
+              ),
+            ),
+            AsciiButton(
+              variant: ButtonVariant.secondary,
+              appearance: width <= 720 ? AsciiAction.compactReset : null,
+              label: 'Reset',
+              onPressed: () => setState(() => revision++),
+            ),
+          ],
+        )
+      else
+        _row([
+          _picker(
+            'Component',
+            examples.keys.toList()..sort(),
+            examples.keys.firstWhere((name) => examples[name] == component),
+            (name) => setState(() => component = examples[name]!),
+          ),
+          Button.outline(
+            label: 'Reset',
+            onPressed: () => setState(() => revision++),
+          ),
+        ]),
       if (widget.viewportWidth case final width?)
         showcaseDemo(
-          examples[title]!,
+          component,
           viewportWidth: width,
-          key: Key('$title-$revision'),
+          key: Key('$component-$revision'),
         )
       else
         Container(
-          key: Key('$title-$revision'),
-          child: componentDemo(examples[title]),
+          key: Key('$component-$revision'),
+          child: componentDemo(component),
         ),
     ],
   );
@@ -165,40 +192,49 @@ class _ImageStudy extends StatefulWidget {
 }
 
 class _ImageStudyState extends State<_ImageStudy> {
-  // A small local RGBA landscape keeps the conversion usable offline.
-  static final horizon = _landscape();
-  static AsciiRaster _landscape() {
-    const width = 180, height = 96;
-    final pixels = Uint8List(width * height * 4);
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width; x++) {
-        final sun = (x - 116) * (x - 116) + (y - 34) * (y - 34) < 26 * 26;
-        final ridge = y > 48 + 14 * math.sin(x / 33) + 6 * math.cos(x / 8);
-        final shore = y > 72 + 8 * math.sin(x / 23);
-        final tone = shore
-            ? 16
-            : ridge
-            ? 80
-            : sun
-            ? 255
-            : 110 + y;
-        final i = (y * width + x) * 4;
-        pixels[i] = pixels[i + 1] = pixels[i + 2] = tone;
-        pixels[i + 3] = 255;
+  // A lit sphere and a tilted ring, sampled by the same converter as local files.
+  static AsciiRaster _planet() {
+    const w = 420, h = 210;
+    final px = Uint8List(w * h * 4);
+    for (int i = 0; i < w * h; i++) {
+      final x = (i % w - w / 2) / 80, y = (i ~/ w - h / 2) / 80;
+      final u = .964 * x - .266 * y, v = .266 * x + .964 * y;
+      final r = math.sqrt(u * u + v * v * 15);
+      final z = 1 - x * x - y * y;
+      final ring = r > 1.32 && r < 2.38 && (r < 1.96 || r > 2.07);
+      double light;
+      if (ring && (z < 0 || v > 0)) {
+        light = .62 + .23 * math.sin(32 * r) + .13 * math.sin(78 * r);
+      } else if (z >= 0) {
+        final diffuse = math.max(0.0, .64 * math.sqrt(z) - .54 * x - .54 * y);
+        light =
+            .13 +
+            .85 * diffuse +
+            .065 * math.sin(v * 32 + math.cos(x * 5)) +
+            .04 * math.cos(v * 61);
+      } else {
+        continue;
       }
+      final l = light.clamp(.0, 1.0);
+      px[i * 4] = (248 * l).round();
+      px[i * 4 + 1] = (114 + 116 * l).round();
+      px[i * 4 + 2] = (255 - 178 * l).round();
+      px[i * 4 + 3] = 255;
     }
-    return AsciiRaster(width, height, pixels);
+    return AsciiRaster(w, h, px);
   }
 
+  static final sample = _planet();
+  String? filename;
   bool invert = false;
   bool busy = false;
   String? error;
   AsciiRaster? uploaded;
-  double columns = 40;
-  String shading = 'Classic';
+  double columns = 96;
+  String shading = 'Type';
   String color = 'Palette';
   static const ramps = {
-    'Classic': ' .:-=+*#%@',
+    'Type': ' .:-=+*#%@',
     'Blocks': ' ░▒▓█',
     'Dots': ' ⠁⠃⠇⡇⣧⣿',
   };
@@ -226,6 +262,7 @@ class _ImageStudyState extends State<_ImageStudy> {
       if (!mounted) return;
       setState(() {
         uploaded = raster;
+        filename = file.name;
         invert = false;
       });
     } catch (_) {
@@ -239,78 +276,138 @@ class _ImageStudyState extends State<_ImageStudy> {
     }
   }
 
+  Widget _tools(List<Widget> children) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 9.63281,
+    runSpacing: 9.63281,
+    children: children,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final picture = (uploaded ?? horizon).convert(
+    final picture = (uploaded ?? sample).convert(
       columns: columns.toInt(),
       invert: invert,
       ramp: ramps[shading]!,
       color: colors[color]!,
     );
-    return Collection(
-      children: [
-        const Text(
-          'Turn a local image into text. Your file stays on this device.',
-        ),
-        _row([
-          Button.secondary(
-            label: busy ? 'Reading image…' : 'Choose image',
-            disabled: busy,
-            onPressed: chooseImage,
-          ),
-          if (uploaded != null || error != null)
-            Button.ghost(
-              label: 'Restore sample',
-              disabled: busy,
-              onPressed: () => setState(() {
-                uploaded = null;
-                error = null;
-                invert = false;
-              }),
+    final choices = [
+      ArcaneSelect.strings(
+        label: 'Shading',
+        options: ramps.keys.toList(),
+        value: shading,
+        onChanged: (value) => setState(() => shading = value),
+      ),
+      ArcaneSelect.strings(
+        label: 'Color',
+        options: colors.keys.toList(),
+        value: color,
+        onChanged: (value) => setState(() => color = value),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (_, bounds) {
+        final compact = bounds.maxWidth <= 680;
+        final action = compact ? AsciiAction.compactCopy : null;
+        return Collection(
+          children: [
+            const Text(
+              'Choose an image to turn it into text. Your file stays on this device.',
+              muted: true,
+              style: TextStyle(fontSize: 15.04, height: 1.55),
             ),
-        ]),
-        if (error case final message?) Text(message),
-        AsciiImage(
-          picture,
-          palette: widget.palette,
-          label: uploaded == null
-              ? 'Sunset behind two mountain ridges'
-              : 'Your image drawn in characters',
-        ),
-        _row([
-          _picker(
-            'Shading',
-            ramps.keys.toList(),
-            shading,
-            (s) => setState(() => shading = s),
-          ),
-          _picker(
-            'Color',
-            colors.keys.toList(),
-            color,
-            (value) => setState(() => color = value),
-          ),
-          SizedBox(
-            width: 185,
-            child: ArcaneSlider(
+            _tools([
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  AsciiButton(
+                    appearance: action,
+                    variant: ButtonVariant.ghost,
+                    label: busy ? 'Reading image…' : 'Choose image',
+                    disabled: busy,
+                    onPressed: chooseImage,
+                  ),
+                  Flexible(
+                    child: Text(
+                      filename ?? 'No file chosen',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14.4, height: 1.55),
+                    ),
+                  ),
+                ],
+              ),
+              if (uploaded != null || error != null)
+                AsciiButton(
+                  appearance: action,
+                  variant: ButtonVariant.ghost,
+                  label: 'Restore sample',
+                  disabled: busy,
+                  onPressed: () => setState(() {
+                    uploaded = null;
+                    filename = null;
+                    error = null;
+                    invert = false;
+                  }),
+                ),
+            ]),
+            if (error case final message?)
+              Text(
+                message,
+                style: TextStyle(color: Color(widget.palette.coral)),
+              ),
+            AsciiImage(
+              picture,
+              showcase: true,
+              palette: widget.palette,
+              label: uploaded == null
+                  ? 'A ringed planet drawn in characters'
+                  : 'Your image drawn in characters',
+            ),
+            compact
+                ? Collection(children: choices)
+                : Row(
+                    spacing: 32,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final option in choices) Expanded(child: option),
+                    ],
+                  ),
+            ArcaneSlider(
               label: 'Columns',
               value: columns,
-              min: 20,
-              max: 80,
-              step: 4,
+              min: 24,
+              max: 144,
+              step: 8,
               showBounds: false,
               onChanged: (v) => setState(() => columns = v),
             ),
-          ),
-          ArcaneToggleSwitch(
-            label: 'Invert',
-            value: invert,
-            onChanged: (v) => setState(() => invert = v),
-          ),
-          Text('${picture.columns} × ${picture.rows}'),
-          _copy(this, 'image', () => picture.text),
-        ]),
-      ],
+            _tools([
+              Text('${picture.columns} × ${picture.rows}'),
+              AsciiButton(
+                appearance: action,
+                variant: ButtonVariant.ghost,
+                label: 'Invert',
+                pressed: invert,
+                onPressed: () => setState(() => invert = !invert),
+              ),
+              // Reserve the original icon gap even in fonts with a narrow ▣.
+              Container(
+                constraints: BoxConstraints(minWidth: compact ? 153 : 172.6),
+                child: AsciiButton(
+                  appearance: action,
+                  variant: ButtonVariant.secondary,
+                  label: '▣ Copy image',
+                  semanticLabel: 'Copy image',
+                  onPressed: _copy(this, 'image', () => picture.text).onPressed,
+                ),
+              ),
+            ]),
+          ],
+        );
+      },
     );
   }
 }

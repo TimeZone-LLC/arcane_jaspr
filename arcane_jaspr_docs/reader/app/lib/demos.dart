@@ -3,7 +3,8 @@ import 'package:arcane_ui/arcane_ui.dart';
 part 'demos/examples.dart';
 part 'demos/snippets.dart';
 
-Iterable<String> get componentNames => _snippets.keys;
+// Keep the source registry's order for the showcase pickers and search.
+Iterable<String> get componentNames => _jasprSnippets.keys;
 
 String? jasprCode(String? component) => _jasprSnippets[component];
 

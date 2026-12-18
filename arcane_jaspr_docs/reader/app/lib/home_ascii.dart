@@ -796,74 +796,91 @@ const field = AsciiMotionScope(
       ? .58 + .24 * math.sin(t * 2) + .15 * math.sin(t * 6)
       : .34 + .17 * math.cos(t * 3) + .38 * math.pow(math.sin(t * 2), 12);
 
-  Widget _relay() {
-    final readings = _traffic
-        ? const [618, 825, 410, 994]
-        : const [41, 43, 38, 62];
-    final history = List.generate(32, (i) => _sample((i - 32) * .1));
-    return _section('05   Relay station', [
-      const Text(
-        'Sample data · Switch metrics or rename the station.',
-        muted: true,
-      ),
-      _row([
-        for (final item in ['Traffic', 'Latency'])
-          Button.ghost(
-            label: item,
-            pressed: _traffic == (item == 'Traffic'),
-            onPressed: () => setState(() => _traffic = item == 'Traffic'),
-          ),
-        _picker(
-          'Sample readings',
-          const ['Requests / min', 'Latency (ms)'],
-          _traffic ? 'Requests / min' : 'Latency (ms)',
-          (metric) => setState(() => _traffic = metric == 'Requests / min'),
+  Widget _relay() => LayoutBuilder(
+    builder: (_, bounds) {
+      final compact = (widget.viewportWidth ?? bounds.maxWidth) <= 720;
+      final padding = EdgeInsets.all(compact ? 18.4 : 25.6);
+      final readings = _traffic
+          ? const [618, 825, 410, 994]
+          : const [41, 43, 38, 62];
+      final history = List.generate(32, (i) => _sample((i - 32) * .1));
+      return _section('05   Relay station', [
+        const Text(
+          'Sample data · Switch metrics or rename the station.',
+          muted: true,
+          style: TextStyle(fontSize: 15.04, height: 1.55),
         ),
-      ]),
-      _pair(
-        Card(
-          child: Collection(
-            children: [
-              Text('●  $_station online', heading: true),
-              Text(_traffic ? '2,847 requests / min' : '42 ms median'),
-              TextInput(
-                label: 'Station name',
-                value: _draft,
-                fullWidth: true,
-                onChanged: (v) => setState(() => _draft = v),
+        Wrap(
+          spacing: compact ? 12 : 16,
+          runSpacing: compact ? 12 : 16,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final item in ['Traffic', 'Latency'])
+              Button.ghost(
+                label: item,
+                pressed: _traffic == (item == 'Traffic'),
+                onPressed: () => setState(() => _traffic = item == 'Traffic'),
               ),
-              Button(
-                label: 'Rename',
-                disabled: _draft.trim().isEmpty || _draft.trim() == _station,
-                onPressed: () => setState(() => _open = true),
+          ],
+        ),
+        ResponsiveGrid(
+          columns: Adaptive(compact: compact ? 1 : 2),
+          spacing: compact ? 16 : 32,
+          children: [
+            Card(
+              padding: padding,
+              child: Collection(
+                gap: 16,
+                children: [
+                  Text(
+                    '●  $_station online',
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.55,
+                      fontWeight: FontWeight.w700,
+                      color: Color(palette.green),
+                    ),
+                  ),
+                  Text(
+                    _traffic ? '2,847 requests / min' : '42 ms median',
+                    style: const TextStyle(fontSize: 16, height: 1.55),
+                  ),
+                  TextInput(
+                    label: 'Station name',
+                    value: _draft,
+                    fullWidth: true,
+                    onChanged: (v) => setState(() => _draft = v),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Button(
+                      label: 'Rename',
+                      disabled:
+                          _draft.trim().isEmpty || _draft.trim() == _station,
+                      onPressed: () => setState(() => _open = true),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Card(
+              padding: padding,
+              child: ArcaneChart(
+                title: _traffic ? 'Requests / min' : 'Latency · ms',
+                points: [
+                  for (final (i, name) in [
+                    'East',
+                    'West',
+                    'North',
+                    'South',
+                  ].indexed)
+                    ArcaneChartPoint(label: name, value: readings[i]),
+                ],
+              ),
+            ),
+          ],
         ),
-        Card(
-          child: ArcaneChart(
-            title: _traffic ? 'Requests / min' : 'Latency · ms',
-            points: [
-              for (final (i, name) in [
-                'East',
-                'West',
-                'North',
-                'South',
-              ].indexed)
-                ArcaneChartPoint(label: name, value: readings[i]),
-            ],
-          ),
-        ),
-      ),
-      AsciiArt(
-        asciiWaveform([
-          for (final n in readings) n / (_traffic ? 1000 : 65),
-        ], rows: 5),
-      ),
-      Text(readings.join('  ·  ')),
-      AsciiFrame(
-        style: AsciiFrameStyle.corners,
-        child: AsciiMotionScope(
+        AsciiMotionScope(
           enabled: enabled,
           intensity: _intensity / 100,
           child: AsciiSignal(
@@ -874,29 +891,29 @@ const field = AsciiMotionScope(
             sample: _sample,
           ),
         ),
-      ),
-      if (_open)
-        ArcaneDialog(
-          isOpen: true,
-          title: 'Rename station',
-          onClose: () => setState(() => _open = false),
-          child: Text('Rename $_station to ${_draft.trim()}?'),
-          actions: [
-            Button.secondary(
-              label: 'Cancel',
-              onPressed: () => setState(() => _open = false),
-            ),
-            Button(
-              label: 'Confirm',
-              onPressed: () => setState(() {
-                _station = _draft.trim();
-                _open = false;
-              }),
-            ),
-          ],
-        ),
-    ]);
-  }
+        if (_open)
+          ArcaneDialog(
+            isOpen: true,
+            title: 'Rename station',
+            onClose: () => setState(() => _open = false),
+            child: Text('Rename $_station to ${_draft.trim()}?'),
+            actions: [
+              Button.secondary(
+                label: 'Cancel',
+                onPressed: () => setState(() => _open = false),
+              ),
+              Button(
+                label: 'Confirm',
+                onPressed: () => setState(() {
+                  _station = _draft.trim();
+                  _open = false;
+                }),
+              ),
+            ],
+          ),
+      ]);
+    },
+  );
 
   @override
   Widget build(BuildContext context) {

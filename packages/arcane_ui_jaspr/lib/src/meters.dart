@@ -232,8 +232,11 @@ h.Component _meterCircle(a.ArcaneCircularProgress w, MeterFace f) {
   );
 }
 
-final _hourglassSource =
-    'url("data:image/png;base64,${base64Encode(hourglassStrip)}")';
+final _hourglassSources = {
+  for (final scale in [1, 2, 3])
+    '--hourglass-${scale}x':
+        'url("data:image/png;base64,${base64Encode(hourglassStripFor(scale.toDouble()))}")',
+};
 final _meterCss =
     '''
 @keyframes meter-rotate{to{transform:rotate(360deg)}}
@@ -241,6 +244,10 @@ final _meterCss =
 @keyframes meter-minimal{0%{content:"+"}25%{content:"x"}50%{content:":"}75%{content:"="}}
 @keyframes meter-glass{0%{background-position:0px 0px}${[for (final (i, end) in hourglassEnds.indexed)
       if (i < hourglassEnds.length - 1) '${100 * end / hourglassEnds.last}%{background-position:${-26 * (i + 1)}px 0px}'].join()}}
+.arcane-ui [data-spinner=win95]{background-image:var(--hourglass-1x)}
+@supports(background-image:image-set(url("") 1x)){
+.arcane-ui [data-spinner=win95]{background-image:image-set(var(--hourglass-1x) 1x,var(--hourglass-2x) 2x,var(--hourglass-3x) 3x)}
+}
 .arcane-ui [data-spinner=ascii]::before{content:"⠋"}
 .arcane-ui [data-spinner=minimalism]::before{content:"+"}
 @media(prefers-reduced-motion:no-preference){
@@ -284,7 +291,8 @@ h.Component _meterSpinner(a.ArcaneLoadingSpinner w, MeterFace f) {
         'font-weight': f.ascii ? '400' : '600',
         'line-height': f.ascii ? '1.6' : '1',
       } else if (f.classic) ...{
-        'background-image': _hourglassSource,
+        ..._hourglassSources,
+        'background-size': '390px 26px',
         'background-repeat': 'no-repeat',
         'image-rendering': 'pixelated',
       } else ...{

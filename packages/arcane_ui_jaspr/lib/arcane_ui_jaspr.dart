@@ -2508,8 +2508,14 @@ h.Component _primitive(
           'span',
           attrs: {'aria-hidden': 'true'},
           css: {
-            if (fit) 'font-size': 'min(${size}px, ${156 / columns}cqi)',
-            if (w.picture != null) 'line-height': '1',
+            if (w.showcase && w.picture != null) ...{
+              'font-size':
+                  'min(18px, ${164 / columns}cqi, ${65 / w.picture!.rows}svh)',
+              'line-height': '1.15',
+            } else ...{
+              if (fit) 'font-size': 'min(${size}px, ${156 / columns}cqi)',
+              if (w.picture != null) 'line-height': '1',
+            },
           },
           children: [
             if (w.picture == null)

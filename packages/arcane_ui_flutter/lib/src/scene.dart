@@ -96,6 +96,12 @@ class _Scene extends State<NativeScene>
     if (!moving) _cache.sampling.reset();
     _cache.setPixelRatio(MediaQuery.devicePixelRatioOf(context));
     final config = widget.config;
+    // Zero speed stops the clock but still permits direct manipulation.
+    final interactive =
+        config.strength > 0 &&
+        (config.child == null ||
+            (widget.motion.enabled &&
+                !MediaQuery.disableAnimationsOf(context)));
     return Semantics(
       label: config.label,
       excludeSemantics: true,
@@ -118,6 +124,7 @@ class _Scene extends State<NativeScene>
                 pointer,
                 _cache,
                 moving,
+                interactive,
               ),
             ),
           ),
@@ -457,7 +464,7 @@ class _Painter extends CustomPainter {
   final ValueNotifier<double> time;
   final ValueNotifier<Offset?> pointer;
   final _GlyphCache cache;
-  final bool moving;
+  final bool moving, interactive;
   final int resolution;
   _Painter(
     this.config,
@@ -466,10 +473,9 @@ class _Painter extends CustomPainter {
     this.pointer,
     this.cache,
     this.moving,
+    this.interactive,
   ) : resolution = cache._resolution,
-      super(
-        repaint: config.strength > 0 ? Listenable.merge([time, pointer]) : time,
-      );
+      super(repaint: interactive ? Listenable.merge([time, pointer]) : time);
 
   // A parent may recreate the field to change its label or overlay. Keep the
   // existing display list unless the grid, pixels or capture target changed.
@@ -478,6 +484,7 @@ class _Painter extends CustomPainter {
     final old = oldDelegate.config;
     return resolution != oldDelegate.resolution ||
         moving != oldDelegate.moving ||
+        interactive != oldDelegate.interactive ||
         motion.intensity != oldDelegate.motion.intensity ||
         config.controller != old.controller ||
         config.seed != old.seed ||
@@ -521,7 +528,7 @@ class _Painter extends CustomPainter {
       moving: moving,
     );
     cache.deltaMs = 0;
-    final position = moving || config.child == null ? pointer.value : null;
+    final position = interactive ? pointer.value : null;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     cache.draw(
@@ -605,6 +612,7 @@ class _ArtState extends State<NativeArt> {
     if (art.picture == null ||
         old.palette != art.palette ||
         old.heading != art.heading ||
+        old.showcase != art.showcase ||
         old.clip != art.clip ||
         !listEquals(old.picture?.runs, art.picture?.runs)) {
       _picture = null;
@@ -635,11 +643,16 @@ class _ArtState extends State<NativeArt> {
         },
       );
     }
+    final showcase = art.showcase && art.picture != null;
     final style = TextStyle(
       fontFamily: 'ArcaneMono',
       fontFamilyFallback: _artFallback,
-      fontSize: art.heading ? 14 : 12,
-      height: 1,
+      fontSize: showcase
+          ? 18
+          : art.heading
+          ? 14
+          : 12,
+      height: showcase ? 1.15 : 1,
       color: Color(
         art.picture == null
             ? theme.colors.textInk(theme.colors.accent)
@@ -661,6 +674,24 @@ class _ArtState extends State<NativeArt> {
       softWrap: false,
       overflow: TextOverflow.clip,
     );
+    if (showcase) {
+      final picture = art.picture!;
+      return LayoutBuilder(
+        builder: (context, bounds) {
+          final size = (bounds.maxWidth * 1.64 / picture.columns).clamp(
+            0.0,
+            (MediaQuery.sizeOf(context).height * .65 / picture.rows).clamp(
+              0.0,
+              18.0,
+            ),
+          );
+          return SizedBox(
+            height: size * picture.rows * 1.15,
+            child: FittedBox(child: text),
+          );
+        },
+      );
+    }
     return art.clip
         ? text
         : FittedBox(

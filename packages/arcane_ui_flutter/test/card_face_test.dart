@@ -39,6 +39,60 @@ void main() {
     expect(tracking('Group'), .88);
   });
 
+  testWidgets('wrapped action labels fit their text unless stretched', (
+    tester,
+  ) async {
+    var taps = 0;
+    a.Widget action(String label, {bool fill = false, double? width}) =>
+        a.Card.ghost(
+          onTap: () => taps++,
+          fillWidth: fill,
+          padding: a.EdgeInsets.zero,
+          child: a.Container(
+            width: width,
+            alignment: a.Alignment.center,
+            constraints: const a.BoxConstraints(minHeight: 44),
+            padding: const a.EdgeInsets.symmetric(horizontal: 12),
+            child: a.Text(label, style: const a.TextStyle(fontSize: 14)),
+          ),
+        );
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Center(
+          child: a.SizedBox(
+            width: 240,
+            child: a.Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                action('One'),
+                action('Two'),
+                action('Fill', fill: true),
+                action('Fixed', width: 160),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    f.Rect rect(String label) => tester.getRect(
+      find
+          .ancestor(of: find.text(label), matching: find.byType(f.InkWell))
+          .first,
+    );
+    final one = rect('One');
+    final two = rect('Two');
+    expect(one.height, 44);
+    expect(one.width, tester.getSize(find.text('One')).width + 24);
+    expect(two.top, one.top);
+    expect(two.left, one.right + 12);
+    expect(rect('Fill').top, one.bottom + 10);
+    expect(rect('Fill').width, 240);
+    expect(rect('Fixed').width, 160);
+    await tester.tapAt(two.centerLeft + const f.Offset(2, 0));
+    expect(taps, 1);
+  });
+
   testWidgets('flat stylesheet cards reserve both edges of a custom border', (
     tester,
   ) async {
