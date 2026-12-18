@@ -1077,6 +1077,9 @@ extension _Navigation on _Layout {
       key: Key(state.current.id),
       page: page,
       showcase: state.current.id != _lexiconDocs,
+      asciiPlayback: ascii && !lexicon
+          ? (paused: state.motionPaused, toggle: state.toggleMotion)
+          : null,
       open: state.open,
       viewportWidth: width,
       viewportHeight: bounds.maxHeight,

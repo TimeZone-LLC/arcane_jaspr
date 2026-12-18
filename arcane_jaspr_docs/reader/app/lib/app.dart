@@ -259,7 +259,9 @@ class _DocsState extends State<DocsApp> {
       theme: style.themeFor(night),
       brightness: night ? Brightness.dark : Brightness.light,
       highContrast: appearance.highContrast,
-      reduceMotion: appearance.reduceMotion || motionPaused,
+      reduceMotion:
+          appearance.reduceMotion ||
+          (!lexicon && style.id == 'ascii' && motionPaused),
       child: SafeArea(
         child: LayoutBuilder(
           builder: (c, b) =>

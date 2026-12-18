@@ -326,6 +326,9 @@ class ArcaneTabBar extends Widget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
   final bool fill;
+
+  /// Space between the strip and the selected panel. Defaults to the theme.
+  final double? panelGap;
   final String? label;
   final Widget? panel;
   const ArcaneTabBar({
@@ -333,10 +336,12 @@ class ArcaneTabBar extends Widget {
     required this.selectedIndex,
     required this.onChanged,
     this.fill = false,
+    this.panelGap,
     this.label,
     this.panel,
     super.key,
-  }) : _controlled = false;
+  }) : assert(panelGap == null || panelGap >= 0),
+       _controlled = false;
 
   // A controlled panel can remain visible after its tab becomes disabled.
   // Keyboard entry should still land on an enabled tab.
@@ -345,6 +350,7 @@ class ArcaneTabBar extends Widget {
       selectedIndex = owner.selectedIndex!,
       onChanged = ((i) => owner.onChanged?.call(i)),
       fill = owner.fill,
+      panelGap = owner.panelGap,
       label = owner.label,
       panel = owner.selectedIndex! < 0
           ? null
@@ -414,14 +420,19 @@ class ArcaneTabs extends StatefulWidget {
   final String? label;
   final ValueChanged<int>? onChanged;
   final bool fill;
+
+  /// Space between the strip and the selected panel. Defaults to the theme.
+  final double? panelGap;
   const ArcaneTabs({
     required this.tabs,
     this.initialIndex = 0,
     this.label,
     this.onChanged,
     this.fill = false,
+    this.panelGap,
     super.key,
-  }) : selectedIndex = null;
+  }) : assert(panelGap == null || panelGap >= 0),
+       selectedIndex = null;
 
   /// The parent owns selection. An enabled tab requests a selection, even
   /// when pressed again. Only a new [selectedIndex] changes the visible panel.
@@ -431,8 +442,10 @@ class ArcaneTabs extends StatefulWidget {
     this.label,
     this.onChanged,
     this.fill = false,
+    this.panelGap,
     super.key,
-  }) : initialIndex = 0;
+  }) : assert(panelGap == null || panelGap >= 0),
+       initialIndex = 0;
 
   @override
   State<ArcaneTabs> createState() => _TabsState();
@@ -459,6 +472,7 @@ class _TabsState extends State<ArcaneTabs> {
       selectedIndex: index,
       label: widget.label,
       fill: widget.fill,
+      panelGap: widget.panelGap,
       onChanged: (i) {
         setState(() => index = i);
         widget.onChanged?.call(i);

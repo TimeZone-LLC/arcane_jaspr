@@ -8,6 +8,7 @@ Widget styledSidebarButton(
   Widget Function(a.Widget) render,
   FocusNode? node,
   VoidCallback? press,
+  double viewportWidth,
 ) {
   final face = w.face;
   final radius = BorderRadius.circular(w.radius);
@@ -18,7 +19,7 @@ Widget styledSidebarButton(
     style: TextButton.styleFrom(
       splashFactory: NoSplash.splashFactory,
       overlayColor: Colors.transparent,
-      minimumSize: Size(0, w.height),
+      minimumSize: Size(0, w.heightFor(viewportWidth)),
       padding: EdgeInsets.symmetric(horizontal: w.pad + w.border),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.standard,

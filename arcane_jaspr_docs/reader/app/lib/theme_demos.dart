@@ -11,12 +11,15 @@ part 'home_ascii.dart';
 part 'home_controls.dart';
 part 'home_minimalism.dart';
 
+typedef AsciiPlayback = ({bool paused, VoidCallback toggle});
+
 Widget? themeDemo(
   String pageId, {
+  AsciiPlayback? asciiPlayback,
   double? viewportWidth,
   double viewportHeight = 900,
 }) => switch (pageId) {
-  'jaspr/ascii' => _AsciiShowcase(viewportWidth, viewportHeight),
+  'jaspr/ascii' => _AsciiShowcase(viewportWidth, viewportHeight, asciiPlayback),
   'jaspr/minimalism' => _MinimalismShowcase(viewportWidth),
   'lexicon/features/ascii-motion' => const _LexiconMotion(),
   _ => null,

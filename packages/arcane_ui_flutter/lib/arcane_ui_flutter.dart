@@ -1166,7 +1166,16 @@ h.Widget _primitive(
             ],
       ),
     );
-    return ActionContent.contains(context) ? text : NativeSelectableText(text);
+    final content = ActionContent.contains(context)
+        ? text
+        : NativeSelectableText(text);
+    return switch (w.role) {
+      a.TextRole.title ||
+      a.TextRole.section ||
+      a.TextRole.subsection ||
+      a.TextRole.minorHeading => h.Semantics(header: true, child: content),
+      _ => content,
+    };
   }
   if (w is a.ArcaneCheckList) {
     if (w.items.isEmpty) return const h.SizedBox.shrink();
@@ -2531,7 +2540,14 @@ h.Widget _button(
     return pickerTrigger(w, w.face!, focusNode, press);
   }
   if (w is SidebarButton) {
-    return styledSidebarButton(w, t, render, focusNode, press);
+    return styledSidebarButton(
+      w,
+      t,
+      render,
+      focusNode,
+      press,
+      h.MediaQuery.sizeOf(context).width,
+    );
   }
   final faceButton = w is a.PageButton && w.face != null
       ? styledPageButton(w, t, render, focusNode, press)

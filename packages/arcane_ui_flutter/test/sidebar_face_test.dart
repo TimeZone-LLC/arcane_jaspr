@@ -43,9 +43,57 @@ void main() {
     }
   });
 
+  testWidgets(
+    'Projects uses the 44px target through each viewport breakpoint',
+    (tester) async {
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      for (final (style, breakpoint, desktop) in [
+        (a.ButtonStyleId.ascii, 720.0, 32),
+        (a.ButtonStyleId.neon, 900.0, 31),
+        (a.ButtonStyleId.win95, 900.0, 22),
+      ]) {
+        tester.view.physicalSize = f.Size(breakpoint, 640) * 2;
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: a.ArcaneTheme(
+                style.name,
+                columns: a.ArcaneTheme.grid,
+                controls: a.ControlConfig(buttonStyle: style),
+                colors: a.Palette.fromSeed(
+                  const a.ThemeSeed(primary: 0xff059669),
+                ),
+              ),
+              child: const a.Center(
+                child: a.ArcaneSidebar(
+                  width: 240,
+                  showCollapseToggle: false,
+                  children: [
+                    a.ArcaneSidebarItem(label: 'Projects', href: '/projects'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        final link = find.widgetWithText(f.TextButton, 'Projects');
+        await tester.pumpAndSettle();
+        expect(tester.getSize(link).height, 44, reason: style.name);
+
+        tester.view.physicalSize = f.Size(breakpoint + 1, 640) * 2;
+        await tester.pumpAndSettle();
+        expect(tester.getSize(link).height, desktop, reason: style.name);
+      }
+    },
+  );
+
   testWidgets('sidebar uses the sheet density and keeps link actions', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const f.Size(1440, 900);
+    addTearDown(tester.view.reset);
     for (final style in a.ButtonStyleId.values) {
       final theme = a.ArcaneTheme(
         style.name,

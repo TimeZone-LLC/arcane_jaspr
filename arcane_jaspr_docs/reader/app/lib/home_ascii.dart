@@ -25,7 +25,8 @@ Widget _asciiCopy(String label, VoidCallback? action, {bool compact = false}) {
 class _AsciiShowcase extends StatefulWidget {
   final double? viewportWidth;
   final double viewportHeight;
-  const _AsciiShowcase(this.viewportWidth, this.viewportHeight);
+  final AsciiPlayback? playback;
+  const _AsciiShowcase(this.viewportWidth, this.viewportHeight, this.playback);
   @override
   State<_AsciiShowcase> createState() => _AsciiState();
 }
@@ -111,7 +112,23 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     if (style != null) scheme = AsciiScheme.values.byName(style.palette);
   }
 
-  bool get enabled => motion && !context.theme.reducedMotion;
+  // A user pause can be resumed from either control. An operating system
+  // motion preference always takes priority over both controls.
+  bool get reduced =>
+      context.systemAppearance.reduceMotion ||
+      (context.theme.reducedMotion && widget.playback?.paused != true);
+  bool get enabled => !reduced && !(widget.playback?.paused ?? !motion);
+
+  void toggleMotion() {
+    if (reduced) return;
+    final playback = widget.playback;
+    if (playback != null) {
+      playback.toggle();
+    } else {
+      setState(() => motion = !motion);
+    }
+  }
+
   AsciiPalette get palette => dark ? scheme.dark : scheme.light;
 
   String get _sceneHint {
@@ -253,7 +270,6 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
         15.2,
         20.8,
       );
-      final reduced = context.theme.reducedMotion;
       final name = scheme != AsciiScheme.original
           ? scheme.label.toUpperCase()
           : dark
@@ -300,7 +316,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                         : enabled
                         ? 'Pause motion'
                         : 'Play motion',
-                    onPressed: () => setState(() => motion = !motion),
+                    onPressed: toggleMotion,
                   ),
                 ],
               ),
@@ -789,7 +805,7 @@ const field = AsciiMotionScope(
       Text(
         enabled
             ? 'These controls also change the background above. Motion intensity is saved on this device.'
-            : context.theme.reducedMotion
+            : reduced
             ? 'Your device requests reduced motion. The illustration stays still.'
             : 'Motion is paused. You can still change the illustration.',
         muted: true,
@@ -832,8 +848,8 @@ const field = AsciiMotionScope(
           ArcaneToggleSwitch(
             label: 'Motion',
             value: enabled,
-            disabled: context.theme.reducedMotion,
-            onChanged: (v) => setState(() => motion = v),
+            disabled: reduced,
+            onChanged: (_) => toggleMotion(),
           ),
         ]),
       for (final text in [_manualFrame, _manualCode].whereType<String>())

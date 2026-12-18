@@ -1,5 +1,6 @@
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:arcane_ui/disclosure_face.dart';
 import 'package:markdown/markdown.dart' as md;
 
 /// Ordinary quotes retain the article's Markdown layout and inline links.
@@ -69,6 +70,7 @@ Widget lexiconBlock(
   final kind = attrs['kind']!;
   final children = node.children ?? const <md.Node>[];
   final items = children.whereType<md.Element>();
+  final leading = style.bodyLineHeight / style.bodySize;
   final ink = Color(style.heading);
   final title = body.copyWith(
     color: ink,
@@ -84,6 +86,9 @@ Widget lexiconBlock(
     children: parts,
   );
   final muted = body.copyWith(color: Color(style.tokens.mutedForeground));
+  final description = style.id == 'neubrutalism' && attrs.containsKey('href')
+      ? muted.copyWith(fontWeight: FontWeight.w700)
+      : muted;
   final heading = attrs['title'] ?? attrs['label'] ?? '';
   final small = title.copyWith(fontSize: 11.52, fontWeight: FontWeight.w700);
   Widget nested(md.Element child) => lexiconBlock(
@@ -103,11 +108,24 @@ Widget lexiconBlock(
 
   Widget content(md.Element item, [TextStyle? textStyle]) {
     final nodes = item.children ?? const <md.Node>[];
-    if (nodes case [md.Element(tag: 'p', children: [md.Text text])]) {
-      return Text(
-        text.textContent,
-        style: textStyle ?? body.copyWith(fontSize: 14.4, height: 1.55),
-      );
+    if (nodes case [md.Element(tag: 'p', children: final spans?)]) {
+      // Lexicon renders plain component descriptions literally, including
+      // backticks. Keep real links and richer Markdown on the article path.
+      final literal = const {
+        'Tile',
+        'Step',
+        'Accordion',
+        'Expandable',
+      }.contains(item.attributes['kind']);
+      if (spans.every(
+        (n) => n is md.Text || literal && n is md.Element && n.tag == 'code',
+      )) {
+        return Text(
+          spans.map((n) => n is md.Text ? n.text : '`${n.textContent}`').join(),
+          role: TextRole.paragraph,
+          style: textStyle ?? body.copyWith(fontSize: 14.4, height: 1.55),
+        );
+      }
     }
     // Preserve the alert typography through Markdown links and emphasis.
     if (attrs.containsKey('richCallout') &&
@@ -155,7 +173,11 @@ Widget lexiconBlock(
                 SizedBox(
                   width: resource ? 20 : 24,
                   child: Center(
-                    child: Icon.catalogue(_icon(name), tint: muted.color),
+                    child: Icon.catalogue(
+                      _icon(name),
+                      size: resource ? IconSize.sm : IconSize.md,
+                      tint: muted.color,
+                    ),
                   ),
                 ),
               Expanded(
@@ -165,6 +187,7 @@ Widget lexiconBlock(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Text(
                         attrs['label']!.toUpperCase(),
+                        role: TextRole.paragraph,
                         style: small.copyWith(
                           fontSize: 10.88,
                           height: 1,
@@ -191,7 +214,7 @@ Widget lexiconBlock(
                   if (children.isNotEmpty)
                     content(
                       node,
-                      muted.copyWith(
+                      description.copyWith(
                         fontSize: tile || resource ? 13.76 : 14.4,
                         height: 1.5,
                         decoration: decoration,
@@ -223,7 +246,7 @@ Widget lexiconBlock(
           : null;
       return Row(
         children: [
-          Container(width: 64, height: 61, color: color),
+          Container(width: 64, height: 61.3, color: color),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -235,13 +258,15 @@ Widget lexiconBlock(
                   heading,
                   style: small.copyWith(fontSize: 13.44, height: 1.2),
                 ),
+                const SizedBox(height: 3.84),
                 Text(
                   value,
                   style: muted.copyWith(fontSize: 12.48, height: 1.2),
                 ),
+                const SizedBox(height: 7.2),
                 if (attrs.containsKey('value') && children.isNotEmpty)
                   content(node),
-              ], gap: 3.84),
+              ]),
             ),
           ),
         ],
@@ -396,6 +421,20 @@ Widget lexiconBlock(
     case 'Panel':
     case 'Banner':
     case 'Update':
+      final panel = kind == 'Panel';
+      final banner = kind == 'Banner';
+      final (inset, titleSize) = switch (kind) {
+        'Panel' => (15.2, 14.4),
+        'Banner' => (12.8, 14.56),
+        _ => (13.6, 14.08),
+      };
+      // The inline panel title sits on the surrounding prose baseline.
+      final baselineInset = switch (style.id) {
+        'ascii' => 5.36,
+        'minimalism' => 3.36,
+        'neon' => .36,
+        _ => 2.36,
+      };
       final icon = switch (kind) {
         'Banner' => ArcaneIcon.info,
         'Update' => ArcaneIcon.clock,
@@ -405,58 +444,135 @@ Widget lexiconBlock(
         column([
           rule,
           Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: kind == 'Panel' ? 15.2 : 13.6,
+            padding: EdgeInsets.only(
+              top: panel ? inset + baselineInset : inset,
+              bottom: inset,
             ),
             child: column([
               Row(
-                spacing: 8,
+                spacing: panel ? 7.2 : 8,
                 children: [
                   if (icon != null)
                     Icon.catalogue(icon, size: IconSize.sm, tint: ink),
                   Expanded(
                     child: Text(
                       heading,
-                      style: small.copyWith(fontSize: 14.4, height: 1.2),
+                      role: TextRole.paragraph,
+                      style: small.copyWith(
+                        fontSize: titleSize,
+                        height: banner ? 1.25 : 1.2,
+                      ),
                     ),
                   ),
                   if (attrs['date'] case final String date)
-                    Text(date, style: muted.copyWith(fontSize: 12.48)),
+                    Text(
+                      date,
+                      role: TextRole.paragraph,
+                      style: muted.copyWith(fontSize: 12.48),
+                    ),
                 ],
               ),
-              content(node, muted.copyWith(fontSize: 14.4, height: 1.55)),
-            ], gap: 8),
+              content(
+                node,
+                description.copyWith(
+                  fontSize: panel ? 14.4 : 14.08,
+                  height: banner ? leading : 1.55,
+                ),
+              ),
+            ], gap: panel ? 9.6 : 8),
           ),
           rule,
         ]),
       );
-    case 'View':
     case 'Frame':
-    case 'CodeGroup':
+      // The label shares a line with the article baseline above the body.
+      final descent = switch (style.id) {
+        'minimalism' => 1.84,
+        'neubrutalism' => 1.72,
+        'neon' => 3.16,
+        _ => 2.84,
+      };
       return column([
+        rule,
         if (heading.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.only(top: 8, bottom: descent),
             child: Text(
-              kind == 'View' ? heading : heading.toUpperCase(),
-              style: small.copyWith(fontSize: kind == 'View' ? 13.76 : 12.48),
+              heading.toUpperCase(),
+              role: TextRole.paragraph,
+              style: small.copyWith(
+                fontSize: 11.52,
+                height: leading,
+                color: muted.color,
+              ),
             ),
           ),
-        rule,
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 14.4),
           child: blocks(children),
         ),
-        rule,
-        if (attrs['caption'] case final String caption)
+        if (attrs['caption'] case final String caption) ...[
+          rule,
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9.6),
+            padding: const EdgeInsets.only(top: 8.8, bottom: 10.4),
             child: Text(
               caption,
+              role: TextRole.paragraph,
               style: muted.copyWith(fontSize: 13.12, height: 1.45),
             ),
           ),
+        ],
+        rule,
       ]);
+    case 'View':
+    case 'CodeGroup':
+      final code = kind == 'CodeGroup';
+      final grouped = code && style.id == 'neubrutalism';
+      final divider = grouped
+          ? Container(height: 3, color: Color(style.codeBorder))
+          : rule;
+      final group = column([
+        if (!grouped) divider,
+        if (heading.isNotEmpty) ...[
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: code ? 8 : 9.6),
+            child: Text(
+              code ? heading.toUpperCase() : heading,
+              role: TextRole.paragraph,
+              style: small.copyWith(
+                fontSize: code ? 12.48 : 13.76,
+                height: code ? 1 : 1.2,
+                color: code && !grouped ? muted.color : ink,
+                fontWeight: grouped ? FontWeight.w900 : FontWeight.w700,
+              ),
+            ),
+          ),
+          divider,
+        ],
+        // The illustrated style shares one frame between listings. As in a
+        // list item, each nested listing keeps its copy action and padding.
+        if (grouped &&
+            blocks is Widget Function(List<md.Node>, {bool listItem}))
+          column([
+            for (final (index, child) in children.indexed) ...[
+              if (index > 0) divider,
+              blocks([child], listItem: true),
+            ],
+          ])
+        else
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: code ? 24 : 12.8),
+            child: blocks(children),
+          ),
+        if (!grouped) divider,
+      ]);
+      if (!grouped) return group;
+      return Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: Color(style.codeBorder), width: 3),
+        ),
+        child: group,
+      );
     case 'Tabs':
       final index = items.toList().indexWhere(
         (item) => item.attributes['value'] == attrs['defaultValue'],
@@ -464,6 +580,13 @@ Widget lexiconBlock(
       return ArcaneTabs(
         key: ValueKey(node),
         label: attrs['label'] ?? 'Tabs',
+        // Lexicon's document tabs use prose spacing around the panel.
+        panelGap: switch (style.id) {
+          'shadcn' || 'minimalism' => 21,
+          'neon' => 2,
+          'ascii' => 1,
+          _ => 4.5,
+        },
         initialIndex: index < 0 ? 0 : index,
         tabs: [
           for (final (i, item) in items.indexed)
@@ -472,16 +595,18 @@ Widget lexiconBlock(
                   item.attributes['label'] ??
                   item.attributes['value'] ??
                   'Tab ${i + 1}',
-              content: content(item),
+              content: content(item, body),
             ),
         ],
       );
     case 'AccordionGroup':
     case 'Accordion':
     case 'Expandable':
-      return ArcaneAccordion(
+      final standalone = kind == 'Expandable';
+      return _MarkdownAccordion(
         key: ValueKey(node),
-        allowMultiple: true,
+        style: style,
+        standalone: standalone,
         items: [
           for (final (i, item)
               in (kind == 'AccordionGroup' ? items : [node]).indexed)
@@ -489,7 +614,18 @@ Widget lexiconBlock(
               id: '$i',
               title: item.attributes['title'] ?? 'Details',
               defaultOpen: item.attributes['defaultOpen'] == 'true',
-              customContent: content(item),
+              customTitle: Text(
+                item.attributes['title'] ?? 'Details',
+                style: standalone
+                    ? body
+                    : title.copyWith(fontSize: 15.2, height: 1.35),
+              ),
+              customContent: content(
+                item,
+                standalone
+                    ? body
+                    : muted.copyWith(fontSize: 14.4, height: 1.55),
+              ),
             ),
         ],
       );
@@ -593,40 +729,31 @@ Widget lexiconBlock(
           ]),
       ], gap: root ? 0 : 4.8);
       if (root) return branch;
-      // Minimal disclosures already provide 8px vertical padding on simple
-      // styles and 14px on Neubrutalism. The latter also pads the content.
-      final inset = bold
-          ? 0.0
-          : neon || ascii
-          ? 8.8
-          : .8;
-      return ArcaneDisclosure.minimal(
+      return _TreeFolder(
         key: ValueKey(node),
-        showTreeLines: false,
+        style: style,
         summary: Padding(
-          padding: EdgeInsets.symmetric(vertical: inset, horizontal: 11.2),
+          padding: const EdgeInsets.symmetric(vertical: 8.8, horizontal: 11.2),
           child: Text(
             attrs['name'] ?? attrs['title'] ?? 'Folder',
             style: title.copyWith(
               fontSize: 13.92,
-              height: bold ? 1.25 : style.bodyLineHeight / 13.92,
+              height: style.bodyLineHeight / 13.92,
             ),
           ),
         ),
         open: attrs['defaultOpen'] == 'true',
         child: Padding(
-          padding: bold
-              ? EdgeInsets.zero
-              : EdgeInsets.only(
-                  right: 9.6,
-                  bottom:
-                      9.6 +
-                      (ascii
-                          ? 0
-                          : neon
-                          ? 16
-                          : 20),
-                ),
+          padding: EdgeInsets.only(
+            right: 9.6,
+            bottom:
+                9.6 +
+                (ascii || bold
+                    ? 0
+                    : neon
+                    ? 16
+                    : 20),
+          ),
           child: branch,
         ),
       );
@@ -748,6 +875,150 @@ Widget lexiconBlock(
         ),
         rule,
       ]);
+  }
+}
+
+// Lexicon's disclosure rows share the article typography and rules. Keep the
+// platform disclosure trigger for focus, keyboard and expanded semantics.
+class _MarkdownAccordion extends ArcaneAccordion {
+  final OriginalChrome style;
+  final bool standalone;
+
+  const _MarkdownAccordion({
+    required this.style,
+    required this.standalone,
+    required super.items,
+    super.key,
+  }) : super(allowMultiple: true);
+
+  @override
+  State<_MarkdownAccordion> createState() => _MarkdownAccordionState();
+}
+
+class _MarkdownTriggerFace extends DisclosureFace {
+  _MarkdownTriggerFace(ButtonStyleId id, ThemePalette colors)
+    : super(id, colors, false, DisclosureVariant.minimal);
+
+  @override
+  double get vertical => 0;
+  @override
+  bool get inline => false;
+}
+
+// Tree folders have the same insets in every Lexicon style. The theme's
+// standalone disclosure would add its own summary and branch padding.
+class _TreeFolder extends ArcaneDisclosure {
+  final OriginalChrome style;
+  const _TreeFolder({
+    required this.style,
+    required super.summary,
+    required super.child,
+    required super.open,
+    super.key,
+  }) : super.minimal(showTreeLines: false);
+
+  @override
+  State<_TreeFolder> createState() => _TreeFolderState();
+}
+
+class _TreeFolderState extends State<_TreeFolder> {
+  late bool open = widget.open;
+
+  @override
+  Widget build(BuildContext context) => Collection(
+    gap: 0,
+    children: [
+      DisclosureTrigger(
+        face: _MarkdownTriggerFace(
+          ButtonStyleId.values.byName(widget.style.id),
+          widget.style.tokens,
+        ),
+        variant: DisclosureVariant.minimal,
+        summary: widget.summary,
+        expanded: open,
+        showChevron: true,
+        onPressed: () => setState(() => open = !open),
+      ),
+      if (open) widget.child,
+    ],
+  );
+}
+
+class _MarkdownAccordionState extends State<_MarkdownAccordion> {
+  late final open = {
+    for (final item in widget.items)
+      if (item.defaultOpen) item.openKey,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final standalone = widget.standalone;
+    final style = widget.style;
+    final rule = Container(height: 1, color: Color(style.tokens.border));
+    final face = _MarkdownTriggerFace(
+      ButtonStyleId.values.byName(style.id),
+      style.tokens,
+    );
+    Widget trigger(ArcaneAccordionItem item) {
+      final expanded = open.contains(item.openKey);
+      final marker = SizedBox(
+        height: style.bodyLineHeight,
+        width: 16,
+        child: Center(
+          child: Icon.catalogue(
+            expanded ? ArcaneIcon.chevronUp : ArcaneIcon.chevronDown,
+            size: IconSize.sm,
+            tint: Color(style.tokens.mutedForeground),
+          ),
+        ),
+      );
+      final title = item.customTitle!;
+      return DisclosureTrigger(
+        face: face,
+        variant: DisclosureVariant.minimal,
+        showChevron: false,
+        expanded: expanded,
+        onPressed: () => setState(() {
+          if (expanded) {
+            open.remove(item.openKey);
+          } else {
+            open.add(item.openKey);
+          }
+        }),
+        summary: Padding(
+          padding: EdgeInsets.symmetric(vertical: standalone ? 0 : 13.6),
+          child: standalone
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [title, marker],
+                )
+              : Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(child: title),
+                    marker,
+                  ],
+                ),
+        ),
+      );
+    }
+
+    return Collection(
+      gap: 0,
+      children: [
+        if (!standalone) rule,
+        for (final item in widget.items) ...[
+          trigger(item),
+          if (open.contains(item.openKey))
+            Padding(
+              padding: EdgeInsets.only(bottom: standalone ? 0 : 16),
+              child: item.customContent!,
+            ),
+          if (!standalone) rule,
+        ],
+      ],
+    );
   }
 }
 

@@ -493,13 +493,43 @@ VoidCallback animate(
   var visible = false, disposed = false;
   double? x, y;
   (double, double)? pendingPointer;
-  var tick = 0.0;
-  double? last, sampled;
+  var tick = 0.0, sample = 0.0;
+  double? last;
+  var nextSample = 0.0;
   var invalidated = true;
   final sampling = AsciiSampling();
   final cost = Stopwatch();
   int? previousWorkUs;
   int? frame;
+  Timer? timer;
+  late final JSFunction onFrame;
+  void requestFrame() {
+    timer = null;
+    if (frame == null && visible && !disposed && !web.document.hidden) {
+      frame = web.window.requestAnimationFrame(onFrame);
+    }
+  }
+
+  void scheduleSample() {
+    // Request the display frame shortly before the next 50 ms deadline.
+    // Input and configuration changes can interrupt this sleep.
+    final wait = (nextSample - web.window.performance.now() - 6).floor();
+    if (wait > 0) {
+      timer = Timer(Duration(milliseconds: wait), requestFrame);
+    } else {
+      requestFrame();
+    }
+  }
+
+  void suspend() {
+    timer?.cancel();
+    if (frame != null) web.window.cancelAnimationFrame(frame!);
+    frame = null;
+    last = null;
+    previousWorkUs = null;
+    node.removeAttribute('data-animating');
+  }
+
   final controller = field().controller;
   var transition = AsciiTransition();
   AsciiGrid? grid;
@@ -514,6 +544,11 @@ VoidCallback animate(
     final w = field();
     final settings = motionSettings();
     final moving = w.speed > 0 && settings.enabled && !prefers.matches;
+    final due = last == null || time >= nextSample - 1;
+    if (moving && !invalidated && !due) {
+      scheduleSample();
+      return;
+    }
     // A standalone field remains an interactive canvas when its clock
     // stops. A decorative backdrop must stay still behind its controls.
     if ((!settings.enabled || prefers.matches) && w.child != null) {
@@ -532,36 +567,27 @@ VoidCallback animate(
     }
     node.toggleAttribute('data-animating', moving);
     final interval = time - (last ?? time);
-    final delta = interval.clamp(0, 50).toDouble();
-    // Text layout and painting happen after draw returns. Pair the last
-    // grid update with its next display interval, even on a skipped tick.
-    // A hidden or paused clock never contributes a delay on resumption.
+    final delta = interval.clamp(0, 100).toDouble();
+    // Measure lateness against the deadline, excluding intentional sleep.
     final work = previousWorkUs;
     previousWorkUs = null;
     if (!moving) {
       sampling.reset();
     } else if (last != null && work != null) {
-      final wasCompact = sampling.compact;
-      sampling.record(
-        slow: work > 5000 || interval > 25,
-        fast: work < 2000 && interval <= 25,
-      );
-      if (wasCompact != sampling.compact) invalidated = true;
+      final late = time - nextSample > 25;
+      sampling.record(slow: work > 5000 || late, fast: work < 2000 && !late);
+    }
+    if (moving) tick += delta * w.speed * settings.intensity / 100;
+    // Speed controls distance travelled, never the number of samples.
+    // Keep the base grid between samples so the brush can reuse it.
+    if (due) {
+      sample = tick;
+      if (last == null || time >= nextSample + 50) {
+        nextSample = time.toDouble();
+      }
+      nextSample += 50;
     }
     last = moving ? time.toDouble() : null;
-    if (moving) tick += delta * w.speed * settings.intensity / 100;
-    final sample = (tick * 2).floor() / 2;
-    // Static layers only change at the sampled phase. Pointer ripples and
-    // transitions use continuous time, and user input always invalidates.
-    if (moving &&
-        !invalidated &&
-        sampled == sample &&
-        transition.previous == null &&
-        !(x != null && w.interaction == AsciiInteraction.ripple)) {
-      frame = web.window.requestAnimationFrame(draw.toJS);
-      return;
-    }
-    sampled = sample;
     invalidated = false;
     cost
       ..reset()
@@ -622,15 +648,15 @@ VoidCallback animate(
     cost.stop();
     if (moving) {
       previousWorkUs = cost.elapsedMicroseconds;
-      frame = web.window.requestAnimationFrame(draw.toJS);
+      scheduleSample();
     }
   }
 
+  onFrame = draw.toJS;
   void wake() {
     invalidated = true;
-    if (frame == null && visible && !disposed && !web.document.hidden) {
-      frame = web.window.requestAnimationFrame(draw.toJS);
-    }
+    timer?.cancel();
+    requestFrame();
   }
 
   // A font swap can change the column count without resizing the scene.
@@ -645,11 +671,11 @@ VoidCallback animate(
   );
   final observe = _watchArea(node, (value) {
     visible = value;
-    if (!visible) {
-      last = null;
-      node.removeAttribute('data-animating');
+    if (visible) {
+      wake();
+    } else {
+      suspend();
     }
-    wake();
   });
   final resize = web.ResizeObserver(
     (() {
@@ -658,12 +684,7 @@ VoidCallback animate(
     }).toJS,
   )..observe(node);
   final motion = (() {
-    last = null;
-    if (web.document.hidden) node.removeAttribute('data-animating');
-    if (web.document.hidden && frame != null) {
-      web.window.cancelAnimationFrame(frame!);
-      frame = null;
-    }
+    suspend();
     wake();
   }).toJS;
   web.document.addEventListener('visibilitychange', motion);
@@ -672,6 +693,7 @@ VoidCallback animate(
   // common parent so pointer movement over the title reaches the field.
   final target = field().child == null ? node : node.parentElement ?? node;
   final moves = ((_Pointer e) {
+    if (field().strength <= 0) return;
     if (field().child != null &&
         (!motionSettings().enabled || prefers.matches)) {
       return;
@@ -708,10 +730,9 @@ VoidCallback animate(
         ),
       );
   return () {
-    node.removeAttribute('data-animating');
+    suspend();
     controller?.detach(grid);
     disposed = true;
-    if (frame != null) web.window.cancelAnimationFrame(frame!);
     observe.disconnect();
     resize.disconnect();
     config.disconnect();

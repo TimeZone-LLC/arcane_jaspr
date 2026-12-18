@@ -57,12 +57,16 @@ class _Scene extends State<NativeScene>
   void onTick(Duration now) {
     if (!moving) return;
     final elapsed = now - (last ?? Duration.zero);
-    if (_cache.sampling.compact) {
+    // The observatory and illustration grids sample at 20 Hz even on a
+    // fast display. Pointer events repaint directly between samples.
+    final fitted = widget.config.usesFittedGrid;
+    if (fitted || _cache.sampling.compact) {
       deferSample(
         _cache.sampling.delay(
           View.of(context).display.refreshRate,
           now,
           resumed: last == null,
+          fitted: fitted,
           frameAgeUs:
               Timeline.now -
               SchedulerBinding
@@ -147,20 +151,24 @@ class SceneSampling extends a.AsciiSampling {
   int _periodUs = 0;
   int _dueUs = 0;
 
-  // Wake between display frames so the requested vsync lands near 30 Hz.
-  // Only fall back to 20 Hz when even the smaller grid is over budget.
+  // Fitted scenes follow the original 50 ms clock. Other compact grids
+  // target 30 Hz and fall back to 20 Hz when over budget.
   // Pointer input repaints independently and never waits for this timer.
   Duration delay(
     double refreshRate,
     Duration now, {
     required bool resumed,
     required int frameAgeUs,
+    bool fitted = false,
   }) {
     final hz = refreshRate > 0 ? refreshRate : 60.0;
+    final vsyncUs = 1000000 / hz;
+    // At 90 Hz a 50 ms interval spans 4.5 refreshes. Keep the fractional
+    // deadline so successive samples can alternate between four and five.
     final rate = _throttled ? 20 : 30;
     final frames = (hz / rate).round().clamp(1, 12);
-    final vsyncUs = 1000000 / hz;
-    final periodUs = (frames * vsyncUs).round();
+    final periodUs = fitted ? 50000 : (frames * vsyncUs).round();
+    if (periodUs <= vsyncUs) return Duration.zero;
     final currentUs = now.inMicroseconds;
     // Anchor the next wakeup to the intended display frame. Restarting a
     // full timer after every delayed callback compounds missed refreshes.
@@ -867,11 +875,16 @@ class NativeFrame extends StatelessWidget {
                         if (rows > 2)
                           Positioned(
                             right: 0,
-                            top: 16 + (bounds.maxHeight - 32) * .28,
-                            child: line(
-                              '✦',
-                              color: Color(
-                                palette?.warning ?? theme.colors.accent,
+                            top: 16,
+                            bottom: 16,
+                            child: _RailStar(
+                              height: bounds.maxHeight - 32,
+                              motion: motion,
+                              child: line(
+                                '✦',
+                                color: Color(
+                                  palette?.warning ?? theme.colors.accent,
+                                ),
                               ),
                             ),
                           ),
@@ -906,6 +919,72 @@ class NativeFrame extends StatelessWidget {
                 ),
               ),
       ],
+    );
+  }
+}
+
+class _RailStar extends StatefulWidget {
+  final double height;
+  final a.AsciiMotionSettings motion;
+  final Widget child;
+  const _RailStar({
+    required this.height,
+    required this.motion,
+    required this.child,
+  });
+
+  @override
+  State<_RailStar> createState() => _RailStarState();
+}
+
+class _RailStarState extends State<_RailStar>
+    with SingleTickerProviderStateMixin, VisibleAnimation<_RailStar> {
+  double seconds = 0;
+
+  // The original rail travels in 16 one-second steps, then reverses.
+  int get step => 16 - (16 - seconds.floor() % 32).abs();
+
+  @override
+  void didUpdateWidget(_RailStar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.motion.intensity != oldWidget.motion.intensity && tickerActive) {
+      if (last != null) _advance(oldWidget.motion.intensity);
+      resumeSampling();
+    }
+  }
+
+  void _advance(double speed) {
+    final stamp = SchedulerBinding.instance.currentFrameTimeStamp;
+    final delta = stamp - (last ?? stamp);
+    last = stamp;
+    seconds += delta.inMicroseconds * speed / 1000000;
+  }
+
+  @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    final previous = step;
+    final speed = widget.motion.intensity;
+    _advance(speed);
+    final wait = (1 - seconds % 1) / speed;
+    deferSample(Duration(milliseconds: (wait * 1000).ceil()));
+    if (previous != step) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    moving = widget.motion.enabled && !MediaQuery.disableAnimationsOf(context);
+    if (!moving) seconds = 0;
+    final start = widget.height * .28;
+    final end = widget.height - 16;
+    return watchVisibility(
+      Align(
+        alignment: Alignment.topRight,
+        child: Transform.translate(
+          offset: Offset(0, start + (end - start) * step / 16),
+          child: widget.child,
+        ),
+      ),
     );
   }
 }

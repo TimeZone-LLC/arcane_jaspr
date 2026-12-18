@@ -92,12 +92,14 @@ class HeadingIds {
 class Article extends StatefulWidget {
   final LexiconPage page;
   final bool showcase;
+  final AsciiPlayback? asciiPlayback;
   final ValueChanged<LexiconPage> open;
   final double viewportWidth, viewportHeight;
   const Article({
     required this.page,
     required this.open,
     this.showcase = true,
+    this.asciiPlayback,
     this.viewportWidth = 1440,
     this.viewportHeight = 900,
     super.key,
@@ -258,6 +260,8 @@ class _ArticleState extends State<Article> {
     bool code = false,
     bool strike = false,
     TextStyle? paragraphStyle,
+    TextStyle? headingStyle,
+    double? sourceSize,
   }) sync* {
     for (final n in nodes) {
       if (n is md.Text) {
@@ -265,7 +269,11 @@ class _ArticleState extends State<Article> {
         if (code) {
           final plain = spaciousProse;
           final comic = style.id == 'neucomic';
-          final size = ascii && lexicon ? 16.0 : style.bodySize * .875;
+          final size = headingStyle != null
+              ? headingStyle.fontSize! * (ascii ? 1 : .875)
+              : ascii && lexicon
+              ? 16.0
+              : style.bodySize * .875;
           yield TextSpan(
             value,
             role: TextRole.code,
@@ -290,15 +298,26 @@ class _ArticleState extends State<Article> {
               backgroundColor: Color(style.inlineBackground),
               fontFamily: style.codeFont,
               fontFamilyFallback: _codeFallback(style),
-              fontSize: size,
-              fontWeight: boldTheme
+              fontSize: sourceSize ?? size,
+              letterSpacing: headingStyle?.letterSpacing,
+              fontWeight: headingStyle != null
+                  ? (ascii || boldTheme
+                        ? FontWeight.w700
+                        : style.id == 'shadcn'
+                        ? FontWeight.w600
+                        : FontWeight.w500)
+                  : boldTheme
                   ? FontWeight.w700
                   : plain || ascii && lexicon
                   ? FontWeight.w400
                   : FontWeight.w500,
-              height: lexicon && (plain || ascii || boldTheme)
+              height: headingStyle != null
+                  ? (style.id == 'neon' ? 1.7 : headingStyle.height)
+                  : lexicon && (plain || ascii || boldTheme)
                   ? style.bodyLineHeight / style.bodySize
-                  : 1.7,
+                  : sourceSize == null
+                  ? 1.7
+                  : 1.7 * size / sourceSize,
             ),
           );
         } else {
@@ -341,6 +360,8 @@ class _ArticleState extends State<Article> {
             code: code || n.tag == 'code',
             strike: strike || n.tag == 'del',
             paragraphStyle: paragraphStyle,
+            headingStyle: headingStyle,
+            sourceSize: sourceSize,
           );
         }
       }
@@ -352,25 +373,76 @@ class _ArticleState extends State<Article> {
     bool bold = false,
     TextStyle? paragraphStyle,
   }) {
-    final style = paragraphStyle ?? body;
+    final textStyle = paragraphStyle ?? body;
     if (!bold && children.length == 1 && children.first is md.Text) {
       return Text(
         children.first.textContent.replaceAll('\n', ' '),
         role: TextRole.paragraph,
-        style: style,
+        style: textStyle,
       );
     }
-    return RichText(
-      style: style,
+    RichText paragraph([double? sourceSize]) => RichText(
+      style: textStyle,
       children: spans(
         children,
         bold: bold,
         paragraphStyle: paragraphStyle,
+        sourceSize: sourceSize,
       ).toList(),
     );
+    // A standalone source path can use the full line below its label. Keep
+    // other inline code at the prose size, even if it contains a path.
+    if (children
+        case [
+          md.Text(text: 'Source: '),
+          md.Element(tag: 'code', :final textContent),
+        ]
+        when _compactComponent &&
+            style.codeFont == 'Hack' &&
+            textContent.startsWith('lib/')) {
+      // Hack advances .60205em per cell. Include the inline padding and border.
+      final cells = textContent.length * .60205;
+      final inset = boldTheme ? (style.id == 'neucomic' ? 14 : 16) : 12;
+      return LayoutBuilder(
+        builder: (_, bounds) {
+          final room = bounds.maxWidth - inset;
+          final fit =
+              bounds.textScale == 1 && cells * 14 > room && cells * 13 <= room;
+          return paragraph(fit ? 13 : null);
+        },
+      );
+    }
+    return paragraph();
   }
 
-  Widget heading(String title, int level, {bool generated = false}) {
+  bool get _compactComponent =>
+      !lexicon &&
+      !classic &&
+      widget.page.component != null &&
+      widget.viewportWidth <= 600;
+
+  // Approximate the bundled heading faces in em. A mixed-case identifier
+  // with several narrow letters can fit even when a shorter one wraps.
+  double _identifierWidth(String title, bool avant) {
+    var width = 0.0;
+    for (final letter in title.split('')) {
+      width += switch (letter) {
+        'i' || 'l' || 'j' || 'I' => avant ? .25 : .26,
+        'f' || 'r' || 't' => avant ? .30 : .41,
+        'm' || 'M' || 'w' || 'W' => avant ? .92 : .86,
+        's' => avant ? .44 : .52,
+        _ => avant ? .65 : .61,
+      };
+    }
+    return width;
+  }
+
+  Widget heading(
+    String title,
+    int level, {
+    bool generated = false,
+    List<md.Node>? inline,
+  }) {
     final width = widget.viewportWidth;
     final size = switch (level) {
       1 when ascii => (width * .027).clamp(25.6, 41.6),
@@ -382,7 +454,7 @@ class _ArticleState extends State<Article> {
       2 when boldTheme => (width * .04).clamp(32.0, 56.0),
       2 => style.h2Size,
       3 when boldTheme => (width * .03).clamp(24.0, 32.0),
-      4 when lexicon && boldTheme => 24.0,
+      4 when lexicon && boldTheme => (width * .02).clamp(20.0, 24.0),
       4 when lexicon => spaciousProse ? 18.0 : 16.0,
       _ => style.h3Size,
     };
@@ -418,7 +490,7 @@ class _ArticleState extends State<Article> {
         level == 3 ? TextRole.subsection : TextRole.minorHeading,
       ),
     };
-    final label = Text(
+    Text labelAt(double pixels) => Text(
       title,
       role: role,
       heading: true,
@@ -431,12 +503,43 @@ class _ArticleState extends State<Article> {
             ? [style.bodyFont, 'Hack', 'monospace']
             : null,
         fontWeight: _weight(weight),
-        fontSize: size,
+        fontSize: pixels,
         letterSpacing: spacing,
-        height: height,
+        height: pixels == size ? height : height * size / pixels,
         color: Color(style.heading),
       ),
     );
+    if (level == 1 &&
+        !generated &&
+        _compactComponent &&
+        (font == 'Space Grotesk' || font == 'ITCAvantGardeStd') &&
+        RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(title)) {
+      final em = _identifierWidth(title, font == 'ITCAvantGardeStd');
+      return LayoutBuilder(
+        builder: (_, bounds) {
+          // Reserve a pixel for rounding. Keep the original scale and allow
+          // wrapping for larger adjustments or enlarged system text.
+          final fit = (bounds.maxWidth - 1) / em;
+          return labelAt(
+            bounds.textScale == 1 && fit >= size * .85 && fit < size
+                ? fit
+                : size,
+          );
+        },
+      );
+    }
+    final plain = labelAt(size);
+    final label = inline == null
+        ? plain
+        : RichText(
+            role: role,
+            style: plain.style,
+            children: spans(
+              inline,
+              paragraphStyle: plain.style,
+              headingStyle: plain.style,
+            ).toList(),
+          );
     if (level == 1) return label;
     // H2 and H3 share a line with a permalink in the source. Reserve its
     // advance and the 8px gap, including when a long title wraps.
@@ -679,9 +782,23 @@ class _ArticleState extends State<Article> {
           ),
         );
       }
+      // The original static table puts inline tags on separate HTML lines.
+      // Keep the collapsed spaces at code boundaries, including punctuation.
+      final inline = <md.Node>[];
+      for (final node in nodes) {
+        final previous = inline.lastOrNull;
+        if (!lexicon &&
+            previous != null &&
+            (node is md.Element || previous is md.Element) &&
+            previous.textContent.trimRight() == previous.textContent &&
+            node.textContent.trimLeft() == node.textContent) {
+          inline.add(md.Text(' '));
+        }
+        inline.add(node);
+      }
       return RichText(
         style: body,
-        children: spans(nodes, bold: cell.tag == 'th').toList(),
+        children: spans(inline, bold: cell.tag == 'th').toList(),
       );
     }
 
@@ -805,9 +922,40 @@ class _ArticleState extends State<Article> {
         'hr' => (32.0, 32.0),
         'lexicon'
             when node is md.Element &&
-                (node.attributes['kind'] == 'FieldGroup' ||
-                    node.attributes['kind'] == 'Tree') =>
+                const {
+                  'CardGroup',
+                  'Columns',
+                  'Steps',
+                  'AccordionGroup',
+                  'Update',
+                  'Frame',
+                  'Color',
+                  'View',
+                  'CodeGroup',
+                  'FieldGroup',
+                  'Tree',
+                }.contains(node.attributes['kind']) =>
           (24.0, 24.0),
+        'lexicon'
+            when node is md.Element && node.attributes['kind'] == 'Tiles' =>
+          (20.0, 24.0),
+        'lexicon'
+            when node is md.Element &&
+                const {
+                  'Banner',
+                  'ResourceGrid',
+                }.contains(node.attributes['kind']) =>
+          (20.0, 20.0),
+        'lexicon'
+            when node is md.Element && node.attributes['kind'] == 'Tooltip' =>
+          (
+            0.0,
+            compactProse
+                ? 0.0
+                : spaciousProse
+                ? 20.0
+                : 16.0,
+          ),
         'lexicon'
             when node is md.Element &&
                 node.attributes.containsKey('richCallout') =>
@@ -928,9 +1076,15 @@ class _ArticleState extends State<Article> {
           alertBody: (nodes, textStyle) =>
               blocks(nodes, paragraphStyle: textStyle),
         );
-        return node.attributes['kind'] == 'Tree'
-            ? textBlock(component)
-            : component;
+        return switch (node.attributes['kind']) {
+          'Tree' => textBlock(component),
+          'IconRow' || 'BadgeRow' => Container(
+            constraints: BoxConstraints(minHeight: style.bodyLineHeight),
+            alignment: Alignment.centerLeft,
+            child: component,
+          ),
+          _ => component,
+        };
       case 'p':
         return textBlock(prose(children, paragraphStyle: paragraphStyle));
       case 'hr':
@@ -959,7 +1113,14 @@ class _ArticleState extends State<Article> {
       case 'h4':
       case 'h5':
       case 'h6':
-        return heading(node.textContent, int.parse(node.tag[1]));
+        final hasCode =
+            lexicon &&
+            children.whereType<md.Element>().any((n) => n.tag == 'code');
+        return heading(
+          node.textContent,
+          int.parse(node.tag[1]),
+          inline: hasCode ? children : null,
+        );
       case 'blockquote':
         if (lexicon && !ascii) {
           return lexiconBlockquote(
@@ -1125,6 +1286,7 @@ class _ArticleState extends State<Article> {
     if (page.id == 'jaspr') {
       final showcase = themeDemo(
         'jaspr/${style.id}',
+        asciiPlayback: widget.asciiPlayback,
         viewportWidth: widget.viewportWidth,
         viewportHeight: widget.viewportHeight,
       );
@@ -1146,6 +1308,7 @@ class _ArticleState extends State<Article> {
     final code = componentCode(page.component);
     final embedded = themeDemo(
       page.id,
+      asciiPlayback: widget.asciiPlayback,
       viewportWidth: widget.viewportWidth,
       viewportHeight: widget.viewportHeight,
     );

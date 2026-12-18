@@ -290,6 +290,104 @@ void main() {
     }
   });
 
+  group('component identifiers and source paths', () {
+    List<Widget> blocks(
+      String slug,
+      String theme,
+      double column, {
+      double scale = 1,
+      double viewport = 375,
+    }) {
+      final page = render(
+        'jaspr/docs/components/$slug',
+        theme,
+        width: viewport,
+      );
+      final bounds = BoxConstraints(maxWidth: column, textScale: scale);
+      return page.content.children.map((block) {
+        final child = block is Align ? (block.child as Container).child : block;
+        return child is LayoutBuilder
+            ? child.builder(page.context, bounds)
+            : child!;
+      }).toList();
+    }
+
+    TextSpan source(List<Widget> content) =>
+        content
+                .whereType<RichText>()
+                .singleWhere(
+                  (p) => (p.children.first as Text).data == 'Source: ',
+                )
+                .children
+                .last
+            as TextSpan;
+
+    test('near misses retain a single title line and its original leading', () {
+      for (final (slug, theme, column, advance, leading) in [
+        ('alert-dialog', 'neubrutalism', 343.0, 348.97 / 40, 37.6),
+        ('breadcrumb', 'neubrutalism', 343.0, 392.33 / 40, 37.6),
+        ('breadcrumb', 'neon', 335.0, 360.94 / 36, 45.0),
+        ('breadcrumb', 'shadcn', 335.0, 360.94 / 36, 45.0),
+      ]) {
+        final title = blocks(slug, theme, column).first as Text;
+        final size = title.style!.fontSize!;
+        expect(title.role, TextRole.title);
+        expect(title.heading, isTrue);
+        expect(size * advance, lessThanOrEqualTo(column));
+        expect(size, greaterThanOrEqualTo(30.6));
+        expect(title.style!.height! * size, closeTo(leading, .001));
+      }
+    });
+
+    test('only the standalone path gets the smaller code size', () {
+      for (final theme in [
+        'neon',
+        'minimalism',
+        'shadcn',
+        'neucomic',
+        'neubrutalism',
+      ]) {
+        final column = theme.startsWith('neu') ? 343.0 : 335.0;
+        for (final slug in ['breadcrumb', 'accordion']) {
+          final content = blocks(slug, theme, column);
+          final path = source(content);
+          expect(path.style!.fontSize, 13, reason: '$slug $theme');
+          expect(path.style!.height! * 13, closeTo(23.8, .001));
+          expect(path.selectable, isTrue);
+          final api = content
+              .whereType<RichText>()
+              .expand((p) => p.children)
+              .whereType<TextSpan>()
+              .singleWhere((span) => span.data.startsWith('package:'));
+          expect(api.style!.fontSize, 14);
+        }
+      }
+    });
+
+    test(
+      'fitting leaves room for wrapping at narrow widths and enlarged text',
+      () {
+        for (final content in [
+          blocks('breadcrumb', 'neon', 280, viewport: 320),
+          blocks('breadcrumb', 'neon', 335, scale: 1.3),
+          blocks('breadcrumb', 'neon', 606, viewport: 1440),
+          blocks('combobox', 'neon', 335),
+          blocks('dropdown-menu', 'neon', 335),
+        ]) {
+          final title = content.first as Text;
+          final path = source(content);
+          expect(title.style!.fontSize, 36);
+          expect(path.style!.fontSize, 14);
+          for (final text in [title, path]) {
+            expect(text.wrap, isTrue);
+            expect(text.maxLines, isNull);
+            expect(text.excludeSemantics, isFalse);
+          }
+        }
+      },
+    );
+  });
+
   test('ASCII heading markers follow the original level and baseline', () {
     final jaspr = render('jaspr/docs/installation', 'ascii').content.children;
     final lexicon = render(

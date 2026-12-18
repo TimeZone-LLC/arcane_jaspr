@@ -240,6 +240,16 @@ class SidebarButton extends Button {
       : last
       ? '└─'
       : '├─';
+  // Only these sheets enlarge navigation rows at their mobile breakpoint.
+  int? get touchBreakpoint => face.ascii
+      ? 720
+      : raised
+      ? 900
+      : null;
+
+  double heightFor(double viewportWidth) =>
+      viewportWidth <= (touchBreakpoint ?? -1) ? 44 : height;
+
   double get height => compact
       ? 32
       : face.classic

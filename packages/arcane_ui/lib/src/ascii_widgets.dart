@@ -70,7 +70,7 @@ class AsciiMotionScope extends InheritedWidget {
 /// Time spent decoding visible text. Hosts supply only active time so an
 /// offscreen label resumes where it left off without a burst of missed steps.
 class AsciiReveal {
-  static const _stepMs = 55;
+  static const _stepMs = 100;
   double _elapsedMs = 0;
   int get step => (_elapsedMs ~/ _stepMs).clamp(0, 10);
   bool get complete => step == 10;

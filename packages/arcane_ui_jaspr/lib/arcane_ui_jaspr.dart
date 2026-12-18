@@ -343,6 +343,16 @@ h.Component _el(
   key: key,
 );
 
+String _textTag(a.TextRole role, {bool heading = false}) => switch (role) {
+  a.TextRole.title => 'h1',
+  a.TextRole.section => 'h2',
+  a.TextRole.subsection => 'h3',
+  a.TextRole.minorHeading => 'h4',
+  a.TextRole.code => 'code',
+  a.TextRole.paragraph => 'p',
+  a.TextRole.inline => heading ? 'h2' : 'span',
+};
+
 h.Component _motionElement(
   String tag, {
   required String? animation,
@@ -1214,22 +1224,17 @@ h.Component _primitive(
   }
   if (w is a.RichText) {
     return _el(
-      'span',
-      css: w.style == null ? null : _textStyle(w.style!),
+      _textTag(w.role),
+      css: {
+        if (w.role != a.TextRole.inline) 'margin': '0',
+        if (w.style != null) ..._textStyle(w.style!),
+      },
       children: w.children.map(render).toList(),
     );
   }
   if (w is a.Text) {
     final style = w.resolve(t);
-    final tag = switch (w.role) {
-      a.TextRole.title => 'h1',
-      a.TextRole.section => 'h2',
-      a.TextRole.subsection => 'h3',
-      a.TextRole.minorHeading => 'h4',
-      a.TextRole.code => 'code',
-      a.TextRole.paragraph => 'p',
-      a.TextRole.inline => w.heading ? 'h2' : 'span',
-    };
+    final tag = _textTag(w.role, heading: w.heading);
     return _el(
       tag,
       attrs: {if (w.excludeSemantics) 'aria-hidden': 'true'},
@@ -2565,8 +2570,9 @@ h.Component _primitive(
     final secondary = _color(palette?.accentForeground ?? t.colors.ink);
     final motion = a.AsciiMotionScope.of(c);
     final alternate = motion.enabled ? w.alternateMotif : null;
-    return _el(
+    return _motionElement(
       'div',
+      animation: dotted && motion.enabled ? 'arcane-rail' : null,
       attrs: {if (dotted) 'data-ascii-dotted': ''},
       css: {
         'position': 'relative',
@@ -2576,6 +2582,7 @@ h.Component _primitive(
         if (dotted) ...{
           '--frame-primary': primary,
           '--frame-secondary': secondary,
+          '--rail-speed': '${motion.intensity}',
           '--frame-mark': _color(palette?.warning ?? t.colors.accent),
         } else if (!diagonal && w.style != a.AsciiFrameStyle.corners)
           'border': w.style == a.AsciiFrameStyle.heavy
@@ -3614,7 +3621,7 @@ class _TabBarState extends h.State<_TabBar> {
       'div',
       css: {
         'display': 'grid',
-        'gap': _px(face?.panelGap ?? 16),
+        'gap': _px(bar.panelGap ?? face?.panelGap ?? 16),
         'grid-template-columns': 'minmax(0,1fr)',
       },
       children: [

@@ -142,7 +142,13 @@ async function main() {
         await aurora.waitFor()
         await button('Pause motion').click()
         await page.waitForFunction(() => !document.querySelector('pre[data-animating]'))
+        // Both controls share the ASCII clock. A manual pause must not
+        // look like an operating system preference or disable other themes.
+        await role('Resume motion').click()
+        await aurora.and(article.locator('[data-animating]')).waitFor()
+        await page.locator('.reader-toolbar').getByRole('button', {name:'Pause motion'}).click()
         await button('Play motion').click()
+        await aurora.and(article.locator('[data-animating]')).waitFor()
         await button('Previous background').click()
         await scene.waitFor()
         const scenes = article.getByRole('combobox',{name:'Background'})

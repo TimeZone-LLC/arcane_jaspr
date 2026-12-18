@@ -4,7 +4,7 @@ import 'dart:ui' show FrameTiming, ImageByteFormat;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:arcane_ui_flutter/src/scene.dart'
-    show NativeScene, SceneSampling;
+    show NativeFrame, NativeScene, SceneSampling;
 import 'package:flutter/material.dart' as f;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +57,7 @@ void main() {
         final atlases = Set<Object>.identity();
         final distinct = <String>{};
         for (var i = 0; i < 60; i++) {
-          await tester.pump(const Duration(microseconds: 33333));
+          await tester.pump(const Duration(milliseconds: 50));
           final canvas = TestRecordingCanvas();
           painter.paint(canvas, size);
           final draw = canvas.invocations
@@ -85,6 +85,49 @@ void main() {
       }),
     );
   }
+  for (final hz in [60, 90, 120]) {
+    testWidgets('fitted scene sleeps between 20 Hz samples at $hz Hz', (
+      tester,
+    ) async {
+      tester.view.display.refreshRate = hz.toDouble();
+      addTearDown(tester.view.display.resetRefreshRate);
+      final controller = _PaintCount();
+      await tester.pumpWidget(
+        f.MediaQuery.fromView(
+          view: tester.view,
+          child: NativeScene(
+            a.AsciiField(controller: controller, fitGrid: true, speed: .1),
+            (enabled: true, intensity: .1),
+          ),
+        ),
+      );
+      await tester.pump();
+      final start = controller.paints;
+      final refresh = Duration(microseconds: (1000000 / hz).round());
+      for (var i = 0; i < hz; i++) {
+        await tester.pump(refresh);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      }
+      expect(controller.paints - start, 20);
+      // Even at minimum speed and intensity, the phase tracks visible time.
+      final (cols, rows) = a.AsciiField.backdropGrid(800, 600, 1);
+      final expected = a.AsciiGrid(cols, rows, seed: 451);
+      expected.layers(a.AsciiEffect.nebula, .1);
+      expect(controller.capture(), expected.text);
+
+      final before = controller.paints;
+      final finger = await tester.startGesture(const f.Offset(360, 120));
+      await tester.pump();
+      expect(controller.paints, before + 1);
+      await finger.cancel();
+      await tester.pump();
+      expect(controller.paints, before + 2);
+      await tester.pumpWidget(const f.SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  }
+
   testWidgets(
     'static scenes retain pixels across label changes and ignore disabled brushes',
     (tester) async {
@@ -304,6 +347,75 @@ void main() {
     },
   );
 
+  testWidgets('dotted rail steps once per second and sleeps out of view', (
+    tester,
+  ) async {
+    Future<void> show({
+      bool visible = true,
+      bool enabled = true,
+      bool reduced = false,
+      double intensity = 1,
+    }) async {
+      await tester.pumpWidget(
+        f.Directionality(
+          textDirection: f.TextDirection.ltr,
+          child: f.MediaQuery(
+            data: f.MediaQueryData(disableAnimations: reduced),
+            child: f.Transform.translate(
+              offset: f.Offset(visible ? 0 : 1000, 0),
+              child: NativeFrame(
+                const a.AsciiFrame(
+                  style: a.AsciiFrameStyle.dotted,
+                  child: a.SizedBox(),
+                ),
+                a.ArcaneTheme.ascii,
+                (enabled: enabled, intensity: intensity),
+                const f.SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    double top() => tester.getTopLeft(find.text('✦')).dy;
+    // Each corner takes one 16px line, and the star occupies another.
+    const start = 16 + (600 - 32) * .28;
+    const end = 600 - 32;
+    const step = (end - start) / 16;
+    await show();
+    expect(top(), closeTo(start, .01));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(milliseconds: 999));
+    expect(top(), closeTo(start, .01));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(top(), closeTo(start + step, .01));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pump(const Duration(seconds: 15));
+    expect(top(), closeTo(end, .01));
+    await tester.pump(const Duration(seconds: 1));
+    expect(top(), closeTo(end - step, .01));
+
+    await show(visible: false);
+    await tester.pump(const Duration(seconds: 4));
+    await show();
+    expect(top(), closeTo(end - step, .01));
+    await show(enabled: false);
+    await tester.pump(const Duration(seconds: 2));
+    expect(top(), closeTo(start, .01));
+    await show(reduced: true);
+    await tester.pump(const Duration(seconds: 2));
+    expect(top(), closeTo(start, .01));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await show(intensity: .5);
+    await tester.pump(const Duration(seconds: 1));
+    expect(top(), closeTo(start, .01));
+    await tester.pump(const Duration(seconds: 1));
+    expect(top(), closeTo(start + step, .01));
+    await tester.pumpWidget(const f.SizedBox.shrink());
+  });
+
   testWidgets('ASCII corner frames use rounded 16px cells', (tester) async {
     await tester.pumpWidget(
       const ArcaneApp(
@@ -429,16 +541,16 @@ void main() {
     expect(find.text(label), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
 
-    // 300 ms at 10% leaves 25 ms to the first character change.
+    // 300 ms at 10% leaves 70 ms to the first character change.
     await show(1);
-    await tester.pump(const Duration(milliseconds: 24));
+    await tester.pump(const Duration(milliseconds: 69));
     expect(find.text(label), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.text(a.decodeAscii(label, 1)), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
-    await tester.pump(const Duration(milliseconds: 130));
+    await tester.pump(const Duration(milliseconds: 230));
     expect(find.text(a.decodeAscii(label, 3)), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 365));
+    await tester.pump(const Duration(milliseconds: 670));
     expect(find.text(label), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
@@ -468,7 +580,7 @@ void main() {
       scroll.position.jumpTo(1200);
       await tester.pump();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 140));
+      await tester.pump(const Duration(milliseconds: 240));
       expect(find.text(a.decodeAscii(label, 2)), findsOneWidget);
       expect(find.bySemanticsLabel(label), findsOneWidget);
       scroll.position.jumpTo(0);
@@ -479,7 +591,7 @@ void main() {
       scroll.position.jumpTo(1200);
       await tester.pump();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 420));
+      await tester.pump(const Duration(milliseconds: 760));
       await tester.pumpAndSettle();
       expect(find.text(label), findsOneWidget);
       expect(tester.binding.hasScheduledFrame, isFalse);

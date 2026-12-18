@@ -200,10 +200,10 @@ void main() {
     () {
       final reveal = AsciiReveal();
       expect(reveal.advance(100, .5), isFalse);
-      expect(reveal.advance(5, 1), isTrue);
+      expect(reveal.advance(50, 1), isTrue);
       expect(reveal.step, 1);
       expect(reveal.advance(0, 1), isFalse);
-      expect(reveal.advance(495, 1), isTrue);
+      expect(reveal.advance(900, 1), isTrue);
       expect(reveal.complete, isTrue);
       expect(reveal.advance(50, 1), isFalse);
       expect(reveal.step, 10);

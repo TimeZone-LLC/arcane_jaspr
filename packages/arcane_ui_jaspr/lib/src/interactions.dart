@@ -268,6 +268,15 @@ $_enabled[data-button-style]:is(:active,[data-arcane-held]){
 .arcane-ui [data-ascii-dotted]>[data-ascii-frame]>[data-edge=right]::after{
   content:"✦";position:absolute;top:28%;left:0;color:var(--frame-mark)
 }
+@keyframes arcane-rail {to{top:calc(100% - 1em)}}
+@media (prefers-reduced-motion:no-preference){
+  .arcane-ui .arcane-rail>[data-ascii-frame]>[data-edge=right]::after{
+    animation:arcane-rail calc(16s / var(--rail-speed)) steps(16) infinite alternate paused
+  }
+  .arcane-ui .arcane-rail[data-motion-visible]>[data-ascii-frame]>[data-edge=right]::after{
+    animation-play-state:running
+  }
+}
 .arcane-ui [data-alert]>[data-ascii-frame]{
   --tl:"┌";--tr:"┐";--bl:"└";--br:"┘";--across:"${'─' * 160}";color:var(--alert-tone)
 }

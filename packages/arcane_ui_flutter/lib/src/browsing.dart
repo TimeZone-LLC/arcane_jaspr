@@ -144,7 +144,7 @@ class _Tabs extends State<NativeTabBar> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: face?.panelGap ?? 16,
+      spacing: bar.panelGap ?? face?.panelGap ?? 16,
       children: [
         Semantics(
           role: SemanticsRole.tabBar,

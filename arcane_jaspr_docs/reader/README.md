@@ -16,7 +16,7 @@ Article footers follow the original reading order. Choosing the current page aga
 
 Open **Pages → Home** and switch stylesheets to see the selected theme in motion. Ascii offers 15 animated backgrounds, 23 interactive illustrations, lettering and a station console. Minimalism has an orbit, editable type specimens and replay controls. Neon, Windows 95, Shadcn, NeuComic and NeuBrutalism show the documentation introduction first, followed by live examples in their own styles. Use the motion controls to pause playback. System reduced motion takes priority.
 
-Ascii Home uses the full page width. Open **Browse docs** to search or choose an article from the drawer. On wide screens the sidebar stays open while reading articles. In Minimalism, **Use ink** and **Use paper** sit beside **Replay text** and change the showcase locally.
+Ascii Home uses the full page width. The toolbar and the animation’s own pause button control the same playback state. Switching themes keeps the Ascii setting and lets the other theme run its own animations. Open **Browse docs** to search or choose an article from the drawer. On wide screens the sidebar stays open while reading articles. In Minimalism, **Use ink** and **Use paper** sit beside **Replay text** and change the showcase locally.
 
 The Jaspr reader includes 83 examples. There are 66 documented examples and 17 more in the component lab. In a component preview, choose **Arcane Jaspr** for the original source or **Arcane UI** for the shared implementation. On Ascii article pages, expand **View code** first. On Ascii and Minimalism Home, the component lab opens with the original source visible. Choosing another example updates both the preview and its code.
 
@@ -97,6 +97,10 @@ for control in button selection choice field grid component; do
 done
 node home_geometry.cjs
 node home_geometry.cjs --dark
+node ascii_playback.cjs
+node ascii_playback.cjs --dark
+node component_titles.cjs
+node component_titles.cjs --dark
 node ascii_studies.cjs
 node ascii_studies.cjs --dark
 node landing_geometry.cjs
@@ -194,6 +198,8 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 ### Compare reader layout with the original site
 
 Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` for the other five homepages and `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
+
+Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. Use `node component_titles.cjs` to compare sidebar button heights, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
 

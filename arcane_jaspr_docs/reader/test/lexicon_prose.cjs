@@ -6,7 +6,9 @@ const {open, select, resize, original, reader, colorScheme} = require('./style_p
 // Compare distances between headings so the toolbar and article intro do not
 // affect measurements of the lists, quote, alerts and rich callout tags.
 const routes = {
-  'features/typography': ['Unordered Lists', 'Ordered Lists', 'Blockquotes', 'Horizontal Rules'],
+  'reference/site-config': ['Helper Methods', 'fullPath(String path)', 'assetPrefix', 'editUrl(String pagePath)'],
+  'reference/frontmatter': ['hidden: true', 'draft: true'],
+  'features/typography': ['Headings', 'Text Formatting', 'Unordered Lists', 'Ordered Lists', 'Blockquotes', 'Horizontal Rules'],
   'features/callouts': ['Note', 'Rich Callout Tags', 'Syntax'],
   // Search ends with a nested list. Typography nests lists between items.
   'reference/search': ['Runtime UI Search', 'Configuration'],
@@ -73,6 +75,16 @@ async function main() {
             if (weights[0] !== weights[1]) {
               failures.push(`${id} ${width}px quote weight ${weights[1]}, expected ${weights[0]}`)
             }
+          }
+          if (route === 'reference/site-config' || route === 'reference/frontmatter') {
+            const metrics = await Promise.all(pages.map((page, i) =>
+              page.locator(i === 0 ? '.kb-style-slot-active .prose h3 code' : '[aria-label=Article] h3 code')
+                .evaluateAll(nodes => nodes.map(node => {
+                  const {fontSize, fontWeight, lineHeight, padding} = getComputedStyle(node)
+                  return [node.textContent, fontSize, fontWeight, lineHeight, padding]
+                }))))
+            assert.ok(metrics[0].length >= 2)
+            assert.deepEqual(metrics[1], metrics[0], route + ' inline heading code in ' + id)
           }
           for (let i = 1; i < titles.length; i++) {
             const delta = actual[i] - actual[i-1] - (expected[i] - expected[i-1])

@@ -817,5 +817,11 @@ class TextSpan extends Text {
 class RichText extends Widget {
   final List<Widget> children;
   final TextStyle? style;
-  const RichText({required this.children, this.style, super.key});
+  final TextRole role;
+  const RichText({
+    required this.children,
+    this.style,
+    this.role = TextRole.inline,
+    super.key,
+  });
 }

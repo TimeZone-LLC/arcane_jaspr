@@ -11,7 +11,9 @@ Map<String, String> _sidebarButton(SidebarButton w) {
     'width': w.fullWidth ? '100%' : 'fit-content',
     'max-width': '100%',
     'min-width': '0',
-    'min-height': _px(w.height),
+    'min-height': w.touchBreakpoint == null
+        ? _px(w.height)
+        : 'var(--sidebar-touch-${w.touchBreakpoint},${_px(w.height)})',
     'gap': _px(w.gap),
     'padding': '0 ${_px(w.pad)}',
     'text-align': 'start',
@@ -54,6 +56,8 @@ Map<String, String> _sidebarButton(SidebarButton w) {
 }
 
 const _sidebarCss = '''
+@media (max-width:720px){.arcane-ui{--sidebar-touch-720:44px}}
+@media (max-width:900px){.arcane-ui{--sidebar-touch-900:44px}}
 .arcane-ui [data-sidebar-item=win95][data-sidebar-selected]:not(:focus-visible){
   outline:1px dotted var(--sidebar-highlight);outline-offset:-3px
 }

@@ -1,7 +1,7 @@
 // node lexicon_blocks.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open, select, original, reader, colorScheme} = require('./style_pages.cjs')
+const {open, select, resize, original, reader, colorScheme} = require('./style_pages.cjs')
 
 const styles = ['ascii', 'minimalism', 'shadcn', 'neon', 'neubrutalism']
 const article = page => page.locator('[aria-label=Article]')
@@ -52,6 +52,62 @@ async function compareCode(browser, route) {
   await Promise.all(pages.map(p => p.close()))
 }
 
+// Use local distances so changes to earlier headings or prose cannot hide a
+// regression in a live component. Skip the fenced source on the reference page.
+function blockGeometry({source, reference}) {
+  const root = document.querySelector(source ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
+  const text = label => [...root.querySelectorAll('*')].findLast(el =>
+    !el.closest('pre,code,.reader-listing-frame') && el.textContent.trim() === label)
+  const box = el => el.getBoundingClientRect()
+  const start = text(reference ? 'Install dependency' : 'Define content structure')
+  const last = text(reference ? 'Verify output' : 'Build and verify')
+  const row = text(reference ? 'Can it start open?' : 'Starts open')
+    .closest(source ? '.kb-accordion-summary' : 'button')
+  // The second original wrapper includes a top divider in NeuBrutalism.
+  const listings = [...root.querySelectorAll(source ? '.kb-code-group pre' : '.reader-listing-frame')]
+    .filter(el => [...el.querySelectorAll('code')].map(code => code.textContent).join('').startsWith('jaspr '))
+  const measures = {
+    steps: box(last).top - box(start).top,
+    summary: box(row).height,
+    listings: box(listings[1]).top - box(listings[0]).top,
+  }
+  if (reference) {
+    const resources = source
+      ? root.querySelectorAll('.kb-resource-content')
+      : ['Authoring Guide', 'Sitemap Utility'].map(label => text(label).closest('a'))
+    for (const [i, row] of resources.entries()) measures['resource '+i] = box(row).height
+  }
+  return measures
+}
+
+async function compareGeometry(browser, route) {
+  const pages = await Promise.all([
+    open(browser, new URL('/arcane_lexicon/' + route + '/', original).href),
+    open(browser, readerUrl(route)),
+  ])
+  try {
+    const reference = route === 'reference/components'
+    for (const theme of styles) {
+      await Promise.all(pages.map(async (page, i) => {
+        await resize(page, 1440, 900)
+        await select(page, theme, i === 0)
+      }))
+      for (const width of [1440, 375]) {
+        const [expected, actual] = await Promise.all(pages.map(async (page, i) => {
+          await resize(page, width, 900)
+          return page.evaluate(blockGeometry, {source:i === 0, reference})
+        }))
+        for (const [part, value] of Object.entries(expected)) {
+          assert.ok(Math.abs(actual[part] - value) <= 1,
+            [route, theme, width, part, 'expected', value, 'got', actual[part]].join(' '))
+        }
+      }
+    }
+  } finally {
+    await Promise.all(pages.map(p => p.close()))
+  }
+}
+
 async function checkRichBlocks(browser) {
   const page = await open(browser, readerUrl('features/rich-markdown'))
   page.setDefaultTimeout(5000)
@@ -82,7 +138,7 @@ async function checkRichBlocks(browser) {
     assert.equal(await text('REQUIRED').count(), 2)
     await root.getByRole('img', {name:'server', exact:true}).waitFor()
     const colors = await root.evaluate(el => [...el.querySelectorAll('div')]
-      .filter(n => n.style.width === '64px' && n.style.height === '61px')
+      .filter(n => n.style.width === '64px' && Math.abs(n.getBoundingClientRect().height - 61.3) < .1)
       .map(n => getComputedStyle(n).backgroundColor))
     assert.deepEqual(colors, ['rgb(59, 130, 246)', 'rgb(34, 197, 94)',
       'rgb(245, 158, 11)', 'rgb(239, 68, 68)'], theme + ' swatches')
@@ -116,7 +172,7 @@ async function checkRichBlocks(browser) {
   assert.deepEqual(await root.locator('kbd').allTextContents(), ['⌘', 'K'])
   await text('/api/docs/search-index.json').waitFor()
   await page.goto(readerUrl('features/callouts'))
-  await text('Java 21 Required').waitFor()
+  await text('JAVA 21 REQUIRED').waitFor()
   await text('Tag Important').waitFor()
   await text('Important style variant.').waitFor()
   assert.deepEqual(errors, [])
@@ -127,6 +183,8 @@ async function run() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   try {
     await checkRichBlocks(browser)
+    await compareGeometry(browser, 'features/rich-markdown')
+    await compareGeometry(browser, 'reference/components')
     await compareCode(browser, 'guide/basics/installation')
     await compareCode(browser, 'features/code-blocks')
     console.log('Lexicon ' + colorScheme + ' blocks and code passed across five styles')

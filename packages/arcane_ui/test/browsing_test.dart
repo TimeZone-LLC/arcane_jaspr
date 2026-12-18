@@ -122,12 +122,13 @@ void main() {
         notify: (_) {},
       );
       final binding = StateBinding(
-        const ArcaneTabs.controlled(tabs: items, selectedIndex: 1),
+        const ArcaneTabs.controlled(tabs: items, selectedIndex: 1, panelGap: 0),
         context,
         (change) => change(),
       );
       addTearDown(binding.dispose);
       ArcaneTabBar bar() => binding.build() as ArcaneTabBar;
+      expect(bar().panelGap, 0);
       bar().select(0);
       expect(bar().panel, same(items.last.content));
       binding.update(
@@ -142,7 +143,8 @@ void main() {
         const ArcaneTabs.controlled(tabs: items, selectedIndex: 1),
       );
       expect(bar().panel, same(items.last.content));
-      binding.update(const ArcaneTabs(tabs: items));
+      binding.update(const ArcaneTabs(tabs: items, panelGap: 21));
+      expect(bar().panelGap, 21);
       expect(bar().active, 1);
       bar().select(0);
       expect(bar().active, 0);
