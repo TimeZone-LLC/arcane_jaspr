@@ -86,7 +86,7 @@ Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
     'min-height': _px(f.height),
     'padding': '0 ${_px(f.paddingX)}',
     'gap': f.terminal
-        ? '.7ch'
+        ? '${f.gapCh}ch'
         : f.classic
         ? '6.4px'
         : '8px',

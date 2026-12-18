@@ -62,10 +62,9 @@ void main() {
   test('ASCII background, illustration and relay share motion settings', () {
     final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);
     AsciiField hero() => _preview(binding).whereType<AsciiField>().first;
-    ArcaneSelect select(String label) => _preview(
-      binding,
-      width: 320,
-    ).whereType<ArcaneSelect>().singleWhere((w) => w.label == label);
+    ArcaneSelect select(String label) => _preview(binding, width: 320)
+        .whereType<ArcaneSelect>()
+        .singleWhere((w) => (w.label ?? w.ariaLabel) == label);
 
     expect(hero().effect, AsciiEffect.nebula);
     expect(select('Background').options, hasLength(15));

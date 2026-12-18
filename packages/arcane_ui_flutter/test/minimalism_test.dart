@@ -3,6 +3,8 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart' as f;
+import 'package:flutter/rendering.dart'
+    show RenderCustomPaint, RenderParagraph, debugOnProfilePaint;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,6 +51,84 @@ void main() {
       }
     },
   );
+  testWidgets('drawing a datum rule leaves the article and labels painted', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.SingleChildScrollView(
+          child: a.LayoutBuilder(
+            builder: (_, _) => const a.Column(
+              children: [
+                a.Text('Article'),
+                a.MinimalismDatum(label: 'Motion', value: 'Orbit'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final previous = debugOnProfilePaint;
+    var rules = 0;
+    final paragraphs = <String>[];
+    debugOnProfilePaint = (node) {
+      if (node is RenderCustomPaint && node.size.height == 1) rules++;
+      if (node is RenderParagraph) paragraphs.add(node.text.toPlainText());
+    };
+    try {
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    } finally {
+      debugOnProfilePaint = previous;
+    }
+    expect(rules, 6);
+    expect(paragraphs, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('revealing and decoding leave surrounding prose painted', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.SingleChildScrollView(
+          child: a.LayoutBuilder(
+            builder: (_, _) => const a.Column(
+              children: [
+                a.Text('Static prose'),
+                a.MinimalismReveal(child: a.Text('Show')),
+                a.MinimalismText('Decode'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final before = tester.getCenter(find.text('Show'));
+    final previous = debugOnProfilePaint;
+    var repaints = 0;
+    debugOnProfilePaint = (node) {
+      if (node is RenderParagraph &&
+          node.text.toPlainText() == 'Static prose') {
+        repaints++;
+      }
+    };
+    try {
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    } finally {
+      debugOnProfilePaint = previous;
+    }
+    expect(tester.getCenter(find.text('Show')).dy, lessThan(before.dy));
+    expect(repaints, 0);
+    await tester.pumpAndSettle();
+    expect(find.text('Decode'), findsOneWidget);
+  });
+
   testWidgets('typewriter sleeps between letters and cursor blinks', (
     tester,
   ) async {
@@ -139,15 +219,16 @@ void main() {
         ),
       );
       double opacity() => tester
-          .widget<f.Opacity>(
+          .widget<f.FadeTransition>(
             find
                 .ancestor(
                   of: find.text('Open'),
-                  matching: find.byType(f.Opacity),
+                  matching: find.byType(f.FadeTransition),
                 )
-                .last,
+                .first,
           )
-          .opacity;
+          .opacity
+          .value;
       expect(opacity(), 0);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -277,10 +358,13 @@ void main() {
     );
     final text = find.text('Finish');
     double opacity() => tester
-        .widget<f.Opacity>(
-          find.ancestor(of: text, matching: find.byType(f.Opacity)).last,
+        .widget<f.FadeTransition>(
+          find
+              .ancestor(of: text, matching: find.byType(f.FadeTransition))
+              .first,
         )
-        .opacity;
+        .opacity
+        .value;
     await tester.pump(const Duration(seconds: 2));
     expect(opacity(), 0);
     await tester.ensureVisible(text);

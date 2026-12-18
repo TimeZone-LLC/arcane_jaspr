@@ -4,7 +4,32 @@ import 'package:arcane_ui/src/art.dart';
 import 'package:arcane_ui/src/grid.dart';
 import 'package:arcane_ui/src/runtime.dart';
 import 'package:arcane_ui/src/widgets.dart';
-import 'package:arcane_ui_theme/arcane_ui_theme.dart' show ThemePalette;
+import 'package:arcane_ui_theme/arcane_ui_theme.dart'
+    show AsciiAction, ThemePalette;
+
+class AsciiButton extends Button {
+  final AsciiAction? appearance;
+  const AsciiButton({
+    required this.appearance,
+    required super.label,
+    super.variant,
+    super.onPressed,
+    super.semanticLabel,
+    super.href,
+    super.disabled,
+    super.key,
+  });
+}
+
+class AsciiSceneSelect extends ArcaneSelect {
+  const AsciiSceneSelect({
+    required super.options,
+    required super.value,
+    required super.onChanged,
+    required super.ariaLabel,
+    super.key,
+  }) : super(fullWidth: true);
+}
 
 /// Motion preferences resolved for an Ascii subtree. Hosts also check the
 /// operating system's reduced-motion preference before starting a clock.
@@ -209,19 +234,27 @@ class AsciiFrame extends Widget {
   final Widget child;
   final AsciiFrameStyle style;
   final double horizontalPadding;
+  final double? verticalPadding;
+  final Color? cornerColor;
   final ThemePalette? palette;
 
   /// Decorative text repeated at opposite corners, behind the frame content.
   final String? motif;
 
+  /// Optional second frame. With motion disabled both corners show [motif].
+  final String? alternateMotif;
+
   const AsciiFrame({
     required this.child,
     this.style = AsciiFrameStyle.single,
     this.horizontalPadding = 14,
+    this.verticalPadding,
+    this.cornerColor,
     this.palette,
     this.motif,
+    this.alternateMotif,
     super.key,
-  });
+  }) : assert(alternateMotif == null || motif != null);
   List<String> get corners => switch (style) {
     AsciiFrameStyle.heavy => const ['╔', '╗', '╚', '╝'],
     AsciiFrameStyle.dotted => const ['╭── ✧ ', '╮', '╰── +', '╯'],

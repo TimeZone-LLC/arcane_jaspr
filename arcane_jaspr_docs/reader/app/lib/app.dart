@@ -284,6 +284,10 @@ class _Layout {
   double get width => bounds.maxWidth;
   double get scaled => width / bounds.textScale;
   bool get desktop => scaled > 900;
+  bool get asciiLanding =>
+      ascii &&
+      (state.current.id == 'jaspr' || state.current.id == 'jaspr/ascii');
+  bool get drawer => !desktop || asciiLanding;
   bool get toolbarSearch => desktop && (!ascii || scaled > 1024);
   bool get toolbarPickers => scaled >= 740;
   bool get showToc =>
@@ -302,7 +306,7 @@ class _Layout {
       : css.border;
   int get accent => ascii ? css.tokens.secondaryForeground : css.link;
   double get inset => classic ? 8 : 0;
-  double get panel => desktop ? css.sidebarWidth + (classic ? 3 : 0) : 0;
+  double get panel => !drawer ? css.sidebarWidth + (classic ? 3 : 0) : 0;
   double get top => math.max(
     classic ? (scaled > 1024 ? 58 : 40) : css.topbarHeight,
     32 * bounds.textScale + 6,
@@ -404,7 +408,7 @@ class _Layout {
   }
 
   Widget build() {
-    final browsing = !desktop && state.current.browse;
+    final browsing = drawer && state.current.browse;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -414,7 +418,7 @@ class _Layout {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (desktop)
+              if (!drawer)
                 _region(
                   readerSidebar,
                   SizedBox(width: panel, child: sidebar(height, false)),

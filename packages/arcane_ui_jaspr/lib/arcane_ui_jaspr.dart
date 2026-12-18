@@ -350,28 +350,31 @@ h.Component _motionElement(
   Map<String, String>? attrs,
   List<h.Component>? children,
 }) {
-  final element = _el(
+  h.Component element(bool visible) => _el(
     tag,
     classes: animation,
     css: css,
-    attrs: attrs,
+    attrs: visible ? {...?attrs, 'data-motion-visible': ''} : attrs,
     children: children,
   );
-  if (!h.kIsWeb) return element;
+  if (!h.kIsWeb) return element(false);
   // Changing reduced motion must not replace the underlying DOM node.
   return _VisibleMotion(element, animation, key: h.ValueKey(tag));
 }
 
 class _VisibleMotion extends h.StatefulComponent {
-  final h.Component child;
+  final h.Component Function(bool visible) element;
   final String? animation;
-  const _VisibleMotion(this.child, this.animation, {super.key});
+  const _VisibleMotion(this.element, this.animation, {super.key});
   @override
   h.State<_VisibleMotion> createState() => _VisibleMotionState();
 }
 
 class _VisibleMotionState extends h.State<_VisibleMotion> {
   a.VoidCallback? stop;
+  // Keep visibility in the rendered attributes. A parent rebuild can clear a
+  // DOM-only flag without changing the intersection or waking the observer.
+  bool visible = false;
 
   @override
   void initState() {
@@ -383,6 +386,7 @@ class _VisibleMotionState extends h.State<_VisibleMotion> {
   void didUpdateComponent(_VisibleMotion oldComponent) {
     super.didUpdateComponent(oldComponent);
     if (oldComponent.animation == component.animation) return;
+    visible = false;
     stop?.call();
     stop = null;
     _observe();
@@ -392,7 +396,9 @@ class _VisibleMotionState extends h.State<_VisibleMotion> {
     if (component.animation == null) return;
     context.binding.addPostFrameCallback(() {
       if (mounted && component.animation != null) {
-        stop ??= browser.watchCssAnimation(context);
+        stop ??= browser.watchCssAnimation(context, (active) {
+          if (mounted && visible != active) setState(() => visible = active);
+        });
       }
     });
   }
@@ -404,7 +410,7 @@ class _VisibleMotionState extends h.State<_VisibleMotion> {
   }
 
   @override
-  h.Component build(h.BuildContext context) => component.child;
+  h.Component build(h.BuildContext context) => component.element(visible);
 }
 
 String _duration(Duration value) => value.inMicroseconds % 1000 == 0
@@ -520,6 +526,10 @@ const _css = """
   letter-spacing:max(0px,calc(100cqw / 160 / var(--scene-scale) - 1ch));
   line-height:max(12px,calc(100cqh / 56 / var(--scene-scale)));
 }
+.arcane-ui pre[data-backdrop]>span{
+  letter-spacing:0;line-height:calc(100cqh / var(--scene-rows,12));
+  transform:none
+}
 .arcane-ui button,.arcane-ui input,.arcane-ui select,.arcane-ui textarea{font:inherit;min-height:var(--target);max-width:100%;color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:var(--radius);padding:8px 14px;accent-color:var(--accent)}
 .arcane-ui select{white-space:normal}
 .arcane-ui input::placeholder,.arcane-ui textarea::placeholder{color:var(--muted);opacity:1}
@@ -565,6 +575,17 @@ const _css = """
 @container (min-width:600px){.arcane-ui .grid{grid-template-columns:repeat(var(--medium),minmax(0,1fr))}}
 @container (min-width:1024px){.arcane-ui .grid{grid-template-columns:repeat(var(--expanded),minmax(0,1fr))}}
 @container (min-width:1440px){.arcane-ui .grid{grid-template-columns:repeat(var(--wide),minmax(0,1fr))}}
+.arcane-ui [data-motif]::before{content:attr(data-motif)}
+@media (prefers-reduced-motion:no-preference){
+@keyframes arcane-motif-swap{50%{content:attr(data-alternate)}}
+@keyframes arcane-motif-fade{from{opacity:.4}to{opacity:1}}
+/* Composite the two animated corners together, separate from the sample. */
+.arcane-ui .arcane-motif>[data-motif]{animation:arcane-motif-fade calc(4s / var(--motif-speed)) steps(6) infinite alternate}
+.arcane-ui .arcane-motif>[data-motif]::before{animation:arcane-motif-swap calc(5s / var(--motif-speed)) steps(1) infinite}
+.arcane-ui .arcane-motif>[data-reverse]{animation-delay:calc(-4s / var(--motif-speed))}
+.arcane-ui .arcane-motif>[data-reverse]::before{animation-delay:calc(-2.5s / var(--motif-speed))}
+.arcane-ui .arcane-motif:not([data-motion-visible])>[data-motif],.arcane-ui .arcane-motif:not([data-motion-visible])>[data-motif]::before{animation-play-state:paused}
+}
 @keyframes arcane-pulse{from{opacity:var(--skeleton-from,1)}to{opacity:var(--skeleton-to,.5)}}
 .arcane-ui .arcane-pulse{animation:arcane-pulse 2s ease-in-out infinite}
 @keyframes arcane-avatar-pulse{50%{transform:scale(.85)}}
@@ -755,12 +776,18 @@ h.Component _primitive(
     // Flutter's AspectRatio does, even for intrinsically sized media.
     return box(w.child, {
       'aspect-ratio': '${w.aspectRatio}',
+      if (w is a.ArcaneAspectRatio)
+        if (w.clipRadius(t) case final radius?) ...{
+          'overflow': 'hidden',
+          'border-radius': _px(radius),
+        },
       'display': 'grid',
       'grid-template': 'minmax(0,1fr) / minmax(0,1fr)',
       'place-items': 'stretch',
       'min-height': '0',
     });
   }
+  if (w is ClassicSearchGlyph) return _searchGlyph(w);
   if (w is a.Container) {
     final b = w.constraints;
     final decoration = w.decoration;
@@ -2275,7 +2302,11 @@ h.Component _primitive(
   }
   if (w is a.ArcaneSelect) {
     final selected = w.selection;
-    final face = t.fieldFace(w.size.buttonSize, select: true);
+    final face = t.fieldFace(
+      w.size.buttonSize,
+      select: true,
+      scenePicker: w is a.AsciiSceneSelect,
+    );
     final scope = a.ArcaneFieldScope.forControl(c, w);
     return _WithId(host, (fallback) {
       final control = _Control(
@@ -2373,6 +2404,7 @@ h.Component _primitive(
     return _Decode(
       w.text,
       animate ? motion.intensity : 0,
+      style: w.style,
       key: h.ValueKey((w.text, animate)),
     );
   }
@@ -2500,6 +2532,8 @@ h.Component _primitive(
     final palette = w.palette ?? t.colors.roles;
     final primary = _color(palette?.primary ?? t.colors.accent);
     final secondary = _color(palette?.accentForeground ?? t.colors.ink);
+    final motion = a.AsciiMotionScope.of(c);
+    final alternate = motion.enabled ? w.alternateMotif : null;
     return _el(
       'div',
       attrs: {if (dotted) 'data-ascii-dotted': ''},
@@ -2507,7 +2541,7 @@ h.Component _primitive(
         'position': 'relative',
         'padding': dotted || diagonal
             ? _px(w.horizontalPadding)
-            : '14px ${_px(w.horizontalPadding)}',
+            : '${_px(w.verticalPadding ?? 14)} ${_px(w.horizontalPadding)}',
         if (dotted) ...{
           '--frame-primary': primary,
           '--frame-secondary': secondary,
@@ -2519,24 +2553,42 @@ h.Component _primitive(
       },
       children: [
         if (w.motif case final art?)
-          for (final reverse in [false, true])
-            _el(
-              'span',
-              attrs: {'aria-hidden': 'true'},
-              css: {
-                'position': 'absolute',
-                (reverse ? 'right' : 'left'): 'calc(1rem + 1ch)',
-                (reverse ? 'bottom' : 'top'): 'calc(1rem + 1ch)',
-                'font': 'normal .8rem/1.5 $_artFont',
-                'white-space': 'pre',
-                'color': reverse ? primary : secondary,
-                'opacity': '.56',
-                if (reverse) 'transform': 'rotate(180deg)',
-                'pointer-events': 'none',
-                'user-select': 'none',
-              },
-              children: [text(art)],
-            ),
+          _motionElement(
+            'div',
+            animation: alternate == null ? null : 'arcane-motif',
+            attrs: {'aria-hidden': 'true'},
+            css: {
+              'position': 'absolute',
+              'inset': '0',
+              'pointer-events': 'none',
+              'user-select': 'none',
+              if (alternate != null) '--motif-speed': '${motion.intensity}',
+            },
+            children: [
+              for (final reverse in [false, true])
+                _el(
+                  'span',
+                  attrs: {
+                    if (alternate != null) ...{
+                      'data-motif': art,
+                      'data-alternate': alternate,
+                      if (reverse) 'data-reverse': '',
+                    },
+                  },
+                  css: {
+                    'position': 'absolute',
+                    (reverse ? 'right' : 'left'): 'calc(1rem + 1ch)',
+                    (reverse ? 'bottom' : 'top'): 'calc(1rem + 1ch)',
+                    'font': 'normal .8rem/1.5 $_artFont',
+                    'white-space': 'pre',
+                    'color': reverse ? primary : secondary,
+                    'opacity': '.56',
+                    if (reverse) 'transform': 'rotate(180deg)',
+                  },
+                  children: [if (alternate == null) text(art)],
+                ),
+            ],
+          ),
         if (w.motif != null)
           _el('div', css: {'position': 'relative'}, children: [render(w.child)])
         else
@@ -2554,7 +2606,9 @@ h.Component _primitive(
                   'font': diagonal ? '16px/1 $_artFont' : '14px/1 $_artFont',
                   'user-select': 'none',
                   'pointer-events': 'none',
-                  'color': diagonal ? secondary : 'var(--muted)',
+                  'color': w.cornerColor == null
+                      ? (diagonal ? secondary : 'var(--muted)')
+                      : _color(w.cornerColor!.value),
                   (index.isEven ? 'left' : 'right'): '0',
                   (index < 2 ? 'top' : 'bottom'): '0',
                 },
@@ -2571,7 +2625,7 @@ h.Component _primitive(
     if (w.child == null) return scene;
     return _el(
       'div',
-      css: {'position': 'relative'},
+      css: {'position': 'relative', 'container-type': 'inline-size'},
       children: [
         scene,
         _el(
@@ -2877,6 +2931,7 @@ class _SceneState extends h.State<_Scene> {
     return _el(
       'pre',
       attrs: {
+        if (w.child != null) 'data-backdrop': '',
         'data-scene':
             '${w.effect.name}-${w.glyphs.name}-${w.speed}-${w.strength}-${w.child != null}-${w.density}-${w.seed}-${w.interaction.name}-${w.palette.name}-${!component.motion.enabled}-${component.motion.intensity}',
         if (w.label == null)
@@ -2893,6 +2948,10 @@ class _SceneState extends h.State<_Scene> {
         'background': _color(w.palette.background),
         'position': 'relative',
         'font': '12px/12px $_artFont',
+        if (w.child != null) ...{
+          'font-size': 'calc(165.9cqw / var(--scene-cols,36))',
+          'line-height': '1',
+        },
       },
       children: [
         for (final (index, layer) in layers.indexed)
@@ -3082,7 +3141,8 @@ class _PanelState extends h.State<_Panel> {
 class _Decode extends h.StatefulComponent {
   final String text;
   final double intensity;
-  const _Decode(this.text, this.intensity, {super.key});
+  final a.TextStyle? style;
+  const _Decode(this.text, this.intensity, {this.style, super.key});
   @override
   h.State<_Decode> createState() => _DecodeState();
 }
@@ -3126,7 +3186,10 @@ class _DecodeState extends h.State<_Decode> {
   h.Component build(h.BuildContext context) => _el(
     'span',
     attrs: {'aria-label': component.text, 'role': 'img'},
-    css: {'font-family': 'ArcaneMono, Hack, monospace'},
+    css: {
+      'font-family': 'ArcaneMono, Hack, monospace',
+      if (component.style case final style?) ..._textStyle(style),
+    },
     children: [h.Component.text(a.decodeAscii(component.text, step))],
   );
 }
@@ -3566,6 +3629,10 @@ h.Component _button(
       ? MenuFace(t, nav: attributes.containsKey('data-nav-trigger'))
       : null;
   final page = w is a.PageButton ? w.face : null;
+  // Keep the native Neon button face on the current page. Its action is
+  // absent and it remains disabled for assistive tech and keyboard navigation.
+  final currentNeonPage =
+      !disabled && w is a.PageButton && w.current && page?.neon == true;
   final icon = w.loading
       ? null
       : menu?.nav == true
@@ -3581,7 +3648,11 @@ h.Component _button(
           w.label != null &&
           !w.loading &&
           !w.truncate
-      ? t.buttonFace(w.variant, w.size)
+      ? t.buttonFace(
+          w.variant,
+          w.size,
+          asciiAction: w is a.AsciiButton ? w.appearance : null,
+        )
       : null;
   final terminal =
       page == null &&
@@ -3627,7 +3698,10 @@ h.Component _button(
       if (w is a.InputGroupButton && face?.classic == true)
         'data-win95-input-action': '',
       ...attributes,
-      if (location == null &&
+      if (currentNeonPage) ...{
+        'aria-disabled': 'true',
+        'tabindex': '-1',
+      } else if (location == null &&
           (disabled || !w.enabled || (managed && formAction == null)))
         'disabled': '',
       if (w.loading) 'aria-busy': 'true',
@@ -3689,6 +3763,13 @@ h.Component _button(
         ..._toggleFace(w)
       else if (face != null) ...{
         ..._buttonFace(face, t),
+        if (face.classic && location != null) 'text-decoration': 'none',
+        if (w is a.AsciiButton) ...{
+          'text-decoration': 'none',
+          if (w.appearance == a.AsciiAction.step ||
+              w.appearance == a.AsciiAction.compactStep)
+            'min-width': '44px',
+        },
         if (face.classic && a.ArcaneToolbar.isCommand(w))
           'min-height': 'var(--win95-command-height, 2.125rem)',
         if (disabled || !w.enabled) ...{

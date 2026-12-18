@@ -222,8 +222,7 @@ class ArcaneSkeletonCard extends StatelessWidget {
         color: comic ? null : Color(palette.card),
         border: comic ? null : Border.all(color: Color(palette.border)),
         borderRadius: switch (style) {
-          ButtonStyleId.shadcn => Radius.md,
-          ButtonStyleId.neon => Radius.xs,
+          ButtonStyleId.shadcn || ButtonStyleId.neon => Radius.md,
           _ => Radius.none,
         },
       ),

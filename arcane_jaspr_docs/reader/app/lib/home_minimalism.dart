@@ -1,7 +1,8 @@
 part of 'theme_demos.dart';
 
 class _MinimalismShowcase extends StatefulWidget {
-  const _MinimalismShowcase();
+  final double? viewportWidth;
+  const _MinimalismShowcase(this.viewportWidth);
   @override
   State<_MinimalismShowcase> createState() => _MinimalismState();
 }
@@ -21,14 +22,15 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
     replay++;
   });
 
-  Widget glyph(String text) {
+  Widget glyph(String text, double viewport) {
+    final side = (viewport * .05).clamp(40.0, 68.0);
     final reverse = text == '01';
     final code = text == '+ / :';
     final serif = text == 'a';
     final palette = chrome.tokens;
     return Container(
-      width: 48,
-      height: 48,
+      width: side,
+      height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         border: Border.all(color: Color(palette.border)),
@@ -46,7 +48,9 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
               : chrome.headingFont,
           fontFamilyFallback: serif ? const ['serif'] : null,
           fontStyle: serif ? FontStyle.italic : FontStyle.normal,
-          fontSize: code ? 11 : 26,
+          fontSize: code
+              ? (viewport * .013).clamp(10.0, 14.0)
+              : (viewport * .03).clamp(20.0, 36.0),
           height: 1,
         ),
       ),
@@ -60,47 +64,51 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
   );
 
   Widget hero(bool animate, bool reduced, ScrollTargetController? article) =>
-      Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 24,
-        runSpacing: 24,
-        children: [
-          SizedBox(
-            width: 280,
-            child: Collection(
-              gap: 20,
-              children: [
-                LayoutBuilder(
-                  builder: (_, bounds) {
-                    final size = math.min(bounds.maxWidth * .2, 144.0);
-                    return Text(
-                      'Minimalism.',
-                      heading: true,
-                      role: TextRole.title,
-                      style: TextStyle(
-                        fontFamily: chrome.headingFont,
-                        fontSize: size,
-                        height: .95,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: -size * .075,
-                      ),
-                    );
-                  },
+      LayoutBuilder(
+        builder: (_, bounds) {
+          // The original grid uses viewport units for the gap and container
+          // units for the headline. Its second column holds a square orbit.
+          final width = bounds.maxWidth;
+          final viewport = widget.viewportWidth ?? width;
+          final compact = viewport <= 720 || width < 520;
+          final gap = (viewport * .04).clamp(24.0, 64.0);
+          final introWidth = compact ? width : (width - gap) * 11 / 21;
+          final size = math.min(introWidth * .2, 144.0);
+          final lede = (viewport * .025).clamp(22.0, 32.0);
+          final intro = Collection(
+            gap: 0,
+            children: [
+              Text(
+                'Minimalism.',
+                heading: true,
+                role: TextRole.title,
+                style: TextStyle(
+                  fontFamily: chrome.headingFont,
+                  fontSize: size,
+                  height: .95,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -size * .045,
                 ),
-                const Text(
-                  'A lighter kind of interface.',
-                  style: TextStyle(
-                    fontSize: 26,
-                    height: 1.25,
-                    letterSpacing: -.91,
-                  ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'A lighter kind of interface.',
+                style: TextStyle(
+                  fontSize: lede,
+                  height: 1.25,
+                  letterSpacing: -lede * .035,
                 ),
-                paragraph(
-                  'Warm paper. Fine lines. Motion with room to breathe. '
-                  'A complete Arcane theme, from a quiet reading surface to a moving composition.',
-                ),
-                _row([
+              ),
+              const SizedBox(height: 20),
+              paragraph(
+                'Warm paper. Fine lines. Motion with room to breathe. '
+                'A complete Arcane theme, from a quiet reading surface to a moving composition.',
+              ),
+              const SizedBox(height: 28),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
                   Button.primary(
                     label: 'Explore components',
                     onPressed: () => targets.reveal('component-lab'),
@@ -115,50 +123,84 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                     disabled: reduced,
                     onPressed: toggleMotion,
                   ),
-                  Button.ghost(
-                    label: dark ? 'Use paper' : 'Use ink',
-                    onPressed: () => setState(() => dark = !dark),
+                ],
+              ),
+            ],
+          );
+          final specimen = Collection(
+            gap: 0,
+            children: [
+              MinimalismOrbit(
+                key: Key('orbit-$orbitRevision'),
+                animated: animate,
+                children: [
+                  for (final mark in ['Aa', '+ / :', '01', 'a'])
+                    glyph(mark, viewport),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Collection(
+                gap: 14,
+                children: [
+                  MinimalismDatum(
+                    label: 'LIVE COMPONENTS',
+                    value: '${_MinimalismLab.count}',
+                    animated: animate,
                   ),
-                ]),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 254,
-            child: Collection(
-              gap: 14,
-              children: [
-                MinimalismOrbit(
-                  key: Key('orbit-$orbitRevision'),
-                  animated: animate,
+                  MinimalismDatum(
+                    label: 'COLOR MODES',
+                    value: 'PAPER / INK',
+                    animated: animate,
+                  ),
+                  MinimalismDatum(
+                    label: 'MOTION',
+                    value: animate ? 'ORBIT / REVEAL' : 'PAUSED',
+                    animated: animate,
+                  ),
+                ],
+              ),
+            ],
+          );
+          return Collection(
+            gap: 0,
+            children: [
+              MinimalismDatum(
+                label: 'ARCANE / THEME 05',
+                value: 'MINIMALISM',
+                animated: animate,
+              ),
+              SizedBox(height: compact ? 32 : 44),
+              if (compact) ...[
+                intro,
+                SizedBox(height: gap),
+                Center(
+                  child: SizedBox(
+                    width: math.min(384.0, width),
+                    child: specimen,
+                  ),
+                ),
+              ] else
+                Row(
+                  spacing: gap,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    for (final mark in ['Aa', '+ / :', '01', 'a']) glyph(mark),
+                    Expanded(flex: 11, child: intro),
+                    Expanded(flex: 10, child: specimen),
                   ],
                 ),
-                MinimalismDatum(
-                  label: 'LIVE COMPONENTS',
-                  value: '${_MinimalismLab.count}',
-                  animated: animate,
-                ),
-                MinimalismDatum(
-                  label: 'COLOR MODES',
-                  value: 'PAPER / INK',
-                  animated: animate,
-                ),
-                MinimalismDatum(
-                  label: 'MOTION',
-                  value: animate ? 'ORBIT / REVEAL' : 'PAUSED',
-                  animated: animate,
-                ),
-              ],
-            ),
-          ),
-        ],
+              // 16px below the grid, 32px below the hero and 40px above
+              // the motion section, including the enclosing collection gap.
+              const SizedBox(height: 72),
+            ],
+          );
+        },
       );
 
   Widget motionSamples(bool animate) => LayoutBuilder(
     builder: (_, bounds) {
-      final compact = bounds.maxWidth < 520;
+      final compact =
+          (widget.viewportWidth ?? bounds.maxWidth) <= 720 ||
+          bounds.maxWidth < 520;
       final duration = Duration(milliseconds: milliseconds);
       final palette = chrome.tokens;
       Widget cell(String label, List<Widget> samples) => Container(
@@ -230,94 +272,120 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
     final reduced = context.theme.reducedMotion;
     final animate = motion && !reduced;
     final article = context.dependOnInheritedWidgetOfExactType<ScrollTargets>();
-    return _surface(context, style.themeFor(dark), dark, [
-      MinimalismDatum(
-        label: 'ARCANE / THEME 05',
-        value: 'MINIMALISM',
-        animated: animate,
-      ),
-      const SizedBox(height: 12),
-      hero(animate, reduced, article?.controller),
-      const SizedBox(height: 24),
-      MinimalismDatum(
-        label: '01 / MOTION STUDIES',
-        value: 'REPLAYABLE',
-        animated: animate,
-      ),
-      MinimalismReveal(
-        key: Key('reveal-$replay'),
-        animated: animate,
-        duration: Duration(milliseconds: milliseconds),
-        child: const Text.heading2('Set the pace.'),
-      ),
-      paragraph(
-        'Slow orbits give a composition depth. Reveals introduce a section. '
-        'Short character transitions add texture to labels.',
-      ),
-      _row([
-        SizedBox(
-          width: 288,
-          child: TextInput(
-            label: 'Specimen text',
-            value: specimen,
-            fullWidth: true,
-            onChanged: (text) => setState(() => specimen = text),
-          ),
+    return _surface(
+      context,
+      style.themeFor(dark),
+      dark,
+      [
+        hero(animate, reduced, article?.controller),
+        MinimalismDatum(
+          label: '01 / MOTION STUDIES',
+          value: 'REPLAYABLE',
+          animated: animate,
         ),
-        SizedBox(
-          width: 208,
-          child: ArcaneSelect(
-            label: 'Duration',
-            fullWidth: true,
-            value: '$milliseconds',
-            options: const [
-              ArcaneSelectOption(value: '700', label: 'Quick / 700 ms'),
-              ArcaneSelectOption(value: '1400', label: 'Measured / 1.4 s'),
-              ArcaneSelectOption(value: '2400', label: 'Slow / 2.4 s'),
-            ],
-            onChanged: (value) => setState(() {
-              milliseconds = int.parse(value);
+        Collection(
+          gap: 0,
+          children: [
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (_, bounds) {
+                final size = ((widget.viewportWidth ?? bounds.maxWidth) * .025)
+                    .clamp(24.0, 32.0);
+                return Text(
+                  'Set the pace.',
+                  role: TextRole.section,
+                  heading: true,
+                  style: TextStyle(
+                    fontFamily: chrome.headingFont,
+                    fontSize: size,
+                    height: 1.25,
+                    letterSpacing: -.045 * size,
+                    fontWeight: FontWeight.w500,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            paragraph(
+              'Slow orbits give a composition depth. Reveals introduce a section. '
+              'Short character transitions add texture to labels.',
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+        _row([
+          SizedBox(
+            width: 288,
+            child: TextInput(
+              label: 'Specimen text',
+              value: specimen,
+              fullWidth: true,
+              onChanged: (text) => setState(() => specimen = text),
+            ),
+          ),
+          SizedBox(
+            width: 208,
+            child: ArcaneSelect(
+              label: 'Duration',
+              fullWidth: true,
+              value: '$milliseconds',
+              options: const [
+                ArcaneSelectOption(value: '700', label: 'Quick / 700 ms'),
+                ArcaneSelectOption(value: '1400', label: 'Measured / 1.4 s'),
+                ArcaneSelectOption(value: '2400', label: 'Slow / 2.4 s'),
+              ],
+              onChanged: (value) => setState(() {
+                milliseconds = int.parse(value);
+                replay++;
+              }),
+            ),
+          ),
+        ]),
+        _row([
+          Button.secondary(
+            label: motion ? 'Pause specimens' : 'Enable motion',
+            pressed: !motion,
+            disabled: reduced,
+            onPressed: toggleMotion,
+          ),
+          Button.primary(
+            label: 'Replay motion',
+            disabled: !animate,
+            onPressed: () => setState(() {
+              orbitRevision++;
               replay++;
             }),
           ),
+        ]),
+        motionSamples(animate),
+        _row([
+          Button.ghost(
+            label: 'Replay text',
+            disabled: !animate,
+            onPressed: () => setState(() => replay++),
+          ),
+          Button.ghost(
+            label: dark ? 'Use paper' : 'Use ink',
+            onPressed: () => setState(() => dark = !dark),
+          ),
+        ]),
+        const Text(
+          'Your system’s reduced-motion preference takes priority. Text remains readable and controls remain usable when motion is disabled.',
+          muted: true,
+          style: TextStyle(fontSize: 12, height: 1.7),
         ),
-      ]),
-      _row([
-        Button.secondary(
-          label: motion ? 'Pause specimens' : 'Enable motion',
-          pressed: !motion,
-          disabled: reduced,
-          onPressed: toggleMotion,
+        const SizedBox(height: 24),
+        ScrollTargets(
+          controller: targets,
+          child: ScrollTarget(
+            id: 'component-lab',
+            child: _MinimalismLab(animated: animate),
+          ),
         ),
-        Button.primary(
-          label: 'Replay motion',
-          disabled: !animate,
-          onPressed: () => setState(() {
-            orbitRevision++;
-            replay++;
-          }),
-        ),
-      ]),
-      motionSamples(animate),
-      Button.ghost(
-        label: 'Replay text',
-        disabled: !animate,
-        onPressed: () => setState(() => replay++),
-      ),
-      const Text(
-        'Your system’s reduced-motion preference takes priority. Text remains readable and controls remain usable when motion is disabled.',
-        muted: true,
-        style: TextStyle(fontSize: 12, height: 1.7),
-      ),
-      const SizedBox(height: 24),
-      ScrollTargets(
-        controller: targets,
-        child: ScrollTarget(
-          id: 'component-lab',
-          child: _MinimalismLab(animated: animate),
-        ),
-      ),
-    ]);
+      ],
+      fullBleed: true,
+      background: Color(chrome.tokens.background),
+    );
   }
 }
 

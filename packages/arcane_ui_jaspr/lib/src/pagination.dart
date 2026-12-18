@@ -38,9 +38,9 @@ Map<String, String> _pageButton(a.PageButton button) {
         : face.ascii
         ? '1.6'
         : 'normal',
-    // Neon uses native browser chrome. Keep the selected page legible
-    // even though its button is disabled to prevent duplicate navigation.
-    if (face.neon && button.enabled) ...{
+    // Use browser chrome for all numbered pages, including the current one.
+    if (face.neon && (button.enabled || current)) ...{
+      if (current) ...{'cursor': 'default', 'pointer-events': 'none'},
       'appearance': 'auto',
       'color-scheme': face.dark ? 'dark' : 'light',
       'border-radius': 'revert',

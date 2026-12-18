@@ -11,6 +11,15 @@ enum ButtonStyleId {
   neubrutalism,
 }
 
+/// Controls in the Ascii observatory use tighter spacing than page buttons.
+enum AsciiAction {
+  instrument,
+  compactInstrument,
+  step,
+  compactStep,
+  compactHero,
+}
+
 /// Paint metrics in logical pixels. A renderer can expand the hit region
 /// independently of the face, and grow the face if the label wraps.
 class ButtonFace {
@@ -33,6 +42,7 @@ class ButtonFace {
       hoverInk,
       heldInk;
   final int shadowColor;
+  final double gapCh;
   final double shadowOffset, hoverShadowOffset;
 
   const ButtonFace._(
@@ -45,6 +55,7 @@ class ButtonFace {
     required this.paddingX,
     required this.lineHeight,
     required this.ink,
+    this.gapCh = .7,
     this.fill = 0,
     this.border = 0,
     this.borderWidth = 1,
@@ -73,17 +84,23 @@ class ButtonFace {
 }
 
 extension StylesheetButtons on ArcaneTheme {
-  ButtonFace? buttonFace(ButtonVariant variant, ButtonSize size) {
+  ButtonFace? buttonFace(
+    ButtonVariant variant,
+    ButtonSize size, {
+    AsciiAction? asciiAction,
+  }) {
     final style = controls?.buttonStyle;
     final p = colors.roles;
     final primary = variant == ButtonVariant.primary;
     final secondary = variant == ButtonVariant.secondary;
     final outline = variant == ButtonVariant.outline;
     final ghost = variant == ButtonVariant.ghost;
+    final classicLink =
+        style == ButtonStyleId.win95 && secondary && size == ButtonSize.lg;
     // High contrast replaces the palette and deliberately bypasses the skin.
     if (style == null ||
         p == null ||
-        size != ButtonSize.md ||
+        (size != ButtonSize.md && !classicLink) ||
         !(primary || secondary || outline || ghost)) {
       return null;
     }
@@ -103,15 +120,24 @@ extension StylesheetButtons on ArcaneTheme {
     const blend = PaletteGenerator.blendColors;
     switch (style) {
       case ButtonStyleId.ascii:
+        final (fontSize, inset, gap) = switch (asciiAction) {
+          AsciiAction.instrument => (14.0, 5.6, .7),
+          AsciiAction.compactInstrument => (14.4, 3.2, .2),
+          AsciiAction.step => (16.0, 0.0, .25),
+          AsciiAction.compactStep => (14.4, 0.0, .2),
+          AsciiAction.compactHero => (14.4, 10.4, .45),
+          null => (16.0, secondary || ghost ? 10.4 : 23.11875, .7),
+        };
         return ButtonFace._(
           style,
           variant,
           font: 'ArcaneMono',
-          size: 16,
+          size: fontSize,
           weight: 600,
           height: secondary || ghost ? 44 : 52,
-          lineHeight: 21.6,
-          paddingX: secondary || ghost ? 10.4 : 23.11875,
+          lineHeight: fontSize * 1.35,
+          paddingX: inset,
+          gapCh: gap,
           borderWidth: 0,
           ink: secondary || ghost ? p.foreground : p.primary,
           hoverInk: p.secondaryForeground,
@@ -122,11 +148,15 @@ extension StylesheetButtons on ArcaneTheme {
           style,
           variant,
           font: dark ? 'Akzidenz-GroteskPro' : 'Pixelated MS Sans Serif',
-          size: 16,
-          weight: 400,
-          height: 30,
-          lineHeight: 16,
-          paddingX: primary ? 13.4 : 14.4,
+          size: classicLink ? 15.2 : 16,
+          weight: classicLink ? 800 : 400,
+          height: classicLink ? 44 : 30,
+          lineHeight: classicLink ? 15.2 : 16,
+          paddingX: classicLink
+              ? 16
+              : primary
+              ? 13.4
+              : 14.4,
           borderWidth: primary ? 1 : 0,
           border: 0xff000000,
           fill: p.card,

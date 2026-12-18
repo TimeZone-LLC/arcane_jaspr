@@ -17,9 +17,13 @@ void main() {
   for (final id in ['minimalism', 'ascii']) {
     final ascii = id == 'ascii';
     final style = originalStyles.firstWhere((s) => s.id == id);
-    for (final width in [320, 375]) {
+    for (final (width, dark) in [
+      (320, false),
+      (375, false),
+      if (ascii) (320, true),
+    ]) {
       testWidgets(
-        '$id Home opens with visible title and actions at ${width}px',
+        '$id Home opens with visible title and actions at ${width}px, dark=$dark',
         (tester) async {
           tester.view.devicePixelRatio = 1;
           tester.view.physicalSize = Size(width.toDouble(), 800);
@@ -30,7 +34,7 @@ void main() {
             ..register(
               a.Operation.read,
               (_) => a.Result.success(
-                jsonEncode({'Jaspr': style.theme.name, 'dark': false}),
+                jsonEncode({'Jaspr': style.theme.name, 'dark': dark}),
               ),
             );
           await tester.pumpWidget(
@@ -96,6 +100,27 @@ void main() {
             final action = find.text(label, findRichText: true);
             expect(visible(action).top, greaterThanOrEqualTo(tagline.bottom));
             expect(action.hitTestable(), findsOneWidget);
+          }
+          if (ascii && dark) {
+            expect(find.text('Background'), findsNothing);
+            expect(find.bySemanticsLabel(RegExp('Background')), findsWidgets);
+            final scene = visible(find.text('01  Nebula'));
+            final arrows = [
+              find.text('←').hitTestable(),
+              // The Components button above the picker also ends in an arrow.
+              find.text('→').hitTestable().last,
+            ];
+            for (final arrow in arrows) {
+              expect(tester.getCenter(arrow).dy, closeTo(scene.center.dy, .5));
+            }
+            final banner = find.byType(TextField).first;
+            await tester.enterText(banner, '');
+            await tester.pump(const Duration(milliseconds: 250));
+            final hint = find.text('Max 10 characters', findRichText: true);
+            expect(
+              tester.renderObject<RenderParagraph>(hint).didExceedMaxLines,
+              isFalse,
+            );
           }
         },
       );

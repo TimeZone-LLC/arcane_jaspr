@@ -222,6 +222,7 @@ class _PreviewState extends State<_Preview> {
 
   Widget asciiStage(Widget sample, Color background) {
     const arc = '⠙⠷⣄⡀    ·\n ⠈⠙⠳⣄\n +  ⠈⠳⡄\n     ⠈⢧⡀\n  ·   ⠈⠃';
+    const pulse = '⠙⠷⣄⡀    +\n ⠈⠙⠳⣄\n ·  ⠈⠳⡄\n     ⠈⢧⡀\n  ✦   ⠈⠃';
     return LayoutBuilder(
       builder: (_, bounds) => Container(
         color: background,
@@ -230,6 +231,7 @@ class _PreviewState extends State<_Preview> {
           palette: style.tokens,
           horizontalPadding: 0,
           motif: bounds.maxWidth >= 768 ? arc : null,
+          alternateMotif: bounds.maxWidth >= 768 ? pulse : null,
           child: Container(
             key: const Key('ascii-sample'),
             constraints: const BoxConstraints(minHeight: 256),

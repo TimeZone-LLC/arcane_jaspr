@@ -2902,21 +2902,37 @@ void main() {
   testClient('loading and status animations pause outside the viewport', (
     tester,
   ) async {
+    var width = 160.0;
+    late void Function() resize;
     tester.pumpComponent(
-      const ArcaneApp(
-        child: Theme(
-          data: ArcaneTheme.shadcn,
-          child: Column(
-            children: [
-              SizedBox(height: 3000),
-              ArcaneSkeleton(width: 160, height: 20),
-              ArcaneAvatarBadge.online(pulse: true),
-              ArcaneSpinner(label: 'Fetching'),
-              ProgressBar(value: 0, indeterminate: true, label: 'Importing'),
-              SizedBox(height: 3000),
-            ],
-          ),
-        ),
+      jaspr.StatefulBuilder(
+        builder: (_, setState) {
+          resize = () => setState(() => width = 200);
+          return ArcaneApp(
+            child: Theme(
+              data: ArcaneTheme.shadcn,
+              child: Column(
+                children: [
+                  const SizedBox(height: 3000),
+                  ArcaneSkeleton(width: width, height: 20),
+                  const ArcaneAvatarBadge.online(pulse: true),
+                  const ArcaneSpinner(label: 'Fetching'),
+                  const ProgressBar(
+                    value: 0,
+                    indeterminate: true,
+                    label: 'Importing',
+                  ),
+                  AsciiFrame(
+                    motif: '·',
+                    alternateMotif: '✦',
+                    child: SizedBox(width: width, height: 100),
+                  ),
+                  const SizedBox(height: 3000),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
     await pumpEventQueue();
@@ -2924,9 +2940,9 @@ void main() {
     final previous = scroll.scrollTop;
     addTearDown(() => scroll.scrollTop = previous);
     final nodes = web.document.querySelectorAll(
-      '.arcane-pulse,.busy-spinner,.busy-bar',
+      '.arcane-pulse,.busy-spinner,.busy-bar,[data-motif]',
     );
-    expect(nodes.length, 4);
+    expect(nodes.length, 6);
     final all = [
       for (var i = 0; i < nodes.length; i++) nodes.item(i)! as web.Element,
     ];
@@ -2935,7 +2951,12 @@ void main() {
       'arcane-avatar-pulse',
       'arcane-spin',
       'arcane-busy',
+      'arcane-motif-fade',
+      'arcane-motif-fade',
     ]);
+    final reverse = web.window.getComputedStyle(all.last, '::before');
+    expect(reverse.animationName, 'arcane-motif-swap');
+    expect(reverse.animationDelay, '-2.5s');
     Future<void> verify(String state) async {
       List<String> states() => [
         for (final element in all)
@@ -2945,6 +2966,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 25));
       }
       expect(states(), everyElement(state));
+      expect(reverse.animationPlayState, state);
       expect(
         web.document.querySelector('[role=status][aria-label="Fetching"]'),
         isNotNull,
@@ -2962,6 +2984,11 @@ void main() {
     );
     await verify('paused');
     all.first.scrollIntoView();
+    await verify('running');
+    resize();
+    await pumpEventQueue();
+    expect(all.first.getBoundingClientRect().width, 200);
+    expect(all.last.isConnected, isTrue);
     await verify('running');
     final badge = all[1];
     expect(badge.hasAttribute('data-avatar-badge'), isTrue);

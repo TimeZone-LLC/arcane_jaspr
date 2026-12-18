@@ -123,7 +123,8 @@ class SidebarFace {
       margin: neon ? const EdgeInsets.only(bottom: 8) : null,
       decoration: neon
           ? BoxDecoration(
-              color: Color(colors.card),
+              // The panel already paints the card color. Painting it again
+              // under the rounded edge alters the antialiased corner pixels.
               border: Border(color: Color(edge)),
               borderRadius: Radius.sm,
             )

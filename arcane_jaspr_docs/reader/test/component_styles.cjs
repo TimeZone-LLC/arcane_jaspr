@@ -154,7 +154,10 @@ async function run() {
           await Promise.all(pair.map(async el=>{
             await el.scrollIntoViewIfNeeded()
             await el.evaluate(async root=>{
-              const animations = root.getAnimations({subtree:true})
+              // Ascii corner artwork sits outside the skeleton but overlaps
+              // the sample. Freeze it on the same frame as the placeholders.
+              const preview = root.closest('.ascii-preview,[data-ascii-dotted]') ?? root
+              const animations = preview.getAnimations({subtree:true})
               for (const a of animations) a.pause()
               await Promise.all(animations.map(a=>a.ready))
               for (const a of animations) a.currentTime = 300

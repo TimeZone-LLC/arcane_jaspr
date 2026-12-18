@@ -351,7 +351,13 @@ Widget _emptyIcon(CardFace face, ArcaneGlyph icon, double factor) {
   );
 }
 
-// The Win95 search glyph is drawn on the original 16-unit toolbar grid.
+/// The native fallback uses positioned blocks. Hosts with vector support
+/// can draw the same 16-unit toolbar glyph without rounding each block.
+final class ClassicSearchGlyph extends SizedBox {
+  const ClassicSearchGlyph({required double size, required Widget child})
+    : super(width: size, height: size, child: child);
+}
+
 Widget _classicSearch(double size) {
   final unit = size / 16;
   Widget block(int x, int y, int width, int height, int color) => Positioned(
@@ -362,9 +368,8 @@ Widget _classicSearch(double size) {
     child: Container(color: Color(color)),
   );
   const black = 0xff111111, glass = 0xff7bdfff, white = 0xffffffff;
-  return SizedBox(
-    width: size,
-    height: size,
+  return ClassicSearchGlyph(
+    size: size,
     child: Stack(
       children: [
         block(3, 0, 5, 11, black),

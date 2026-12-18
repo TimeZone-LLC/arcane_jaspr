@@ -166,7 +166,11 @@ async function main() {
         await article.getByText('Slot Counter',{exact:true}).first().waitFor({state:'attached'})
         await input.fill('')
       } else {
-        await article.getByText('83 live examples',{exact:true}).waitFor()
+        const lab = article.getByText('83 live examples',{exact:true})
+        await lab.waitFor()
+        const [heading,examples] = await Promise.all([landing.boundingBox(),lab.boundingBox()])
+        assert.ok(heading && examples && heading.y + heading.height <= examples.y,
+          name+' landing heading must precede the example lab')
         await shot(name,1440)
         await button('Pause motion').click()
         await button('Resume motion').click()
@@ -175,6 +179,17 @@ async function main() {
       if (name === 'Windows 95') {
         for (const label of ['Explore Ascii','Browse Components']) {
           const link = article.getByRole('link',{name:label,exact:true}).first()
+          const face = await link.evaluate(el => {
+            const style = getComputedStyle(el)
+            return {
+              height:el.getBoundingClientRect().height,
+              family:style.fontFamily.split(',')[0].replaceAll('"',''),
+              size:style.fontSize, weight:style.fontWeight, lineHeight:style.lineHeight,
+            }
+          })
+          assert.deepEqual(face,{
+            height:44, family:'Pixelated MS Sans Serif', size:'15.2px', weight:'800', lineHeight:'15.2px',
+          },label+' Windows 95 landing link')
           const bevel = () => link.evaluate(async el => {
             await Promise.all(el.getAnimations().map(animation => animation.finished))
             return getComputedStyle(el).boxShadow

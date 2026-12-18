@@ -1999,6 +1999,35 @@ void main() {
     },
   );
 
+  testServer('Neon media and skeleton cards use the medium radius', (
+    tester,
+  ) async {
+    final theme = a.ArcaneTheme(
+      'Neon',
+      columns: a.ArcaneTheme.grid,
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.neon),
+      radii: const a.RadiusConfig.dense(),
+    );
+    tester.pumpComponent(
+      ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: const a.ArcaneAspectRatio.video(
+            child: a.ArcaneSkeletonCard(animate: false),
+          ),
+        ),
+      ),
+    );
+    final html = (await tester.request('/')).body;
+    final ratio = RegExp(r'<div[^>]+aspect-ratio:[^>]+>').firstMatch(html)![0]!;
+    expect(ratio, contains('overflow: hidden'));
+    expect(ratio, contains('border-radius: 4.0px'));
+    final card = RegExp(r'<div[^>]+padding: 24.0px[^>]+>')
+        .firstMatch(html)![0]!;
+    expect(card, contains('border-radius: 4.0px'));
+  });
+
   testServer('skeletons remain decorative and separators expose orientation', (
     tester,
   ) async {

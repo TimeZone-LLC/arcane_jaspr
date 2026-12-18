@@ -169,6 +169,32 @@ void main() {
     expect(measured.any((box) => box.child is RichText), isTrue);
   });
 
+  test('ASCII Jaspr tables stack rich cells only through 38rem', () {
+    Widget layout(String slug, double width) {
+      final view = render(slug, 'ascii', width: width);
+      final table = view.content.children.whereType<ProseTable>().first;
+      return table.builder(view.context, BoxConstraints(maxWidth: width - 32));
+    }
+
+    const tokens = 'jaspr/docs/concepts/tokens';
+    final records = layout(tokens, 608) as Column;
+    final cells = records.children
+        .whereType<Padding>()
+        .map((cell) => (cell.child as RichText).children.cast<Text>())
+        .toList();
+    expect(cells[0].map((text) => text.data), ['✦ Token › ', 'accent']);
+    expect(cells[0].last.role, TextRole.code);
+    expect(cells[0].last.style!.fontSize, 12.6);
+    expect(cells[1].first.data, 'CSS Variable › ');
+    expect(cells[2].last.data, 'Primary accent color');
+    expect(cells[3].first.data, '✦ Token › ');
+    expect(layout(tokens, 609), isA<SingleChildScrollView>());
+    expect(
+      layout('lexicon/features/tables', 375),
+      isA<SingleChildScrollView>(),
+    );
+  });
+
   test(
     'narrow Jaspr tables use equal columns while Lexicon stays intrinsic',
     () {

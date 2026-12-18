@@ -53,3 +53,25 @@ h.Component _emptyIllustration(EmptyIllustration art, a.ArcaneTheme theme) =>
       },
       children: [h.Component.text(art.text)],
     );
+
+// Keep the Win95 toolbar artwork on its own 16-unit grid. Scaling the
+// individual rectangles to 24px moves every other edge by half a pixel.
+final _searchImage = Uri.encodeComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">'
+  '<path fill="#111" d="M3 0h5v1h2v2h1v5h-1l6 6-2 2-6-6v1H3v-1H1V8H0V3h1V1h2Z"/>'
+  '<path fill="#7bdfff" d="M3 1h5v1h1v1h1v5H9v1H8v1H3V9H2V8H1V3h1V2h1Z"/>'
+  '<path fill="#fff" d="M3 3h3v1H4v2H3Z"/></svg>',
+);
+
+h.Component _searchGlyph(ClassicSearchGlyph glyph) => _el(
+  'span',
+  attrs: {'aria-hidden': 'true'},
+  css: {
+    'display': 'block',
+    'width': _px(glyph.width!),
+    'height': _px(glyph.height!),
+    'background':
+        'url("data:image/svg+xml,$_searchImage") center / contain no-repeat',
+    'image-rendering': 'pixelated',
+  },
+);

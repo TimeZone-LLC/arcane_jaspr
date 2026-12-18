@@ -420,7 +420,10 @@ web.IntersectionObserver _watchArea(
   web.IntersectionObserverInit(threshold: 0.000001.toJS),
 )..observe(node);
 
-VoidCallback watchCssAnimation(h.BuildContext context) {
+VoidCallback watchCssAnimation(
+  h.BuildContext context,
+  ValueChanged<bool> update,
+) {
   final node = _element(context);
   if (node == null) return () {};
   // The moving part of a progress bar can leave a partially clipped track.
@@ -428,17 +431,7 @@ VoidCallback watchCssAnimation(h.BuildContext context) {
   final target = node.classList.contains('busy-bar')
       ? node.parentElement ?? node
       : node;
-  final stop = _observeMotion(target, (active) {
-    if (active) {
-      node.setAttribute('data-motion-visible', '');
-    } else {
-      node.removeAttribute('data-motion-visible');
-    }
-  });
-  return () {
-    stop();
-    node.removeAttribute('data-motion-visible');
-  };
+  return _observeMotion(target, update);
 }
 
 VoidCallback _observeMotion(web.Element node, ValueChanged<bool> update) {
@@ -508,10 +501,17 @@ VoidCallback animate(
   final measure = canvas.context2D
     ..font = '12px ${web.window.getComputedStyle(node).fontFamily}';
   var cell = measure.measureText('M').width;
+  web.DOMRect? backdrop;
   void draw(num time) {
     frame = null;
     if (disposed || !visible || web.document.hidden) return;
     final w = field();
+    final settings = motionSettings();
+    final moving = w.speed > 0 && settings.enabled && !prefers.matches;
+    if (!moving) {
+      pendingPointer = null;
+      x = y = null;
+    }
     // Multiple pointer events can arrive in one display frame. Measure the
     // scene once, using the newest coordinates and the current layout.
     if (pendingPointer case (final clientX, final clientY)) {
@@ -522,8 +522,6 @@ VoidCallback animate(
         y = (clientY - box.top) / box.height;
       }
     }
-    final settings = motionSettings();
-    final moving = w.speed > 0 && settings.enabled && !prefers.matches;
     node.toggleAttribute('data-animating', moving);
     final interval = time - (last ?? time);
     final delta = interval.clamp(0, 50).toDouble();
@@ -566,8 +564,27 @@ VoidCallback animate(
       node.removeAttribute('data-sampling');
     }
     final scale = sampling.compact ? 1.4 : 1.0;
-    final cols = (node.clientWidth / (cell * scale)).floor().clamp(8, 160),
-        rows = (node.clientHeight / (12 * scale)).floor().clamp(4, 56);
+    final int cols, rows;
+    if (w.child != null) {
+      final box = backdrop ??= node.getBoundingClientRect();
+      (cols, rows) = AsciiField.backdropGrid(
+        box.width.toDouble(),
+        box.height.toDouble(),
+        sampling.compact ? .7 : 1,
+      );
+      // A parent rebuild may replace the inline style without resizing the
+      // field. Restore only missing or changed values, including when paused.
+      final style = (node as web.HTMLElement).style;
+      if (style.getPropertyValue('--scene-cols') != '$cols') {
+        style.setProperty('--scene-cols', '$cols');
+      }
+      if (style.getPropertyValue('--scene-rows') != '$rows') {
+        style.setProperty('--scene-rows', '$rows');
+      }
+    } else {
+      cols = (node.clientWidth / (cell * scale)).floor().clamp(8, 160);
+      rows = (node.clientHeight / (12 * scale)).floor().clamp(4, 56);
+    }
     if (grid?.width != cols || grid?.height != rows || grid?.seed != w.seed) {
       grid = AsciiGrid(cols, rows, seed: w.seed);
       transition = AsciiTransition();
@@ -628,6 +645,7 @@ VoidCallback animate(
   });
   final resize = web.ResizeObserver(
     (() {
+      backdrop = null;
       wake();
     }).toJS,
   )..observe(node);
@@ -642,21 +660,28 @@ VoidCallback animate(
   }).toJS;
   web.document.addEventListener('visibilitychange', motion);
   prefers.addEventListener('change', motion);
+  // Overlay controls are siblings of the glyph planes. Listen on their
+  // common parent so pointer movement over the title reaches the field.
+  final target = field().child == null ? node : node.parentElement ?? node;
   final moves = ((_Pointer e) {
+    if (!motionSettings().enabled || prefers.matches || field().speed <= 0) {
+      return;
+    }
     pendingPointer = (e.clientX, e.clientY);
     wake();
   }).toJS;
-  node.addEventListener('pointermove', moves);
-  node.addEventListener('pointerdown', moves);
+  target.addEventListener('pointermove', moves);
+  target.addEventListener('pointerdown', moves);
   final exits = (() {
+    if (pendingPointer == null && x == null) return;
     pendingPointer = null;
     x = null;
     y = null;
     wake();
   }).toJS;
-  node.addEventListener('pointerleave', exits);
-  node.addEventListener('pointerup', exits);
-  node.addEventListener('pointercancel', exits);
+  target.addEventListener('pointerleave', exits);
+  target.addEventListener('pointerup', exits);
+  target.addEventListener('pointercancel', exits);
   // A paused scene still redraws when the host changes its effect.
   final config =
       web.MutationObserver(
@@ -667,7 +692,10 @@ VoidCallback animate(
         node,
         web.MutationObserverInit(
           attributes: true,
-          attributeFilter: ['data-scene'.toJS].toJS,
+          attributeFilter: [
+            'data-scene'.toJS,
+            if (field().child != null) 'style'.toJS,
+          ].toJS,
         ),
       );
   return () {
@@ -678,11 +706,11 @@ VoidCallback animate(
     observe.disconnect();
     resize.disconnect();
     config.disconnect();
-    node.removeEventListener('pointermove', moves);
-    node.removeEventListener('pointerdown', moves);
-    node.removeEventListener('pointerleave', exits);
-    node.removeEventListener('pointerup', exits);
-    node.removeEventListener('pointercancel', exits);
+    target.removeEventListener('pointermove', moves);
+    target.removeEventListener('pointerdown', moves);
+    target.removeEventListener('pointerleave', exits);
+    target.removeEventListener('pointerup', exits);
+    target.removeEventListener('pointercancel', exits);
     prefers.removeEventListener('change', motion);
     web.document.removeEventListener('visibilitychange', motion);
   };

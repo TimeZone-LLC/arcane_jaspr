@@ -20,7 +20,10 @@ VoidCallback watchMotionVisibility(
   ValueChanged<bool> update, {
   VoidCallback? onReduced,
 }) => () {};
-VoidCallback watchCssAnimation(h.BuildContext context) => () {};
+VoidCallback watchCssAnimation(
+  h.BuildContext context,
+  ValueChanged<bool> update,
+) => () {};
 VoidCallback animate(
   h.BuildContext c,
   AsciiField Function() field,

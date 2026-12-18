@@ -83,6 +83,8 @@ h.Component _fieldShell(a.FieldFace? f, h.Component field) {
     children: [
       field,
       if (!f.select) _frameEdges(),
+      if (f.classic && f.select)
+        _el('span', attrs: {'aria-hidden': 'true', 'data-win95-arrow': ''}),
       if (f.ascii && f.select)
         _el(
           'span',
@@ -183,16 +185,16 @@ final _fieldCss =
 .arcane-ui [data-field=ascii] .au-picker::before{content:"[" / "";left:0}
 .arcane-ui [data-field=ascii] .au-picker::after{content:"]" / "";right:0}
 .arcane-ui [data-field=ascii] .au-picker:is(:hover,:focus-within)::before{content:"›" / "";color:var(--field-active)}
-.arcane-ui [data-field=win95] .au-picker::before{
-  content:"";position:absolute;top:2px;bottom:2px;right:2px;width:1.15rem;
-  background:var(--arrow-face);box-shadow:var(--arrow-shadow);pointer-events:none
+.arcane-ui [data-field=win95] .au-picker::after{content:none}
+.arcane-ui .au-picker > [data-win95-arrow]{
+  position:absolute;top:2px;bottom:2px;right:2px;width:1.15rem;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--arrow-face);box-shadow:var(--arrow-shadow);
+  color:var(--arrow-ink);pointer-events:none
 }
-.arcane-ui [data-field=win95] .au-picker::after,.arcane-ui [data-win95-arrow]::after{
+.arcane-ui [data-win95-arrow]::after{
   content:"";width:0;height:0;border:4px solid transparent;
   border-top:5px solid currentColor;border-bottom:none
-}
-.arcane-ui [data-field=win95] .au-picker::after{
-  right:calc(.575rem - 2px);top:0;bottom:0;margin-block:auto;transform:none;color:var(--arrow-ink)
 }
 ''';
 

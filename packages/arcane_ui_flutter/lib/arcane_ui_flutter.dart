@@ -715,7 +715,17 @@ h.Widget _primitive(
     return h.Align(alignment: _alignment(w.alignment), child: render(w.child));
   }
   if (w is a.AspectRatio) {
-    return h.AspectRatio(aspectRatio: w.aspectRatio, child: render(w.child));
+    final child = render(w.child);
+    final radius = w is a.ArcaneAspectRatio ? w.clipRadius(t) : null;
+    return h.AspectRatio(
+      aspectRatio: w.aspectRatio,
+      child: radius == null
+          ? child
+          : h.ClipRRect(
+              borderRadius: h.BorderRadius.circular(radius),
+              child: child,
+            ),
+    );
   }
   if (w is a.Container) {
     final b = w.constraints;
@@ -2037,11 +2047,17 @@ h.Widget _primitive(
   }
   if (w is a.ArcaneSelect) {
     final controls = t.controls;
-    final label = w.label ?? w.ariaLabel;
+    // The scene picker has its own responsive caption outside the field.
+    final scenePicker = w is a.AsciiSceneSelect;
+    final label = w.label ?? (scenePicker ? null : w.ariaLabel);
     final title = w.required && label != null ? '$label *' : label;
     final scope = a.ArcaneFieldScope.forControl(c, w);
     final enabled = !groupDisabled && w.enabled && scope?.disabled != true;
-    final face = t.fieldFace(w.size.buttonSize, select: true);
+    final face = t.fieldFace(
+      w.size.buttonSize,
+      select: true,
+      scenePicker: scenePicker,
+    );
     final menu = h.DropdownButtonHideUnderline(
       child: h.DropdownButton<String>(
         enableFeedback: false,
@@ -2102,6 +2118,9 @@ h.Widget _primitive(
             : null,
       ),
     );
+    final control = scenePicker
+        ? h.Semantics(label: w.ariaLabel, child: menu)
+        : menu;
     return fieldSemantics(
       scope,
       face == null
@@ -2127,7 +2146,7 @@ h.Widget _primitive(
                   errorText: w.error,
                 ),
                 isEmpty: w.selection == null && w.placeholder == null,
-                child: menu,
+                child: control,
               ),
             )
           : StyledField(
@@ -2136,13 +2155,13 @@ h.Widget _primitive(
               label: title,
               invalid: w.invalid || scope?.invalid == true,
               error: w.error,
-              child: menu,
+              child: control,
             ),
       identifier: w.id,
       required: w.required,
       error: w.error,
       invalid: w.invalid,
-      hasLabel: label != null,
+      hasLabel: label != null || w.ariaLabel != null,
     );
   }
   if (w is a.DatePicker) {
@@ -2194,12 +2213,15 @@ h.Widget _primitive(
       w.text,
       h.Color(p.ink),
       animate ? motion.intensity : 0,
+      style: w.style == null ? null : _textStyle(w.style!),
       key: h.ValueKey((w.text, animate)),
     );
   }
   if (w is EmptyIllustration) return emptyIllustration(w, t);
   if (w is a.AsciiArt) return NativeArt(w, t);
-  if (w is a.AsciiFrame) return NativeFrame(w, t, render(w.child));
+  if (w is a.AsciiFrame) {
+    return NativeFrame(w, t, a.AsciiMotionScope.of(c), render(w.child));
+  }
   if (w is a.AsciiSignal) {
     return NativeSignal(w, a.AsciiMotionScope.of(c), render);
   }
@@ -2438,7 +2460,11 @@ h.Widget _button(
   a.VoidCallback? action,
 }) {
   final face = w.label != null && !w.truncate && w.icon == null && !w.loading
-      ? t.buttonFace(w.variant, w.size)
+      ? t.buttonFace(
+          w.variant,
+          w.size,
+          asciiAction: w is a.AsciiButton ? w.appearance : null,
+        )
       : null;
   final press = !groupDisabled && w.enabled ? action ?? w.onPressed : null;
   if (w is a.ChoiceTrigger && w.face != null) {

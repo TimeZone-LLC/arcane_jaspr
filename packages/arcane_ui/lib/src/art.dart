@@ -398,26 +398,25 @@ enum AsciiPalette {
     isDark: this == deepSpace || name.endsWith('Dark'),
   );
 
+  /// Color planes follow the original ascii-grid order. Faint and distant
+  /// glyphs sit on the opaque scene background on both hosts.
   int ink(int index) {
     if (index == 12) return foreground;
+    final dark = this == deepSpace || name.endsWith('Dark');
     final tone = switch ((index >= 13 ? index - 13 : index) % 6) {
       0 => cyan,
       1 => violet,
-      2 => amber,
-      3 => green,
-      4 => coral,
-      _ => foreground,
+      2 => coral,
+      3 => amber,
+      4 => green,
+      _ =>
+        dark
+            ? PaletteGenerator.blendColors(foreground, background, .71)
+            : violet,
     };
-    final strength = index >= 13
-        ? 0.35
-        : index >= 6
-        ? 0.65
-        : 1.0;
-    int channel(int shift) =>
-        ((((tone >> shift) & 255) * strength) +
-                ((background >> shift) & 255) * (1 - strength))
-            .round();
-    return 0xff000000 | (channel(16) << 16) | (channel(8) << 8) | channel(0);
+    if (index < 6) return tone;
+    final strength = index >= 13 ? (dark ? .14 : .18) : (dark ? .48 : .66);
+    return PaletteGenerator.blendColors(tone, background, strength);
   }
 }
 

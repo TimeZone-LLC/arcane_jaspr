@@ -31,7 +31,12 @@ h.Component _breadcrumbs(
             'span',
             attrs: {'aria-hidden': 'true', 'inert': ''},
             css: {
-              'color': _color(face.separator),
+              // Print themes composite the whole separator over the page.
+              if (face.themed && face.printStyle) ...{
+                'color': _color(face.current),
+                'opacity': '.6',
+              } else
+                'color': _color(face.separator),
               'user-select': 'none',
               if (face.themed) 'font-weight': '${face.dividerWeight}',
               if (face.iconDivider && source.customSeparator == null) ...{

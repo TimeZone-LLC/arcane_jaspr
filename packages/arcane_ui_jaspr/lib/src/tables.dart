@@ -66,6 +66,10 @@ h.Component _proseTable(a.ProseTable table, _Host host, a.ArcaneTheme theme) {
         },
         css: {
           ..._textStyle(table.textStyle),
+          if (records)
+            '--record-mark': _color(
+              theme.colors.roles?.warning ?? theme.colors.accent,
+            ),
           if (!table.shrinkWrap) 'width': '100%',
           'table-layout': table.fixedColumns ? 'fixed' : 'auto',
           'overflow-wrap': table.breakWords ? 'anywhere' : 'normal',
@@ -220,8 +224,8 @@ final _dataTableCss =
     & tr{padding-block:.8rem}
     & tr+tr::before{content:"${'┄' * 100}" / "";display:block;overflow:hidden;white-space:pre;color:var(--muted);margin-bottom:1rem}
     & td{padding:.25rem 0!important;font-size:.9rem;line-height:1.45}
-    & td::before{content:attr(data-label) " › " / "";color:var(--primary);font-size:.78rem}
-    & td:first-child::before{content:"✦ " attr(data-label) " › " / "";color:var(--accent)}
+    & td::before{content:attr(data-label) " › " / "";color:var(--accent);font-size:.78rem;white-space:pre-wrap}
+    & td:first-child::before{content:"✦ " attr(data-label) " › " / "";color:var(--record-mark)}
     & td span{font-size:inherit!important;line-height:inherit!important}
     & td code{font-size:.875em!important}
   }

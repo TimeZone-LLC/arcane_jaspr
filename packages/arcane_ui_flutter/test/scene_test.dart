@@ -231,6 +231,30 @@ void main() {
     },
   );
 
+  testWidgets('frame motifs alternate only with motion enabled', (
+    tester,
+  ) async {
+    const frame = a.AsciiFrame(
+      motif: 'dot',
+      alternateMotif: 'star',
+      child: a.SizedBox(width: 240, height: 240),
+    );
+    await tester.pumpWidget(const ArcaneApp(child: frame));
+    await tester.pump();
+    final dot = tester.getCenter(find.text('dot'));
+    final star = tester.getCenter(find.text('star'));
+    expect(dot.dx, lessThan(star.dx));
+    await tester.pump(const Duration(milliseconds: 2600));
+    expect(tester.getCenter(find.text('dot')).dx, greaterThan(star.dx - 16));
+    await tester.pumpWidget(
+      const ArcaneApp(child: a.AsciiMotionScope(enabled: false, child: frame)),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('dot'), findsNWidgets(2));
+    expect(find.text('star'), findsNothing);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('ASCII art and its frame use the same fixed-width face', (
     tester,
   ) async {

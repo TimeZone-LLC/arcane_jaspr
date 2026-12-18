@@ -9,9 +9,13 @@ part 'home_ascii.dart';
 part 'home_controls.dart';
 part 'home_minimalism.dart';
 
-Widget? themeDemo(String pageId) => switch (pageId) {
-  'jaspr/ascii' => const _AsciiShowcase(),
-  'jaspr/minimalism' => const _MinimalismShowcase(),
+Widget? themeDemo(
+  String pageId, {
+  double? viewportWidth,
+  double viewportHeight = 900,
+}) => switch (pageId) {
+  'jaspr/ascii' => _AsciiShowcase(viewportWidth, viewportHeight),
+  'jaspr/minimalism' => _MinimalismShowcase(viewportWidth),
   'lexicon/features/ascii-motion' => const _LexiconMotion(),
   _ => null,
 };
@@ -22,6 +26,7 @@ Widget _surface(
   bool dark,
   List<Widget> children, {
   bool fullBleed = false,
+  Color? background,
 }) => ArcaneThemeProvider(
   theme: theme,
   brightness: dark ? Brightness.dark : Brightness.light,
@@ -31,7 +36,7 @@ Widget _surface(
     builder: (inner) => Card(
       fillWidth: true,
       border: false,
-      backgroundColor: Color(inner.theme.colors.surface),
+      backgroundColor: background ?? Color(inner.theme.colors.surface),
       padding: fullBleed ? EdgeInsets.zero : const EdgeInsets.all(16),
       child: Collection(children: children),
     ),

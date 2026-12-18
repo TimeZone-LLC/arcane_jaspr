@@ -499,8 +499,13 @@ class _Painter extends CustomPainter {
       Paint()..color = Color(colors.background),
     );
     final scale = moving ? cache.sampling.scale : 1.0;
-    final cols = (size.width / (cache.width * scale)).floor().clamp(8, 160),
-        rows = (size.height / (cache.height * scale)).floor().clamp(4, 56);
+    final overlay = config.child != null;
+    final (cols, rows) = overlay
+        ? a.AsciiField.backdropGrid(size.width, size.height, 1 / scale)
+        : (
+            (size.width / (cache.width * scale)).floor().clamp(8, 160),
+            (size.height / (cache.height * scale)).floor().clamp(4, 56),
+          );
     if (cache.grid?.width != cols ||
         cache.grid?.height != rows ||
         cache.grid?.seed != config.seed) {
@@ -522,7 +527,7 @@ class _Painter extends CustomPainter {
       canvas,
       size,
       config,
-      scale,
+      overlay ? size.width * 1.659 / cols / 12 : scale,
       time.value,
       motion.intensity,
       position,
@@ -691,7 +696,14 @@ class NativeFrame extends StatelessWidget {
   final a.AsciiFrame frame;
   final a.ArcaneTheme theme;
   final Widget child;
-  const NativeFrame(this.frame, this.theme, this.child, {super.key});
+  final a.AsciiMotionSettings motion;
+  const NativeFrame(
+    this.frame,
+    this.theme,
+    this.motion,
+    this.child, {
+    super.key,
+  });
   @override
   Widget build(BuildContext context) {
     final dotted = frame.style == a.AsciiFrameStyle.dotted;
@@ -721,16 +733,15 @@ class NativeFrame extends StatelessWidget {
               child: ExcludeSemantics(
                 child: RotatedBox(
                   quarterTurns: reverse ? 2 : 0,
-                  child: Text(
+                  child: _FrameMotif(
                     art,
-                    softWrap: false,
-                    textScaler: TextScaler.noScaling,
-                    style: mono.copyWith(
+                    motion.enabled ? frame.alternateMotif : null,
+                    reverse,
+                    motion.intensity,
+                    mono.copyWith(
                       fontSize: 12.8,
                       height: 1.5,
-                      color: (reverse ? primary : secondary).withValues(
-                        alpha: .56,
-                      ),
+                      color: reverse ? primary : secondary,
                     ),
                   ),
                 ),
@@ -739,7 +750,9 @@ class NativeFrame extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: frame.horizontalPadding,
-            vertical: dotted || diagonal ? frame.horizontalPadding : 14,
+            vertical: dotted || diagonal
+                ? frame.horizontalPadding
+                : frame.verticalPadding ?? 14,
           ),
           decoration: BoxDecoration(
             border:
@@ -829,7 +842,9 @@ class NativeFrame extends StatelessWidget {
                       glyph,
                       textScaler: TextScaler.noScaling,
                       style: mono.copyWith(
-                        color: diagonal ? secondary : ink,
+                        color: frame.cornerColor == null
+                            ? (diagonal ? secondary : ink)
+                            : Color(frame.cornerColor!.value),
                         fontSize: diagonal ? 16 : 14,
                       ),
                     ),
@@ -837,6 +852,65 @@ class NativeFrame extends StatelessWidget {
                 ),
               ),
       ],
+    );
+  }
+}
+
+class _FrameMotif extends StatefulWidget {
+  final String art;
+  final String? alternate;
+  final bool reverse;
+  final double speed;
+  final TextStyle style;
+  const _FrameMotif(
+    this.art,
+    this.alternate,
+    this.reverse,
+    this.speed,
+    this.style,
+  );
+
+  @override
+  State<_FrameMotif> createState() => _FrameMotifState();
+}
+
+class _FrameMotifState extends State<_FrameMotif>
+    with SingleTickerProviderStateMixin, VisibleAnimation<_FrameMotif> {
+  double milliseconds = 0;
+
+  @override
+  void onTick(Duration now) {
+    if (!moving) return;
+    final elapsed = now - (last ?? Duration.zero);
+    last = now;
+    setState(
+      () => milliseconds += elapsed.inMicroseconds * widget.speed / 1000,
+    );
+    // The two discrete cycles only need samples at their next boundary.
+    const step = 4000 / 6;
+    final fade = step - milliseconds % step;
+    final swap = 2500 - milliseconds % 2500;
+    final next = fade < swap ? fade : swap;
+    deferSample(Duration(milliseconds: (next / widget.speed).ceil()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    moving =
+        widget.alternate != null && !MediaQuery.disableAnimationsOf(context);
+    final alternate = (milliseconds ~/ 2500).isOdd != widget.reverse;
+    final phase = (milliseconds + (widget.reverse ? 4000 : 0)) % 8000;
+    final fade = 4000 - (4000 - phase).abs();
+    final alpha = moving ? .4 + (fade * 6 ~/ 4000) / 10 : .56;
+    return watchVisibility(
+      Text(
+        moving && alternate ? widget.alternate! : widget.art,
+        softWrap: false,
+        textScaler: TextScaler.noScaling,
+        style: widget.style.copyWith(
+          color: widget.style.color!.withValues(alpha: alpha),
+        ),
+      ),
     );
   }
 }
@@ -891,7 +965,14 @@ class NativeDecode extends StatefulWidget {
   final String text;
   final Color ink;
   final double intensity;
-  const NativeDecode(this.text, this.ink, this.intensity, {super.key});
+  final TextStyle? style;
+  const NativeDecode(
+    this.text,
+    this.ink,
+    this.intensity, {
+    this.style,
+    super.key,
+  });
 
   @override
   State<NativeDecode> createState() => _DecodeState();
@@ -924,7 +1005,7 @@ class _DecodeState extends State<NativeDecode>
             color: widget.ink,
             fontFamily: 'ArcaneMono',
             fontFamilyFallback: const ['monospace'],
-          ),
+          ).merge(widget.style),
         ),
       ),
     );

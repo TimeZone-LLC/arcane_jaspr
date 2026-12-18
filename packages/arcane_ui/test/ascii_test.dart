@@ -4,6 +4,45 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('observatory preserves the original grid density and mobile bounds', () {
+    expect(AsciiField.backdropGrid(283.2, 448, 1), (48, 45));
+    expect(AsciiField.backdropGrid(338.2, 448, 1), (57, 45));
+    expect(AsciiField.backdropGrid(1232, 648, 1), (206, 65));
+    expect(AsciiField.backdropGrid(1232, 648, .7), (145, 46));
+    expect(AsciiField.backdropGrid(2048, 960, 1), (250, 84));
+  });
+
+  test('ASCII ink planes preserve the stylesheet order and depth', () {
+    for (final p in AsciiPalette.values) {
+      final dark = p.seed.isDark;
+      expect(
+        [for (var i = 0; i < 5; i++) p.ink(i)],
+        [p.cyan, p.violet, p.coral, p.amber, p.green],
+      );
+      expect(p.ink(12), p.foreground);
+      for (var i = 0; i < 6; i++) {
+        expect(
+          p.ink(i + 6),
+          PaletteGenerator.blendColors(
+            p.ink(i),
+            p.background,
+            dark ? .48 : .66,
+          ),
+        );
+        expect(
+          p.ink(i + 13),
+          PaletteGenerator.blendColors(
+            p.ink(i),
+            p.background,
+            dark ? .14 : .18,
+          ),
+        );
+      }
+    }
+    expect(AsciiPalette.porcelain.ink(5), AsciiPalette.porcelain.violet);
+    expect(AsciiPalette.deepSpace.ink(5), 0xffa7abb3);
+  });
+
   test(
     'local pointer edits reuse native geometry and leave ink planes dirty',
     () {

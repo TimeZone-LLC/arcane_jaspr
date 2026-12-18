@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
+import 'package:flutter/rendering.dart' show RenderTransform;
 import 'package:flutter/widgets.dart';
 
 class NativeMinimalism extends StatefulWidget {
@@ -17,7 +18,8 @@ class NativeMinimalism extends StatefulWidget {
 class _MinimalismState extends State<NativeMinimalism>
     with SingleTickerProviderStateMixin, VisibleAnimation<NativeMinimalism> {
   final clock = ValueNotifier(Duration.zero);
-  Duration get elapsed => clock.value;
+  Duration elapsed = Duration.zero;
+  late final reveal = ValueNotifier(0.0);
   bool focused = false, hovered = false, finished = false;
   late List<a.MinimalismLetter> letters;
   int _typed = 0;
@@ -43,7 +45,7 @@ class _MinimalismState extends State<NativeMinimalism>
         resumeSampling();
         letters = text.letters;
         _typed = 0;
-        clock.value = Duration.zero;
+        elapsed = clock.value = Duration.zero;
         last = null;
         finished = false;
       }
@@ -52,6 +54,7 @@ class _MinimalismState extends State<NativeMinimalism>
 
   @override
   void dispose() {
+    if (widget.content is a.MinimalismReveal) reveal.dispose();
     clock.dispose();
     super.dispose();
   }
@@ -62,15 +65,25 @@ class _MinimalismState extends State<NativeMinimalism>
     last = now;
     if (!moving) return;
     final previous = elapsed;
-    clock.value += delta;
+    elapsed += delta;
+    if (widget.content is! a.MinimalismText) clock.value = elapsed;
     switch (widget.content) {
       case a.MinimalismOrbit():
         // Flow listens to the clock directly and only updates paint transforms.
         return;
       case a.MinimalismDatum():
         if (elapsed < draw) return;
-      case final a.MinimalismReveal reveal:
-        if (elapsed < reveal.start + reveal.span) return;
+      case final a.MinimalismReveal content:
+        if (elapsed < content.start) {
+          deferSample(content.start - elapsed);
+          return;
+        }
+        reveal.value = const Cubic(.22, 1, .36, 1).transform(
+          ((elapsed - content.start).inMicroseconds /
+                  content.span.inMicroseconds)
+              .clamp(0.0, 1.0),
+        );
+        if (elapsed < content.start + content.span) return;
       case final a.MinimalismText text:
         final start = text.delay.isNegative ? Duration.zero : text.delay;
         if (elapsed < start) {
@@ -104,7 +117,10 @@ class _MinimalismState extends State<NativeMinimalism>
             return;
           }
         }
-        if (delta <= Duration.zero) return;
+        if (elapsed < (text.cursor ? end + cursorSpan : end)) {
+          clock.value = elapsed;
+          return;
+        }
     }
     setState(() {});
   }
@@ -130,34 +146,48 @@ class _MinimalismState extends State<NativeMinimalism>
       case a.MinimalismDatum():
         return watchVisibility(_datum(w));
       case a.MinimalismText():
-        return watchVisibility(_text(w));
+        if (finished) return watchVisibility(Text(w.text));
+        // The final line determines wrapping and height once. A tightly sized
+        // layout boundary keeps decoding and cursor changes in this paragraph.
+        return watchVisibility(
+          Stack(
+            fit: StackFit.passthrough,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (_, _) => ValueListenableBuilder(
+                    valueListenable: clock,
+                    builder: (_, _, _) => _text(w),
+                  ),
+                ),
+              ),
+              IgnorePointer(
+                child: Opacity(
+                  opacity: 0,
+                  child: Text(w.cursor ? '${w.text}_' : w.text),
+                ),
+              ),
+            ],
+          ),
+        );
       case a.MinimalismReveal():
         if (w.duration <= Duration.zero || focused) finished = true;
         moving = enabled && !finished;
+        final progress = finished
+            ? const AlwaysStoppedAnimation<double>(1)
+            : Animation<double>.fromValueListenable(reveal);
         return watchVisibility(
           Focus(
             canRequestFocus: false,
             onFocusChange: (value) => setState(() => focused = value),
-            child: ValueListenableBuilder(
-              valueListenable: clock,
-              child: widget.render(w.child),
-              builder: (context, time, child) {
-                final progress = finished
-                    ? 1.0
-                    : const Cubic(.22, 1, .36, 1).transform(
-                        ((time - w.start).inMicroseconds /
-                                w.span.inMicroseconds)
-                            .clamp(0.0, 1.0),
-                      );
-                return Transform.translate(
-                  offset: Offset(0, 12 * (1 - progress)),
-                  child: Opacity(
-                    opacity: progress,
-                    alwaysIncludeSemantics: true,
-                    child: child,
-                  ),
-                );
-              },
+            child: _RevealSlide(
+              progress,
+              child: FadeTransition(
+                opacity: progress,
+                alwaysIncludeSemantics: true,
+                child: widget.render(w.child),
+              ),
             ),
           ),
         );
@@ -186,7 +216,7 @@ class _MinimalismState extends State<NativeMinimalism>
     );
     return DefaultTextStyle(
       style: TextStyle(
-        fontFamily: 'monospace',
+        fontFamily: widget.theme.fonts?.mono ?? 'monospace',
         fontSize: 10,
         height: 1.6,
         letterSpacing: .8,
@@ -201,17 +231,14 @@ class _MinimalismState extends State<NativeMinimalism>
             child: Text(line.label.toUpperCase(), semanticsLabel: line.label),
           ),
           Expanded(
-            child: ValueListenableBuilder(
-              valueListenable: clock,
-              child: Container(height: 1, color: Color(colors.muted)),
-              builder: (context, time, child) => Transform.scale(
-                scaleX: finished
-                    ? 1
-                    : Curves.easeOut.transform(
-                        time.inMicroseconds / draw.inMicroseconds,
-                      ),
-                alignment: AlignmentDirectional.centerStart,
-                child: child,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: const Size(0, 1),
+                painter: _DatumRule(
+                  finished ? null : clock,
+                  Color(colors.roles?.border ?? colors.muted),
+                  Directionality.of(context),
+                ),
               ),
             ),
           ),
@@ -227,7 +254,6 @@ class _MinimalismState extends State<NativeMinimalism>
   }
 
   Widget _text(a.MinimalismText text) {
-    if (finished) return Text(text.text);
     final cursorTime =
         elapsed -
         (text.delay.isNegative ? Duration.zero : text.delay) -
@@ -338,6 +364,77 @@ class _MinimalismState extends State<NativeMinimalism>
       ),
     );
   }
+}
+
+// Keep both the opacity layer and its translation on the paint path.
+// RenderTransform also translates pointer coordinates for interactive children.
+class _RevealSlide extends SingleChildRenderObjectWidget {
+  final Animation<double> progress;
+  const _RevealSlide(this.progress, {required super.child});
+
+  @override
+  _SlideTransform createRenderObject(BuildContext context) =>
+      _SlideTransform(progress);
+
+  @override
+  void updateRenderObject(BuildContext context, _SlideTransform box) {
+    box.progress = progress;
+  }
+}
+
+class _SlideTransform extends RenderTransform {
+  Animation<double> _progress;
+  _SlideTransform(this._progress) : super(transform: Matrix4.identity()) {
+    _progress.addListener(_move);
+    _move();
+  }
+
+  set progress(Animation<double> value) {
+    if (_progress == value) return;
+    _progress.removeListener(_move);
+    _progress = value..addListener(_move);
+    _move();
+  }
+
+  void _move() {
+    transform = Matrix4.translationValues(0, 12 * (1 - _progress.value), 0);
+  }
+
+  @override
+  void dispose() {
+    _progress.removeListener(_move);
+    super.dispose();
+  }
+}
+
+// A builder here invalidates the surrounding LayoutBuilder and relays out
+// the entire article on every tick. Only the one-pixel rule needs to change.
+class _DatumRule extends CustomPainter {
+  final ValueNotifier<Duration>? clock;
+  final Color color;
+  final TextDirection direction;
+  _DatumRule(this.clock, this.color, this.direction) : super(repaint: clock);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final time = clock?.value ?? _MinimalismState.draw;
+    final progress = Curves.easeOut.transform(
+      (time.inMicroseconds / _MinimalismState.draw.inMicroseconds).clamp(
+        0.0,
+        1.0,
+      ),
+    );
+    final width = size.width * progress;
+    final left = direction == TextDirection.rtl ? size.width - width : 0.0;
+    canvas.drawRect(
+      Rect.fromLTWH(left, 0, width, size.height),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DatumRule old) =>
+      old.clock != clock || old.color != color || old.direction != direction;
 }
 
 /// Translate the retained child layers so glyphs stay upright. Flow applies

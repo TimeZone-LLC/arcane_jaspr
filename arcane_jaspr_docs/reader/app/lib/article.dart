@@ -33,12 +33,13 @@ class Article extends StatefulWidget {
   final LexiconPage page;
   final bool showcase;
   final ValueChanged<LexiconPage> open;
-  final double viewportWidth;
+  final double viewportWidth, viewportHeight;
   const Article({
     required this.page,
     required this.open,
     this.showcase = true,
     this.viewportWidth = 1440,
+    this.viewportHeight = 900,
     super.key,
   });
   @override
@@ -416,6 +417,60 @@ class _ArticleState extends State<Article> {
     );
   }
 
+  // The ASCII stylesheet turns each row into a labelled record at 38rem.
+  // Keep the label and rich value in one paragraph so long paths can wrap.
+  Widget _asciiRecords(List<md.Element> headers, List<List<Padding>> cells) {
+    final value = body.copyWith(fontSize: 14.4, height: 1.45);
+    final label = value.copyWith(fontSize: 12.48, color: Color(style.link));
+    final first = label.copyWith(color: Color(style.tokens.warning));
+    Widget inline(Widget child) {
+      if (child is! Text) return child;
+      return TextSpan(
+        child.data,
+        role: child.role,
+        style: (child.style ?? value).copyWith(
+          fontSize: child.role == TextRole.code ? 12.6 : 14.4,
+          height: 1.45,
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, row) in cells.skip(1).indexed) ...[
+          const SizedBox(height: 12.8),
+          if (i > 0) ...[
+            SizedBox(
+              height: style.bodyLineHeight,
+              child: const Center(child: AsciiDivider(pattern: '┄')),
+            ),
+            const SizedBox(height: 16),
+          ],
+          for (final (j, cell) in row.indexed)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: RichText(
+                style: value,
+                children: [
+                  TextSpan(
+                    '${j == 0 ? '✦ ' : ''}${headers[j].textContent} › ',
+                    style: j == 0 ? first : label,
+                  ),
+                  if (cell.child case RichText(:final children))
+                    ...children.map(inline)
+                  else
+                    inline(cell.child!),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12.8),
+        ],
+      ],
+    );
+  }
+
   Widget table(List<md.Node> children) {
     final rows = [
       for (final group in children.whereType<md.Element>())
@@ -534,52 +589,54 @@ class _ArticleState extends State<Article> {
       wrapCode: lexicon,
       breakWords: fixed || ascii && widget.viewportWidth > 720,
       shrinkWrap: mono && widget.viewportWidth <= 720,
-      builder: (_, bounds) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Container(
-          decoration: !mono
-              ? BoxDecoration(
-                  border: Border.all(color: edge, width: outer),
-                )
-              : null,
-          width: math.max(
-            bounds.maxWidth.isFinite ? bounds.maxWidth : 0.0,
-            // Keep wide reference tables scrollable instead of squeezing
-            // every column to just a few characters.
-            count * (fixed ? 88.0 : 110.0),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, row) in cells.indexed) ...[
-                Container(
-                  color: i == 0 ? fill : null,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      for (final (j, cell) in row.indexed)
-                        Expanded(
-                          flex: fixed
-                              ? 1
-                              : mono && naturalWidth <= bounds.maxWidth
-                              ? natural[j]
-                              : widths[j],
-                          child: cell,
+      builder: ascii && !lexicon && widget.viewportWidth <= 608
+          ? (_, _) => _asciiRecords(rows.first, cells)
+          : (_, bounds) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Container(
+                decoration: !mono
+                    ? BoxDecoration(
+                        border: Border.all(color: edge, width: outer),
+                      )
+                    : null,
+                width: math.max(
+                  bounds.maxWidth.isFinite ? bounds.maxWidth : 0.0,
+                  // Keep wide reference tables scrollable instead of squeezing
+                  // every column to just a few characters.
+                  count * (fixed ? 88.0 : 110.0),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, row) in cells.indexed) ...[
+                      Container(
+                        color: i == 0 ? fill : null,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            for (final (j, cell) in row.indexed)
+                              Expanded(
+                                flex: fixed
+                                    ? 1
+                                    : mono && naturalWidth <= bounds.maxWidth
+                                    ? natural[j]
+                                    : widths[j],
+                                child: cell,
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (!mono && i < rows.length - 1)
+                        Container(
+                          height: i == 0 ? headingRule : rowRule,
+                          color: edge,
                         ),
                     ],
-                  ),
+                  ],
                 ),
-                if (!mono && i < rows.length - 1)
-                  Container(
-                    height: i == 0 ? headingRule : rowRule,
-                    color: edge,
-                  ),
-              ],
-            ],
-          ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 
@@ -764,13 +821,17 @@ class _ArticleState extends State<Article> {
     // Home follows the active stylesheet. The standalone routes still work
     // for bookmarks and searches that point at a particular showcase.
     if (page.id == 'jaspr') {
-      final showcase = themeDemo('jaspr/${style.id}');
+      final showcase = themeDemo(
+        'jaspr/${style.id}',
+        viewportWidth: widget.viewportWidth,
+        viewportHeight: widget.viewportHeight,
+      );
       return Collection(
         gap: 32,
         children: [
           ?showcase,
-          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
           JasprLanding(open: widget.open),
+          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
           if (showcase != null)
             blocks(
               articleNodes(
@@ -781,7 +842,11 @@ class _ArticleState extends State<Article> {
       );
     }
     final code = componentCode(page.component);
-    final embedded = themeDemo(page.id);
+    final embedded = themeDemo(
+      page.id,
+      viewportWidth: widget.viewportWidth,
+      viewportHeight: widget.viewportHeight,
+    );
     final title =
         page.id != 'lexicon' &&
         (embedded == null || page.id.startsWith('lexicon/')) &&

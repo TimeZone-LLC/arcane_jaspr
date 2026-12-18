@@ -78,6 +78,12 @@ class _MinimalismState extends h.State<_Minimalism> {
           'div',
           classes: 'au-datum',
           attrs: attrs,
+          css: {
+            if (theme.fonts?.mono case final mono?)
+              'font-family': '${_family(mono)}, monospace',
+            if (theme.colors.roles case final roles?)
+              '--datum-rule': _color(roles.border),
+          },
           children: [
             plus,
             _el(
@@ -204,7 +210,7 @@ const _minimalismCss = r'''
 .arcane-ui .au-datum>span:first-child,.arcane-ui .au-datum>span:last-child{flex:none;color:var(--ink)}
 .arcane-ui .au-label{text-transform:uppercase}
 .arcane-ui .au-value{text-align:end;font-variant-numeric:tabular-nums}
-.arcane-ui .au-rule{flex:1 1 auto;min-width:1rem;height:1px;background:currentColor;transform-origin:left}
+.arcane-ui .au-rule{flex:1 1 auto;min-width:1rem;height:1px;background:var(--datum-rule,currentColor);transform-origin:left}
 .arcane-ui .au-rule:dir(rtl){transform-origin:right}
 .arcane-ui .au-letters{white-space:pre-wrap}
 .arcane-ui .au-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

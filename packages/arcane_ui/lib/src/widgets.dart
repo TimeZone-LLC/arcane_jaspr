@@ -1322,7 +1322,8 @@ class Tooltip extends Widget {
 class AsciiText extends Widget {
   final String text;
   final bool animated;
-  const AsciiText(this.text, {this.animated = true, super.key});
+  final TextStyle? style;
+  const AsciiText(this.text, {this.animated = true, this.style, super.key});
 }
 
 class AsciiFieldController {
@@ -1377,6 +1378,17 @@ class AsciiField extends Widget {
     this.label,
     super.key,
   }) : assert(height > 0 && speed >= 0 && density >= 0 && density <= 4);
+
+  /// The original observatory fills its bounds with 6 by 10 pixel cells.
+  /// Reduce both axes together when the animation misses its frame budget.
+  static (int, int) backdropGrid(
+    double width,
+    double height,
+    double densityScale,
+  ) => (
+    ((width / 6).ceil().clamp(36, 250) * densityScale).ceil(),
+    ((height / 10).ceil().clamp(18, 84) * densityScale).ceil(),
+  );
 }
 
 class ArcaneGap extends SizedBox {
@@ -1393,6 +1405,12 @@ class ArcaneGap extends SizedBox {
 
 class ArcaneAspectRatio extends AspectRatio {
   double get ratio => aspectRatio;
+
+  double? clipRadius(ArcaneTheme theme) =>
+      theme.controls?.buttonStyle == ButtonStyleId.neon
+      ? Radius.md.resolve(theme)
+      : null;
+
   const ArcaneAspectRatio({
     required double ratio,
     required super.child,

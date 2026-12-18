@@ -304,7 +304,12 @@ extension _Toolbar on _Layout {
     ),
     onFocus: () => focus(true),
     onBlur: () => focus(false),
-    onChanged: state.search,
+    onChanged: (value) {
+      if (value.isNotEmpty && drawer && !state.current.browse) {
+        state.toggleBrowse();
+      }
+      state.search(value);
+    },
     onSubmitted: (query) {
       final match = book.search(query).firstOrNull;
       if (match != null) state.openRoute(_articleRoute(match));
@@ -658,7 +663,7 @@ extension _Toolbar on _Layout {
     final navWidth =
         widths.values.reduce((a, b) => a + b) + navGap * (widths.length - 1);
     final showGithub = (!ascii || toolbarPickers) && scaled >= 260;
-    final buttonCount = 1 + (showGithub ? 1 : 0) + (desktop ? 0 : 1);
+    final buttonCount = 1 + (showGithub ? 1 : 0) + (drawer ? 1 : 0);
     final space =
         width -
         2 * (outer + (classic ? 9 : pad)) -
@@ -698,7 +703,7 @@ extension _Toolbar on _Layout {
     final row = Row(
       spacing: gap,
       children: [
-        if (!desktop)
+        if (drawer)
           click(
             browse ? 'Close navigation' : 'Browse docs',
             control(

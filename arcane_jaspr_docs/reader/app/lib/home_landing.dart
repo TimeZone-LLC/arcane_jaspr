@@ -208,6 +208,7 @@ class _Landing {
     if (windows && action) {
       // Both Win95 links use the same raised face and inset press state.
       return Button.secondary(
+        size: ButtonSize.lg,
         label: label,
         href: '#/${page.id}',
         onNavigate: (_) => open(page),

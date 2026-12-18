@@ -117,7 +117,7 @@ Widget styledButton(
               ? child!
               : Row(
                   mainAxisSize: MainAxisSize.min,
-                  spacing: face.size * .4215,
+                  spacing: face.size * .60205 * face.gapCh,
                   children: [
                     if (secondary || face.ghost) glyph(chevrons ? '‹' : '['),
                     Flexible(child: child!),

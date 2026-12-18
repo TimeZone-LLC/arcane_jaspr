@@ -948,7 +948,7 @@ extension _Navigation on _Layout {
         ? _pages['jaspr/${css.id}']
         : null;
     final titles = [
-      if (!home || showcase != null)
+      if (!asciiLanding && (!home || showcase != null))
         for (final node in articleNodes(
           showcase ?? page,
         ).whereType<md.Element>())
@@ -963,12 +963,20 @@ extension _Navigation on _Layout {
     final tocWidth = reserve
         ? css.tocWidth + columnGap + (brutal || classic ? 0 : padX + gutter)
         : 0.0;
-    final right = reserve && !classic ? 0.0 : padX + gutter;
+    // The Ascii observatory is a full-width landing page with a drawer.
+    final landingInset = math.max(10.4, width * .02);
+    final right = asciiLanding
+        ? landingInset
+        : reserve && !classic
+        ? 0.0
+        : padX + gutter;
     final centered = brutal
         ? math.max(0.0, (available - tocWidth - padX - right - 760) / 2)
         : 0.0;
     final wide = home || page.component != null;
-    final maxText = brutal
+    final maxText = asciiLanding
+        ? 1280.0
+        : brutal
         ? 760.0
         : lexicon && !ascii
         ? 1088.0
@@ -979,6 +987,7 @@ extension _Navigation on _Layout {
       showcase: state.current.id != _lexiconDocs,
       open: state.open,
       viewportWidth: width,
+      viewportHeight: bounds.maxHeight,
     );
     // The original limits the prose column, leaving the breadcrumbs,
     // metadata and pagination free to span the whole article panel.
@@ -1002,13 +1011,13 @@ extension _Navigation on _Layout {
       label: 'Article',
       scrollbarSize: 5,
       padding: EdgeInsets.fromLTRB(
-        padX + gutter + centered,
-        padY,
+        asciiLanding ? landingInset : padX + gutter + centered,
+        asciiLanding ? landingInset : padY,
         right + centered,
         52,
       ),
       child: Container(
-        alignment: Alignment.centerLeft,
+        alignment: asciiLanding ? Alignment.topCenter : Alignment.centerLeft,
         child: Container(
           width: double.infinity,
           constraints: BoxConstraints(maxWidth: maxText),
@@ -1020,7 +1029,9 @@ extension _Navigation on _Layout {
                 toc(titles, inline: true),
                 const SizedBox(height: 12),
               ],
-              if (page.id != 'lexicon' && page.id != 'jaspr') ...[
+              if (!asciiLanding &&
+                  page.id != 'lexicon' &&
+                  page.id != 'jaspr') ...[
                 crumbs(),
                 SizedBox(height: classic ? 12 : 16),
               ],

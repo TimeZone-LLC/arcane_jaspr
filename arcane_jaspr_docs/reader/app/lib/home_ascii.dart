@@ -1,7 +1,9 @@
 part of 'theme_demos.dart';
 
 class _AsciiShowcase extends StatefulWidget {
-  const _AsciiShowcase();
+  final double? viewportWidth;
+  final double viewportHeight;
+  const _AsciiShowcase(this.viewportWidth, this.viewportHeight);
   @override
   State<_AsciiShowcase> createState() => _AsciiState();
 }
@@ -160,22 +162,35 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
         ),
       );
 
-  Widget _scenePicker() => LayoutBuilder(
-    builder: (_, bounds) => SizedBox(
-      width: math.min(bounds.maxWidth, 340.0),
+  Widget _scenePicker(double width, bool compact) {
+    final step = compact ? AsciiAction.compactStep : AsciiAction.step;
+    final label = (widget.viewportWidth ?? width) > 520;
+    final gap = label ? 8.8 : 3.2;
+    return SizedBox(
+      width: math.min(width, label ? 422.0 : 306.4),
       child: Row(
-        spacing: 6,
+        spacing: gap,
         children: [
-          Button.secondary(
+          AsciiButton(
+            appearance: step,
+            variant: ButtonVariant.secondary,
             label: '←',
-            size: ButtonSize.icon,
             semanticLabel: 'Previous background',
             onPressed: () => _stepScene(-1),
           ),
+          if (label)
+            Text(
+              'Background',
+              muted: true,
+              style: const TextStyle(
+                fontSize: 13.12,
+                height: 1.55,
+                letterSpacing: 1.04,
+              ),
+            ),
           Expanded(
-            child: ArcaneSelect(
-              label: 'Background',
-              fullWidth: true,
+            child: AsciiSceneSelect(
+              ariaLabel: 'Background',
               value: _scene.name,
               options: [
                 for (final (index, entry) in _scenes.entries.indexed)
@@ -189,113 +204,216 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                   setState(() => _scene = AsciiEffect.values.byName(name)),
             ),
           ),
-          Button.secondary(
+          AsciiButton(
+            appearance: step,
+            variant: ButtonVariant.secondary,
             label: '→',
-            size: ButtonSize.icon,
             semanticLabel: 'Next background',
             onPressed: () => _stepScene(1),
           ),
         ],
       ),
-    ),
-  );
-
-  Widget _hero() {
-    final reduced = context.theme.reducedMotion;
-    final name = scheme != AsciiScheme.original
-        ? scheme.label.toUpperCase()
-        : dark
-        ? 'DEEP SPACE'
-        : 'PORCELAIN';
-    return AsciiFrame(
-      style: AsciiFrameStyle.corners,
-      horizontalPadding: 4.8,
-      child: Collection(
-        gap: 10,
-        children: [
-          _instruments([
-            Text('✦  $name', muted: true),
-            Wrap(
-              children: [
-                Button.ghost(
-                  label: dark ? 'Light' : 'Dark',
-                  onPressed: () => setState(() => dark = !dark),
-                ),
-                Button.ghost(
-                  disabled: reduced,
-                  label: reduced
-                      ? 'Still'
-                      : enabled
-                      ? 'Pause'
-                      : 'Play',
-                  semanticLabel: reduced
-                      ? 'Reduced motion'
-                      : enabled
-                      ? 'Pause motion'
-                      : 'Play motion',
-                  onPressed: () => setState(() => motion = !motion),
-                ),
-              ],
-            ),
-          ]),
-          LayoutBuilder(
-            builder: (_, bounds) => _field(
-              _scene,
-              height: bounds.maxWidth < 480 ? 420 : 544,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 20,
-                children: [
-                  SizedBox(
-                    width: math.min(672, bounds.maxWidth),
-                    child: AsciiHeading(
-                      'ASCII',
-                      palette: palette,
-                      showcase: true,
-                    ),
-                  ),
-                  const AsciiText('A universe made of characters.'),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      Button(
-                        label: 'Components',
-                        onPressed: () => _targets.reveal('component-lab'),
-                      ),
-                      const Button.secondary(
-                        label: 'Source ↗',
-                        href: 'https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_jaspr_ascii',
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          _instruments([
-            _scenePicker(),
-            _row([
-              if (enabled) Text(_sceneHint, muted: true),
-              const Text('⠁⠃⠇⡇⣧⣿'),
-            ]),
-          ]),
-        ],
-      ),
     );
   }
 
-  Widget _section(String title, List<Widget> children) => Center(
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 960),
-      padding: const EdgeInsets.only(top: 32),
-      child: Collection(children: [Text.heading2(title), ...children]),
-    ),
+  Widget _hero() => LayoutBuilder(
+    builder: (_, box) {
+      final width = box.maxWidth;
+      final compact = (widget.viewportWidth ?? width) <= 720;
+      final instrument = compact
+          ? AsciiAction.compactInstrument
+          : AsciiAction.instrument;
+      final padding = compact ? 8.0 : 24.0;
+      final inner = width - 2 * padding;
+      final fontSize = ((widget.viewportWidth ?? width) * .02).clamp(
+        15.2,
+        20.8,
+      );
+      final reduced = context.theme.reducedMotion;
+      final name = scheme != AsciiScheme.original
+          ? scheme.label.toUpperCase()
+          : dark
+          ? 'DEEP SPACE'
+          : 'PORCELAIN';
+      return AsciiFrame(
+        style: AsciiFrameStyle.corners,
+        horizontalPadding: padding,
+        verticalPadding: compact ? 8 : 9.6,
+        cornerColor: Color(palette.cyan),
+        child: Collection(
+          gap: 0,
+          children: [
+            _instruments([
+              Text(
+                '✦  $name',
+                muted: true,
+                style: TextStyle(
+                  fontSize: compact ? 11.52 : 13,
+                  height: 1.55,
+                  letterSpacing: compact ? 0 : 1.04,
+                ),
+              ),
+              Wrap(
+                spacing: compact ? 4 : 0,
+                children: [
+                  AsciiButton(
+                    appearance: instrument,
+                    variant: ButtonVariant.ghost,
+                    label: dark ? 'Light' : 'Dark',
+                    onPressed: () => setState(() => dark = !dark),
+                  ),
+                  AsciiButton(
+                    appearance: instrument,
+                    variant: ButtonVariant.ghost,
+                    disabled: reduced,
+                    label: reduced
+                        ? 'Still'
+                        : enabled
+                        ? 'Pause'
+                        : 'Play',
+                    semanticLabel: reduced
+                        ? 'Reduced motion'
+                        : enabled
+                        ? 'Pause motion'
+                        : 'Play motion',
+                    onPressed: () => setState(() => motion = !motion),
+                  ),
+                ],
+              ),
+            ]),
+            LayoutBuilder(
+              builder: (_, bounds) => _field(
+                _scene,
+                height: compact
+                    ? 448
+                    : (widget.viewportHeight * .72).clamp(512.0, 832.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: math.min(672, bounds.maxWidth),
+                      child: AsciiHeading(
+                        'ASCII',
+                        palette: palette,
+                        showcase: true,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    AsciiText(
+                      'A universe made of characters.',
+                      style: TextStyle(
+                        fontSize: fontSize,
+                        letterSpacing: -.035 * fontSize,
+                        height: 1.55,
+                      ),
+                    ),
+                    const SizedBox(height: 22.4),
+                    Wrap(
+                      spacing: compact ? 4 : 16,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        AsciiButton(
+                          appearance: compact ? AsciiAction.compactHero : null,
+                          label: 'Components',
+                          onPressed: () => _targets.reveal('component-lab'),
+                        ),
+                        AsciiButton(
+                          appearance: compact ? AsciiAction.compactHero : null,
+                          variant: ButtonVariant.secondary,
+                          label: 'Source ↗',
+                          href: 'https://github.com/TimeZone-LLC/arcane_jaspr/tree/master/packages/arcane_jaspr_ascii',
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if ((widget.viewportWidth ?? width) <= 900)
+              Center(child: _scenePicker(inner, compact))
+            else
+              _instruments([
+                _scenePicker(inner, compact),
+                _row([
+                  if (enabled)
+                    Text(
+                      _sceneHint,
+                      muted: true,
+                      style: const TextStyle(fontSize: 13, height: 1.55),
+                    ),
+                  Text(
+                    '⠁⠃⠇⡇⣧⣿',
+                    style: TextStyle(fontSize: 13, color: Color(palette.cyan)),
+                  ),
+                ]),
+              ]),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _section(String title, List<Widget> children) => LayoutBuilder(
+    builder: (_, bounds) {
+      final viewport = widget.viewportWidth ?? bounds.maxWidth;
+      final size = (viewport * .03).clamp(19.2, 32.0);
+      return Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 960),
+          padding: EdgeInsets.only(
+            top: (viewport * .07).clamp(48.0, 96.0) - 16,
+            left: viewport <= 720 ? 9.6 : 0,
+            right: viewport <= 720 ? 9.6 : 0,
+          ),
+          child: Collection(
+            children: [
+              Row(
+                spacing: (viewport * .03).clamp(20.0, 28.8) * .72246,
+                children: [
+                  Text(
+                    title.substring(0, 2),
+                    style: TextStyle(
+                      color: Color(palette.coral),
+                      fontSize: 15.2,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Flexible(
+                    flex: 4,
+                    child: Text(
+                      title.substring(2).trimLeft().toUpperCase(),
+                      heading: true,
+                      role: TextRole.section,
+                      style: TextStyle(
+                        fontFamily: 'ArcaneCells',
+                        fontSize: size,
+                        height: 1.3,
+                        letterSpacing:
+                            -(viewport * .03).clamp(20.0, 28.8) * .045,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: Color(palette.cyan).withAlpha(145),
+                    ),
+                  ),
+                ],
+              ),
+              ...children,
+            ],
+          ),
+        ),
+      );
+    },
   );
 
   Widget _pair(Widget first, Widget second) => LayoutBuilder(
-    builder: (_, bounds) => bounds.maxWidth < 560
+    builder: (_, bounds) => (widget.viewportWidth ?? bounds.maxWidth) <= 720
         ? Collection(children: [first, second])
         : Row(
             spacing: 32,
@@ -340,7 +458,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
           label: 'Banner text',
           value: _lettering,
           fullWidth: true,
-          placeholder: 'Up to 10 letters or digits',
+          placeholder: 'Max 10 characters',
           error: valid ? null : 'Use A–Z, numbers or spaces.',
           onChanged: (v) => setState(() => _lettering = v),
         ),

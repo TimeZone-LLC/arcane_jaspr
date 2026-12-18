@@ -7,7 +7,7 @@ class FieldFace {
   final ThemePalette palette;
   final String font, labelFont;
   final ButtonSize size;
-  final bool multiline, select;
+  final bool multiline, select, scenePicker;
   const FieldFace._(
     this.style,
     this.palette,
@@ -16,6 +16,7 @@ class FieldFace {
     this.size,
     this.multiline,
     this.select,
+    this.scenePicker,
   );
 
   bool get ascii => style == ButtonStyleId.ascii;
@@ -51,6 +52,7 @@ class FieldFace {
       : 400;
   double get height {
     if (multiline) return 0;
+    if (scenePicker) return 44;
     final base = switch (style) {
       ButtonStyleId.ascii => 51.2,
       ButtonStyleId.minimalism || ButtonStyleId.shadcn => 36.0,
@@ -131,6 +133,7 @@ class FieldFace {
       : ink;
 
   double get paddingX {
+    if (scenePicker) return 3.853125;
     if (ascii) return multiline || select ? 9.6328125 : 6.4;
     if (classic) {
       return multiline
@@ -235,7 +238,7 @@ class FieldFace {
       : comic
       ? 2
       : 1;
-  int get ink => palette.foreground;
+  int get ink => scenePicker ? palette.primary : palette.foreground;
   int get hint => classic && !_dark ? 0xff666666 : palette.mutedForeground;
   int get fill {
     if (shadcn) return _dark ? _alpha(palette.input, .3) : 0;
@@ -294,6 +297,7 @@ extension StylesheetFields on ArcaneTheme {
     ButtonSize size, {
     bool multiline = false,
     bool select = false,
+    bool scenePicker = false,
   }) {
     final style = controls?.buttonStyle;
     final palette = colors.roles;
@@ -312,6 +316,7 @@ extension StylesheetFields on ArcaneTheme {
       size,
       multiline,
       select,
+      select && style == ButtonStyleId.ascii && scenePicker,
     );
   }
 }

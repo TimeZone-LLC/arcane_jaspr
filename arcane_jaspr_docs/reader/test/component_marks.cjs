@@ -1,0 +1,94 @@
+// node component_marks.cjs [original-root] [reader-root] [--dark]
+// These details can differ even when component bounds and colors agree.
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright')
+const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
+const {difference} = require('./pixels.cjs')
+
+async function main() {
+  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  try {
+    for (const [id, themes] of [
+      ['breadcrumb',['neucomic','neubrutalism']],
+      ['empty',['win95']],
+      ['select',['win95']],
+      ['pagination',['neon']],
+      ['sidebar',['neon']],
+    ]) {
+      const path = 'docs/components/'+id
+      const [source,app] = await Promise.all([
+        open(browser,original+path+'/'), open(browser,reader+'#/jaspr/'+path),
+      ])
+      const samples = [
+        source.locator('.kb-style-slot-active .arcane-demo-preview-scope .arcane-box > *').first(),
+        app.locator('[aria-label=Article] .arcane-ui section').first(),
+      ]
+      const choose = theme => Promise.all([select(source,theme,true),select(app,theme,false)])
+      // Follow the same switch into Win95 as the complete component sweep.
+      if (id === 'select') await choose('minimalism')
+      for (const theme of themes) {
+        await choose(theme)
+        const name = [id,theme,colorScheme].join('-')
+        if (id === 'select') {
+          const values = await Promise.all(samples.map(el => el.locator('select').inputValue()))
+          assert.deepEqual(values,['pro','pro'],name)
+        }
+        const images = await Promise.all(samples.map(async el => {
+          await el.evaluate(async () => {
+            await document.fonts.ready
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+          })
+          return el.screenshot()
+        }))
+        const diff = await difference(app,images)
+        if (id === 'sidebar') {
+          // Chromium rounds some border pixels differently on repaint.
+          // Compare the layout and paint properties at the Workspace label.
+          const headers = await Promise.all(samples.map(sample=>sample.evaluate(root=>{
+            const header = [...root.querySelectorAll('div')].find(el=>
+              el.textContent === 'Workspace' && getComputedStyle(el).borderWidth === '1px')
+            const bounds = header.getBoundingClientRect()
+            const parent = root.getBoundingClientRect()
+            const style = getComputedStyle(header)
+            let panel = header
+            while (getComputedStyle(panel).backgroundColor === 'rgba(0, 0, 0, 0)') panel = panel.parentElement
+            return [bounds.x-parent.x,bounds.y-parent.y,bounds.width,bounds.height,
+              style.border,style.borderRadius,getComputedStyle(panel).backgroundColor]
+          })))
+          assert.deepEqual(headers[1],headers[0],name)
+          console.log(name,'header geometry and colors match, pixel difference',diff)
+          continue
+        }
+        assert.equal(diff, null, name)
+        if (id === 'pagination') {
+          const current = samples[1].locator('[aria-current=page]')
+          const selected = await current.innerText()
+          assert.equal(await current.isDisabled(),true,name)
+          assert.equal(await current.getAttribute('tabindex'),'-1',name)
+          const buttons = samples[1].locator('button[data-page-style]')
+          const index = await buttons.evaluateAll(els=>els.findIndex(el=>el.hasAttribute('aria-current')))
+          await buttons.nth(index-1).focus()
+          await app.keyboard.press('Tab')
+          assert.ok(await buttons.nth(index+1).evaluate(el=>el.matches(':focus')),name+' forward tab')
+          await app.keyboard.press('Shift+Tab')
+          assert.ok(await buttons.nth(index-1).evaluate(el=>el.matches(':focus')),name+' reverse tab')
+          await current.focus()
+          await app.keyboard.press('Enter')
+          await app.keyboard.press('Space')
+          assert.equal(await current.innerText(),selected,name+' inert')
+          await current.evaluate(el=>el.click())
+          assert.equal(await current.innerText(),selected,name)
+          await samples[1].getByRole('button',{name:'Next page'}).click()
+          assert.notEqual(await current.innerText(),selected,name)
+          assert.equal(await current.isDisabled(),true,name)
+        }
+        console.log(name,'matches pixel for pixel')
+      }
+      await Promise.all([source.close(),app.close()])
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
+main().catch(error=>{console.error(error);process.exitCode=1})
