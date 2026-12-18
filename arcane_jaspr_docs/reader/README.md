@@ -99,6 +99,8 @@ node lettering.cjs
 node lettering.cjs --dark
 node palette_styles.cjs
 node palette_styles.cjs --dark
+node article_spacing.cjs
+node article_spacing.cjs --dark
 ```
 
 The preview origin test compares fractional positions and sizes of the preview frame and its contents. The skeleton motion test samples opacity at seven points in the original animation cycle.

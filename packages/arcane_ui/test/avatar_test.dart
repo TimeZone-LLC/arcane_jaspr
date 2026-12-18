@@ -54,6 +54,42 @@ void main() {
     expect(const ArcaneAvatarGroup.toBottom(avatars: []).visible, isEmpty);
   });
 
+  test('portrait edges do not change the scrollable stack dimensions', () {
+    const group = ArcaneAvatarGroup.toRight(
+      avatars: [
+        ArcaneAvatar(initials: 'AB'),
+        ArcaneAvatar(initials: 'CD'),
+        ArcaneAvatar(initials: 'EF'),
+      ],
+    );
+    for (final (style, dark, outset) in [
+      (ButtonStyleId.neubrutalism, false, 2),
+      (ButtonStyleId.neubrutalism, true, 1),
+      (ButtonStyleId.neucomic, false, 1),
+      (ButtonStyleId.shadcn, false, 0),
+    ]) {
+      final theme = ArcaneTheme(
+        style.name,
+        columns: ArcaneTheme.grid,
+        controls: ControlConfig(buttonStyle: style),
+        colors: Palette.fromSeed(ThemeSeed(primary: 0xff101014, isDark: dark)),
+      );
+      final context = BuildContext(
+        (type) => type == Theme ? Theme(data: theme, child: group) : null,
+        services: PlatformServices(),
+        confirm: (_, _) async => false,
+        notify: (_) {},
+      );
+      final viewport = group.build(context) as AvatarGroupViewport;
+      expect(viewport.paintOutset, outset);
+      expect(viewport.direction, ScrollDirection.horizontal);
+      final size = group.avatars.first.diameterFor(theme);
+      final stack = viewport.child as SizedBox;
+      expect(stack.width, size * 3 - 2 * group.overlap);
+      expect(stack.height, size);
+    }
+  });
+
   test('avatar status labels and count contrast survive theme changes', () {
     const badge = ArcaneAvatarBadge.count(27);
     expect(

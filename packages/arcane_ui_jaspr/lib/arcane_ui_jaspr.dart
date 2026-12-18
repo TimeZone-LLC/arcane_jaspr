@@ -1052,6 +1052,13 @@ h.Component _primitive(
             : 'min(100%,${_px(w.maxWidth!)})',
         if (w.maxHeight != null) 'max-height': _px(w.maxHeight!),
         if (w.padding != null) 'padding': _insets(w.padding!),
+        // Keep portrait shadows inside the clip without moving the group
+        // or reducing the width available to the scrollable stack.
+        if (w is a.AvatarGroupViewport && w.paintOutset > 0) ...{
+          'box-sizing': 'content-box',
+          'padding': _px(w.paintOutset),
+          'margin': _px(-w.paintOutset),
+        },
         if (frame != null) ...{
           'box-sizing': 'border-box',
           'scrollbar-gutter': 'stable',

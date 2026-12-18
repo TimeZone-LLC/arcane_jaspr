@@ -177,7 +177,9 @@ class _CodeState extends State<_Code> {
           ),
       ],
     );
-    final panel = brutal || comic
+    // Classic cards have a two-pixel bevel. The original code block instead
+    // uses a single flat border with the width supplied by the stylesheet.
+    final panel = brutal || comic || s.id == 'win95'
         ? Container(
             decoration: BoxDecoration(
               color: Color(s.codeBackground),

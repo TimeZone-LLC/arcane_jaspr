@@ -82,6 +82,9 @@ Map<String, String> _choiceStyle(
 }
 
 // A 12px Windows radio has stepped edges and two distinct inset bands.
+// A crisp SVG mask keeps the rim sharp at fractional layout positions.
+const _winMask =
+    'M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z';
 const _winOuter =
     'M4 0h4v1H4zM2 1h2v1H2zM8 1h2v1H8zM1 2h1v2H1zM0 4h1v4H0zM1 8h1v2H1z';
 const _winInner =
@@ -260,13 +263,14 @@ $_choice:focus-visible{outline-offset:3px}
     --win-light:url("$_winSvg%3Cpath fill='%23808080' d='$_winOuter'/%3E%3Cpath d='$_winInner'/%3E%3Cpath fill='%23dfdfdf' d='$_winInset'/%3E%3Cpath fill='%23fff' d='$_winRim'/%3E%3C/svg%3E");
     --win-dark:url("$_winSvg%3Cpath fill='%231c1c1c' d='$_winOuter'/%3E%3Cpath d='$_winInner'/%3E%3Cpath fill='%23646464' d='$_winInset'/%3E%3Cpath fill='%238e8e8e' d='$_winRim'/%3E%3C/svg%3E");
     width:12px;height:12px;border-radius:0;box-shadow:none;background-image:var(--choice-ring);
-    clip-path:polygon(4px 0,8px 0,8px 1px,10px 1px,10px 2px,11px 2px,11px 4px,12px 4px,12px 8px,11px 8px,11px 10px,10px 10px,10px 11px,8px 11px,8px 12px,4px 12px,4px 11px,2px 11px,2px 10px,1px 10px,1px 8px,0 8px,0 4px,1px 4px,1px 2px,2px 2px,2px 1px,4px 1px)
+    mask:url("$_winSvg%3Cpath d='$_winMask'/%3E%3C/svg%3E") 0 0 / 12px 12px no-repeat
   }
   .arcane-ui .check:has(>input[data-choice=win95][type=radio]:focus-visible){outline:1px dotted currentColor}
   $_radio[data-choice=win95]:disabled{background-color:var(--choice-paper)}
   $_radio[data-choice=win95]:checked::after{
-    width:4px;background:currentColor;
-    clip-path:polygon(25% 0,75% 0,75% 25%,100% 25%,100% 75%,75% 75%,75% 100%,25% 100%,25% 75%,0 75%,0 25%,25% 25%)
+    width:4px;
+    background:linear-gradient(currentColor,currentColor) center/2px 4px no-repeat,
+               linear-gradient(currentColor,currentColor) center/4px 2px no-repeat
   }
   $_switch:is([data-choice=win95],[data-choice=neucomic]){
     display:grid;place-content:center;background:transparent;border:none;box-shadow:none;

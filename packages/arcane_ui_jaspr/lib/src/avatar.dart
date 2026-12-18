@@ -147,6 +147,7 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
           'align-items': 'center',
           'justify-content': 'center',
           if (framedInitials) ...{
+            'overflow': 'hidden',
             'box-sizing': 'border-box',
             'border': '${_px(style.borderWidth)} solid ${_color(style.border)}',
           },
@@ -166,7 +167,7 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
           _el(
             'span',
             css: {
-              'overflow': 'hidden',
+              'overflow': framedInitials ? 'clip' : 'hidden',
               'white-space': 'nowrap',
               'max-width': '100%',
               if (style.ascii)

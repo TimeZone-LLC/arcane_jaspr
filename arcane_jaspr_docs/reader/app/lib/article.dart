@@ -362,8 +362,10 @@ class _ArticleState extends State<Article> {
           )
         else
           label,
-        if (level == 2 &&
-            !(ascii && widget.page.id.startsWith('lexicon/'))) ...[
+        if (level == 2 && ascii && widget.page.id.startsWith('lexicon/'))
+          // Lexicon's heading row reserves 32px for the anchor control.
+          const SizedBox(height: 2)
+        else if (level == 2) ...[
           const SizedBox(height: 8),
           Container(height: style.h2BorderWidth, color: Color(style.h2Border)),
         ],
@@ -438,7 +440,6 @@ class _ArticleState extends State<Article> {
   // Adjacent block margins collapse. A section heading followed by a code
   // block, for instance, leaves the larger of the two margins between them.
   Widget blocks(List<md.Node> nodes) {
-    final terminalDocs = ascii && widget.page.id.startsWith('lexicon/');
     final children = <Widget>[];
     double after = 0;
     String? previousTag;
@@ -446,17 +447,10 @@ class _ArticleState extends State<Article> {
       final tag = node is md.Element ? node.tag : '';
       final (before, bottom) = switch (tag) {
         'h1' => (0.0, boldTheme ? 24.0 : 16.0),
-        'h2' when terminalDocs => (32.0, 14.0),
-        'h2' => (
-          boldTheme
-              ? 68.0
-              : classic
-              ? 51.0
-              : 32.0,
-          classic ? 18.0 : 12.0,
-        ),
+        // The two Windows 95 font stacks have different section offsets.
+        'h2' when classic => (style.tokens.isDark ? 54.0 : 51.0, 18.0),
+        'h2' => (boldTheme ? 68.0 : 32.0, 12.0),
         'h3' || 'h4' || 'h5' || 'h6' => (24.0, 8.0),
-        'pre' when ascii => (40.0, 40.0),
         'pre' || 'table' || 'hr' || 'blockquote' => (24.0, 24.0),
         _ => (0.0, 16.0),
       };
@@ -464,7 +458,14 @@ class _ArticleState extends State<Article> {
         final extra = boldTheme && previousTag == 'h2' ? 16.0 : 0.0;
         children.add(SizedBox(height: math.max(after, before) + extra));
       }
-      final content = block(node);
+      // The Ascii code frame has 16px of internal padding above and below
+      // the rules. Only its outer 24px margins collapse with nearby headings.
+      final content = ascii && tag == 'pre'
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: block(node),
+            )
+          : block(node);
       children.add(
         tag == 'h2'
             ? ScrollTarget(id: node.textContent, child: content)

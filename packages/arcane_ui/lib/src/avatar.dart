@@ -349,6 +349,17 @@ class AvatarFace {
       : 1;
 }
 
+/// Extra room for the painted edge of a stacked group, outside its layout.
+class AvatarGroupViewport extends ArcaneScrollArea {
+  final double paintOutset;
+
+  const AvatarGroupViewport({
+    required super.child,
+    required super.direction,
+    required this.paintOutset,
+  }) : super(label: 'Avatar group');
+}
+
 /// Plain portraits stack. Interactive targets and status markers stay clear
 /// of their neighbors. The group size controls the overflow counter.
 class ArcaneAvatarGroup extends StatelessWidget {
@@ -495,8 +506,9 @@ class ArcaneAvatarGroup extends StatelessWidget {
         ],
       ),
     );
-    return ArcaneScrollArea(
-      label: 'Avatar group',
+    final face = AvatarFace(items.first, theme);
+    return AvatarGroupViewport(
+      paintOutset: face.comic ? 1 : face.shadow,
       direction: horizontal
           ? ScrollDirection.horizontal
           : ScrollDirection.vertical,
