@@ -43,13 +43,13 @@ function appearance(source) {
 }
 
 async function checkSaved(page, initial) {
-  const button = (name,root=page) => root.getByRole('button',{name,exact:true})
-  for (const [picker,region,label] of [
+  const button = name => page.getByRole('button',{name,exact:true})
+  for (const [picker,title,label] of [
     ['Reader theme','Stylesheets','Shadcn'], ['Palette','Palettes','Rose'],
   ]) {
     await button(picker).click()
-    const menu = page.getByRole('region',{name:region})
-    await button(label,menu).click()
+    const menu = page.getByRole('menu',{name:title,exact:true})
+    await menu.getByRole('menuitemradio',{name:label,exact:true}).click()
     await menu.waitFor({state:'hidden'})
   }
   await button(initial.toggle).click()

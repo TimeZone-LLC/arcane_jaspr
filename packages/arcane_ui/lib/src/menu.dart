@@ -143,6 +143,16 @@ class MenuItemSubmenu extends ArcaneMenuItem {
 class ArcaneDropdownMenu extends Widget {
   final String? id;
   final Widget trigger;
+
+  /// When provided, the trigger supplies its own appearance. The host
+  /// supplies a single focusable button with this accessible name.
+  final String? triggerLabel;
+
+  /// Current value announced alongside a custom trigger.
+  final String? triggerDescription;
+
+  /// Accessible popup name, defaulting to the trigger's name.
+  final String? menuLabel;
   final Widget? footer;
   final List<ArcaneMenuItem> items;
   final DropdownAlignment alignment;
@@ -161,6 +171,9 @@ class ArcaneDropdownMenu extends Widget {
     this.inMenubar = false,
     this.id,
     required this.trigger,
+    this.triggerLabel,
+    this.triggerDescription,
+    this.menuLabel,
     this.footer,
     required this.items,
     this.alignment = DropdownAlignment.left,

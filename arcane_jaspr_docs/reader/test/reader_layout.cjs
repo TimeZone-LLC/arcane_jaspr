@@ -107,7 +107,7 @@ async function run() {
         })
       },id)
       await app.locator('[aria-label="Reader theme"]').click()
-      await app.locator('[aria-label="Stylesheets"]').getByRole('button',{name:label,exact:true}).click()
+      await app.locator('[aria-label="Stylesheets"]').getByRole('menuitemradio',{name:label,exact:true}).click()
       await Promise.all(pages.map(page=>page.mouse.move(0,0)))
       for (const width of [1440,1160,901,721,601,600,375]) {
         await Promise.all(pages.map(page=>page.setViewportSize({...desktop,width})))
@@ -123,19 +123,17 @@ async function run() {
           continue
         }
         for (const [name,box] of Object.entries(expected)) {
-          if (width===901 && id==='neubrutalism' && name==='heading') {
-            // The original 384px word overflows this 308px column. Preserve
-            // the same font and line height while keeping both lines inside.
-            const fits = await app.locator('h1').first().evaluate(h => {
-              const range = document.createRange()
-              range.selectNodeContents(h)
-              const bounds = h.getBoundingClientRect()
-              const lines = [...range.getClientRects()]
-              return lines.length===2 && lines.every(line =>
-                line.left>=bounds.left-1 && line.right<=bounds.right+1)
-            })
-            assert.ok(fits,'NeuBrutalism heading exceeds the available column')
-            box[3] *= 2
+          // Hidden outlines used to leave an empty column on the right.
+          // Use the whole remaining pane and preserve the prose limit.
+          if (name==='heading' && width>900 && width<=1280 &&
+              ['neucomic','neubrutalism'].includes(id)) {
+            const available = width-280
+            const column = Math.min(760,available-2*width*.04)
+            box[0] = 280+(available-column)/2
+            box[2] = Math.min(column,606)
+          }
+          if (name==='heading' && id==='win95' && width>=1120 && width<=1200) {
+            box[2] = Math.min(851,width-291)
           }
           const deltas = box.map((value,i)=>Math.abs(value-actual[name][i]))
           if (deltas.some(d=>d>2)) failures.push([id,width,name,box,actual[name]])

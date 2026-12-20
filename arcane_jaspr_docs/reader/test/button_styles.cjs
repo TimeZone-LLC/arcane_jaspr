@@ -59,8 +59,8 @@ async function choose(page, id, source) {
     await mode(dark ? 'Light mode' : 'Dark mode').waitFor()
     const picker = page.getByRole('button', {name:'Reader theme',exact:true})
     await picker.click()
-    const menu = page.getByRole('region', {name:'Stylesheets'})
-    await menu.getByRole('button', {name:themes[id],exact:true}).click()
+    const menu = page.getByRole('menu', {name:'Stylesheets'})
+    await menu.getByRole('menuitemradio', {name:themes[id],exact:true}).click()
     await menu.waitFor({state:'hidden'})
     assert.ok((await picker.innerText()).includes(themes[id]), 'Reader did not select '+id)
   }

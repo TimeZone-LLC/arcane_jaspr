@@ -134,8 +134,8 @@ async function compare(browser,route,hash,count) {
       await source.waitForFunction(palette=>document.getElementById('arcane-root').dataset.arcanePalette===palette,palette)
       if (palettes.length>1) {
         await app.getByRole('button',{name:'Palette',exact:true}).click()
-        const menu = app.getByRole('region',{name:'Palettes'})
-        await menu.getByRole('button',{name:label,exact:true}).click()
+        const menu = app.getByRole('menu',{name:'Palettes'})
+        await menu.getByRole('menuitemradio',{name:label,exact:true}).click()
         await menu.waitFor({state:'hidden'})
       }
       const [expected,actual] = await Promise.all(pages.map(async (page,i)=>{

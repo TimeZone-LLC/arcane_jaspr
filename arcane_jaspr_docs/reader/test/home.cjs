@@ -26,8 +26,8 @@ async function main() {
     })
     const choose = async name => {
       await role('Reader theme').click()
-      const menu = page.getByRole('region',{name:'Stylesheets'})
-      await menu.getByRole('button',{name,exact:true}).click()
+      const menu = page.getByRole('menu',{name:'Stylesheets'})
+      await menu.getByRole('menuitemradio',{name,exact:true}).click()
       await menu.waitFor({state:'hidden'})
       await page.mouse.move(0,0)
       await settle()

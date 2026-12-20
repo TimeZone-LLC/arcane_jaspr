@@ -29,15 +29,13 @@ typedef ReaderFrame = ({
   Widget body,
   List<Widget> layers,
   String? picker,
-  String themeLabel,
-  String paletteLabel,
   VoidCallback dismissPicker,
   VoidCallback? dismissDrawer,
   String page,
   int reopens,
   double top,
   double outer,
-  bool reserveScrollbar,
+  double scrollbarWidth,
   String stylesheet,
   ThemePalette tokens,
   int controlBorder,
@@ -274,9 +272,10 @@ class _DocsState extends State<DocsApp> {
     paletteMenu = null;
   });
 
-  void toggleMenu(bool palettes) => setState(() {
-    paletteMenu = paletteMenu == palettes ? null : palettes;
-  });
+  void setMenu(bool palette, bool open) {
+    if (!mounted || open == (paletteMenu == palette)) return;
+    setState(() => paletteMenu = open ? palette : null);
+  }
 
   void dismissPicker() => setState(() => paletteMenu = null);
 
@@ -446,15 +445,11 @@ class _Layout {
     double radius = 0,
     ValueGetter<Widget>? feedbackChild,
     bool currentPage = false,
-    bool fillWidth = false,
-    bool? pressed,
     double restingOffset = 0,
     double feedbackOffset = 0,
   }) => Card(
     feedbackChild: feedbackChild,
     currentPage: currentPage,
-    fillWidth: fillWidth,
-    pressed: pressed,
     restingOffset: restingOffset,
     feedbackOffset: feedbackOffset,
     variant: CardVariant.ghost,
@@ -499,7 +494,6 @@ class _Layout {
 
   Widget build() {
     final browsing = drawer && state.current.browse;
-    final picking = state.paletteMenu != null;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -542,28 +536,7 @@ class _Layout {
           top: top,
           left: classic ? inset : 0,
           width: math.min(width * .92, classic ? 240.0 : 352.0),
-          child: _covered(sidebar(height, true), picking),
-        ),
-      ],
-      if (picking) ...[
-        Positioned.fill(
-          child: _covered(
-            OnGesture.press(
-              action: state.dismissPicker,
-              child: Container(color: const Color(0x01000000)),
-            ),
-            true,
-          ),
-        ),
-        Positioned(
-          top: top,
-          right: menuRight(state.paletteMenu!),
-          // Allow long names to use the drawer width at larger text sizes.
-          width: math.min(
-            220 * math.max(1.0, bounds.textScale),
-            width - menuRight(state.paletteMenu!) - 12,
-          ),
-          child: menu(),
+          child: sidebar(height, true),
         ),
       ],
     ];
@@ -573,8 +546,6 @@ class _Layout {
       child: PlatformSlot(readerFrame, (
         body: content,
         layers: layers,
-        themeLabel: state.style.name,
-        paletteLabel: state.style.label,
         picker: switch (state.paletteMenu) {
           null => null,
           true => 'Palette',
@@ -586,7 +557,7 @@ class _Layout {
         reopens: state.reopens,
         top: top,
         outer: outer,
-        reserveScrollbar: viewportWidth > width,
+        scrollbarWidth: math.max(0.0, viewportWidth - width),
         stylesheet: css.id,
         tokens: css.tokens,
         controlBorder: css.controlBorder,

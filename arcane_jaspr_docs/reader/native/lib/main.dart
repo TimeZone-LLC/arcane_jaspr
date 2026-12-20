@@ -47,12 +47,9 @@ final readerSlots = nativeSlots()
           ): ?dismiss,
         },
         child: Semantics(
-          onDismiss: dismiss,
+          onDismiss: picking ? null : dismiss,
           child: Stack(
-            children: [
-              _covered(render(frame.body), picking),
-              ...frame.layers.map(render),
-            ],
+            children: [render(frame.body), ...frame.layers.map(render)],
           ),
         ),
       ),

@@ -899,7 +899,25 @@ void focusMenu(h.BuildContext context, int? index) {
   final selector = index == null
       ? '[aria-haspopup=menu],[data-nav-trigger],select[aria-haspopup=listbox],[data-combobox-trigger],[data-date-trigger]'
       : '[data-menu-index="$index"]';
-  (_element(context)?.querySelector(selector) as web.HTMLElement?)?.focus();
+  final root = _element(context);
+  final target = root?.querySelector(selector) as web.HTMLElement?;
+  if (target == null) return;
+  final popup =
+      root?.querySelector('[data-menu-fit-trigger]') as web.HTMLElement?;
+  if (popup == null) {
+    target.focus();
+    return;
+  }
+  // Keep the document and any scrollable drawer at their existing offsets.
+  target.focus(web.FocusOptions(preventScroll: true));
+  if (index == null) return;
+  final row = target.getBoundingClientRect();
+  final bounds = popup.getBoundingClientRect();
+  if (row.top < bounds.top) {
+    popup.scrollTop += row.top - bounds.top;
+  } else if (row.bottom > bounds.bottom) {
+    popup.scrollTop += row.bottom - bounds.bottom;
+  }
 }
 
 ({double x, double y})? menuOrigin(web.MouseEvent event) {
@@ -923,6 +941,7 @@ VoidCallback anchorMenu(
 }) {
   final root = _element(context)!;
   final popup = root.lastElementChild as web.HTMLElement;
+  final fitTrigger = popup.hasAttribute('data-menu-fit-trigger');
   final combo = popup.hasAttribute('data-combobox-popup');
   final date = popup.getAttribute('data-date-popup');
   final select = popup.hasAttribute('data-select-popup');
@@ -1024,7 +1043,9 @@ VoidCallback anchorMenu(
             _ => 4,
           };
     final inset = bar && (style == 'minimalism' || style == 'shadcn') ? 4 : 0;
-    if (select || combo) {
+    if (fitTrigger) {
+      popup.style.setProperty('--menu-trigger-width', '${rect.width}px');
+    } else if (select || combo) {
       final minimum = select ? 192 : 0;
       popup.style.width =
           '${rect.width.ceil().clamp(minimum, width < minimum + 16 ? minimum : width - 16)}px';
@@ -1063,6 +1084,7 @@ VoidCallback anchorMenu(
       !popup.matches(':popover-open')) {
     popup.showPopover();
   }
+  if (fitTrigger) place();
   if (date != null || combo) {
     place();
     final target = date == null
@@ -1122,6 +1144,18 @@ VoidCallback anchorMenu(
     if ((floating?.closeOnOutsideClick ?? true) &&
         !root.contains(event.target as web.Node?)) {
       dismiss();
+      if (fitTrigger && event.type == 'pointerdown') {
+        // Give an outside control its ordinary focus. A click on blank
+        // space would otherwise leave keyboard navigation at the body.
+        web.window.requestAnimationFrame(
+          ((num _) {
+            if (button.isConnected &&
+                web.document.activeElement == web.document.body) {
+              button.focus(web.FocusOptions(preventScroll: true));
+            }
+          }).toJS,
+        );
+      }
     }
   }).toJS;
   final escape = ((web.KeyboardEvent event) {

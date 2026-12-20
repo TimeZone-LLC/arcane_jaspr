@@ -317,19 +317,11 @@ class _Document extends StatefulComponent {
 }
 
 class _DocumentState extends State<_Document> {
-  late final _scroll = ((web.Event event) {
-    final frame = component.frame;
-    // Only Win95 scrolls its toolbar with the document. The menu's own
-    // scroll event does not bubble to the window.
-    if (event.type == 'scroll' &&
-        frame.stylesheet == 'win95' &&
-        frame.picker != null) {
-      _placePicker(frame.picker);
-    }
-    _trackSection();
-  }).toJS;
+  late final _scroll = ((web.Event event) => _trackSection()).toJS;
   int? _pending;
-  bool _tabExit = false;
+  // WebKit can keep a custom track after changing themes, then drop it
+  // when scrolling is locked. Keep the last measurement until close.
+  double _drawerGutter = 0;
   web.MutationObserver? _controlObserver;
 
   @override
@@ -354,70 +346,6 @@ class _DocumentState extends State<_Document> {
       if (_pending case final frame?) web.window.cancelAnimationFrame(frame);
     }
     super.dispose();
-  }
-
-  void _placePicker(String? previous) {
-    final picker = component.frame.picker;
-    final label = picker ?? previous;
-    if (label == null) return;
-    final button = _control(label);
-    final focus = web.FocusOptions(preventScroll: true);
-    if (button == null) {
-      // On a phone the pickers only exist inside the open drawer.
-      if (picker != null) {
-        component.frame.dismissPicker();
-        (_control('Browse docs') ?? _article)?.focus(focus);
-      }
-      return;
-    }
-    final trigger = button.getBoundingClientRect();
-    if (trigger.bottom <= 0 || trigger.top >= web.window.innerHeight) {
-      // Never focus a trigger that just scrolled out of sight.
-      if (picker != null) component.frame.dismissPicker();
-      return;
-    }
-    if (picker == null) {
-      button.focus(focus);
-      return;
-    }
-    final layer =
-        web.document.querySelector('.reader-layers') as web.HTMLElement?;
-    final list = layer?.querySelector(
-      '[aria-label="Stylesheets"],[aria-label="Palettes"]',
-    ) as web.HTMLElement?;
-    if (layer == null || list == null) return;
-    final toolbar = button.closest('.reader-toolbar');
-    final ceiling =
-        toolbar?.getBoundingClientRect().bottom ?? component.frame.top;
-    final below = trigger.bottom + 6;
-    final above = trigger.top - ceiling - 6;
-    final remaining = web.window.innerHeight - below;
-    final drawer =
-        button.closest('[aria-label="Documentation navigation"]') != null;
-    final flip = drawer && above > remaining;
-    final room = flip
-        ? above
-        : web.window.innerHeight - (drawer ? below : ceiling);
-    final limit = (room - 16).clamp(1, web.window.innerHeight);
-    layer.style.setProperty('--picker-height', '${limit}px');
-    final panel = layer.lastElementChild!;
-    final top = flip
-        ? trigger.top - panel.getBoundingClientRect().height - 6
-        : drawer
-        ? below
-        : ceiling;
-    layer.style.setProperty('--picker-top', '${top}px');
-    // The menu can be remounted when the drawer becomes a sidebar.
-    if (previous == picker && list.contains(web.document.activeElement)) return;
-    final selected =
-        list.querySelector('button[aria-pressed=true]') as web.HTMLElement?;
-    if (selected == null) return;
-    selected.focus(focus);
-    final row = selected.getBoundingClientRect();
-    final bounds = list.getBoundingClientRect();
-    if (row.bottom > bounds.bottom) {
-      list.scrollTop += row.bottom - bounds.bottom;
-    }
   }
 
   // The original Ascii rail follows the most recent heading above 140px.
@@ -500,13 +428,12 @@ class _DocumentState extends State<_Document> {
     if (const bool.fromEnvironment('dart.library.js_interop')) {
       final before = oldComponent.frame;
       final after = component.frame;
+      if (before.dismissDrawer == null && after.dismissDrawer != null) {
+        _drawerGutter = before.scrollbarWidth;
+      }
       context.binding.addPostFrameCallback(() {
         if (!mounted) return;
         _syncControls(before);
-        if (before.picker != null || after.picker != null) {
-          if (!_tabExit) _placePicker(before.picker);
-          _tabExit = false;
-        }
       });
       _syncArticle(
         changed: after.page != before.page || after.reopens != before.reopens,
@@ -527,7 +454,6 @@ class _DocumentState extends State<_Document> {
       attributes: {
         'data-site': frame.page.split('/').first,
         'data-stylesheet': frame.stylesheet,
-        if (frame.reserveScrollbar) 'data-scrollbar': '',
         'data-mode': frame.dark ? 'dark' : 'light',
       },
       styles: dom.Styles(
@@ -545,16 +471,18 @@ class _DocumentState extends State<_Document> {
       [
         Component.element(
           tag: 'style',
-          children: [Component.text(_documentStyle(frame))],
+          children: [
+            Component.text(_documentStyle(frame)),
+            if (frame.dismissDrawer != null && _drawerGutter > 0)
+              Component.text(
+                'html{scrollbar-gutter:stable;max-width:calc(100vw - ${_drawerGutter}px)}',
+              ),
+          ],
         ),
         _skipLink(frame.page),
         render(frame.body),
         if (frame.layers.isNotEmpty)
-          dom.div(
-            classes: 'reader-layers',
-            attributes: {if (frame.picker != null) 'data-picker': ''},
-            frame.layers.map(render).toList(),
-          ),
+          dom.div(classes: 'reader-layers', frame.layers.map(render).toList()),
       ],
     );
   }

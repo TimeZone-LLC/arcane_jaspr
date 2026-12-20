@@ -40,8 +40,8 @@ async function check(browser,site) {
       await select(page,id,false)
       if (jaspr && id==='neon') {
         await button('Palette').click()
-        const palette = page.getByRole('region',{name:'Palettes'})
-        await palette.getByRole('button',{name:'Green',exact:true}).click()
+        const palette = page.getByRole('menu',{name:'Palettes'})
+        await palette.getByRole('menuitemradio',{name:'Green',exact:true}).click()
         await palette.waitFor({state:'hidden'})
       }
       for (const width of [1380,375]) {

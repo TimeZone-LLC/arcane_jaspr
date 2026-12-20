@@ -22,7 +22,7 @@ async function check() {
     await page.goto(base+'#/jaspr/docs',{waitUntil:'networkidle'})
     for (const [id,label] of Object.entries(themes)) {
       await button('Reader theme').click()
-      await page.getByRole('region',{name:'Stylesheets'}).getByRole('button',{name:label,exact:true}).click()
+      await page.getByRole('menu',{name:'Stylesheets'}).getByRole('menuitemradio',{name:label,exact:true}).click()
       await settle()
       await article.evaluate(el=>el.focus({preventScroll:true}))
       await page.keyboard.press('PageDown')

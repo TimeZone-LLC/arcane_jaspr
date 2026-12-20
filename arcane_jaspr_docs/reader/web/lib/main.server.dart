@@ -406,33 +406,16 @@ button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading ima
   --control-lift:none;--control-push:none;--control-hover:none;
   --control-pressed:none;--control-pressed-filter:none;--control-pressed-opacity:1
 }
-.reader-layers[data-picker]>div:last-child{top:var(--picker-top)!important}
-.reader-layers[data-picker] :is([aria-label="Stylesheets"],[aria-label="Palettes"]){
-  max-height:var(--picker-height)!important;overscroll-behavior:contain
-}
 /* Only the navigation drawer is modal. Opening a toolbar picker must
    preserve the document scrollbar, scroll position and content width. */
 html:has(.reader-layers [aria-label="Documentation navigation"]){
   overflow:hidden
 }
-/* Only keep space that the page was using before the drawer opened.
-   Forcing a gutter on a short page would narrow it on open. */
-html:has(.reader-document[data-scrollbar] .reader-layers [aria-label="Documentation navigation"]){
-  scrollbar-gutter:stable
-}
-/* With overlay scrollbars, Chromium still lays out the custom Win95
-   track but ignores stable when it disappears. Cap the width so a
-   browser that already kept the gutter doesn't subtract it twice. */
-@supports selector(::-webkit-scrollbar){
-  html:has(.reader-document[data-stylesheet=win95][data-scrollbar] .reader-layers [aria-label="Documentation navigation"]){
-    max-width:calc(100vw - 16px)
-  }
-}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
 .arcane-ui [data-arcane-control=card]{min-height:0}
-.arcane-ui :is([aria-label="Documentation navigation"],[aria-label="Page contents"],[aria-label="Stylesheets"],[aria-label="Palettes"]){line-height:0}
+.arcane-ui :is([aria-label="Documentation navigation"],[aria-label="Page contents"]){line-height:0}
 .arcane-ui [aria-label="Documentation navigation"] button[data-arcane-control=card],
 .arcane-ui button[aria-label="On this page"],
 .arcane-ui button[aria-label="On this page"]>div>div{width:100%}

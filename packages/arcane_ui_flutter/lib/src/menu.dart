@@ -3,6 +3,8 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/menu_face.dart';
+import 'package:arcane_ui_flutter/src/browsing.dart' show NativeCommandRegion;
+import 'package:arcane_ui_flutter/src/button_face.dart' show Win95Bevel;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,6 +45,53 @@ class _NativeMenuState extends State<NativeMenu> {
   final trigger = FocusNode(debugLabel: 'Menu trigger');
   final first = FocusNode(debugLabel: 'First menu choice');
   final last = FocusNode(debugLabel: 'Last menu choice');
+  final selected = FocusNode(debugLabel: 'Selected menu choice');
+
+  bool get custom => widget.menu.triggerLabel != null;
+  bool get classic =>
+      widget.theme.controls?.buttonStyle == a.ButtonStyleId.win95;
+  OverlayEntry? modal;
+  Rect bounds = Rect.zero;
+
+  void removeModal() {
+    modal?.remove();
+    modal?.dispose();
+    modal = null;
+  }
+
+  // An inline MenuAnchor places its popup in the trigger's semantics
+  // subtree. Keep a named modal menu in its own entry so the drawer and
+  // article behind it are inactive while the menu is being read.
+  void insertModal(bool fromEnd) {
+    final overlay = Overlay.of(context);
+    final box = context.findRenderObject()! as RenderBox;
+    final ancestor = overlay.context.findRenderObject();
+    bounds = box.localToGlobal(Offset.zero, ancestor: ancestor) & box.size;
+    final themes = InheritedTheme.capture(from: context, to: overlay.context);
+    final entry = modal = OverlayEntry(
+      builder: (_) => Positioned.fromRect(
+        rect: bounds,
+        child: BlockSemantics(
+          child: themes.wrap(buildAnchor(const SizedBox.expand())),
+        ),
+      ),
+    );
+    overlay.insert(entry);
+    final controlled = syncing;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || modal != entry) return;
+      if (!enabled || (controlled && widget.menu.isOpen == false)) {
+        removeModal();
+        return;
+      }
+      syncing = controlled;
+      try {
+        open(fromEnd: fromEnd);
+      } finally {
+        syncing = false;
+      }
+    });
+  }
 
   bool available(a.ArcaneMenuItem item) => switch (item) {
     a.MenuItemAction() => widget.resolve(item) != null,
@@ -84,7 +133,10 @@ class _NativeMenuState extends State<NativeMenu> {
       final visible =
           enabled &&
           (widget.menu.isOpen ?? (initial && widget.menu.initiallyOpen));
-      if (visible == showing) return;
+      if (visible == showing) {
+        if (visible) modal?.markNeedsBuild();
+        return;
+      }
       syncing = true;
       try {
         if (visible) {
@@ -104,26 +156,47 @@ class _NativeMenuState extends State<NativeMenu> {
     final visible = status.isForwardOrCompleted;
     if (visible == showing) return;
     showing = visible;
+    if (!visible && custom && mounted) {
+      trigger.requestFocus();
+      removeModal();
+    }
     if (!syncing && mounted) widget.menu.onOpenChange?.call(visible);
   }
 
   @override
   void dispose() {
+    removeModal();
     trigger.dispose();
     first.dispose();
     last.dispose();
+    selected.dispose();
     super.dispose();
   }
 
   void open({bool fromEnd = false, Offset? position}) {
     if (!enabled) return;
+    if (custom && modal == null) {
+      insertModal(fromEnd);
+      return;
+    }
     trigger.requestFocus();
     if (!showing || position != null) anchor.open(position: position);
     // Touch users enter a branch by tapping without moving keyboard focus.
-    if (FocusManager.instance.highlightMode == FocusHighlightMode.touch) return;
+    if (!custom &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.touch) {
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !showing) return;
-      (fromEnd && last.context != null ? last : first).requestFocus();
+      final target = selected.context != null
+          ? selected
+          : fromEnd && last.context != null
+          ? last
+          : first;
+      target.requestFocus();
+      if (custom && target.context != null) {
+        Scrollable.ensureVisible(target.context!, alignment: .5);
+      }
     });
   }
 
@@ -142,8 +215,19 @@ class _NativeMenuState extends State<NativeMenu> {
   MenuStyle style({bool root = false}) {
     final theme = widget.theme;
     final width = root ? widget.menu.width : null;
+    // Match the terminal's divider ink. Its default border can be the same
+    // color as the page behind an open menu.
+    final ascii = theme.controls?.buttonStyle == a.ButtonStyleId.ascii;
+    final edge = ascii
+        ? Color.lerp(
+            Color(theme.colors.background),
+            Color(theme.colors.accent),
+            .56,
+          )!
+        : Color(theme.borderColor);
     final limit = widthLimit;
     final size = width?.clamp(0.0, limit);
+    final minWidth = root && custom ? bounds.width.clamp(0.0, limit) : 0.0;
     return MenuStyle(
       elevation: theme.controls == null
           ? null
@@ -155,7 +239,8 @@ class _NativeMenuState extends State<NativeMenu> {
               a.DropdownAlignment.center => Alignment.bottomCenter,
               a.DropdownAlignment.right => Alignment.bottomRight,
             },
-      minimumSize: WidgetStatePropertyAll(Size(size ?? 0, 0)),
+      minimumSize: WidgetStatePropertyAll(Size(size ?? minWidth, 0)),
+      padding: classic ? const WidgetStatePropertyAll(EdgeInsets.zero) : null,
       maximumSize: WidgetStatePropertyAll(Size(size ?? limit, double.infinity)),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(
@@ -163,16 +248,28 @@ class _NativeMenuState extends State<NativeMenu> {
         ),
       ),
       side: WidgetStatePropertyAll(
-        BorderSide(color: Color(theme.borderColor), width: theme.borderWidth),
+        classic
+            ? BorderSide.none
+            : BorderSide(
+                color: edge,
+                width: ascii && theme.borderWidth < 1 ? 1 : theme.borderWidth,
+              ),
       ),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      backgroundColor: WidgetStatePropertyAll(Color(theme.colors.surface)),
+      backgroundColor: WidgetStatePropertyAll(
+        Color(theme.colors.roles?.popover ?? theme.colors.surface),
+      ),
     );
   }
 
   List<Widget> choices(List<a.ArcaneMenuItem> items, {bool root = false}) {
     final start = items.indexWhere(available);
     final end = items.lastIndexWhere(available);
+    final checked = custom
+        ? items.indexWhere(
+            (item) => item is a.MenuItemRadio && item.selected && item.enabled,
+          )
+        : -1;
     return [
       for (final (index, item) in items.indexed)
         ConstrainedBox(
@@ -185,6 +282,8 @@ class _NativeMenuState extends State<NativeMenu> {
             item,
             !root
                 ? null
+                : index == checked
+                ? selected
                 : index == start
                 ? first
                 : index == end
@@ -209,7 +308,34 @@ class _NativeMenuState extends State<NativeMenu> {
     final theme = widget.theme;
     final colors = theme.colors;
     final destructive = item is a.MenuItemAction && item.destructive;
+    final palette = colors.roles;
+    bool highlighted(Set<WidgetState> states) =>
+        classic &&
+        palette != null &&
+        (states.contains(WidgetState.focused) ||
+            states.contains(WidgetState.hovered));
     final buttonStyle = ButtonStyle(
+      animationDuration: Duration.zero,
+      padding: classic
+          ? const WidgetStatePropertyAll(EdgeInsets.fromLTRB(8, 2, 22, 2))
+          : null,
+      textStyle: theme.controls?.buttonStyle == null
+          ? null
+          : WidgetStatePropertyAll(
+              TextStyle(
+                fontFamily: theme.font,
+                fontSize: classic ? 16 : 14,
+                fontWeight: classic ? FontWeight.w400 : FontWeight.w500,
+                letterSpacing: 0,
+              ),
+            ),
+      backgroundColor: classic
+          ? WidgetStateProperty.resolveWith(
+              (states) => highlighted(states)
+                  ? Color(palette!.primary)
+                  : Colors.transparent,
+            )
+          : null,
       enableFeedback: false,
       overlayColor: noOverlay,
       splashFactory: NoSplash.splashFactory,
@@ -224,9 +350,11 @@ class _NativeMenuState extends State<NativeMenu> {
         (states) => Color(
           states.contains(WidgetState.disabled)
               ? colors.muted
+              : highlighted(states)
+              ? palette!.primaryForeground
               : destructive
               ? colors.textInk(colors.fill(a.ButtonVariant.destructive))
-              : colors.ink,
+              : palette?.popoverForeground ?? colors.ink,
         ),
       ),
     );
@@ -264,6 +392,46 @@ class _NativeMenuState extends State<NativeMenu> {
               Expanded(child: label),
             ],
           );
+    final checked = switch (item) {
+      a.MenuItemRadio() => item.selected,
+      a.MenuItemCheckbox() => item.checked,
+      _ => null,
+    };
+    if (checked != null && theme.controls?.buttonStyle != null) {
+      final radio = item is a.MenuItemRadio;
+      // Keep the check state, label, focus and tap action on one node.
+      // MenuItemButton merges only its own descendants.
+      return MergeSemantics(
+        child: Semantics(
+          label: item.label,
+          checked: checked,
+          inMutuallyExclusiveGroup: radio,
+          child: MenuItemButton(
+            focusNode: node,
+            style: buttonStyle,
+            closeOnActivate: close,
+            onPressed: item.enabled ? item.activate : null,
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 16,
+                    child: !checked
+                        ? null
+                        : radio
+                        ? Icon(Icons.circle, size: classic ? 7 : 9)
+                        : const Icon(Icons.check, size: 14),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: marked),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return switch (item) {
       a.MenuItemSubmenu() => _Branch(
         key: ValueKey(item.id ?? item.label),
@@ -309,7 +477,27 @@ class _NativeMenuState extends State<NativeMenu> {
     final menu = widget.menu;
     final contextual = menu is a.ArcaneContextMenu;
     final source = menu.trigger;
-    final child = menu.inMenubar && widget.theme.controls?.buttonStyle != null
+    final child = custom
+        ? Semantics(
+            label: menu.triggerLabel,
+            button: true,
+            enabled: enabled,
+            child: Material(
+              type: MaterialType.transparency,
+              child: SurfaceAction(
+                focusNode: trigger,
+                theme: widget.theme,
+                card: a.CardVariant.ghost,
+                onTap: enabled ? toggle : null,
+                child: Semantics(
+                  label: menu.triggerDescription,
+                  excludeSemantics: menu.triggerDescription != null,
+                  child: ActionContent(child: widget.render(source)),
+                ),
+              ),
+            ),
+          )
+        : menu.inMenubar && widget.theme.controls?.buttonStyle != null
         ? _triggerFace(
             MenuFace(widget.theme),
             menu.triggerButton(toggle).label ?? '',
@@ -327,20 +515,69 @@ class _NativeMenuState extends State<NativeMenu> {
             trigger,
             !enabled && !(contextual && source is a.Button && source.enabled),
           );
+    if (custom) {
+      return Semantics(
+        expanded: menu.isOpen ?? showing,
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.arrowDown): () => open(),
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                open(fromEnd: true),
+          },
+          child: child,
+        ),
+      );
+    }
+    return buildAnchor(child);
+  }
+
+  Widget buildAnchor(Widget child) {
+    final menu = widget.menu;
+    final contextual = menu is a.ArcaneContextMenu;
+    final entries = [
+      ...choices(menu.items, root: true),
+      if (menu.footer != null)
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: widget.render(menu.footer!),
+        ),
+    ];
+    Widget panel() {
+      Widget content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: entries,
+      );
+      if (classic) {
+        content = CustomPaint(
+          foregroundPainter: Win95Bevel(
+            widget.theme.colors.roles?.isDark ?? false,
+            false,
+            0,
+          ),
+          child: Padding(padding: const EdgeInsets.all(2), child: content),
+        );
+      }
+      if (menu.menuLabel != null) {
+        content = Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: menu.menuLabel,
+          onDismiss: anchor.close,
+          child: NativeCommandRegion(child: content),
+        );
+      }
+      return content;
+    }
+
     return MenuAnchor(
       controller: anchor,
+      consumeOutsideTap: custom,
       onAnimationStatusChanged: visibilityChanged,
       crossAxisUnconstrained: false,
       childFocusNode: trigger,
       style: style(root: true),
-      menuChildren: [
-        ...choices(menu.items, root: true),
-        if (menu.footer != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: widget.render(menu.footer!),
-          ),
-      ],
+      menuChildren: classic || menu.menuLabel != null ? [panel()] : entries,
       builder: (context, controller, _) => Semantics(
         expanded: controller.isOpen,
         child: CallbackShortcuts(

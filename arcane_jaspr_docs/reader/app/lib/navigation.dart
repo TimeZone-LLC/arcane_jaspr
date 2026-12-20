@@ -107,7 +107,6 @@ extension _Navigation on _Layout {
     String label,
     VoidCallback tap, {
     bool active = false,
-    bool menu = false,
     bool heading = false,
     bool nested = false,
     String? id,
@@ -121,9 +120,7 @@ extension _Navigation on _Layout {
     // Neon sizes undecorated links from the line box and 6px vertical
     // padding. The taller Lexicon icon must only affect rows that have one.
     final linkHeight = neon && !withIcon ? 32.8 : css.navHeight;
-    final height = menu
-        ? math.max(36.0, linkHeight)
-        : !desktop && (!pages || classic) && (!ascii || scaled <= 720)
+    final height = !desktop && (!pages || classic) && (!ascii || scaled <= 720)
         ? math.max(44.0, linkHeight)
         : !heading
         ? linkHeight
@@ -144,9 +141,7 @@ extension _Navigation on _Layout {
     final margin = brutal
         ? EdgeInsets.zero
         : EdgeInsets.fromLTRB(
-            menu
-                ? 0
-                : ascii
+            ascii
                 ? (nested
                       ? (heading ? 24 : 26)
                       : heading
@@ -165,7 +160,7 @@ extension _Navigation on _Layout {
                 : 0,
             0,
             nested && !ascii ? 12 : 0,
-            !standard || menu || nested && heading && !neon && open ? 0 : 4,
+            !standard || nested && heading && !neon && open ? 0 : 4,
           );
     Widget face(bool feedback) {
       final color = active
@@ -189,9 +184,7 @@ extension _Navigation on _Layout {
       final border = standard && (active || groupFill || feedback);
       final headingOpacity = nested && heading && !ascii ? .9 : 1.0;
       final chevronOpacity = standard && !open && !feedback ? .6 : 1.0;
-      final double indent = menu
-          ? 10
-          : classic
+      final double indent = classic
           ? (pages
                 ? 4
                 : heading
@@ -249,8 +242,6 @@ extension _Navigation on _Layout {
             _treeExpander(open)
           else if (pages)
             icon(ArcaneIcon.fileText, ink: color)
-          else if (menu && active)
-            icon(ArcaneIcon.check, ink: color)
           else if (withIcon)
             Padding(
               // Leave the line's remaining leading below the 16px icon.
@@ -328,7 +319,7 @@ extension _Navigation on _Layout {
       );
       // Preserve both insets when the label wraps beyond the minimum height.
       // The active border occupies one pixel inside each inset.
-      final inset = heading || menu
+      final inset = heading
           ? 0.0
           : ascii
           ? 4.48
@@ -357,7 +348,7 @@ extension _Navigation on _Layout {
                 ? css.tokens.muted
                 : css.sidebar,
           ),
-          borderRadius: css.navRadius == 6 || neon && !menu
+          borderRadius: css.navRadius == 6 || neon
               ? Radius.sm
               : css.navRadius > 0
               ? Radius.xs
@@ -369,7 +360,7 @@ extension _Navigation on _Layout {
       if (!brutal) return item;
       // On a selected printed link the full border replaces the separator.
       // The inset stripe sits inside that border.
-      final frame = active && !menu ? (comic ? 1.0 : 2.0) : 0.0;
+      final frame = active ? (comic ? 1.0 : 2.0) : 0.0;
       final tile = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -423,16 +414,13 @@ extension _Navigation on _Layout {
               tap,
               id: id,
               radius: css.navRadius,
-              fillWidth: menu,
-              pressed: menu ? active : null,
               feedbackChild: () => face(true),
               currentPage: id == state.current.id,
-              restingOffset: brutal && active && !menu ? 2 : 0,
-              feedbackOffset: brutal && !menu ? 2 : 0,
+              restingOffset: brutal && active ? 2 : 0,
+              feedbackOffset: brutal ? 2 : 0,
             ),
     );
-    if (menu && active) return _target(link);
-    if (!classic || !nested || menu) return link;
+    if (!classic || !nested) return link;
     final ink = Color(css.border);
     return Stack(
       children: [
@@ -1068,10 +1056,8 @@ extension _Navigation on _Layout {
           if (node.tag == 'h2' || node.tag == 'h3') node,
     ];
     final inline = ascii && !showToc && titles.isNotEmpty;
-    // The two bold styles retain their grid track when the index is hidden.
-    final reserve = brutal
-        ? desktop
-        : titles.isNotEmpty && (classic ? scaled >= 1120 : showToc);
+    // Give the article the full pane unless an outline is actually visible.
+    final reserve = showToc && titles.isNotEmpty;
     // The ASCII shell caps at 1728px. Its article and outline share a
     // second 1440px limit, leaving a small inset on either side.
     final gutter = standard || (ascii && !asciiLanding)
@@ -1087,14 +1073,13 @@ extension _Navigation on _Layout {
         : reserve && !classic
         ? 0.0
         : padX + gutter;
-    final centered = brutal
-        ? math.max(0.0, (available - tocWidth - padX - right - 760) / 2)
-        : 0.0;
     final wide = home || page.component != null;
     final maxText = asciiLanding
         ? 1280.0
-        : brutal
+        : brutal && !wide
         ? 760.0
+        : brutal
+        ? 1088.0
         : lexicon && !ascii
         ? 1088.0
         : double.infinity;
@@ -1122,7 +1107,7 @@ extension _Navigation on _Layout {
           )
         : content;
     final body = Container(
-      alignment: asciiLanding ? Alignment.topCenter : Alignment.centerLeft,
+      alignment: Alignment.topCenter,
       child: Container(
         width: double.infinity,
         constraints: BoxConstraints(maxWidth: maxText),
@@ -1151,9 +1136,9 @@ extension _Navigation on _Layout {
       ),
     );
     final padding = EdgeInsets.fromLTRB(
-      asciiLanding ? landingInset : padX + gutter + centered,
+      asciiLanding ? landingInset : padX + gutter,
       asciiLanding ? landingInset : padY,
-      right + centered,
+      right,
       asciiLanding
           ? landingInset
           : (brutal && !desktop ? 40 : padY) + (page.id == 'lexicon' ? 16 : 0),
@@ -1193,19 +1178,17 @@ extension _Navigation on _Layout {
             readerOutline,
             SizedBox(
               width: tocWidth,
-              child: showToc && titles.isNotEmpty
-                  ? ArcaneScrollArea(
-                      height: height,
-                      label: 'Page contents',
-                      padding: EdgeInsets.fromLTRB(
-                        columnGap,
-                        brutal || classic ? 0 : padY,
-                        brutal || classic ? 0 : padX + gutter,
-                        20,
-                      ),
-                      child: toc(titles),
-                    )
-                  : null,
+              child: ArcaneScrollArea(
+                height: height,
+                label: 'Page contents',
+                padding: EdgeInsets.fromLTRB(
+                  columnGap,
+                  brutal || classic ? 0 : padY,
+                  brutal || classic ? 0 : padX + gutter,
+                  20,
+                ),
+                child: toc(titles),
+              ),
             ),
           ),
       ],

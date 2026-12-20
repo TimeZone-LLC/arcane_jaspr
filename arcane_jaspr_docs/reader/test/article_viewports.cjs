@@ -42,9 +42,22 @@ async function run() {
           assert.ok(actual.width>=width-actual.gutter-60,name+' narrow Win95 article')
           continue
         }
-        // Keep a printed heading within its column if the reference spills
-        // out. Its extra line must not change spacing below the title.
-        if(['neucomic','neubrutalism'].includes(theme) && expected.ink>expected.width+1) {
+        const printed = ['neucomic','neubrutalism'].includes(theme)
+        const reclaimed = (printed && width>900 && width<=1280) ||
+          (theme==='win95' && width>=1120 && width<=1200)
+        if (reclaimed) {
+          // The original kept an empty outline beside the article. Only
+          // the reading measure limits line length once that space is free.
+          const pane = width-actual.gutter-280
+          const column = Math.min(760,pane-2*width*.04)
+          const x = printed ? 280+(pane-column)/2 : 267
+          const size = printed ? Math.min(606,column) : Math.min(851,width-actual.gutter-291)
+          assert.ok(Math.abs(actual.x-x)<=1 && Math.abs(actual.width-size)<=1,name+' article column')
+          assert.ok(actual.ink<=actual.width+1 && actual.after>0,name+' readable content')
+          assert.ok(Math.abs(actual.y-expected.y)<=1,name+' heading top')
+          continue
+        }
+        if(printed && expected.ink>expected.width+1) {
           assert.ok(actual.ink<=actual.width+1,name+' printed heading overflow')
           expected.height*=2
         }
@@ -54,7 +67,28 @@ async function run() {
         }
       }
     }
-    console.log(colorScheme,'91 article layouts matched with reserved scrollbar gutters')
+    const input = await open(browser,reader+'#/jaspr/docs/components/input')
+    for (const theme of Object.keys(themes)) {
+      await resize(input,1380,900)
+      await select(input,theme,false)
+      for (const width of [1024,1380,1920,375]) {
+        await resize(input,width,900)
+        const geometry = await input.evaluate(()=>{
+          const pane = document.querySelector('[aria-label=Article]').getBoundingClientRect()
+          const links = document.querySelector('[aria-label="Previous and next page"]').getBoundingClientRect()
+          const crumbs = document.querySelector('[aria-label=Breadcrumb]').getBoundingClientRect()
+          return {outline:!!document.querySelector('.reader-outline'),
+            left:links.left-pane.left,right:pane.right-links.right,
+            inset:crumbs.left-pane.left,width:crumbs.width,pane:pane.width}
+        })
+        const label = [theme,width,JSON.stringify(geometry)].join(' ')
+        assert.equal(geometry.outline,false,label)
+        assert.ok(Math.abs(geometry.left-geometry.right)<1,label)
+        assert.ok(geometry.width>=Math.min(1088,geometry.pane-112)-1,label)
+        assert.ok(geometry.inset>=0,label)
+      }
+    }
+    console.log(colorScheme,'91 article layouts and 28 centered component pages passed')
   } finally {await browser.close()}
 }
 run().catch(error=>{console.error(error);process.exitCode=1})

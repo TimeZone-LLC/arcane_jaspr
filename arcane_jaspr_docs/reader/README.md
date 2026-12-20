@@ -6,6 +6,10 @@ Search Arcane Jaspr and Lexicon, save articles, and try 83 live examples. The sh
 
 Jaspr starts in light Ascii Original. Lexicon starts in dark Neon Green. The header offers a stylesheet and a palette. On phones, open the navigation menu first. The reader stores the selected variant separately for each collection. Mode and saved pages are shared on the device. The bottom of the navigation tree has the collection switcher and saved pages. Searching covers both collections.
 
+Theme and palette controls use the same `ArcaneDropdownMenu` as the dropdown example. They keep the toolbar’s closed appearance. Open menus line up with the start of the control when space permits, and the selected item shares the same label column as the other choices.
+
+The reader reserves space for the page outline only when it is visible. Component demos and navigation share the article width. NeuComic and NeuBrutalism center wide examples at up to 1088 logical pixels and keep ordinary articles within 760.
+
 The style registry in `app/lib/original_styles.dart` comes from the computed CSS of the original sites. Jaspr has 33 variants across seven families. Lexicon has 21 variants across five. The font notices and optional local font setup are in [native/fonts](native/fonts/local/README.md).
 
 Each collection has one **Home** link under **Pages**. Search for **Ascii**, **Minimalism** or **Styling** to open the standalone demos. The showcases start in the reader’s color mode. A local paper or ink choice lasts until you change the reader’s mode.

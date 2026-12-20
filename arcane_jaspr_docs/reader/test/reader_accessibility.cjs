@@ -12,10 +12,11 @@ async function check(browser,site) {
   const focused = async locator=>assert.ok(await locator.evaluate(el=>el===document.activeElement),
     'Expected keyboard focus on '+locator)
   const key = k=>page.keyboard.press(k)
-  async function panel(trigger,label) {
-    const region = page.getByRole('region',{name:label,exact:true})
+  async function panel(trigger,label,role='menu') {
+    const region = page.getByRole(role,{name:label,exact:true})
     await region.waitFor()
     await region.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())))
+    if (role==='menu') assert.equal(await trigger.getAttribute('aria-haspopup'),'menu')
     assert.equal(await trigger.getAttribute('aria-expanded'),'true')
     assert.equal(await trigger.getAttribute('aria-controls'),await region.getAttribute('id'))
     assert.ok(await region.getAttribute('id'))
@@ -30,7 +31,7 @@ async function check(browser,site) {
       const browse = button('Browse docs')
       await browse.focus()
       await key('Enter')
-      const nav = await panel(button('Close navigation'),'Documentation navigation')
+      const nav = await panel(button('Close navigation'),'Documentation navigation','region')
       await focused(nav)
       // Playwright's role locator can still find an inert subtree. Attempt
       // actual keyboard focus instead and check that the drawer retains it.
@@ -45,8 +46,8 @@ async function check(browser,site) {
       await trigger.focus()
       await key('Enter')
       const menu = await panel(trigger,'Stylesheets')
-      const options = menu.getByRole('button')
-      const selected = menu.getByRole('button',{pressed:true})
+      const options = menu.getByRole('menuitemradio')
+      const selected = menu.getByRole('menuitemradio',{checked:true})
       await focused(selected)
       // The picker survives when its trigger moves to or from an open drawer.
       await resize(page,1440,900)

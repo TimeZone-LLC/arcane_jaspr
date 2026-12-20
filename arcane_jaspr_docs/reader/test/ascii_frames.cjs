@@ -94,8 +94,8 @@ async function run() {
       await select(source.page,'ascii',true)
       await source.page.waitForFunction(id=>document.getElementById('arcane-root').dataset.arcanePalette===id,id)
       await app.page.getByRole('button',{name:'Palette',exact:true}).click()
-      const menu = app.page.getByRole('region',{name:'Palettes'})
-      await menu.getByRole('button',{name:label,exact:true}).click()
+      const menu = app.page.getByRole('menu',{name:'Palettes'})
+      await menu.getByRole('menuitemradio',{name:label,exact:true}).click()
       await menu.waitFor({state:'hidden'})
       const [before,after] = await Promise.all(sites.map(async({page,grid})=>{
         await resize(page,1440,920)

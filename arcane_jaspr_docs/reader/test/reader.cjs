@@ -93,7 +93,12 @@ function inspectTheme(theme) {
   const article = document.querySelector('[aria-label="Article"]')
   const bounds = article.getBoundingClientRect()
   if (box.right > bounds.right + 1 || box.left < bounds.left) failures.push('heading outside article')
-  const left = theme === 'Windows 95' ? 267 : theme === 'Ascii' ? 308 : 331
+  // At 1280px the printed themes hide their outline. Center the 760px
+  // article within the space remaining to the right of the sidebar.
+  const printed = theme === 'NeuComic' || theme === 'NeuBrutalism'
+  const left = printed ? bounds.left + (bounds.width - 760) / 2 :
+    theme === 'Windows 95' ? 267 : theme === 'Ascii' ? 308 : 331
+  if (printed && document.querySelector('.reader-outline')) failures.push('empty outline column')
   if (Math.abs(box.left-left) > 4) failures.push('expected heading at '+left+', found '+box.left)
   for (const label of ['Overview','Installation','Quick Start']) {
     inspectText(sidebar.querySelector('a[aria-label="'+label+'"]'),label)
@@ -122,8 +127,8 @@ async function run() {
     const logo = page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]')
     const choose = async theme => {
       await reader.click()
-      const menu = role('region','Stylesheets')
-      await menu.getByRole('button',{name:theme,exact:true}).click()
+      const menu = role('menu','Stylesheets')
+      await menu.getByRole('menuitemradio',{name:theme,exact:true}).click()
       await menu.waitFor({state:'hidden'})
       assert.ok((await reader.innerText()).includes(theme))
       await page.mouse.move(0,0)
@@ -170,7 +175,7 @@ async function run() {
     await click('Light mode')
     await choose('Ascii')
     await click('Palette')
-    const palettes = role('region','Palettes').getByRole('button')
+    const palettes = role('menu','Palettes').getByRole('menuitemradio')
     assert.equal(await palettes.count(),6)
     await palettes.last().click()
     await role('button','Arcane Lexicon').click()

@@ -51,6 +51,18 @@ function measure(panel,trigger) {
   }
 }
 
+// Compare the actual radio rows and panel finish. The picker can be
+// narrower than the live demo while keeping the same indicators and type.
+function skin(menu) {
+  const panel = getComputedStyle(menu)
+  const row = getComputedStyle(menu.querySelector('[role=menuitemradio][aria-checked=true]'))
+  return {
+    style:menu.dataset.menuStyle,
+    panel:[panel.backgroundColor,panel.border,panel.borderRadius,panel.boxShadow,panel.padding],
+    radio:[row.fontFamily,row.fontSize,row.lineHeight,row.paddingInlineStart],
+  }
+}
+
 async function inspect(page,source,width,hasTouch) {
   await resize(page,width,920)
   const scope = page.locator(source ? '.kb-style-slot-active .arcane-demo-preview-scope' :
@@ -74,6 +86,7 @@ async function inspect(page,source,width,hasTouch) {
   if (!hasTouch && width===1440) {
     // Compare normal and destructive actions, both checkbox states and a
     // selected radio. A theme can apply a different hover rule to each.
+    if (!source) result.skin = await menu.evaluate(skin)
     result.hover = []
     const items = menu.locator('[role^=menuitem]')
     for (const label of ['Profile','Show status','Show details','Comfortable','Sign out']) {
@@ -153,6 +166,17 @@ async function check(browser,hasTouch,width,failures) {
       }))
       const [source,app] = await Promise.all(pages.map((page,i) => inspect(page,i===0,width,hasTouch)))
       compare(source,app,id,width,hasTouch,failures)
+      if (app.skin) {
+        const page = pages[1]
+        for (const [label,name] of [['Reader theme','Stylesheets'],['Palette','Palettes']]) {
+          await page.getByRole('button',{name:label,exact:true}).click()
+          const menu = page.getByRole('menu',{name,exact:true})
+          await menu.waitFor()
+          assert.deepEqual(await menu.evaluate(skin),app.skin,id+' '+label+' differs from Open menu')
+          await page.keyboard.press('Escape')
+          await menu.waitFor({state:'hidden'})
+        }
+      }
     }
   } finally {
     await Promise.all(pages.map(page=>page.close()))

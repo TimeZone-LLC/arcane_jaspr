@@ -178,52 +178,68 @@ extension _Toolbar on _Layout {
   Widget picker(bool palette, {bool compact = false}) {
     final label = palette ? state.style.label : state.style.name;
     final color = ascii ? (palette ? css.link : accent) : quiet;
-    return _target(
-      click(
-        palette ? 'Palette' : 'Reader theme',
-        control(
-          SizedBox(
-            width: double.infinity,
-            child: Row(
-              spacing: arrowGap,
-              children: [
-                Expanded(
-                  child: text(
-                    label,
-                    color: color,
-                    size: classic
-                        ? 16.5
-                        : ascii
-                        ? 14.4
-                        : 13,
-                    height: classic ? 1 : 1.25,
-                    letterSpacing: ascii ? 0 : null,
-                    weight: brutal
-                        ? 800
-                        : ascii || classic
-                        ? 400
-                        : 500,
-                    family: minimal ? css.codeFont : null,
-                  ),
-                ),
-                if (ascii)
-                  asciiMark('⌄', color, size: compact ? 14 : 16)
-                else
-                  Icon.catalogue(
-                    ArcaneIcon.chevronDown,
-                    size: classic ? IconSize.xs : IconSize.sm,
-                    tint: Color(color),
-                  ),
-              ],
-            ),
+    final options = <String, OriginalStyle>{};
+    for (final item in state.styles) {
+      if (palette && item.id != state.style.id) continue;
+      options.putIfAbsent(palette ? item.label : item.name, () => item);
+    }
+    final group = palette ? 'Palettes' : 'Stylesheets';
+    return ArcaneDropdownMenu(
+      triggerLabel: palette ? 'Palette' : 'Reader theme',
+      triggerDescription: label,
+      menuLabel: group,
+      fullWidth: compact,
+      isOpen: state.paletteMenu == palette,
+      onOpenChange: (open) => state.setMenu(palette, open),
+      items: [
+        for (final entry in options.entries)
+          MenuItemRadio(
+            group: group,
+            label: entry.key,
+            value: entry.key,
+            selected: entry.key == label,
+            onChanged: (_) => state.choose(entry.value),
           ),
-          width: compact ? null : pickerWidth(palette),
-          padding: compact ? math.min(6, pickerInset) : pickerInset,
+      ],
+      trigger: control(
+        SizedBox(
+          width: double.infinity,
+          child: Row(
+            spacing: arrowGap,
+            children: [
+              Expanded(
+                child: text(
+                  label,
+                  color: color,
+                  size: classic
+                      ? 16.5
+                      : ascii
+                      ? 14.4
+                      : 13,
+                  height: classic ? 1 : 1.25,
+                  letterSpacing: ascii ? 0 : null,
+                  weight: brutal
+                      ? 800
+                      : ascii || classic
+                      ? 400
+                      : 500,
+                  family: minimal ? css.codeFont : null,
+                ),
+              ),
+              if (ascii)
+                asciiMark('⌄', color, size: compact ? 14 : 16)
+              else
+                Icon.catalogue(
+                  ArcaneIcon.chevronDown,
+                  size: classic ? IconSize.xs : IconSize.sm,
+                  tint: Color(color),
+                ),
+            ],
+          ),
         ),
-        () => state.toggleMenu(palette),
-        radius: css.navRadius,
+        width: compact ? null : pickerWidth(palette),
+        padding: compact ? math.min(6, pickerInset) : pickerInset,
       ),
-      expanded: state.paletteMenu == palette,
     );
   }
 
@@ -251,45 +267,6 @@ extension _Toolbar on _Layout {
       );
     },
   );
-
-  Widget menu() {
-    final palettes = state.paletteMenu!;
-    final options = <String, OriginalStyle>{};
-    for (final item in state.styles) {
-      if (palettes && item.id != state.style.id) continue;
-      options.putIfAbsent(palettes ? item.label : item.name, () => item);
-    }
-    final box = Container(
-      decoration: BoxDecoration(
-        color: Color(css.sidebar),
-        border: Border(color: Color(line), width: stroke),
-        borderRadius: css.navRadius > 0 ? Radius.sm : Radius.none,
-        boxShadow: brutal && !comic
-            ? [BoxShadow(color: Color(line), offsetX: 4, offsetY: 4)]
-            : null,
-      ),
-      child: ArcaneScrollArea(
-        label: palettes ? 'Palettes' : 'Stylesheets',
-        maxHeight: math.max(1, height - 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final option in options.entries)
-              navItem(
-                option.key,
-                () => state.choose(option.value),
-                active: palettes
-                    ? option.value == state.style
-                    : option.value.id == state.style.id,
-                menu: true,
-              ),
-          ],
-        ),
-      ),
-    );
-    return CommandRegion(child: classic ? bevel(box) : box);
-  }
 
   Widget searchEditor(bool focused, ValueChanged<bool> focus) => TextInput(
     borderless: true,
@@ -695,24 +672,6 @@ extension _Toolbar on _Layout {
       : neon && !lexicon || !desktop && !neon
       ? 12.0
       : 24.0;
-
-  // The popup follows the triggering field when the palette, type scale or
-  // available toolbar actions change. Keep the drawer popup on screen too.
-  double menuRight(bool palette) {
-    if (!toolbarPickers) {
-      return math.max(
-        12,
-        width - math.min(width * .92, classic ? 240 : 352) + 12,
-      );
-    }
-    final actions =
-        2 * (toolbarButton + toolbarGap) +
-        (ascii && !lexicon ? toolbarButton : 0);
-    final nextPicker = !palette && hasPalette
-        ? pickerWidth(true) + pickerGap
-        : 0;
-    return (classic ? 9 : toolbarPadding) + actions + nextPicker;
-  }
 
   Widget toolbar() {
     final browse = state.current.browse;

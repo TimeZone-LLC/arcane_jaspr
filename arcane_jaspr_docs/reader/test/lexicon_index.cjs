@@ -61,8 +61,8 @@ async function main() {
         // The muted token is below 4.5:1 on each of these three backgrounds.
         for (const palette of ['Charcoal','Cream','Slate']) {
           await page.getByRole('button',{name:'Palette',exact:true}).click()
-          const menu = page.getByRole('region',{name:'Palettes'})
-          await menu.getByRole('button',{name:palette,exact:true}).click()
+          const menu = page.getByRole('menu',{name:'Palettes'})
+          await menu.getByRole('menuitemradio',{name:palette,exact:true}).click()
           await menu.waitFor({state:'hidden'})
           const {runs} = await measure(page,false,1440)
           assert.deepEqual(runs[0].slice(-4),[255,255,255,255],palette+' Tip uses full foreground')

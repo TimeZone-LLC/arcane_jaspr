@@ -146,10 +146,18 @@ class _MenuState extends h.State<_Menu> {
         detach = cleanup;
       }
       final entries = items;
+      final selected = component.menu.triggerLabel == null
+          ? -1
+          : entries.indexWhere(
+              (item) =>
+                  item is a.MenuItemRadio && item.selected && item.enabled,
+            );
       final target =
           index ??
           (last
               ? entries.lastIndexWhere((item) => item.enabled)
+              : selected >= 0
+              ? selected
               : entries.indexWhere((item) => item.enabled));
       browser.focusMenu(context, target);
     });
@@ -444,8 +452,11 @@ class _MenuState extends h.State<_Menu> {
     final style = component.theme.controls?.buttonStyle;
     final themed = style != null && component.theme.colors.roles != null;
     final skin = open ? _MenuSkin.forTheme(component.theme, menu) : null;
+    final custom = menu.triggerLabel != null && !contextual;
+    final fitTrigger = custom && menu.width == null;
     final anchored =
         themed &&
+        !custom &&
         menu.width == null &&
         !contextual &&
         !menu.inMenubar &&
@@ -527,7 +538,38 @@ class _MenuState extends h.State<_Menu> {
         'max-width': '100%',
       },
       children: [
-        if (contextual && menu.trigger is! a.Button)
+        if (custom)
+          _el(
+            'button',
+            attrs: {
+              ...attributes,
+              'type': 'button',
+              'aria-label': menu.triggerLabel!,
+              'aria-description': ?menu.triggerDescription,
+              if (!menu.enabled) 'disabled': '',
+            },
+            css: {
+              'display': 'block',
+              if (menu.fullWidth) 'width': '100%',
+              'min-height': '0',
+              'padding': '0',
+              'border': 'none',
+              // A custom face paints its own corners and shadows.
+              'box-shadow': 'none',
+              'border-radius': '0',
+              'background': 'transparent',
+              'color': 'inherit',
+              'font': 'inherit',
+              'text-align': 'start',
+              'translate': 'none',
+            },
+            events: {
+              ...events,
+              if (menu.enabled) 'click': (_) => open ? close() : show(),
+            },
+            children: [component.host.render(menu.trigger)],
+          )
+        else if (contextual && menu.trigger is! a.Button)
           _el(
             'div',
             attrs: {...attributes, if (menu.enabled) 'tabindex': '0'},
@@ -559,6 +601,7 @@ class _MenuState extends h.State<_Menu> {
               if (skin != null) 'data-menu-style': style!.name,
               if (skin?.hover != null) 'data-menu-hover': '',
               if (anchored) 'data-menu-anchor-width': '',
+              if (fitTrigger) 'data-menu-fit-trigger': '',
               if (skin != null && menu.inMenubar) 'data-menubar-panel': '',
               if (skin != null && contextual) 'data-context-panel': '',
               if (skin != null &&
@@ -567,10 +610,10 @@ class _MenuState extends h.State<_Menu> {
                   !anchored &&
                   menu.width == null)
                 'data-menu-intrinsic': '',
-              if (parent == null)
-                'aria-labelledby': triggerId
+              if (parent?.label ?? menu.menuLabel case final label?)
+                'aria-label': label
               else
-                'aria-label': parent.label,
+                'aria-labelledby': triggerId,
             },
             css: {
               'position': 'fixed',
@@ -595,6 +638,13 @@ class _MenuState extends h.State<_Menu> {
                 'border-radius': 'var(--radius)',
                 'background': 'var(--surface)',
                 'color': 'var(--ink)',
+              },
+              if (fitTrigger) ...{
+                'width': 'max-content',
+                'min-width':
+                    'min(var(--menu-trigger-width, 0px), 100vw - 16px)',
+                'max-width': 'calc(100vw - 16px)',
+                'overscroll-behavior': 'contain',
               },
               if (menu.width case final width?) ...{
                 'width': _px(width),

@@ -114,10 +114,22 @@ void main() {
         expect(article, findsNothing);
       }
       await tap('Reader theme');
+      final popup = tester.widget<MenuAnchor>(
+        find.ancestor(
+          of: control('Stylesheets'),
+          matching: find.byType(MenuAnchor),
+        ),
+      );
+      final edge = popup.style!.side!.resolve({})!;
+      expect(edge.width, greaterThanOrEqualTo(1));
+      expect(edge.color, isNot(popup.style!.backgroundColor!.resolve({})));
       final names = originalStyles.map((s) => s.name).toSet().toList();
       focused(names.first);
       for (final name in names) {
-        expect(find.semantics.byLabel(name), findsOne);
+        final option = find.semantics.byLabel(name);
+        expect(option, findsOne);
+        final data = option.evaluate().single.getSemanticsData();
+        expect(data.hasAction(SemanticsAction.tap), isTrue, reason: name);
       }
       expect(article, findsNothing);
       expect(find.semantics.byLabel('Documentation navigation'), findsNothing);
@@ -245,13 +257,36 @@ void main() {
       for (final s in styles.values) {
         await tester.tap(control('Reader theme'));
         await tester.pumpAndSettle();
-        final option = find.text(s.name).last;
+        final panel = control('Stylesheets');
+        final popup = tester.getRect(panel);
+        final trigger = tester.getRect(control('Reader theme'));
+        expect(popup.width, greaterThanOrEqualTo(trigger.width - .5));
+        expect(popup.right, lessThanOrEqualTo(width));
+        if (trigger.left + popup.width <= width - 8) {
+          expect(popup.left, closeTo(trigger.left, .5));
+        }
+        Finder entry(String name) =>
+            find.descendant(of: panel, matching: find.text(name));
+        final start = tester.getTopLeft(entry(styles.values.first.name)).dx;
+        for (final style in styles.values) {
+          expect(
+            tester.getTopLeft(entry(style.name)).dx,
+            closeTo(start, .5),
+            reason: 'Menu labels must share the same indicator gutter',
+          );
+        }
+        final option = entry(s.name);
         await tester.ensureVisible(option);
         await tester.pumpAndSettle();
         await tester.tap(option);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: s.name);
-        expect(preference, contains(s.theme.name));
+        if (s == styles.values.first) {
+          // Activating a selected radio dismisses it without a new write.
+          expect(preference, isNull);
+        } else {
+          expect(preference, contains(s.theme.name));
+        }
         final styleBox = tester.getRect(control('Reader theme'));
         final paletteBox = tester.getRect(control('Palette'));
         expect(

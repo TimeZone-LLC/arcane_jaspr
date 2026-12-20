@@ -73,6 +73,7 @@ class SurfaceAction extends StatefulWidget {
     this.onSecondaryTap,
     this.onLongPress,
     this.excludeFromSemantics = false,
+    this.focusNode,
     this.card,
     this.feedbackChild,
     this.restingOffset = 0,
@@ -86,6 +87,7 @@ class SurfaceAction extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap, onDoubleTap, onSecondaryTap, onLongPress;
   final bool excludeFromSemantics;
+  final FocusNode? focusNode;
   final a.CardVariant? card;
   final ValueGetter<Widget>? feedbackChild;
   final double restingOffset;
@@ -108,6 +110,7 @@ class _SurfaceActionState extends State<SurfaceAction> {
 
   @override
   Widget build(BuildContext context) => InkWell(
+    focusNode: widget.focusNode,
     statesController: states,
     enableFeedback: false,
     splashFactory: NoSplash.splashFactory,

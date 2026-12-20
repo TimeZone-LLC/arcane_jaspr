@@ -35,27 +35,13 @@ extension _OverlayFocus on _DocumentState {
     final drawer = layers?.querySelector(
       '[aria-label="Documentation navigation"]',
     ) as web.HTMLElement?;
-    void syncPickers() {
+    void syncDrawer() {
       if (!mounted) return;
-      final frame = component.frame;
       link(
         browsing ? 'Close navigation' : 'Browse docs',
         'docs-drawer',
         drawer,
       );
-      set(_control('Reader theme'), 'aria-description', frame.themeLabel);
-      set(_control('Palette'), 'aria-description', frame.paletteLabel);
-      link(
-        'Reader theme',
-        'docs-themes',
-        layers?.querySelector('[aria-label="Stylesheets"]'),
-      );
-      link(
-        'Palette',
-        'docs-palettes',
-        layers?.querySelector('[aria-label="Palettes"]'),
-      );
-
       // Pointer backdrops have an equivalent Escape action.
       final backdrops = layers?.querySelectorAll(
         ':scope > div > [role=button]',
@@ -74,32 +60,35 @@ extension _OverlayFocus on _DocumentState {
     // Jaspr can remove host attributes when it reconciles those buttons.
     // Observe just the controls, with idempotent writes and no article observer.
     _controlObserver?.disconnect();
-    final observer = _controlObserver = web.MutationObserver(syncPickers.toJS);
+    final observer = _controlObserver = web.MutationObserver(syncDrawer.toJS);
     final options = web.MutationObserverInit(
       childList: true,
       subtree: true,
       attributeFilter: [
-        for (final name in [
-          'aria-description',
-          'aria-expanded',
-          'aria-controls',
-        ])
-          name.toJS,
+        for (final name in ['aria-expanded', 'aria-controls']) name.toJS,
       ].toJS,
       attributes: true,
     );
     final toolbar = root.querySelector('.reader-toolbar');
     if (toolbar != null) observer.observe(toolbar, options);
     if (layers != null) observer.observe(layers, options);
-    syncPickers();
+    syncDrawer();
 
     // Inert leaves the original document height and scrollbar intact.
     final page = root.querySelector('.reader-toolbar')?.nextElementSibling;
     page?.toggleAttribute('inert', browsing);
     root.querySelector('.reader-skip')?.toggleAttribute('inert', browsing);
     // A surviving picker owns focus across drawer breakpoint changes.
-    if (current.picker != null) return;
     final focus = web.FocusOptions(preventScroll: true);
+    if (current.picker case final picker?) {
+      // A toolbar picker can disappear at the phone breakpoint when
+      // the drawer is closed. The menu itself handles all other moves.
+      if (_control(picker) == null) {
+        current.dismissPicker();
+        (_control('Browse docs') ?? _article)?.focus(focus);
+      }
+      return;
+    }
     if (browsing && !wasBrowsing) {
       drawer?.focus(focus);
     } else if (wasBrowsing && !browsing) {
@@ -129,20 +118,6 @@ extension _OverlayFocus on _DocumentState {
       } else {
         frame.dismissDrawer?.call();
       }
-    } else if (picker != null && key.key == 'Tab') {
-      // Resume ordinary Tab / Shift+Tab traversal at the opener instead of
-      // following the popup's position at the end of the document.
-      _control(picker)?.focus(web.FocusOptions(preventScroll: true));
-      _tabExit = true;
-      frame.dismissPicker();
-    } else if (picker != null && (key.key == 'Home' || key.key == 'End')) {
-      final rows = web.document.querySelectorAll(
-        '.reader-layers > div:last-child button:enabled',
-      );
-      if (rows.length == 0) return;
-      key.preventDefault();
-      final index = key.key == 'Home' ? 0 : rows.length - 1;
-      (rows.item(index) as web.HTMLElement).focus();
     }
   }
 }

@@ -52,8 +52,8 @@ async function select(page, id, source) {
     if (await toggle.isVisible()) await toggle.click()
     await button(dark ? 'Light mode' : 'Dark mode').waitFor()
     await button('Reader theme').click()
-    const menu = page.getByRole('region', {name:'Stylesheets'})
-    await menu.getByRole('button', {name:themes[id],exact:true}).click()
+    const menu = page.getByRole('menu', {name:'Stylesheets'})
+    await menu.getByRole('menuitemradio', {name:themes[id],exact:true}).click()
     await menu.waitFor({state:'hidden'})
   }
   await page.mouse.move(0,0)

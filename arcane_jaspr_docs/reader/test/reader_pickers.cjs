@@ -5,8 +5,25 @@ const {open,select,resize,original,reader,themes,colorScheme} = require('./style
 
 function inspect(menu,webkit) {
   const {left,top,right,bottom} = menu.getBoundingClientRect()
-  const buttons = [...menu.querySelectorAll('button')]
-  const widths = buttons.map(button=>button.getBoundingClientRect().width)
+  const buttons = [...menu.querySelectorAll('[role=menuitemradio]')]
+  const style = getComputedStyle(menu)
+  // Preserve the theme's frame and row margins. Each hit target fills
+  // the remaining width, including the space after the longest name.
+  const width = menu.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)
+  const widths = buttons.map(button=>{
+    const row = getComputedStyle(button)
+    return button.getBoundingClientRect().width+parseFloat(row.marginLeft)+parseFloat(row.marginRight)
+  })
+  const labels = buttons.map(button=>{
+    const box = button.getBoundingClientRect()
+    const text = button.querySelector(':scope > span:not([aria-hidden])')
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    return range.getBoundingClientRect().left-box.left
+  })
+  const indicator = menu.querySelector('[aria-checked=true] > [aria-hidden=true]')
+  const mark = indicator.getBoundingClientRect()
+  const markEnd = mark.right-indicator.parentElement.getBoundingClientRect().left
   // WebKit temporarily intercepts the last 15px with an overlay scrollbar
   // when focusing an offscreen choice. Still verify the full width above.
   const inset = webkit && menu.scrollHeight>menu.clientHeight ? 16 : 5
@@ -14,9 +31,9 @@ function inspect(menu,webkit) {
     const box = button.getBoundingClientRect()
     const y = box.top+box.height/2
     if (y<=top || y>=bottom) return true
-    return button.contains(document.elementFromPoint(left+menu.clientWidth-inset,y))
+    return button.contains(document.elementFromPoint(box.right-inset,y))
   })
-  return {width:menu.clientWidth,widths,rows,left,top,right,bottom,overflow:menu.scrollWidth-menu.clientWidth}
+  return {width,widths,labels,markEnd,rows,left,top,right,bottom,overflow:menu.scrollWidth-menu.clientWidth}
 }
 function scrollbar() {
   const root = document.documentElement
@@ -25,11 +42,12 @@ function scrollbar() {
 }
 
 async function scrollWin95Picker(page,button,position) {
-  // A short viewport makes the list scroll independently of the document.
-  await resize(page,844,220)
+  // Leave enough overflow to retain a 24px list scroll even when the
+  // toolbar moves up and the popup gains five pixels of height.
+  await resize(page,844,200)
   await page.evaluate(()=>scrollTo(0,0))
   const trigger = button('Reader theme')
-  const menu = page.getByRole('region',{name:'Stylesheets',exact:true})
+  const menu = page.getByRole('menu',{name:'Stylesheets',exact:true})
   const gap = async ()=>(await menu.boundingBox()).y-(await trigger.boundingBox()).y
   const before = await position()
   await trigger.click()
@@ -44,14 +62,14 @@ async function scrollWin95Picker(page,button,position) {
   assert.ok(top>0,'Win95 list did not scroll')
   assert.deepEqual(await position(),before,'Win95 list scrolled the document')
   await page.evaluate(()=>scrollTo(0,5))
-  await resize(page,844,220)
+  await resize(page,844,200)
   assert.deepEqual(await position(),[5,...before.slice(1)])
   assert.equal(await gap(),offset,'Win95 menu detached from toolbar')
   assert.equal(await focused(),row,'Win95 menu lost keyboard focus')
   assert.equal(await menu.evaluate(el=>el.scrollTop),top,'Win95 list jumped on scroll')
   await page.evaluate(()=>scrollTo(0,450))
   await menu.waitFor({state:'hidden'})
-  await resize(page,844,220)
+  await resize(page,844,200)
   assert.deepEqual(await position(),[450,...before.slice(1)])
   assert.ok(await trigger.evaluate(el=>el!==document.activeElement),'Win95 focused offscreen trigger')
   await page.evaluate(()=>scrollTo(0,0))
@@ -104,7 +122,7 @@ async function run() {
             const triggerLayout = await layout()
             const before = await position()
             await button(label).click()
-            const menu=page.getByRole('region',{name,exact:true})
+            const menu=page.getByRole('menu',{name,exact:true})
             await menu.waitFor()
             await resize(page,width,height)
             const key = [book,id,width,label,colorScheme].join(' ')
@@ -112,12 +130,21 @@ async function run() {
             if (width>=600) {
               assert.ok(!['hidden','clip'].includes(before[2]),key+' locked document')
             }
-            const options = menu.getByRole('button')
-            const active = menu.getByRole('button',{pressed:true})
+            const options = menu.getByRole('menuitemradio')
+            const active = menu.getByRole('menuitemradio',{checked:true})
+            assert.equal(await menu.getAttribute('data-menu-style'),id,key+' dropdown skin')
             assert.equal(await active.count(),1,key+' selection')
             assert.ok(await active.evaluate(el=>el===document.activeElement),key+' selection focus')
+            assert.equal(await button(label).evaluate(el=>getComputedStyle(el).boxShadow),
+              'none',key+' outer button must not shadow the custom trigger')
             const anchor = await button(label).boundingBox()
             const box = await menu.boundingBox()
+            assert.ok(box.width>=anchor.width-1,key+' narrower than trigger')
+            // Keep the left edges together unless the menu needs to move
+            // inward to preserve its eight-pixel viewport gutter.
+            if (anchor.x>=8 && anchor.x+box.width<=width-8) {
+              assert.ok(Math.abs(box.x-anchor.x)<=1,key+' expected x='+anchor.x+', got '+box.x)
+            }
             assert.ok(box.y>=anchor.y+anchor.height-1 || box.y+box.height<=anchor.y+1,key+' covers trigger')
             await options.first().hover()
             // Chromium can paint a temporary overlay track after scrolling
@@ -132,6 +159,8 @@ async function run() {
               }
             }
             assert.ok(face.widths.length>0 && face.widths.every(w=>Math.abs(w-face.width)<=1),key+JSON.stringify(face))
+            assert.ok(Math.max(...face.labels)-Math.min(...face.labels)<=1,key+' staggered labels '+face.labels)
+            assert.ok(face.markEnd<=Math.min(...face.labels),key+' selection indicator overlaps text')
             assert.ok(face.rows.every(Boolean),key+' missing hit area on right edge')
             assert.ok(face.left>=0 && face.right<=width+1 && face.top>=0 && face.bottom<=height+1 &&
               face.overflow<=1,key+JSON.stringify(face))
@@ -139,7 +168,7 @@ async function run() {
               await page.keyboard.press('ArrowDown')
               assert.ok(await menu.evaluate(el=>{
                 const items = [...el.querySelectorAll('button')]
-                const selected = items.findIndex(item=>item.getAttribute('aria-pressed')==='true')
+                const selected = items.findIndex(item=>item.getAttribute('aria-checked')==='true')
                 return document.activeElement===items[(selected+1)%items.length]
               }),key+' ArrowDown did not focus the next row')
               await page.keyboard.press('Escape')
@@ -149,7 +178,13 @@ async function run() {
               await page.mouse.click(2,2)
             }
             await menu.waitFor({state:'hidden'})
-            assert.ok(await button(label).evaluate(el=>el===document.activeElement),key+' did not return focus')
+            // Outside clicks defer restoration until the browser has had
+            // a frame to give focus to a clicked control, if there was one.
+            const restored = await button(label).evaluate(async el=>{
+              await new Promise(done=>requestAnimationFrame(done))
+              return el===document.activeElement
+            })
+            assert.ok(restored,key+' did not return focus')
             assert.deepEqual(await position(),before,key+' scroll changed on close')
             if (drawerTop!==null) {
               assert.equal((await drawer.boundingBox()).y,drawerTop,key+' drawer shifted on close')
