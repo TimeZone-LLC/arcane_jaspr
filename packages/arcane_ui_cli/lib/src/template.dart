@@ -37,6 +37,7 @@ const projectFiles = [
   'test/linux_accessibility.py',
   'test/windows_release.py',
   'test/performance.cjs',
+  'test/picker.cjs',
   'test/site.cjs',
   'test/accessibility.cjs',
   'test/appearance.json',

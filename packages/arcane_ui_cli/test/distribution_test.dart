@@ -123,6 +123,15 @@ void main() {
         }
       }
       expect(projectFiles, contains('test/site.cjs'));
+      final imports = RegExp(r"""require\(\s*['"](\.\.?/[^'"]+)['"]\s*\)""");
+      for (final path in projectFiles.where((path) => path.endsWith('.cjs'))) {
+        final source = File(p.join(showcase, path)).readAsStringSync();
+        for (final match in imports.allMatches(source)) {
+          final relative = Uri.parse(path).resolve(match[1]!).path;
+          expect(projectFiles, contains(relative), reason: 'Required by $path');
+          expect(File(p.join(showcase, relative)).existsSync(), isTrue);
+        }
+      }
       expect(workflow, contains('playwright install --with-deps webkit'));
     },
   );
