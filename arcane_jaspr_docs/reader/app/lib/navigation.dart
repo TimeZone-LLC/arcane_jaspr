@@ -875,6 +875,8 @@ extension _Navigation on _Layout {
           ? 6
           : brutal
           ? 16
+          : ascii && inline && lexicon
+          ? 12
           : ascii
           ? 10
           : 28;

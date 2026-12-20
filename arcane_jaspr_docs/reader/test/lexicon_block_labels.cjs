@@ -1,4 +1,4 @@
-// node lexicon_block_labels.cjs [original-root] [reader-root] [--dark]
+// node lexicon_block_labels.cjs [original-root] [reader-root] [--dark] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open,original,reader,colorScheme,select,resize} = require('./style_pages.cjs')
@@ -10,7 +10,7 @@ function measure(source) {
   while (walker.nextNode()) {
     const n = walker.currentNode
     const key = n.data.trim().toLowerCase()
-    if (!['preview','commands','content','index.md','#3b82f6'].includes(key)) continue
+    if (!['preview','commands','content','index.md','guide/basics/installation.md','#3b82f6'].includes(key)) continue
     if (n.parentElement.closest('pre,code,.reader-listing-frame')) continue
     const range = document.createRange()
     range.selectNodeContents(n)
@@ -32,7 +32,9 @@ function measure(source) {
 }
 
 async function run() {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({
+    ignoreDefaultArgs:process.argv.includes('--scrollbars') ? ['--hide-scrollbars'] : []
+  })
   const failures = []
   try {
     const route = 'features/rich-markdown'
@@ -54,7 +56,7 @@ async function run() {
           const ok = typeof expected==='number' ? Math.abs(expected-actual)<=1 : expected===actual
           if (!ok) failures.push([theme,colorScheme,width,label,expected,actual].join(' '))
         }
-        for (const key of ['preview','commands','content','index.md','#3b82f6']) {
+        for (const key of ['preview','commands','content','index.md','guide/basics/installation.md','#3b82f6']) {
           const a = before.labels[key], b = after.labels[key]
           for (const property of ['width','height','spacing','line']) {
             check(key+' '+property,a[property],b[property])

@@ -974,7 +974,14 @@ Widget lexiconBlock(
       );
     case 'Tree.File':
       return Padding(
-        padding: const EdgeInsets.fromLTRB(8.8, 6.72, 8.8, 12.32),
+        // The original sans-serif labels can use part of the trailing
+        // inset before wrapping. Leave the monospace column width intact.
+        padding: EdgeInsets.fromLTRB(
+          8.8,
+          6.72,
+          style.bodyFont == 'sans-serif' ? 6.4 : 8.8,
+          12.32,
+        ),
         child: column([
           Row(
             spacing: 6.08,
@@ -987,6 +994,7 @@ Widget lexiconBlock(
               Expanded(
                 child: Text(
                   attrs['name'] ?? attrs['label'] ?? attrs['title'] ?? '',
+                  role: TextRole.paragraph,
                   style: muted.copyWith(fontSize: 13.44),
                 ),
               ),

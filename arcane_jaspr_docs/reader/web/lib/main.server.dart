@@ -110,9 +110,6 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   background:Canvas;color:CanvasText;padding:12px 16px;font:600 16px/1.4 system-ui
 }
 .reader-skip:focus{transform:none;outline:2px solid currentColor}
-/* The 24px card inset can lend a centered action 18px on either side.
-   Keep stretched actions aligned, allowing up to 9rem for the label
-   before wrapping. The badge retains a 4px inset past its last glyph. */
 .reader-boxed-demo{display:contents}
 /* Let each pane determine its height from the live card, including
    wrapped lines and the space used by a horizontal scrollbar. */
@@ -222,9 +219,20 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   button:is([data-button-style=minimalism],[data-button-style=neucomic],[data-button-style=neubrutalism]){
   white-space:nowrap
 }
-.reader-boxed-demo[data-layout=stretch] button[data-button-style=neubrutalism]{
-  padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important;
-  min-width:min(calc(100% + 12px),9.5rem)!important
+/* Effects and Spacing share a column of full-width actions. Use the
+   side padding first, then allow two whole words to stack inside the
+   same button height when the original label would cross its border. */
+.reader-boxed-demo[data-layout=stretch]{
+  & div:has(>button[data-button-style]){container-type:inline-size}
+  @container(max-width:14rem){
+    & button:is([data-button-style=minimalism],[data-button-style=shadcn],
+        [data-button-style=neucomic],[data-button-style=neubrutalism]){
+      padding-inline:2px!important;overflow-wrap:normal!important
+    }
+    & button[data-button-style=neubrutalism]{line-height:1.5!important}
+    & button:is([data-button-style=minimalism],[data-button-style=shadcn]){line-height:1.2!important}
+  }
+  & button[data-button-style=ascii]{padding-block:.45em!important}
 }
 /* Only the ASCII bar shrinks on phones. The circular indicator keeps
    its full-size glyph on the following row. */
@@ -239,6 +247,22 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   align-self:center;width:100%;
   min-width:min(calc(100% + 40px),10.75rem)!important;
   padding-inline:6px!important
+}
+/* Single-word specimens may use the card's trailing inset. Keep the
+   body copy on its original measure and allow zoomed text to wrap. */
+[id^="/jaspr/docs/styles/typography#"] .arcane-ui section :is(h3,h3+p){
+  width:max-content;max-width:calc(100% + 24px)
+}
+.reader-boxed-demo[data-layout=center] h4{overflow-wrap:normal}
+[data-stylesheet=minimalism] .reader-boxed-demo[data-layout=center] h4{text-wrap:balance}
+/* The styling demo centers actions over both 24px insets. ASCII keeps
+   the inset and adds a line of height when the label wraps. */
+.reader-boxed-demo[data-layout=center]{
+  & button:is([data-button-style=minimalism],[data-button-style=shadcn]){
+    flex-shrink:0;max-width:calc(100% + 48px)!important
+  }
+  & button[data-button-style=ascii][data-arcane-control=primary]{padding-block:.95rem!important}
+  & button[data-button-style=ascii][data-arcane-control=secondary]{padding-block:.45em!important}
 }
 .reader-boxed-demo:is([data-layout=center],[data-layout=empty]) button[data-button-style=neubrutalism]{
   flex-shrink:0;max-width:calc(100% + 36px)!important

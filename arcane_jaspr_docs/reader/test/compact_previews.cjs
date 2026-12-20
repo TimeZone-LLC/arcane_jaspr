@@ -58,6 +58,17 @@ async function check(browser,id,styles) {
         }))
         assert.ok(actual.overflow<=1,label+' document overflow')
         assert.deepEqual(actual.split,[],label+' split a word')
+        if (theme==='ascii') {
+          const [reference,rule] = await Promise.all([
+            pages[0].locator('.kb-style-slot-active .arcane-demo-meta').first().evaluate(el=>
+              parseFloat(getComputedStyle(el,'::after').width)),
+            pages[1].getByText('Component: '+id,{exact:true}).evaluate(el=>{
+              const divider = el.nextElementSibling
+              return divider?.textContent.includes('┄') ? divider.getBoundingClientRect().width : 0
+            }),
+          ])
+          assert.ok(rule>0 && Math.abs(reference-rule)<=1,label+' divider '+rule+' vs '+reference)
+        }
         // The reference Win95 sidebar leaves no usable column at phone widths.
         if (theme==='win95' && width<=900) continue
         const match = (a,b) => assert.ok(a.every((v,i)=>Math.abs(v-b[i])<=1),label+' '+a+' vs '+b)

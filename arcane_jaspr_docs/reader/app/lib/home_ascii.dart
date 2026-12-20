@@ -436,9 +436,11 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                     children: [
                       Text(
                         title.substring(0, 2),
+                        whiteSpace: WhiteSpace.nowrap,
                         style: TextStyle(
                           color: Color(palette.coral),
                           fontSize: 15.2,
+                          height: 1.35,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

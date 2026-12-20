@@ -1,11 +1,14 @@
-// node contents_spacing.cjs [reader-root] [--dark]
+// node contents_spacing.cjs [reader-root] [--dark] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open, select, resize, reader, colorScheme} = require('./style_pages.cjs')
 const root = process.argv.slice(2).filter(arg => !arg.startsWith('--')).at(-1) || reader
 
 async function main() {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  const browser = await chromium.launch({
+    executablePath:process.env.CHROME_EXECUTABLE,
+    ignoreDefaultArgs:process.argv.includes('--scrollbars') ? ['--hide-scrollbars'] : [],
+  })
   try {
     const base = root.replace(/\/?$/, '/')
     const page = await open(browser, base + '#/lexicon/reference/components')
@@ -20,6 +23,15 @@ async function main() {
     // Lexicon at 375px has sixteen 40px rows above the breadcrumbs.
     const title = await article.locator('h1').boundingBox()
     assert.ok(Math.abs(title.y - 806) <= 2, 'Components title at ' + title.y)
+
+    // At 320px the scrollbar takes just enough space for both long
+    // subsection labels to need a second line in the original contents.
+    await resize(page, 320, 900)
+    const gutter = await page.evaluate(()=>innerWidth-document.documentElement.clientWidth)
+    for (const name of ['Inline and Utility Components','KBSubpages and KBRelatedPages']) {
+      const box = await article.getByRole('button',{name,exact:true}).boundingBox()
+      assert.ok(Math.abs(box.height-(gutter ? 53.6875 : 40))<1,name+' height '+box.height)
+    }
 
     await resize(page, 1440, 900)
     const contents = page.getByRole('region', {name:'Page contents'})

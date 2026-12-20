@@ -743,7 +743,10 @@ class _PreviewState extends State<_Preview> {
                   widget.compact ? '✦' : '▁▃▅▇▅▃▁',
                   Color(style.tokens.success),
                 ),
-                if (widget.compact)
+                // The browser flex row can shrink the rule to zero for a
+                // long label. Constrain the native label explicitly instead.
+                if (widget.compact &&
+                    const bool.fromEnvironment('dart.library.ui'))
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
