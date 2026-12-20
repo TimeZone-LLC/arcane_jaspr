@@ -1,0 +1,84 @@
+// node toolbar_brand.cjs [original-root] [reader-root] [--dark]
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright')
+const {open,select,resize,original,reader,themes,colorScheme} = require('./style_pages.cjs')
+
+function measure(source) {
+  const bar = document.querySelector(source ? '.kb-style-slot-active .kb-topbar' : '.reader-toolbar')
+  const brand = bar.querySelector(source ? '.kb-topbar-brand' :
+    'a[aria-label="ArcaneJaspr"],a[aria-label="Example Docs"]')
+  const type = node => {
+    const {fontSize,lineHeight,fontWeight} = getComputedStyle(node)
+    return [fontSize,lineHeight,fontWeight]
+  }
+  const labels = [...brand.querySelectorAll('*')].filter(el =>
+    !el.childElementCount && el.textContent.trim() && el.getBoundingClientRect().width)
+  const mark = labels.find(el => /^[AD]$/.test(el.textContent.trim()))
+  const name = labels.find(el => /ArcaneJaspr|Example Docs/.test(el.textContent))
+  const box = brand.getBoundingClientRect()
+  const widths = [
+    ['.kb-hamburger','[aria-label="Browse docs"]'],
+    ['.kb-theme-toggle','[aria-label$=" mode"]'],
+    ['.kb-topbar-github','[aria-label="GitHub"]'],
+  ].map(pair=>bar.querySelector(pair[source ? 0 : 1]).getBoundingClientRect().width)
+  return {
+    width:box.width,widths,home:brand.getAttribute('href'),
+    hit:brand.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),
+    label:name && type(name),symbol:mark && type(mark),
+    family:mark && getComputedStyle(mark).fontFamily.split(',')[0].replaceAll('"',''),
+    flag:!source && [...brand.querySelectorAll('div')].some(el =>
+      getComputedStyle(el).backgroundColor==='rgb(255, 0, 0)' && el.offsetWidth>0),
+  }
+}
+
+async function check(browser,site) {
+  const route = site==='jaspr' ? 'docs' : 'guide/basics/installation'
+  const pages = await Promise.all([
+    open(browser,original.replace(/arcane_jaspr\/$/,'arcane_'+site+'/')+route+'/'),
+    open(browser,reader+'#/'+site+'/'+route),
+  ])
+  try {
+    for (const theme of Object.keys(themes)) {
+      if (theme==='ascii' || site==='lexicon' && ['win95','neucomic'].includes(theme)) continue
+      await Promise.all(pages.map(async (page,i)=>{
+        await resize(page,1440,920)
+        await select(page,theme,i===0)
+      }))
+      for (const width of [320,375,600,601,720,721,900]) {
+        const name = [site,theme,width,colorScheme].join(' ')
+        const [expected,actual] = await Promise.all(pages.map(async (page,i)=>{
+          await resize(page,width,900)
+          return page.evaluate(measure,i===0)
+        }))
+        assert.equal(actual.home,'#/'+site,name)
+        assert.ok(actual.hit,name+' Home target')
+        if (theme==='win95') {
+          assert.ok(actual.flag,name+' missing flag')
+          assert.deepEqual(actual.widths,expected.widths,name+' controls')
+        }
+        if (expected.symbol) {
+          assert.deepEqual(actual.symbol,expected.symbol,name+' emblem')
+          assert.equal(actual.family,expected.family,name+' emblem face')
+        }
+        const emblemOnly = site==='jaspr' && width<=720 && (theme==='win95' || expected.symbol)
+        if (emblemOnly) {
+          assert.equal(actual.width,expected.width,name+' compact logo')
+          assert.equal(actual.label,undefined,name+' compact label')
+        } else if (!expected.symbol || width>=721) {
+          // Keep a visible Home link where the original clips the wordmark
+          // but supplies no emblem. Its type still comes from the same theme.
+          assert.deepEqual(actual.label,expected.label,name+' wordmark')
+        }
+      }
+    }
+  } finally {await Promise.all(pages.map(page=>page.close()))}
+}
+
+async function run() {
+  const browser = await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']})
+  try {
+    for (const site of ['jaspr','lexicon']) await check(browser,site)
+    console.log('Mobile Home targets, brand type and Win95 controls passed',colorScheme)
+  } finally {await browser.close()}
+}
+run().catch(error=>{console.error(error);process.exitCode=1})

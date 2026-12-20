@@ -153,7 +153,7 @@ extension _Toolbar on _Layout {
                   : 7.7);
     // The source shortens both selects before moving them to the drawer.
     // Keep enough room for longer names even with a compact arrow inset.
-    final minimum = scaled <= 720 && !ascii && !classic
+    final minimum = scaled <= 720 && !ascii
         ? (brutal && !palette ? 116 : 112)
         : (palette ? colors : theme);
     return math.max(
@@ -450,13 +450,15 @@ extension _Toolbar on _Layout {
     ),
   );
 
+  // Round the original framed brands up to a whole logical pixel. Reserving
+  // extra space here can hide a wordmark that still fits beside the pickers.
   double get brandWidth =>
       (classic
-          ? (night ? 154.0 : 144.0)
+          ? (night ? 131.0 : 141.0)
           : comic
-          ? 170.0
+          ? 166.0
           : brutal
-          ? (lexicon ? 192.0 : 174.0)
+          ? (lexicon ? 186.0 : 174.0)
           : ascii
           ? (lexicon ? 161.0 : 150.0)
           : lexicon
@@ -468,6 +470,9 @@ extension _Toolbar on _Layout {
     final brand = lexicon ? 'Example Docs' : 'ArcaneJaspr';
     final home = lexicon ? 'lexicon' : 'jaspr';
     final ink = brutal ? css.activeInk : css.topbarInk;
+    final brandFont = ascii || brutal && !comic
+        ? css.headingFont
+        : css.bodyFont;
     final logo = Row(
       spacing: classic || ascii && scaled <= 448
           ? 5
@@ -487,8 +492,9 @@ extension _Toolbar on _Layout {
               child: text(
                 lexicon ? 'D' : 'A',
                 color: ink,
+                family: brandFont,
                 weight: 900,
-                size: 18.88,
+                size: !lexicon && scaled <= 720 ? 14 : 18.88,
                 height: 1,
               ),
             ),
@@ -499,9 +505,7 @@ extension _Toolbar on _Layout {
           Expanded(
             child: text(
               ascii ? brand.toUpperCase() : brand,
-              family: ascii || brutal && !comic
-                  ? css.headingFont
-                  : css.bodyFont,
+              family: brandFont,
               size: ascii
                   ? (desktop
                         ? 17.92
@@ -513,12 +517,18 @@ extension _Toolbar on _Layout {
                   : classic
                   ? 16.5
                   : 14,
-              height: classic || brutal ? 1 : 1.2,
+              height: standard
+                  ? (neon ? 1 : 1.25)
+                  : ascii
+                  ? 1.2
+                  : 1,
               weight: ascii
                   ? 400
                   : brutal
                   ? 900
-                  : 700,
+                  : classic
+                  ? 700
+                  : 600,
               color: ink,
             ),
           ),
@@ -641,7 +651,7 @@ extension _Toolbar on _Layout {
       ? 14.0
       : 8.0;
   // Keep the wide touch targets in the compact Win95 title bar.
-  double get toolbarButton => classic && scaled < 600 ? 44 : controlHeight;
+  double get toolbarButton => classic && scaled <= 720 ? 44 : controlHeight;
   double get toolbarPadding => classic
       ? 4.0
       : ascii
@@ -699,10 +709,14 @@ extension _Toolbar on _Layout {
         scaled > (ascii ? 1152 : 1024) &&
         space - navWidth - gap >= (brutal ? 44 : brandWidth) + 124;
     final room = space - (nav ? navWidth + gap : 0);
+    // The compact Jaspr header keeps the flag or initial as its Home link.
+    // Themes without an emblem still need a visible wordmark.
+    final compactMark = !lexicon && (classic || brutal) && scaled <= 720;
     final narrow =
-        !standard &&
-        room < brandWidth + (toolbarSearch ? 130 : 0) &&
-        !(ascii && scaled <= 448 && room >= 128 * scale);
+        compactMark ||
+        (!standard &&
+            room < brandWidth + (toolbarSearch ? 130 : 0) &&
+            !(ascii && scaled <= 448 && room >= 128 * scale));
     final searchSpace = math.max(0.0, room - (narrow ? 44 : brandWidth));
     final desired = ascii
         ? (nav && scaled <= 1280 ? 323.0 : math.min(352.0, scaled * .33))

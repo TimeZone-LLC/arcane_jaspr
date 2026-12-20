@@ -162,6 +162,10 @@ async function measure(roles) {
   const proseWidth = css('.prose').maxWidth
   const chrome = {
     proseWidth: proseWidth.endsWith('px') ? px(proseWidth) : 0,
+    // Browser scrollbars and overscroll use the document palette. Shadcn
+    // overrides its own border and background again inside #arcane-root.
+    canvas: background(document.documentElement),
+    canvasBorder: argb(getComputedStyle(document.documentElement).getPropertyValue('--border').trim()),
     topbar: background(find('.kb-topbar')), topbarInk: argb(top.color),
     topbarActive, topbarActiveInk,
     controlBorder: argb(search.borderTopColor),

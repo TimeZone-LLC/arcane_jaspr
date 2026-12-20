@@ -72,6 +72,11 @@ final _slots = webSlots()
     (child, render) => dom.aside(classes: 'reader-outline', [render(child)]),
   )
   ..registerLayout(
+    classicPanel,
+    (child, render) =>
+        dom.div(classes: 'reader-classic-panel', [render(child)]),
+  )
+  ..registerLayout(
     boxedDemo,
     (demo, render) => dom.div(
       classes: 'reader-boxed-demo',
@@ -249,21 +254,20 @@ class Screen extends StatelessComponent {
 
 // The browser draws its main scrollbar on html, outside the themed subtree.
 // Keep these rules tied to the mounted document as its palette changes.
-String _scrollbar(ReaderFrame frame) {
+String _documentStyle(ReaderFrame frame) {
   final colors = frame.tokens;
   final ink = switch (frame.stylesheet) {
     'ascii' || 'neon' =>
       '${a.Color(colors.primary).hex} ${a.Color(colors.background).hex}',
-    'minimalism' =>
-      'color-mix(in srgb, ${a.Color(colors.border).hex} 72%, transparent) transparent',
-    // Shadcn uses its page border here, distinct from its control border.
-    'shadcn' =>
-      'color-mix(in srgb, ${frame.dark ? '#323232' : '#bdbdbd'} 72%, transparent) transparent',
+    'minimalism' || 'shadcn' =>
+      'color-mix(in srgb, ${a.Color(frame.canvasBorder).hex} 72%, transparent) transparent',
     _ => 'auto',
   };
-  return frame.stylesheet == 'win95'
-      ? ''
-      : 'html{scrollbar-width:thin;scrollbar-color:$ink}';
+  final scheme = frame.dark ? 'dark' : 'light';
+  final canvas =
+      'html,body{background-color:${a.Color(frame.canvas).hex};color-scheme:$scheme}';
+  if (frame.stylesheet == 'win95') return canvas;
+  return '${canvas}html{scrollbar-width:thin;scrollbar-color:$ink}';
 }
 
 class _Document extends StatefulComponent {
@@ -474,7 +478,7 @@ class _DocumentState extends State<_Document> {
       [
         Component.element(
           tag: 'style',
-          children: [Component.text(_scrollbar(frame))],
+          children: [Component.text(_documentStyle(frame))],
         ),
         _skipLink(frame.page),
         render(frame.body),

@@ -1,7 +1,7 @@
 // node image_study.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,resize,reader,colorScheme} = require('./style_pages.cjs')
 
 // In-memory fixtures let us check exact glyphs without reading personal files.
 async function fixture(page,format,white) {
@@ -20,11 +20,48 @@ async function fixture(page,format,white) {
   return {name:'bands.'+format,mimeType,buffer:Buffer.from(encoded.split(',')[1],'base64')}
 }
 
+// The filename may truncate. The image action and its two brackets must
+// stay together on both sites, even with a long filename in the same row.
+async function checkChooser(page,site) {
+  const choose = page.getByRole('button',{name:'Choose image',exact:true})
+  for (const width of [1440,375,320]) {
+    await resize(page,width,900)
+    for (const hover of [false,true]) {
+      if (hover) await choose.hover()
+      else await page.mouse.move(0,0)
+      const geometry = await choose.evaluate(button=>{
+        const range = document.createRange()
+        range.selectNodeContents(button)
+        const text = range.getBoundingClientRect()
+        const box = button.getBoundingClientRect()
+        const row = button.parentElement
+        const bracket = side=>getComputedStyle(button,'::'+side).content.split('"')[1]
+        return {
+          brackets:bracket('before')+bracket('after'),
+          lines:range.getClientRects().length,
+          offset:text.y+text.height/2-box.y-box.height/2,
+          overflow:row.scrollWidth-row.clientWidth,
+          edge:row.getBoundingClientRect().right-document.documentElement.clientWidth,
+        }
+      })
+      const label = [site,width,hover?'hover':'rest'].join(' ')
+      assert.equal(geometry.brackets,hover?'[]':'‹›',label+' brackets')
+      assert.equal(geometry.lines,1,label+' split image label')
+      assert.ok(Math.abs(geometry.offset)<=1,label+' off-center label')
+      assert.ok(geometry.overflow<=1 && geometry.edge<=1,label+' file row overflow')
+    }
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   try {
     const page = await open(browser,reader+'#/jaspr')
     await select(page,'ascii',false)
+    const lexicon = await open(browser,reader+'#/lexicon')
+    await select(lexicon,'ascii',false)
+    await checkChooser(lexicon,'Lexicon')
+    await lexicon.close()
     const article = page.getByRole('region',{name:'Article'})
     const button = name=>article.getByRole('button',{name,exact:true})
     const choose = button('Choose image')
@@ -56,13 +93,16 @@ async function main() {
     await page.context().setOffline(true)
     let expected
     for (const [format,white] of [['jpeg',16],['webp',32],['png',48]]) {
-      await pick(await fixture(page,format,white))
+      const file = await fixture(page,format,white)
+      if (format==='png') file.name = 'long-image-name-'.repeat(8)+file.name
+      await pick(file)
       expected = Array(24).fill('@'.repeat(white)+' '.repeat(96-white)).join('\n')
       assert.equal(await picture.textContent(),expected,format)
     }
 
     await pick([])
     assert.equal(await picture.textContent(),expected,'cancel preserves the image')
+    await checkChooser(page,'Jaspr')
     await pick({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('invalid')})
     const error = article.getByText(/Choose a readable PNG/)
     await error.waitFor()

@@ -80,7 +80,10 @@ async function measure(page,reference) {
       range.selectNodeContents(run)
       digits.push(getComputedStyle(date).fontVariantNumeric,range.getBoundingClientRect().width)
     }
+    const canvas = getComputedStyle(document.documentElement)
     return {
+      canvas:[canvas.backgroundColor,getComputedStyle(document.body).backgroundColor,
+        canvas.colorScheme,canvas.scrollbarColor,canvas.scrollbarWidth],
       digits,
       editInk:rgba(getComputedStyle(editLabel).color),
       title:text(title), body:text(body), fill:fill(title), iconWidth,

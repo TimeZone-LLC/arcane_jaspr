@@ -104,7 +104,8 @@ node minimalism_touch.cjs --dark
 node dropdown_menu.cjs
 node dropdown_menu.cjs --dark
 for test in combobox_popup select_popup date_popup dialog_panels command_choices floating_panels \
-    ascii_frames ascii_card carousel_geometry minimalism_motion reader_pickers \
+    ascii_frames ascii_card ascii_cadence ascii_playback lexicon_home_ascii \
+    carousel_geometry minimalism_motion reader_pickers \
     form_touch lexicon_article_icons lexicon_disclosures lexicon_endings lexicon_links lexicon_tables; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
@@ -114,18 +115,20 @@ done
 node home_geometry.cjs
 node home_geometry.cjs --dark
 for test in article_viewports home_viewports sidebar_scrollbars scroll_area lexicon_table_scroll \
-    compact_previews printed_actions progress_actions calendar_viewports; do
+    compact_previews printed_actions progress_actions calendar_viewports \
+    toolbar_brand outline_styles stretch_actions style_specimens; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
 done
 node progress_actions.cjs --hidden-scrollbars
 node progress_actions.cjs --hidden-scrollbars --dark
-for test in code_geometry reader_pickers preview_origins dropdown_menu calendar_viewports; do
+for test in code_geometry reader_pickers preview_origins dropdown_menu calendar_viewports \
+    contents_spacing lexicon_block_labels style_specimens; do
   node "${test}.cjs" --scrollbars
   node "${test}.cjs" --scrollbars --dark
 done
-node ascii_playback.cjs
-node ascii_playback.cjs --dark
+node stretch_actions.cjs --hidden-scrollbars
+node stretch_actions.cjs --hidden-scrollbars --dark
 node component_titles.cjs
 node component_titles.cjs --dark
 node ascii_studies.cjs
@@ -137,6 +140,7 @@ node landing_links.cjs --dark
 node home_labs.cjs
 node home_labs.cjs --dark
 node image_study.cjs
+node image_study.cjs --dark
 node hourglass.cjs
 node hourglass.cjs --dark
 node selection_focus.cjs
@@ -276,7 +280,11 @@ Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to
 
 Run `node ascii_frames.cjs` to compare all 15 Ascii backgrounds at desktop, phone and landscape sizes, verify six palettes, and check the first frame after switching scenes. `node minimalism_motion.cjs` compares the orbit, hover pause and text animation on Jaspr and Lexicon Home. Both checks support `--webkit` and `--dark`.
 
-Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. Use `node component_titles.cjs` to compare sidebar button dimensions and alignment, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
+Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. The `ascii_cadence.cjs` test limits browser animation callbacks to 30 Hz and checks for early frames on Jaspr and Lexicon Home in portrait and landscape. Both tests support `--webkit` and `--dark`. Use a physical phone to measure sustained animation performance.
+
+Run `node palette_styles.cjs` to compare all 54 palettes, including the document background and scrollbar colors. Repeat with `--dark`. The `outline_styles.cjs` test checks the alignment of Ascii contents links and the raised edges around Windows 95 articles.
+
+Use `node component_titles.cjs` to compare sidebar button dimensions and alignment, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
 

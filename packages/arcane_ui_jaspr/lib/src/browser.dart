@@ -606,10 +606,10 @@ VoidCallback animate(
     final step = speed * .5;
     if (due) {
       sample = local && step > 0 ? ((tick / step) + .02).floor() * step : tick;
-      if (last == null || time >= nextSample + 50) {
-        nextSample = time.toDouble();
-      }
-      nextSample += 50;
+      // Match the original ambient clock. On a 30 Hz display a 50 ms
+      // interval spans two frames. Reusing the old deadline would alternate
+      // two frames and one, causing the scene to judder after a late draw.
+      nextSample = time.toDouble() + 50;
     }
     last = moving ? time.toDouble() : null;
     invalidated = false;

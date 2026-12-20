@@ -875,10 +875,8 @@ extension _Navigation on _Layout {
           ? 6
           : brutal
           ? 16
-          : ascii && inline && lexicon
-          ? 12
           : ascii
-          ? 10
+          ? 12
           : 28;
       final double y = classic
           ? 1
@@ -1037,8 +1035,11 @@ extension _Navigation on _Layout {
         ],
       ),
     );
-    return classic ? bevel(body) : body;
+    return classic ? _classicPanel(body) : body;
   }
+
+  Widget _classicPanel(Widget child) =>
+      PlatformSlot(classicPanel, child, fallback: bevel(child));
 
   Widget reader() {
     final page = state.page;
@@ -1175,7 +1176,7 @@ extension _Navigation on _Layout {
     final panels = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: classic ? bevel(article) : article),
+        Expanded(child: classic ? _classicPanel(article) : article),
         if (tocWidth > 0)
           _region(
             readerOutline,

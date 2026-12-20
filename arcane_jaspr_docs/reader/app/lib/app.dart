@@ -38,6 +38,8 @@ typedef ReaderFrame = ({
   String stylesheet,
   ThemePalette tokens,
   int controlBorder,
+  int canvas,
+  int canvasBorder,
   bool dark,
   void Function(String title) trackSection,
 });
@@ -46,6 +48,7 @@ const readerFrame = Slot<ReaderFrame>('reader.frame');
 const readerToolbar = Slot<Widget>('reader.toolbar');
 const readerSidebar = Slot<Widget>('reader.sidebar');
 const readerOutline = Slot<Widget>('reader.outline');
+const classicPanel = Slot<Widget>('reader.classic-panel');
 
 Widget _region(Slot<Widget> slot, Widget child) =>
     PlatformSlot(slot, child, fallback: child);
@@ -532,6 +535,8 @@ class _Layout {
         stylesheet: css.id,
         tokens: css.tokens,
         controlBorder: css.controlBorder,
+        canvas: css.canvas,
+        canvasBorder: css.canvasBorder,
         dark: night,
         trackSection: state.trackSection,
       ), fallback: Stack(children: [content, ...layers])),

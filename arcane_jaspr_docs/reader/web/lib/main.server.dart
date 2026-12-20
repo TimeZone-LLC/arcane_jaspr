@@ -288,6 +288,11 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   margin-left:clamp(-24px,calc(100% - 8.125rem),0px);
   @media(max-width:340px){padding-inline:2px!important;letter-spacing:normal!important}
 }
+/* Keep the image button and both chevrons on one line. Only the
+   filename should shrink and show an ellipsis in a narrow row. */
+button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading image…"]){
+  flex-shrink:0
+}
 .reader-ascii-section>h2{text-wrap:balance}
 .reader-ascii-section>h2::before{
   content:"## " / "";font-size:.7em;color:var(--marker-ink)
@@ -413,6 +418,17 @@ html:has(.reader-document[data-stylesheet=win95]){
   --w95-down:url("$_arrowSvg d='$_arrowDown'/%3E%3C/svg%3E");
   --w95-left:url("$_arrowSvg d='$_arrowLeft'/%3E%3C/svg%3E");
   --w95-right:url("$_arrowSvg d='$_arrowRight'/%3E%3C/svg%3E");
+}
+/* The article and its surrounding frame have two stepped edges. The
+   sticky outline covers the outer edge with a single raised line. */
+.reader-classic-panel{
+  padding:2px;background:var(--w95-face);box-shadow:var(--w95-raised)
+}
+.reader-document[data-stylesheet=win95] div:has(>.reader-outline){
+  box-shadow:var(--w95-raised)
+}
+.reader-outline .reader-classic-panel{
+  box-shadow:inset -1px -1px var(--shade),inset 1px 1px var(--high)
 }
 html:has(.reader-document[data-stylesheet=win95]),
 .reader-document[data-stylesheet=win95] :is(.reader-listing,.au-scroll-x,[aria-label="Documentation navigation"],[aria-label="Page contents"]){

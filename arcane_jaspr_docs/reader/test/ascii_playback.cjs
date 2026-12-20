@@ -1,6 +1,6 @@
-// node ascii_playback.cjs [original-root] [reader-root] [--dark]
+// node ascii_playback.cjs [original-root] [reader-root] [--dark] [--webkit]
 const assert = require('node:assert/strict')
-const {chromium} = require('playwright')
+const {chromium,webkit} = require('playwright')
 const {open,select,resize,original,reader,colorScheme} = require('./style_pages.cjs')
 
 function playbackFace(el) {
@@ -36,7 +36,8 @@ async function railTiming(edge) {
 }
 
 async function run() {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  const engine = process.argv.includes('--webkit') ? webkit : chromium
+  const browser = await engine.launch(engine===chromium ? {executablePath:process.env.CHROME_EXECUTABLE} : {})
   try {
     const [source,page] = await Promise.all([
       open(browser,original+'ascii/',{animate:true}),
