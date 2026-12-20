@@ -145,12 +145,14 @@ void main() {
           // The sidebar and the breadcrumb now both link to Home.
           expect(find.text('Home'), findsNWidgets(2));
           final origin = tester.getTopLeft(find.text('Home').last);
+          // Both print themes center a 760px article in the 880px pane
+          // after the 280px sidebar. There is no outline at this width.
           final target = s.id == 'win95'
               ? const Offset(273, 73)
               : s.id == 'ascii'
               ? const Offset(306, 88)
               : s.id.startsWith('neu')
-              ? const Offset(326, 128)
+              ? const Offset(340, 128)
               : const Offset(326, 92);
           expect(origin.dx, closeTo(target.dx, 3));
           expect(origin.dy, closeTo(target.dy, 3));

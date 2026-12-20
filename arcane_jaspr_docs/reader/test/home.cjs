@@ -225,7 +225,9 @@ async function main() {
       if (name === 'Windows 95') {
         for (const label of ['Explore Ascii','Browse Components']) {
           const link = article.getByRole('link',{name:label,exact:true}).first()
-          await link.scrollIntoViewIfNeeded()
+          // The animated desktop can rebuild the guide while Playwright
+          // waits for a stable link. Scroll the current node in one frame.
+          await link.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
           await settle()
           const face = await link.evaluate(el => {
             const style = getComputedStyle(el)

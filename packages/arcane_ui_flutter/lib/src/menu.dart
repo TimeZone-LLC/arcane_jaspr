@@ -364,7 +364,6 @@ class _NativeMenuState extends State<NativeMenu> {
       ),
       minimumSize: WidgetStatePropertyAll(Size.square(theme.targetSize)),
       foregroundColor: foreground,
-      iconColor: foreground,
     );
     final shortcut = switch (item) {
       a.MenuItemAction(:final shortcut) ||
@@ -416,7 +415,9 @@ class _NativeMenuState extends State<NativeMenu> {
           inMutuallyExclusiveGroup: radio,
           child: MenuItemButton(
             focusNode: node,
-            style: buttonStyle,
+            // Selection marks follow the label. Submenu arrows keep the
+            // theme's normal icon color.
+            style: buttonStyle.copyWith(iconColor: foreground),
             closeOnActivate: close,
             onPressed: item.enabled ? item.activate : null,
             child: ExcludeSemantics(
