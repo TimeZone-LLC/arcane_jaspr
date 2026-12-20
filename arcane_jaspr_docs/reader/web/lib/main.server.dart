@@ -354,6 +354,14 @@ html:has(.reader-layers [aria-label="Documentation navigation"]){
 html:has(.reader-document[data-scrollbar] .reader-layers [aria-label="Documentation navigation"]){
   scrollbar-gutter:stable
 }
+/* With overlay scrollbars, Chromium still lays out the custom Win95
+   track but ignores stable when it disappears. Cap the width so a
+   browser that already kept the gutter doesn't subtract it twice. */
+@supports selector(::-webkit-scrollbar){
+  html:has(.reader-document[data-stylesheet=win95][data-scrollbar] .reader-layers [aria-label="Documentation navigation"]){
+    max-width:calc(100vw - 16px)
+  }
+}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}

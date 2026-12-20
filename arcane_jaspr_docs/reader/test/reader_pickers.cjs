@@ -1,4 +1,4 @@
-// node reader_pickers.cjs [original-root] [reader-root] [--dark] [--webkit] [--scrollbars]
+// node reader_pickers.cjs [original-root] [reader-root] [--dark] [--webkit] [--scrollbars | --classic | --overlay]
 const assert = require('node:assert/strict')
 const {chromium,webkit} = require('playwright')
 const {open,select,resize,original,reader,themes,colorScheme} = require('./style_pages.cjs')
@@ -26,8 +26,12 @@ function scrollbar() {
 
 async function run() {
   const engine = process.argv.includes('--webkit') ? webkit : chromium
-  const browser = await engine.launch(process.argv.includes('--scrollbars')
-    ? {ignoreDefaultArgs:['--hide-scrollbars']} : {})
+  const mode = process.argv.includes('--classic') ? 'disable' :
+    process.argv.includes('--overlay') ? 'enable' : null
+  const browser = await engine.launch(mode || process.argv.includes('--scrollbars')
+    ? {ignoreDefaultArgs:['--hide-scrollbars'],args:mode && engine===chromium
+      ? ['--'+mode+'-features=OverlayScrollbar,FluentOverlayScrollbar,OverlayScrollbars'] : []}
+    : {})
   let count = 0
   try {
     for (const book of ['jaspr','lexicon']) {
@@ -82,7 +86,17 @@ async function run() {
             const box = await menu.boundingBox()
             assert.ok(box.y>=anchor.y+anchor.height-1 || box.y+box.height<=anchor.y+1,key+' covers trigger')
             await options.first().hover()
-            const face = await menu.evaluate(inspect,engine===webkit)
+            // Chromium can paint a temporary overlay track after scrolling
+            // the selected option into view. Recheck the same edge at rest.
+            let face = await menu.evaluate(inspect,engine===webkit)
+            if (!face.rows.every(Boolean) && engine===chromium &&
+                await menu.evaluate(el=>el.scrollHeight>el.clientHeight && el.offsetWidth===el.clientWidth)) {
+              const deadline = Date.now()+2500
+              while (!face.rows.every(Boolean) && Date.now()<deadline) {
+                await page.waitForTimeout(100)
+                face = await menu.evaluate(inspect,false)
+              }
+            }
             assert.ok(face.widths.length>0 && face.widths.every(w=>Math.abs(w-face.width)<=1),key+JSON.stringify(face))
             assert.ok(face.rows.every(Boolean),key+' missing hit area on right edge')
             assert.ok(face.left>=0 && face.right<=width+1 && face.top>=0 && face.bottom<=height+1 &&
