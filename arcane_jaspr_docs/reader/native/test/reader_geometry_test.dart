@@ -12,26 +12,27 @@ import 'reader_test_fonts.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadReaderTestFonts);
-  // Logical pixels in the Introduction. The last interval spans the second
-  // long listing, measured from its own heading so the fallback fonts can
-  // wrap the earlier paragraphs differently on a clean checkout.
+  // Chromium positions in the original Introduction at 1x, in logical pixels.
+  // Narrow Win95 uses the readable web reader column. Check the first
+  // heading against the viewport, then measure from the first heading of
+  // each group so initial font rounding does not mask a code spacing error.
   for (final (id, width, first, second, third, interval) in [
-    ('ascii', 375, 359, 716, 1129, 1159),
-    ('ascii', 1440, 281, 582, 911, 1073),
-    ('minimalism', 375, 292, 557, 878, 1037),
-    ('minimalism', 1440, 287, 524, 790, 1009),
-    ('shadcn', 375, 292, 557, 878, 1037),
-    ('shadcn', 1440, 287, 524, 790, 1009),
+    ('ascii', 375, 359.66, 716.66, 1129.66, 1159.0),
+    ('ascii', 1440, 280.92, 581.92, 910.92, 1073.0),
+    ('minimalism', 375, 292.39, 557.39, 878.39, 1037.0),
+    ('minimalism', 1440, 287.58, 524.58, 789.58, 1009.0),
+    ('shadcn', 375, 292.39, 557.39, 878.39, 1037.0),
+    ('shadcn', 1440, 287.58, 524.58, 789.58, 1009.0),
     // Courier New matches the desktop original at 895.77px and the
     // mobile reader at 1165.77px. Hack has a shorter inline baseline.
-    ('win95', 375, 348, 736, hasCourierNew ? 1166 : 1162, 1354),
-    ('win95', 1440, 294, 574, hasCourierNew ? 896 : 892, 1282),
-    ('neon', 375, 286, 543, 851, 961),
-    ('neon', 1440, 283, 514, 770, 935),
-    ('neucomic', 375, 343, 665, 1043, 1080),
-    ('neucomic', 1440, 395, 714, 1061, 1077),
-    ('neubrutalism', 375, 346, 677, 1063, 1126),
-    ('neubrutalism', 1440, 398, 728, 1085, 1152),
+    ('win95', 375, 348.39, 736.39, hasCourierNew ? 1165.77 : 1162, 1354.0),
+    ('win95', 1440, 294.39, 574.39, hasCourierNew ? 895.77 : 892, 1282.0),
+    ('neon', 375, 285.17, 540.55, 847.52, 960.0),
+    ('neon', 1440, 282.77, 512.55, 768.33, 934.41),
+    ('neucomic', 375, 340.73, 660.39, 1035.08, 1078.09),
+    ('neucomic', 1440, 393.7, 711.05, 1055.91, 1075.78),
+    ('neubrutalism', 375, 343.53, 672.39, 1056.28, 1124.09),
+    ('neubrutalism', 1440, 396.5, 725.44, 1081.89, 1151.77),
   ]) {
     testWidgets('$id section positions across code blocks at ${width}px', (
       tester,
@@ -62,12 +63,13 @@ void main() {
             ),
           )
           .dy;
-      expect(y('Primary Import'), closeTo(first, 1));
-      expect(y('Advanced Imports'), closeTo(second, 1));
+      final top = y('Primary Import');
+      expect(top, closeTo(first, 1));
+      expect(y('Advanced Imports') - top, closeTo(second - first, 1));
       // Bangers headings share body text with two possible family aliases.
       expect(
-        y('Same UI in Plain Jaspr'),
-        closeTo(third, id == 'neucomic' ? 2 : 1),
+        y('Same UI in Plain Jaspr') - top,
+        closeTo(third - first, id == 'neucomic' ? 2 : 1),
       );
       expect(
         y('Why The Arcane Version Exists') - y('Build With Arcane Jaspr'),

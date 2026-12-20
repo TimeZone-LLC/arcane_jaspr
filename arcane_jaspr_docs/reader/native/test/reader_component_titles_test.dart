@@ -99,7 +99,7 @@ void main() {
     ('scroll-area', 'win95', 1440.0, 'ArcaneScrollArea', 950.88),
     ('data-table', 'win95', 1440.0, 'DataTable', 782.81),
   ]) {
-    testWidgets('$family $slug heading below the demo and code', (
+    testWidgets('$family $slug heading below the demo and code at ${width}px', (
       tester,
     ) async {
       await mount(tester, slug, family);
