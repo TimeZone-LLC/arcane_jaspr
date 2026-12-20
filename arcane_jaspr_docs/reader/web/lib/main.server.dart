@@ -114,6 +114,29 @@ body{margin:0;-webkit-font-smoothing:antialiased}
    Keep stretched actions aligned, allowing up to 9rem for the label
    before wrapping. The badge retains a 4px inset past its last glyph. */
 .reader-boxed-demo{display:contents}
+/* Let each pane determine its height from the live card, including
+   wrapped lines and the space used by a horizontal scrollbar. */
+.reader-boxed-demo[data-layout=resizable] div:has(>[role=separator]){
+  height:auto!important;
+  &>[role=region]{overflow-wrap:normal}
+  &>[role=region]:has(>[data-card-style=ascii]){container-type:inline-size}
+  @container(max-width:10rem){
+    & [data-card-style=ascii]{
+      --ascii-card-padding:1rem .5rem;overflow-wrap:anywhere
+    }
+    & [data-card-style=ascii]>span:not([data-ascii-frame]){
+      font-size:.875rem!important
+    }
+  }
+}
+/* Preserve whole words in the short sample labels. The print themes
+   allow the last glyphs to use the card or stage inset. */
+:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]){
+  & .reader-boxed-demo[data-layout=alert] [data-alert]>[role]>div{
+    overflow-wrap:normal!important
+  }
+  & .reader-boxed-demo[data-layout=switch] .check{overflow-wrap:normal}
+}
 /* The original modern panels use the inner preview width. Keep the modal in
    the browser top layer so the preview cannot clip keyboard focus. */
 [aria-label=Article] .arcane-ui:has(dialog:is([data-panel-modern],[data-panel-style=neon])){
@@ -138,14 +161,57 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism])
   :is([id^="/jaspr/docs/components/alert-dialog#"],
       [id^="/jaspr/docs/components/drawer#"],
-      [id^="/jaspr/docs/components/command#"]) .arcane-ui section{
+      [id^="/jaspr/docs/components/command#"],
+      [id^="/jaspr/docs/components/button#"],
+      [id^="/jaspr/docs/components/dialog#"],
+      [id^="/jaspr/docs/components/hover-card#"],
+      [id^="/jaspr/docs/components/popover#"],
+      [id^="/jaspr/docs/components/sheet#"],
+      [id^="/jaspr/docs/components/sonner#"],
+      [id^="/jaspr/docs/components/tooltip#"]) .arcane-ui section{
   min-width:min-content;
   & button[data-button-style]:not(dialog *){white-space:nowrap}
+}
+/* Keep File and Edit together. The menu triggers share their preview
+   column with a caption, so leave the caption's measure unchanged. */
+.reader-document:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]){
+  & [id^="/jaspr/docs/components/menubar#"] .arcane-ui section{min-width:max-content}
+  & [id^="/jaspr/docs/components/context-menu#"] .arcane-ui section button[data-button-style=neubrutalism]{
+    padding-inline:clamp(6px,calc(50% - 4rem),24px)!important
+  }
+  & [id^="/jaspr/docs/components/dropdown-menu#"] .arcane-ui section button[data-button-style]{
+    max-width:calc(100% + 8px)!important;white-space:nowrap
+  }
+  /* Each concept card has 24px padding and a 1px border on both sides.
+     Keep the action rows centered without widening the surrounding text. */
+  & :is([id^="/jaspr/docs/concepts/aliases#"],
+        [id^="/jaspr/docs/concepts/theming#"],
+        [id^="/jaspr/docs/concepts/tokens#"]) .arcane-ui section{
+    & button[data-button-style],& [data-badge=status]{
+      max-width:calc(100% + 50px)!important;flex-shrink:0;white-space:nowrap
+    }
+  }
 }
 /* Center the intrinsic sidebar over the preview padding on narrow screens.
    Its navigation width is independent of the article's reading measure. */
 [aria-label=Article] .arcane-ui section:has(>nav [data-sidebar-item]){
   width:max-content!important;max-width:calc(100vw - 32px)!important;justify-self:center
+}
+/* Keep the month label in the original preview column. The week can use
+   the stage padding to fit seven 24px days and six 4px gaps. */
+.reader-boxed-demo[data-layout=calendar]{
+  container-type:inline-size;
+  display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
+  --panel-inset:26px;
+  &:has([data-calendar=neubrutalism]){--panel-inset:30px}
+  &:has([data-calendar=neon]){--panel-inset:0px}
+  &>section{min-width:calc(192px + var(--panel-inset))}
+  /* Win95 uses 26px days, 1px gaps and a 14px bevel. */
+  &:has([data-calendar=win95])>section{min-width:202px}
+  & div:has(>button[data-calendar]:not([aria-pressed],[data-calendar=win95],[data-calendar=ascii])){
+    width:100%;max-width:max(100px,calc(100cqi - var(--panel-inset)));
+    align-self:center;gap:8px!important
+  }
 }
 /* Keep the empty state at least as wide as its action and inner padding. */
 .arcane-ui section:has(>.reader-boxed-demo[data-layout=empty]
@@ -160,11 +226,29 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important;
   min-width:min(calc(100% + 12px),9.5rem)!important
 }
-.reader-boxed-demo[data-layout=progress] button[data-button-style=neubrutalism]{
-  padding-inline:clamp(6px,calc(50% - 4.875rem),24px)!important
+/* Only the ASCII bar shrinks on phones. The circular indicator keeps
+   its full-size glyph on the following row. */
+@media(max-width:500px){
+  .reader-boxed-demo[data-layout=progress] div:has(>button[data-button-style=ascii])>[role=progressbar]{
+    font-size:.875rem!important
+  }
+}
+/* Keep Advance and Restart on one line. At phone widths the printed
+   labels can use up to 20px of the 24px preview inset on each side. */
+.reader-boxed-demo[data-layout=progress] button:is([data-button-style=neubrutalism],[data-button-style=neucomic]){
+  align-self:center;width:100%;
+  min-width:min(calc(100% + 40px),10.75rem)!important;
+  padding-inline:6px!important
 }
 .reader-boxed-demo:is([data-layout=center],[data-layout=empty]) button[data-button-style=neubrutalism]{
   flex-shrink:0;max-width:calc(100% + 36px)!important
+}
+.reader-boxed-demo[data-layout=center] button[data-button-style=neucomic]{
+  flex-shrink:0;max-width:calc(100% + 48px)!important;
+  &:first-child{padding-inline:clamp(5px,calc(50% - 2.6rem),17.6px)!important}
+}
+.reader-boxed-demo[data-layout=center]:has(button[data-button-style=neucomic]) [data-badge=status]{
+  min-width:max-content;white-space:nowrap
 }
 .reader-boxed-demo[data-layout=center] button[data-button-style=neubrutalism]:first-child{
   padding-inline:clamp(2px,calc(50% - 2.625rem),24px)!important

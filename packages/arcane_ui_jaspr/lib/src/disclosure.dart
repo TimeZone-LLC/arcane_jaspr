@@ -61,6 +61,7 @@ h.Component _disclosureTrigger(
       'aria-expanded': '${w.expanded}',
       'data-disclosure': face.style.name,
       if (face.underline) 'data-underline': '',
+      if (face.ascii) 'data-disclosure-accent': '',
     },
     events: {'click': (_) => w.onPressed()},
     css: {
@@ -116,8 +117,8 @@ const _disclosureCss = '''
   .arcane-ui button[data-disclosure][data-underline]:hover [data-disclosure-summary]{
     text-decoration:underline;text-underline-offset:4px
   }
-  .arcane-ui button[data-disclosure=ascii]:hover [data-disclosure-summary]>span,
-  .arcane-ui button[data-disclosure=ascii]:hover [data-disclosure-icon]{
+  .arcane-ui button[data-disclosure-accent]:hover [data-disclosure-summary] span,
+  .arcane-ui button[data-disclosure-accent]:hover [data-disclosure-icon]{
     color:var(--disclosure-primary)!important
   }
 }

@@ -1827,6 +1827,9 @@ h.Component _primitive(
   }
   if (w is a.DisclosureContent) {
     final tree = t.controls?.buttonStyle != null;
+    // The branch indents only the first line of an inline label. Nested
+    // panels still need the full inset along their entire left edge.
+    final inline = tree && w.showTreeLines && w.child is a.Text;
     return _el(
       'div',
       css: {
@@ -1834,7 +1837,8 @@ h.Component _primitive(
         if (tree) 'display': 'grid',
         if (w.showTreeLines) ...{
           'position': 'relative',
-          'padding-inline-start': '1.5rem',
+          'padding-inline-start': inline ? '.5rem' : '1.5rem',
+          if (inline) 'text-indent': '1rem',
         },
       },
       children: [

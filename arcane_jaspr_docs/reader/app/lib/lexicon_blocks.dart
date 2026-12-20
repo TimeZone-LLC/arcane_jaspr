@@ -828,7 +828,7 @@ Widget lexiconBlock(
               customTitle: Text(
                 item.attributes['title'] ?? 'Details',
                 style: standalone
-                    ? body
+                    ? body.copyWith(color: ink)
                     : title.copyWith(fontSize: 15.2, height: 1.35),
               ),
               customContent: content(
@@ -1144,28 +1144,45 @@ class _MarkdownAccordion extends ArcaneAccordion {
 
 class _MarkdownTriggerFace extends DisclosureFace {
   final bool folder;
-  _MarkdownTriggerFace(
-    ButtonStyleId id,
-    ThemePalette colors, {
-    this.folder = false,
-  }) : super(id, colors, false, DisclosureVariant.minimal);
+  final OriginalChrome chrome;
+  _MarkdownTriggerFace(this.chrome, {this.folder = false, bool grouped = false})
+    : super(
+        ButtonStyleId.values.byName(chrome.id),
+        chrome.tokens,
+        grouped,
+        DisclosureVariant.minimal,
+      );
 
   @override
-  double get vertical => 0;
+  double get vertical => accordion ? 13.6 : 0;
+  @override
+  bool get underline => false;
   @override
   bool get inline => false;
   @override
   double get horizontal => folder ? 11.2 : 0;
   @override
-  double get iconGap => 6.4;
-  // Lexicon uses a square marker even when its glyph is a single
-  // terminal character. The standalone Ascii face uses its text advance.
+  double get iconGap => folder ? 6.4 : 12;
+  // Only a standalone summary inherits the ASCII accent on hover.
+  // Grouped and folder markers keep their muted ink and square cells.
   @override
-  bool get ascii => false;
+  bool get ascii => !folder && !accordion && super.ascii;
   @override
   double get iconWidth => 16;
   @override
-  double get iconHeight => 16;
+  double get iconHeight => folder ? 16 : chrome.bodyLineHeight;
+  // Lucide sits on the prose baseline. The ASCII glyph is a centered cell.
+  @override
+  double get iconTopInset {
+    if (folder || style == ButtonStyleId.ascii) return 0;
+    final ascent = switch (chrome.bodyFont) {
+      'serif' => 3.0,
+      'Inter' => 2.5,
+      _ => 2.0,
+    };
+    return (iconHeight - iconSize) / 2 - ascent;
+  }
+
   @override
   bool get intrinsicMarker => false;
   @override
@@ -1202,11 +1219,7 @@ class _TreeFolderState extends State<_TreeFolder> {
     gap: 0,
     children: [
       DisclosureTrigger(
-        face: _MarkdownTriggerFace(
-          ButtonStyleId.values.byName(widget.style.id),
-          widget.style.tokens,
-          folder: true,
-        ),
+        face: _MarkdownTriggerFace(widget.style, folder: true),
         variant: DisclosureVariant.minimal,
         summary: widget.summary,
         expanded: open,
@@ -1229,28 +1242,14 @@ class _MarkdownAccordionState extends State<_MarkdownAccordion> {
     final standalone = widget.standalone;
     final style = widget.style;
     final rule = Container(height: 1, color: Color(style.tokens.border));
-    final face = _MarkdownTriggerFace(
-      ButtonStyleId.values.byName(style.id),
-      style.tokens,
-    );
+    final face = _MarkdownTriggerFace(style, grouped: !standalone);
     Widget trigger(ArcaneAccordionItem item) {
       final expanded = open.contains(item.openKey);
-      final marker = SizedBox(
-        height: style.bodyLineHeight,
-        width: 16,
-        child: Center(
-          child: _icon(
-            style,
-            expanded ? 'chevron-up' : 'chevron-down',
-            muted: true,
-          ),
-        ),
-      );
       final title = item.customTitle!;
       return DisclosureTrigger(
         face: face,
         variant: DisclosureVariant.minimal,
-        showChevron: false,
+        showChevron: !standalone,
         expanded: expanded,
         onPressed: () => setState(() {
           if (expanded) {
@@ -1259,22 +1258,26 @@ class _MarkdownAccordionState extends State<_MarkdownAccordion> {
             open.add(item.openKey);
           }
         }),
-        summary: Padding(
-          padding: EdgeInsets.symmetric(vertical: standalone ? 0 : 13.6),
-          child: standalone
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [title, marker],
-                )
-              : Row(
-                  spacing: 12,
-                  children: [
-                    Expanded(child: title),
-                    marker,
-                  ],
-                ),
-        ),
+        // Expandable keeps an unrotated foreground chevron below the title.
+        // Only grouped accordion rows rotate their trailing marker.
+        summary: standalone
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  title,
+                  Container(
+                    width: face.iconWidth,
+                    height: face.iconHeight,
+                    alignment: face.iconTopInset > 0
+                        ? Alignment.topCenter
+                        : Alignment.center,
+                    padding: EdgeInsets.only(top: face.iconTopInset),
+                    child: _icon(style, 'chevron-down'),
+                  ),
+                ],
+              )
+            : title,
       );
     }
 

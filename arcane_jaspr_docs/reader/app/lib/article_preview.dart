@@ -231,6 +231,20 @@ class _PreviewState extends State<_Preview> {
   );
 
   Widget asciiStage(Widget sample, Color background) {
+    // The source checks the 46rem content box after subtracting frame padding.
+    final motifWidth = (46 + (widget.compact ? 1.4 : 2.0)) * 16;
+    final inset = widget.compact ? 27.2 : 32.0;
+    final horizontal = widget.compact && widget.component == 'button-group'
+        ? 12.0
+        : widget.compact
+        ? 22.4
+        : 32.0;
+    // Leave the opposite end of the stage free for the popup.
+    final alignment = switch (widget.component) {
+      'navigation-menu' => Alignment.topCenter,
+      'hover-card' => Alignment.bottomCenter,
+      _ => Alignment.center,
+    };
     const arc = '⠙⠷⣄⡀    ·\n ⠈⠙⠳⣄\n +  ⠈⠳⡄\n     ⠈⢧⡀\n  ·   ⠈⠃';
     const pulse = '⠙⠷⣄⡀    +\n ⠈⠙⠳⣄\n ·  ⠈⠳⡄\n     ⠈⢧⡀\n  ✦   ⠈⠃';
     return LayoutBuilder(
@@ -240,22 +254,20 @@ class _PreviewState extends State<_Preview> {
           style: AsciiFrameStyle.dotted,
           palette: style.tokens,
           horizontalPadding: 0,
-          motif: bounds.maxWidth >= 768 ? arc : null,
-          alternateMotif: bounds.maxWidth >= 768 ? pulse : null,
+          motif: bounds.maxWidth >= motifWidth * bounds.textScale ? arc : null,
+          alternateMotif: bounds.maxWidth >= motifWidth * bounds.textScale
+              ? pulse
+              : null,
           child: Container(
             key: const Key('ascii-sample'),
             constraints: const BoxConstraints(minHeight: 256),
-            padding: EdgeInsets.symmetric(
-              // The narrow toolbar needs the frame gutter to keep its
-              // labels intact. The original breaks them mid-word at 320px.
-              horizontal: widget.compact && widget.component == 'button-group'
-                  ? 12
-                  : widget.compact
-                  ? 22.4
-                  : 32,
-              vertical: widget.compact ? 27.2 : 32,
+            padding: EdgeInsets.fromLTRB(
+              horizontal,
+              alignment == Alignment.topCenter ? 48 : inset,
+              horizontal,
+              alignment == Alignment.bottomCenter ? 48 : inset,
             ),
-            alignment: Alignment.center,
+            alignment: alignment,
             child: sample,
           ),
         ),
@@ -348,6 +360,8 @@ class _PreviewState extends State<_Preview> {
     final inset = bold ? 44.0 : 24.0;
     // On small phones give the chart labels and all seven weekdays room
     // inside the frame before falling back to scrolling.
+    const native = bool.fromEnvironment('dart.library.ui');
+    final webCalendar = !native && !ascii && widget.component == 'calendar';
     final calendarBreakpoint = bold ? 396 : (classic ? 328 : 360);
     double fit(double breakpoint, double minimum) =>
         (inset - (breakpoint - widget.viewportWidth) / 2).clamp(minimum, inset);
@@ -359,8 +373,12 @@ class _PreviewState extends State<_Preview> {
       'breadcrumb' when bold => 6.0,
       'input-otp' when style.id == 'minimalism' || style.id == 'shadcn' => 6.0,
       'switch' when brutal => fit(364, 22),
+      'chart'
+          when !native && (style.id == 'minimalism' || style.id == 'shadcn') =>
+        inset,
       'chart' => fit(375, 12),
-      'calendar' => fit(calendarBreakpoint.toDouble(), 4),
+      'data-table' when style.id == 'neon' && !native => 2.0,
+      'calendar' when !webCalendar => fit(calendarBreakpoint.toDouble(), 4),
       _ => inset,
     };
     // These demos nest actions inside a second padded surface. A centered
@@ -369,10 +387,10 @@ class _PreviewState extends State<_Preview> {
       'spacing' || 'effects' => 'stretch',
       'styling' => 'center',
       'progress' => 'progress',
+      'resizable' || 'switch' || 'alert' => widget.component,
       'empty' => 'empty',
       _ => null,
     };
-    const native = bool.fromEnvironment('dart.library.ui');
     final padded = native && !ascii
         ? paddedActionDemo(widget.sample, inset)
         : null;
@@ -393,7 +411,14 @@ class _PreviewState extends State<_Preview> {
         ? Container(
             width: double.infinity,
             constraints: BoxConstraints(maxWidth: maxWidth),
-            child: card,
+            // On web, preserve the original month header measure even if
+            // the week must expand into the stage padding on a small phone.
+            child: webCalendar
+                ? PlatformSlot(boxedDemo, (
+                    layout: 'calendar',
+                    child: card,
+                  ), fallback: card)
+                : card,
           )
         : card;
     return ArcaneThemeProvider(
@@ -432,7 +457,7 @@ class _PreviewState extends State<_Preview> {
             decoration: frame(background),
             child: sample,
           );
-          if (widget.component == 'calendar' && brutal) {
+          if (native && widget.component == 'calendar' && brutal) {
             // A week needs seven 24px cells, six 4px gaps and 30px of
             // calendar chrome. Allow for the two 3px stage borders too.
             return LayoutBuilder(

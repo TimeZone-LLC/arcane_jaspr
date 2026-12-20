@@ -233,6 +233,7 @@ h.Component _pickerTrigger(
   final clear = face.clear;
   final winMenu = f.classic && !face.date;
   final terminalDate = f.ascii && face.date;
+  final printDate = face.date && (f.comic || f.brutal);
   final shrink = face.inline || terminalDate;
   final marker = _el(
     'span',
@@ -243,6 +244,7 @@ h.Component _pickerTrigger(
       'line-height': '1',
       'font-weight': 'normal',
       if (face.baselineIcon) 'display': 'inline-block',
+      if (printDate) 'flex': 'none',
       if (face.iconOpacity != 1) 'opacity': '${face.iconOpacity}',
       'color': face.inline ? 'inherit' : _color(face.iconInk),
       if (f.ascii) ...{'width': _px(face.iconSize), 'text-align': 'center'},
@@ -333,6 +335,8 @@ h.Component _pickerTrigger(
                   ? '0'
                   : winMenu
                   ? '4.8px'
+                  : printDate
+                  ? '12px'
                   : '8px',
               if (f.classic && face.date) 'line-height': '1.2',
               'font-size': _px(face.size),
@@ -365,7 +369,15 @@ h.Component _pickerTrigger(
             children: [
               _el(
                 'span',
-                css: {'flex': '1 1 auto', 'overflow-wrap': 'anywhere'},
+                css: {
+                  'flex': '1 1 auto',
+                  if (printDate) ...{
+                    'overflow': 'hidden',
+                    'white-space': 'nowrap',
+                    'text-overflow': 'ellipsis',
+                  } else
+                    'overflow-wrap': 'anywhere',
+                },
                 children: [h.Component.text(control.label!)],
               ),
               if (f.ascii) _el('span', css: {'width': '1ch'}),

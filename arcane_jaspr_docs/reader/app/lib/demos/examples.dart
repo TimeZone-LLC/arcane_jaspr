@@ -693,8 +693,13 @@ Widget _radioGroupExample(String plan, ValueChanged<String> change) =>
 
 Widget _resizableExample() => LayoutBuilder(
   builder: (context, bounds) {
-    final narrow = bounds.maxWidth < 560;
+    const native = bool.fromEnvironment('dart.library.ui');
+    final narrow = native && bounds.maxWidth < 560;
     final padding = narrow ? const EdgeInsets.all(8) : null;
+    final compactAscii =
+        !native &&
+        context.theme.controls?.buttonStyle == ButtonStyleId.ascii &&
+        bounds.maxWidth <= 400 * bounds.textScale;
     return ArcaneResizable.sidebarLayout(
       // Keep the original line box and card insets until device pixel rounding.
       height: switch (context.theme.controls?.buttonStyle) {
@@ -708,7 +713,7 @@ Widget _resizableExample() => LayoutBuilder(
         ButtonStyleId.win95 => 32 + 25.6,
         _ => 50 + 25.6,
       },
-      sidebarSize: narrow ? 36 : 25,
+      sidebarSize: compactAscii ? 40 : (narrow ? 36 : 25),
       sidebar: Card(padding: padding, child: const Text('Sidebar')),
       content: Card(padding: padding, child: const Text('Main content')),
     );

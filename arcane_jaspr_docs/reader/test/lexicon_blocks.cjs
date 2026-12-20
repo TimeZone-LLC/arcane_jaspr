@@ -102,6 +102,10 @@ async function compareGeometry(browser, route) {
   ])
   try {
     const reference = route === 'reference/components'
+    const duration = /\d+ min read/
+    const source = pages[0].locator('.kb-style-slot-active .kb-page-metadata-item').filter({hasText:duration})
+    const expectedDuration = (await source.innerText()).match(duration)[0]
+    assert.equal(await article(pages[1]).getByText(duration).innerText(), expectedDuration, route)
     for (const theme of styles) {
       await Promise.all(pages.map(async (page, i) => {
         await resize(page, 1440, 900)

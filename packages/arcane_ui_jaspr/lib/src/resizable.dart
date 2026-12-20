@@ -29,6 +29,7 @@ h.Component _resizable(
       for (final (i, panel) in layout.config.panels.indexed) ...[
         _el(
           'div',
+          classes: across ? 'au-scroll-x' : null,
           attrs: {
             'role': 'region',
             'aria-label': layout.label(i),

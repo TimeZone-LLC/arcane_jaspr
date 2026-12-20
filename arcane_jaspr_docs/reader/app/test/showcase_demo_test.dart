@@ -4,10 +4,10 @@ import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 import 'package:test/test.dart';
 
-StateBinding mount(String style, double width) {
+StateBinding mount(String style, double width, {String component = 'button'}) {
   final theme = originalStyles.firstWhere((s) => s.id == style).theme;
   final preview =
-      showcaseDemo('button', viewportWidth: width) as StatefulWidget;
+      showcaseDemo(component, viewportWidth: width) as StatefulWidget;
   final context = BuildContext(
     (type) => type == Theme ? Theme(data: theme, child: preview) : null,
     services: PlatformServices(),
@@ -19,7 +19,10 @@ StateBinding mount(String style, double width) {
   return state;
 }
 
-Iterable<Widget> widgets(StateBinding preview) {
+Iterable<Widget> widgets(
+  StateBinding preview, {
+  BoxConstraints bounds = const BoxConstraints(maxWidth: 320),
+}) {
   Iterable<Widget> visit(Widget w) sync* {
     yield w;
     switch (w) {
@@ -36,9 +39,7 @@ Iterable<Widget> widgets(StateBinding preview) {
       case Builder():
         yield* visit(w.build(preview.context));
       case LayoutBuilder():
-        yield* visit(
-          w.builder(preview.context, const BoxConstraints(maxWidth: 320)),
-        );
+        yield* visit(w.builder(preview.context, bounds));
     }
   }
 
@@ -58,6 +59,39 @@ void main() {
         'Code',
         jasprCode('button'),
       ]);
+    }
+  });
+
+  test('ASCII corner art requires 46rem inside the preview padding', () {
+    final preview = mount('ascii', 1440, component: 'chart');
+    for (final scale in [1.0, 1.5, 2.0]) {
+      AsciiFrame frame(double width) => widgets(
+        preview,
+        bounds: BoxConstraints(maxWidth: width, textScale: scale),
+      ).whereType<AsciiFrame>().single;
+      expect(frame(768 * scale - 1).motif, isNull);
+      final wide = frame(768 * scale);
+      expect(wide.motif, startsWith('⠙⠷⣄⡀    ·'));
+      expect(wide.alternateMotif, startsWith('⠙⠷⣄⡀    +'));
+    }
+  });
+
+  test('ASCII menu and hover card leave room for their popups', () {
+    for (final width in [320.0, 1440.0]) {
+      for (final menu in [true, false]) {
+        final preview = mount(
+          'ascii',
+          width,
+          component: menu ? 'navigation-menu' : 'hover-card',
+        );
+        final frame = widgets(preview).whereType<AsciiFrame>().single;
+        final sample = frame.child as Container;
+        expect(
+          sample.alignment,
+          menu ? Alignment.topCenter : Alignment.bottomCenter,
+        );
+        expect(menu ? sample.padding!.top : sample.padding!.bottom, 48);
+      }
     }
   });
 

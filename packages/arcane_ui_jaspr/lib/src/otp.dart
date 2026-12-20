@@ -46,7 +46,7 @@ h.Component _otpSlots(
           if (shrinkDigits) ...{
             // Wrap before the borders and a scaled digit consume the slot.
             'width': _px(face.digitWidth),
-            'flex': '1 1 1.25rem',
+            'flex': face.brutal ? '1 1 1.2rem' : '1 1 1.25rem',
             'max-width': 'max(${_px(face.digitWidth)}, 1.25rem)',
             'min-width': '0',
           },

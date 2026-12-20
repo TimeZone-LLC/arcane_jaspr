@@ -105,7 +105,7 @@ node dropdown_menu.cjs
 node dropdown_menu.cjs --dark
 for test in combobox_popup select_popup date_popup dialog_panels command_choices floating_panels \
     ascii_frames ascii_card carousel_geometry minimalism_motion reader_pickers \
-    form_touch lexicon_article_icons lexicon_endings lexicon_links lexicon_tables; do
+    form_touch lexicon_article_icons lexicon_disclosures lexicon_endings lexicon_links lexicon_tables; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
   node "${test}.cjs" --webkit
@@ -113,11 +113,14 @@ for test in combobox_popup select_popup date_popup dialog_panels command_choices
 done
 node home_geometry.cjs
 node home_geometry.cjs --dark
-for test in article_viewports home_viewports sidebar_scrollbars scroll_area lexicon_table_scroll; do
+for test in article_viewports home_viewports sidebar_scrollbars scroll_area lexicon_table_scroll \
+    compact_previews printed_actions progress_actions calendar_viewports; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
 done
-for test in code_geometry reader_pickers preview_origins dropdown_menu; do
+node progress_actions.cjs --hidden-scrollbars
+node progress_actions.cjs --hidden-scrollbars --dark
+for test in code_geometry reader_pickers preview_origins dropdown_menu calendar_viewports; do
   node "${test}.cjs" --scrollbars
   node "${test}.cjs" --scrollbars --dark
 done
@@ -199,6 +202,8 @@ The Lexicon article checks compare the reading column, inline icons, file tree m
 The card checks cover Ascii padding on both sides of the 500px breakpoint. The carousel check compares wrapping, card spacing and whether you can scroll to the last card on a phone.
 
 Chromium normally hides scrollbars in headless mode. The viewport checks enable them to compare Home and article positions near layout breakpoints. They also check the width left for text in the sidebar and Scroll Area example. Use `--scrollbars` to check the heights of code panels, the spacing of grouped buttons and the page position when a menu or drawer opens.
+
+The compact preview checks compare the positions of both resizable panes, verification digits, alerts, switches, disclosures, charts and tables at 320, 375, 912 and 1440 pixels. The calendar check compares the original week layout and navigation buttons, allowing the days to expand into the surrounding padding when the original labels would overlap. The Lexicon checks exercise both grouped and standalone disclosures and compare reading times with the published text.
 
 The toolbar picker checks compare document scrollbar styles with the originals. They also verify that opening a menu preserves the page width and scroll position, that each row responds across its full width, and that Escape returns focus without moving the phone drawer. The touch checks compare fields, actions, switches and verification digits at 320, 375 and 768 pixels.
 

@@ -197,7 +197,7 @@ class _ArticleState extends State<Article> {
       spacing: 16,
       runSpacing: 16,
       children: [
-        item(ArcaneIcon.clock, '◷', calculateReadingTime(page.body).text),
+        item(ArcaneIcon.clock, '◷', lexiconReadingTime(page.body)),
         if (page.author case final author?) item(ArcaneIcon.user, '@', author),
         if (page.date case final date?) item(ArcaneIcon.calendar, '▦', date),
       ],

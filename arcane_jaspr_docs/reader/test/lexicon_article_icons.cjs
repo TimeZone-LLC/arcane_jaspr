@@ -9,8 +9,10 @@ function icons(source) {
     '[role=img]:is([aria-label=server],[aria-label=palette],[aria-label=lightbulb])')]
   const linked = [...root.querySelectorAll(source ? '.kb-card,.kb-tile-link,.kb-banner' :
     'a[data-arcane-control=card]')].filter(el=>/Start by adding|Internal tiles|Read the Guide/.test(el.textContent))
-  const cursor = root.querySelector(source ? '.kb-tree-folder-chevron [aria-hidden=true]' :
-    'button[aria-expanded] [data-disclosure-icon]')
+  const cursor = source ? root.querySelector('.kb-tree-folder-chevron [aria-hidden=true]') :
+    [...root.querySelectorAll('button[aria-expanded]')]
+      .find(el=>el.querySelector('[data-disclosure-summary]')?.textContent.trim()==='content')
+      .querySelector('[data-disclosure-icon]')
   const ink = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
   // Check the full column and its inner insets. The width of a zero varies
   // between browsers, which affects the desktop and tablet 65ch measure.

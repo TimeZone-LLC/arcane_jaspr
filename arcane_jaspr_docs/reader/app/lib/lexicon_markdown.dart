@@ -1,5 +1,21 @@
 import 'package:markdown/markdown.dart' as md;
 
+/// Mirror Lexicon's ReadingTimeExtension on the generated, frontmatter-free
+/// page body. Its fenced examples and inline code can span multiple lines.
+String lexiconReadingTime(String body) {
+  final prose = body
+      .replaceAll(RegExp(r'```[\s\S]*?```'), '')
+      .replaceAll(RegExp(r'`[^`]+`'), '')
+      .replaceAll(RegExp(r'!\[.*?\]\(.*?\)'), '')
+      .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]+\)'), (m) => m[1]!)
+      .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
+      .replaceAllMapped(RegExp(r'[*_]{1,2}([^*_]+)[*_]{1,2}'), (m) => m[1]!)
+      .replaceAll(RegExp(r'<[^>]+>'), '');
+  final words = RegExp(r'\S+').allMatches(prose).length;
+  final minutes = words == 0 ? 1 : (words + 199) ~/ 200;
+  return '$minutes min read';
+}
+
 /// Keep interactive groups as structured nodes. Plain Markdown consumers
 /// can still use [portableMarkdown] to read every panel in document order.
 List<md.Node> lexiconArticleNodes(String source, md.Document document) {
