@@ -17,7 +17,11 @@ Map<String, String> _tabStrip(TabFace f, bool fill) => {
   'border-radius': _px(f.frameRadius),
   if (f.frame > 0)
     'border': '${_px(f.frame)} solid ${_color(f.palette.border)}',
-  if (f.modern) 'min-height': '36px',
+  // The Minimalism frame adds 3px of padding and a 1px rule on each side.
+  if (f.modern)
+    'min-height': f.minimal
+        ? 'calc(var(--minimalism-touch-height, 28px) + 8px)'
+        : '36px',
 };
 
 Map<String, String> _tabStyle(TabFace f, bool selected, bool hasPanel) {
@@ -39,7 +43,9 @@ Map<String, String> _tabStyle(TabFace f, bool selected, bool hasPanel) {
     'border-radius': _px(f.radius),
     'padding': '0 ${_px(f.horizontal(selected))}',
     'gap': f.modern ? '6px' : '8px',
-    'min-height': _px(f.height(selected)),
+    'min-height': f.minimal
+        ? 'var(--minimalism-touch-height, ${_px(f.height(selected))})'
+        : _px(f.height(selected)),
     'min-width': '0',
     'max-width': '100%',
     if (f.classic) ...{

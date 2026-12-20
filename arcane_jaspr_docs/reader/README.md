@@ -4,7 +4,7 @@ Search Arcane Jaspr and Lexicon, save articles, and try 83 live examples. The sh
 
 ## Switch themes
 
-The reader starts in Ascii. The header offers a stylesheet and a palette. On phones, open the navigation menu first. The reader stores the selected variant separately for each collection. Mode and saved pages are shared on the device. The bottom of the navigation tree has the collection switcher and saved pages. Searching covers both collections.
+Jaspr starts in light Ascii Original. Lexicon starts in dark Neon Green. The header offers a stylesheet and a palette. On phones, open the navigation menu first. The reader stores the selected variant separately for each collection. Mode and saved pages are shared on the device. The bottom of the navigation tree has the collection switcher and saved pages. Searching covers both collections.
 
 The style registry in `app/lib/original_styles.dart` comes from the computed CSS of the original sites. Jaspr has 33 variants across seven families. Lexicon has 21 variants across five. The font notices and optional local font setup are in [native/fonts](native/fonts/local/README.md).
 
@@ -95,6 +95,14 @@ for control in button selection choice field grid component; do
   node "${control}_styles.cjs"
   node "${control}_styles.cjs" --dark
 done
+node button_styles.cjs --touch
+node button_styles.cjs --touch --dark
+node minimalism_fields.cjs
+node minimalism_fields.cjs --dark
+node minimalism_touch.cjs
+node minimalism_touch.cjs --dark
+node minimalism_menu.cjs
+node minimalism_menu.cjs --dark
 node home_geometry.cjs
 node home_geometry.cjs --dark
 node ascii_playback.cjs
@@ -124,6 +132,10 @@ node ascii_rules.cjs
 node ascii_rules.cjs --dark
 node toolbar_spacing.cjs
 node toolbar_spacing.cjs --dark
+node toolbar_glyphs.cjs
+node toolbar_glyphs.cjs --dark
+node initial_appearance.cjs
+node initial_appearance.cjs --webkit
 node sidebar_spacing.cjs
 node sidebar_spacing.cjs --dark
 node contents_spacing.cjs
@@ -203,7 +215,7 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 
 Run `node article_positions.cjs` and `node article_positions.cjs --dark` from `test/` to compare the vertical positions of article headings and edit links at 375 and 1440 pixels. The check reads routes from the generated book and tests each collection’s stylesheets. It flags movement over one CSS pixel, including repeated headings. When the original Windows 95 sidebar crowds the phone column, it checks the reader for overflow and usable width. Both sites need the same fonts.
 
-Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` for the other five homepages and `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
+Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` to check the actions, terminal and numbered steps on the other five homepages. Use `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 
 Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. Use `node component_titles.cjs` to compare sidebar button heights, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
 
@@ -234,6 +246,8 @@ node selection_styles.cjs --dark
 ```
 
 These checks cover the default palette of each Jaspr family. They compare the primary, secondary and outline buttons at rest, on hover, during a press and after cancellation. The checkbox checks cover three sizes, both disabled states and keyboard and pointer activation.
+
+Pass `--touch` to `button_styles.cjs` to compare the three button sizes across all seven themes in portrait and landscape. Minimalism uses 44px controls on coarse pointers without hover, including wide touchscreens. Its tabs sit inside a 52px strip.
 
 The Windows 95 check covers the 600px breakpoint and large touchscreens. Its standard buttons are 30px tall on a wide desktop and 44px tall on narrow windows or coarse pointers.
 

@@ -5,6 +5,19 @@ import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
 
+// The browser stretches both grid columns to the taller of their contents.
+// Native hosts retain the same widgets in a row with intrinsic heights.
+const landingPath =
+    Slot<
+      ({
+        Widget heading,
+        List<Widget> items,
+        double columnGap,
+        double rowGap,
+        Color edge,
+      })
+    >('reader.landing-path');
+
 /// The shared documentation sections from content/Landing/index.md.
 class JasprLanding extends StatelessWidget {
   final ValueChanged<LexiconPage> open;
@@ -193,48 +206,57 @@ class _Landing {
     );
   }
 
-  Widget frame(Widget child, {int? fill, bool small = false}) {
+  Widget frame(
+    Widget child, {
+    int? fill,
+    bool small = false,
+    bool flush = false,
+  }) {
     if (windows) {
       final light = colors.isDark ? 0xff8e8e8e : 0xffffffff;
       final deep = colors.isDark ? 0xff1c1c1c : 0xff808080;
+      // Win95 uses inset shadows. The step numbers sit flush against the
+      // outer edge, while other panels reserve space inside their bevel.
+      List<Widget> bevel(double inset, int hi, int lo) => [
+        Positioned(
+          top: inset,
+          left: inset,
+          right: inset + 1,
+          height: 1,
+          child: Container(color: Color(hi)),
+        ),
+        Positioned(
+          top: inset,
+          bottom: inset + 1,
+          left: inset,
+          width: 1,
+          child: Container(color: Color(hi)),
+        ),
+        Positioned(
+          bottom: inset,
+          left: inset,
+          right: inset,
+          height: 1,
+          child: Container(color: Color(lo)),
+        ),
+        Positioned(
+          top: inset,
+          bottom: inset,
+          right: inset,
+          width: 1,
+          child: Container(color: Color(lo)),
+        ),
+      ];
       return Stack(
         children: [
           Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              color: Color(fill ?? colors.card),
-              border: Border.all(color: Color(deep)),
-            ),
+            padding: small || flush ? EdgeInsets.zero : const EdgeInsets.all(3),
+            color: Color(fill ?? colors.card),
             child: child,
           ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 1,
-            height: 1,
-            child: Container(color: Color(light)),
-          ),
-          Positioned(
-            top: 0,
-            bottom: 1,
-            left: 0,
-            width: 1,
-            child: Container(color: Color(light)),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 1,
-            child: Container(color: const Color(0xff000000)),
-          ),
-          Positioned(
-            top: 0,
-            bottom: 0,
-            right: 0,
-            width: 1,
-            child: Container(color: const Color(0xff000000)),
-          ),
+          ...bevel(0, light, small ? deep : 0xff000000),
+          if (!small)
+            ...bevel(1, colors.isDark ? 0xff646464 : 0xffdfdfdf, deep),
         ],
       );
     }
@@ -272,7 +294,7 @@ class _Landing {
       height: 1,
       weight: FontWeight.w800,
     );
-    if (!print) return label;
+    if (!print && !windows) return label;
     return Align(
       alignment: Alignment.centerLeft,
       child: frame(
@@ -721,15 +743,40 @@ class _Landing {
       ],
     );
     Widget step(int index, String title, String description) {
+      // The numbered badges are 2.1rem squares, including the printed
+      // borders. Win95 uses an inset bevel, so the full area is available.
+      final side = 33.6 - 2 * frameWidth;
+      final digit = text(
+        ascii ? '0$index' : '$index',
+        size: windows ? 24 : 16,
+        height: windows ? 1.5 : line,
+        weight: FontWeight.w900,
+        color: print || (neon && !colors.isDark)
+            ? colors.primaryForeground
+            : windows
+            ? ink
+            : colors.primary,
+      );
       final number = frame(
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: text(
-            ascii ? '0$index' : '$index',
-            height: 1,
-            weight: FontWeight.w900,
-            color: print ? colors.primaryForeground : colors.primary,
-          ),
+        Container(
+          width: side,
+          height: side,
+          alignment: windows ? null : Alignment.center,
+          child: windows
+              ? Stack(
+                  clipOverflow: false,
+                  children: [
+                    SizedBox(width: side, height: side),
+                    // The original 36px line is taller than its badge.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: (side - 36) / 2,
+                      child: Center(child: digit),
+                    ),
+                  ],
+                )
+              : digit,
         ),
         fill: print ? colors.primary : null,
         small: true,
@@ -743,19 +790,17 @@ class _Landing {
             weight: FontWeight.w800,
             height: 1.2,
           ),
-          text(description, size: windows ? 24 : 16, color: muted),
+          text(
+            description,
+            size: windows ? 24 : 16,
+            color: windows ? colors.mutedForeground : muted,
+          ),
         ],
       );
       return frame(
+        flush: windows,
         Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: windows
-                ? 10.6
-                : shared
-                ? 13.6
-                : 14,
-            horizontal: 0,
-          ),
+          padding: EdgeInsets.symmetric(vertical: shared ? 13.6 : 14),
           child: !shared && width < 360
               ? Collection(
                   gap: 10,
@@ -770,10 +815,10 @@ class _Landing {
                   children: [
                     if (shared)
                       SizedBox(
-                        width: windows ? 37 : 40,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: number,
+                        width: 40,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [number],
                         ),
                       )
                     else
@@ -820,16 +865,25 @@ class _Landing {
         ),
       ],
     );
+    final columns = pair(
+      heading,
+      Collection(gap: 0, children: [rule(), steps]),
+      reverse: true,
+    );
     final band = frame(
       Padding(
         padding: shared
             ? EdgeInsets.all(bandPadding - (windows ? 3 : 0))
             : EdgeInsets.symmetric(vertical: inset),
-        child: pair(
-          heading,
-          Collection(gap: 0, children: [rule(), steps]),
-          reverse: true,
-        ),
+        child: split && shared
+            ? PlatformSlot(landingPath, (
+                heading: heading,
+                items: steps.children,
+                columnGap: bandGap,
+                rowGap: steps.gap,
+                edge: Color(colors.border),
+              ), fallback: columns)
+            : columns,
       ),
       fill: background,
     );

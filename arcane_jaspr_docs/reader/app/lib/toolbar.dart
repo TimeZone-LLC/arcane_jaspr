@@ -201,11 +201,14 @@ extension _Toolbar on _Layout {
                   family: minimal ? css.codeFont : null,
                 ),
               ),
-              Icon.catalogue(
-                ArcaneIcon.chevronDown,
-                size: classic || ascii ? IconSize.xs : IconSize.sm,
-                tint: Color(color),
-              ),
+              if (ascii)
+                asciiMark('⌄', color, size: compact ? 14 : 16)
+              else
+                Icon.catalogue(
+                  ArcaneIcon.chevronDown,
+                  size: classic ? IconSize.xs : IconSize.sm,
+                  tint: Color(color),
+                ),
             ],
           ),
         ),
@@ -302,10 +305,9 @@ extension _Toolbar on _Layout {
       child: Center(
         child: ascii
             ? _AsciiGlyph.prompt(this, focused)
-            : icon(
-                ArcaneIcon.search,
-                ink: classic ? css.searchInk : css.tokens.mutedForeground,
-              ),
+            : classic
+            ? classicSearchGlyph(16)
+            : icon(ArcaneIcon.search, ink: quiet),
       ),
     ),
     onFocus: () => focus(true),
@@ -374,40 +376,51 @@ extension _Toolbar on _Layout {
     child: child,
   );
 
-  // Draw the original four-point mark with the same footprint on platforms
-  // whose monospace fallback has no sparkle glyph.
-  Widget spark({bool hollow = false}) => SizedBox(
-    width: 15,
-    height: 15,
-    child: Stack(
-      children: [
-        for (final (w, h) in const [
-          (1.0, 15.0),
-          (3.0, 9.0),
-          (5.0, 5.0),
-          (9.0, 3.0),
-          (15.0, 1.0),
-        ])
+  // Win95 paints a 24px Lucide glyph centered on a 16px slot. Keep the
+  // larger paint out of the width calculation for its 22px beveled buttons.
+  Widget actionIcon(IconData data, int ink) {
+    if (!classic) return icon(data, ink: ink);
+    return SizedBox(
+      width: 16,
+      height: 16,
+      child: Stack(
+        clipOverflow: false,
+        children: [
           Positioned(
-            left: (15 - w) / 2,
-            top: (15 - h) / 2,
-            width: w,
-            height: h,
-            child: Container(
-              width: double.infinity,
-              height: double.infinity,
-              color: Color(css.link),
-            ),
+            left: -4,
+            top: -4,
+            width: 24,
+            height: 24,
+            child: Icon.catalogue(data, size: IconSize.lg, tint: Color(ink)),
           ),
-        if (hollow)
-          Positioned(
-            left: 6,
-            top: 6,
-            width: 3,
-            height: 3,
-            child: Container(color: Color(css.topbar)),
-          ),
+        ],
+      ),
+    );
+  }
+
+  // Match the original font stack for symbols outside the bundled mono face.
+  Widget asciiMark(
+    String glyph,
+    int ink, {
+    double size = 16,
+    double height = 1.6,
+  }) => Text(
+    glyph,
+    selectable: false,
+    excludeSemantics: true,
+    maxLines: 1,
+    style: TextStyle(
+      fontFamily: css.bodyFont,
+      fontFamilyFallback: const [
+        'Hack',
+        'SFMono-Regular',
+        'Consolas',
+        'monospace',
       ],
+      fontSize: size,
+      fontWeight: FontWeight.w400,
+      color: Color(ink),
+      height: height,
     ),
   );
 
@@ -718,10 +731,10 @@ extension _Toolbar on _Layout {
             browse ? 'Close navigation' : 'Browse docs',
             control(
               ascii
-                  ? text(browse ? '[×]' : '[≡]', color: css.link, size: 16)
-                  : icon(
+                  ? asciiMark(browse ? '[×]' : '[≡]', css.link)
+                  : actionIcon(
                       browse ? ArcaneIcon.x : ArcaneIcon.panelLeft,
-                      ink: quiet,
+                      css.topbarInk,
                     ),
               width: button,
             ),
@@ -748,14 +761,14 @@ extension _Toolbar on _Layout {
           children: [
             if (ascii && !lexicon)
               if (state.systemReduced)
-                control(icon(ArcaneIcon.pause, ink: quiet), width: button)
+                control(asciiMark('·', css.tokens.warning), width: button)
               else
                 click(
                   state.motionPaused ? 'Resume motion' : 'Pause motion',
                   control(
-                    icon(
-                      state.motionPaused ? ArcaneIcon.play : ArcaneIcon.pause,
-                      ink: css.tokens.warning,
+                    asciiMark(
+                      state.motionPaused ? '▷' : 'Ⅱ',
+                      css.tokens.warning,
                     ),
                     width: button,
                   ),
@@ -764,10 +777,12 @@ extension _Toolbar on _Layout {
             click(
               night ? 'Light mode' : 'Dark mode',
               control(
-                icon(
-                  night ? ArcaneIcon.sun : ArcaneIcon.moon,
-                  ink: ascii ? css.tokens.warning : quiet,
-                ),
+                ascii
+                    ? asciiMark(night ? '☼' : '☾', css.tokens.warning)
+                    : actionIcon(
+                        night ? ArcaneIcon.sun : ArcaneIcon.moon,
+                        quiet,
+                      ),
                 width: button,
               ),
               () => state.persist(() => state.dark = !night),
@@ -778,8 +793,8 @@ extension _Toolbar on _Layout {
           github(
             control(
               ascii
-                  ? text('<↗>', color: css.link, size: 16)
-                  : icon(ArcaneIcon.github, ink: quiet),
+                  ? asciiMark('<↗>', css.link)
+                  : actionIcon(ArcaneIcon.github, quiet),
               width: button,
             ),
           ),
@@ -881,19 +896,13 @@ class _AsciiGlyphState extends State<_AsciiGlyph> {
         height: 1,
       );
     }
-    final step = frame % 10;
-    if (timer == null || step >= 4 && step < 8) {
-      return layout.spark(hollow: step == 5);
-    }
+    final glyph = timer == null
+        ? '✦'
+        : const ['·', '·', '+', '+', '✦', '✧', '✦', '✦', '+', '+'][frame % 10];
     return SizedBox(
       width: 15,
       child: Center(
-        child: layout.text(
-          step < 2 ? '·' : '+',
-          color: layout.css.link,
-          size: 22,
-          height: 1,
-        ),
+        child: layout.asciiMark(glyph, layout.css.link, size: 24, height: 1),
       ),
     );
   }

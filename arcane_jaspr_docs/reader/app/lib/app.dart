@@ -7,6 +7,7 @@ import 'package:arcane_docs/book.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_lexicon_core/arcane_lexicon_core.dart';
 import 'package:arcane_ui/arcane_ui.dart';
+import 'package:arcane_ui/card_face.dart' show classicSearchGlyph;
 import 'package:markdown/markdown.dart' as md;
 
 part 'footer.dart';
@@ -64,7 +65,14 @@ class _DocsState extends State<DocsApp> {
   bool? dark;
   final selections = <String, OriginalStyle>{};
   List<OriginalStyle> get styles => lexicon ? lexiconStyles : originalStyles;
-  OriginalStyle get style => selections[styles.first.site] ?? styles.first;
+  // The original sites start on different palettes. The picker order
+  // alone does not identify the site's default.
+  static final _lexiconDefault = lexiconStyles.firstWhere(
+    (s) => s.id == 'neon' && s.palette == 'green',
+  );
+  OriginalStyle get style =>
+      selections[styles.first.site] ??
+      (lexicon ? _lexiconDefault : styles.first);
   final collapsed = <String>{
     'Components',
     'Style Reference',
@@ -258,7 +266,8 @@ class _DocsState extends State<DocsApp> {
   @override
   Widget build(BuildContext context) {
     final appearance = context.systemAppearance;
-    final night = dark ?? (lexicon || appearance.brightness == Brightness.dark);
+    // Jaspr starts light and Lexicon starts dark until the reader picks a mode.
+    final night = dark ?? lexicon;
     return ArcaneThemeProvider(
       theme: style.themeFor(night),
       brightness: night ? Brightness.dark : Brightness.light,

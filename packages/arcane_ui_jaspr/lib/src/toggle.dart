@@ -28,7 +28,9 @@ Map<String, String> _toggleFace(ToggleFace face) {
         ? '9.6px'
         : '8px',
     'min-width': _px(face.minimum),
-    'min-height': _px(face.faceHeight),
+    'min-height': face.minimal
+        ? 'max(${_px(face.faceHeight)}, var(--minimalism-touch-height, 0px))'
+        : _px(face.faceHeight),
     'padding': face.classic && !face.grouped
         ? '${_px(6.4 * face.factor)} ${_px(face.paddingX)}'
         : '0 ${_px(face.paddingX)}',

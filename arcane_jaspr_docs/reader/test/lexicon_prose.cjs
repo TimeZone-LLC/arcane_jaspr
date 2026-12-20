@@ -39,6 +39,50 @@ async function measure(page, source, width, titles) {
   }, {source, titles})
 }
 
+// Compare the same text nodes without counting surrounding headings, source
+// examples or the inline table of contents as callout titles.
+function callouts(reference) {
+  const source = !reference
+  const root = document.querySelector(source ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes = []
+  const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    if (!node.data.trim() || node.parentElement.closest(
+      'h1,h2,h3,pre,code,button,nav,.reader-listing-frame,[aria-label="Page contents"]')) continue
+    nodes.push(node)
+  }
+  const text = node => node.data.trim()
+  const style = node => {
+    const s = getComputedStyle(node.parentElement)
+    ctx.fillStyle = s.color
+    ctx.fillRect(0,0,1,1)
+    return [s.fontSize,s.fontWeight,s.lineHeight,s.letterSpacing,...ctx.getImageData(0,0,1,1).data]
+  }
+  const left = node => {
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    return range.getBoundingClientRect().left
+  }
+  const labels = reference || [...root.querySelectorAll('.markdown-alert-title,.kb-callout-title .arcane-text')]
+    .map(el => ({title:el.innerText.trim(),rich:!!el.closest('.kb-callout')}))
+  return labels.map(({title,rich})=>{
+    const i = nodes.findIndex(node => text(node).toUpperCase() === title.toUpperCase())
+    if (i < 0) throw Error('Missing callout '+title)
+    const label = nodes[i], body = nodes[i+1]
+    const result = {
+      title:label.parentElement.innerText.trim(),rich,body:text(body),
+      heading:style(label),message:style(body),indent:Math.round(left(label)-left(body)),
+    }
+    if (rich) {
+      const icon = nodes[i-1]
+      result.mark = [text(icon),...style(icon).slice(4)]
+    }
+    return result
+  })
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   const failures = []
@@ -67,6 +111,14 @@ async function main() {
         for (const width of [1440, 375]) {
           const [expected, actual] = await Promise.all(pages.map((page, i) =>
             measure(page, i === 0, width, titles)))
+          if (route === 'features/callouts') {
+            const examples = await pages[0].evaluate(callouts)
+            assert.equal(examples.length,13)
+            assert.deepEqual(await pages[1].evaluate(callouts,examples),examples,
+              id+' '+colorScheme+' '+width+' callout type, ink and alignment')
+            const warning = pages[1].getByRole('group',{name:'Warning',exact:true})
+            assert.ok(await warning.getByText('JAVA 21 REQUIRED',{exact:true}).isVisible())
+          }
           if (route === 'features/typography' && id === 'neubrutalism') {
             const weights = await Promise.all(pages.map((page, i) =>
               page.locator(i === 0 ? '.kb-style-slot-active .prose' : '[aria-label=Article]')

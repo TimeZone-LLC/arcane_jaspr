@@ -351,7 +351,7 @@ Widget _emptyIcon(CardFace face, ArcaneGlyph icon, double factor) {
           )
         : null,
     child: face.classic && icon.name == 'search'
-        ? _classicSearch(icon.size.pixels)
+        ? classicSearchGlyph(icon.size.pixels)
         : face.ascii && icon.name == 'search'
         ? const Icon('⌕', label: '', size: 24)
         : Icon.catalogue(
@@ -369,7 +369,7 @@ final class ClassicSearchGlyph extends SizedBox {
     : super(width: size, height: size, child: child);
 }
 
-Widget _classicSearch(double size) {
+ClassicSearchGlyph classicSearchGlyph(double size) {
   final unit = size / 16;
   Widget block(int x, int y, int width, int height, int color) => Positioned(
     left: x * unit,

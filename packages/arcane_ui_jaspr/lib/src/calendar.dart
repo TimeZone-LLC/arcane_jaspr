@@ -10,8 +10,13 @@ Map<String, String> _calendarButton(CalendarButton button) {
     'justify-content': 'center',
     'width': _px(button.width),
     'height': face.classic && button.todayAction ? 'auto' : _px(button.height),
-    'min-width': '0',
-    'min-height': _px(button.minHeight),
+    // Touch navigation is square. Days still share the seven grid columns.
+    'min-width': face.minimal && !button.day
+        ? 'var(--minimalism-touch-height, 0px)'
+        : '0',
+    'min-height': face.minimal
+        ? 'max(${_px(button.minHeight)}, var(--minimalism-touch-height, 0px))'
+        : _px(button.minHeight),
     if (button.underline) ...{
       'text-decoration': 'underline',
       'text-underline-offset': '.3em',

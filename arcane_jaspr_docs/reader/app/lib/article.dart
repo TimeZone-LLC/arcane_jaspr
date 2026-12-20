@@ -840,7 +840,9 @@ class _ArticleState extends State<Article> {
         return Text(
           cell.textContent,
           style: body.copyWith(
-            fontFamily: boldTheme ? style.headingFont : style.bodyFont,
+            // NeuComic uses its body face for column names, even though
+            // its article headings use the display face.
+            fontFamily: heavy ? style.headingFont : style.bodyFont,
             fontWeight: boldTheme
                 ? FontWeight.w800
                 : classic
@@ -1302,7 +1304,7 @@ class _ArticleState extends State<Article> {
                       Expanded(
                         child: block(
                           item,
-                          asciiBullet: lexicon && ascii && node.tag == 'ul',
+                          asciiBullet: ascii && node.tag == 'ul',
                           hasNextItem: index + 1 < items.length,
                         ),
                       ),
@@ -1317,7 +1319,11 @@ class _ArticleState extends State<Article> {
         // it on the first line only, keeping continuation lines aligned.
         Widget itemProse(List<md.Node> inline) {
           if (asciiBullet) {
-            final html = md.renderToHtml(children);
+            // Markdown adds breaks around list tags. Jaspr counts the
+            // nested markup without those breaks when deciding to indent.
+            final html = md
+                .renderToHtml(children)
+                .replaceAll(RegExp(r'\n(?=</?(?:ul|ol|li)\b)'), '');
             if (html.length > 100 || html.contains('\n')) {
               return prose([md.Text('\u00a0'), ...inline]);
             }

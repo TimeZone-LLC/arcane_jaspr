@@ -8,6 +8,7 @@ import 'package:arcane_docs/article.dart'
         boxedDemo,
         listingFrame;
 import 'package:arcane_docs/book.dart' show book;
+import 'package:arcane_docs/home_landing.dart' show landingPath;
 import 'package:arcane_docs/lexicon_blocks.dart' show lexiconInlineSlot;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
@@ -19,6 +20,32 @@ import 'package:universal_web/web.dart' as web;
 part 'article_links.dart';
 
 final _slots = webSlots()
+  ..registerLayout(
+    landingPath,
+    (path, render) => dom.div(
+      styles: dom.Styles(
+        raw: {
+          'display': 'grid',
+          'grid-template-columns': 'minmax(0,9fr) minmax(0,11fr)',
+          'gap': '${path.columnGap}px',
+        },
+      ),
+      [
+        render(path.heading),
+        dom.div(
+          styles: dom.Styles(
+            raw: {
+              'display': 'grid',
+              'grid-template-columns': 'minmax(0,1fr)',
+              'gap': '${path.rowGap}px',
+              'border-top': '1px solid ${path.edge.hex}',
+            },
+          ),
+          [for (final item in path.items) render(item)],
+        ),
+      ],
+    ),
+  )
   ..registerLayout(
     readerPaging,
     (links, render) => dom.div(classes: 'reader-paging', [

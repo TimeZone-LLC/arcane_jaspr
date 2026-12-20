@@ -2,7 +2,7 @@
 // the live demo. Pass the original site root and the reader root as arguments.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open, select, original, reader, themes} = require('./style_pages.cjs')
+const {open, select, resize, original, reader, themes} = require('./style_pages.cjs')
 
 const differences = []
 const indexSlug = 'lexicon/docs'
@@ -23,8 +23,34 @@ const articles = [
   ['lexicon/guide/basics/installation', 3],
   ['lexicon/features/navigation', 5],
   ['lexicon/features/tables', 3],
+  ['lexicon/features/typography', 5],
   [themingSlug, 12],
 ]
+
+const asciiListStarts = {
+  'jaspr/docs': ['Plain Jaspr asks', 'Arcane Jaspr asks', 'The Flutter goal'],
+  'jaspr/docs/why-jaspr': ['Bounce Rate:', 'SEO Ranking:'],
+  'lexicon/features/typography': ['First item', 'Second item', 'Nested item', 'Third item'],
+}
+
+// A wrapped line can extend left of the first glyph. Compare the first
+// character itself to catch added or missing spaces after the "+" marker.
+function bulletStarts({source,labels}) {
+  const article = document.querySelector(source ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
+  const walker = document.createTreeWalker(article,NodeFilter.SHOW_TEXT)
+  const positions = {}
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    const label = labels.find(text=>node.data.trimStart().startsWith(text))
+    if (!label) continue
+    const range = document.createRange()
+    const start = node.data.indexOf(label)
+    range.setStart(node,start)
+    range.setEnd(node,start+1)
+    positions[label] = range.getBoundingClientRect().x
+  }
+  return positions
+}
 
 async function sections(page, source, width, demo, index) {
   await page.setViewportSize({width, height:900})
@@ -53,6 +79,30 @@ async function sections(page, source, width, demo, index) {
   }, {source,demo,index})
 }
 
+async function checkComicHeaders(pages,slug) {
+  function headers(source) {
+    const selector = source ? '.kb-style-slot-active .prose table th' : '[aria-label=Article] table.au-prose-table th'
+    return Array.from(document.querySelectorAll(selector),cell=>{
+      const text = cell.querySelector('span') || cell
+      const style = getComputedStyle(text)
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const {width,height} = range.getBoundingClientRect()
+      return [text.innerText,style.fontFamily.split(',')[0].replaceAll('"',''),style.fontWeight,width,height]
+    })
+  }
+  await Promise.all(pages.map(async (page,i)=>{
+    await resize(page,1440,900)
+    await select(page,'neucomic',i===0)
+  }))
+  for (const width of [1440,912,375,320]) {
+    await Promise.all(pages.map(page=>resize(page,width,900)))
+    const [expected,actual] = await Promise.all(pages.map((page,i)=>page.evaluate(headers,i===0)))
+    assert.ok(expected.length,slug+' needs table headers')
+    assert.deepEqual(actual,expected,slug+' NeuComic header type and wrapping at '+width)
+  }
+}
+
 async function check(browser, slug, count, tableCount) {
   const index = slug === indexSlug
   const demo = slug.includes('/components/')
@@ -71,6 +121,15 @@ async function check(browser, slug, count, tableCount) {
       for (const width of index ? [1440,1160,375] : [1440,375]) {
         const [expected,actual] = await Promise.all(pages.map((page,i) => sections(page,i===0,width,demo,index)))
         const name = `${slug} ${id} ${width}px`
+        if (id === 'ascii' && asciiListStarts[slug]) {
+          const labels = asciiListStarts[slug]
+          const [before,after] = await Promise.all(pages.map((page,i)=>
+            page.evaluate(bulletStarts,{source:i===0,labels})))
+          for (const label of labels) {
+            assert.ok(Math.abs(before[label]-after[label]) <= 1,
+              name+' '+label+' first glyph '+after[label]+' vs '+before[label])
+          }
+        }
         assert.equal(expected.tops.length,count,name)
         assert.equal(actual.tops.length,count,name)
         assert.ok(actual.overflow <= 1, name+' scrolls outside the article')
@@ -162,6 +221,7 @@ async function check(browser, slug, count, tableCount) {
       }
       console.log(slug,id,'measured desktop and phone spacing')
     }
+    if (tableCount && slug.startsWith('jaspr/')) await checkComicHeaders(pages,slug)
   } finally {
     await Promise.all(pages.map(page=>page.close()))
   }

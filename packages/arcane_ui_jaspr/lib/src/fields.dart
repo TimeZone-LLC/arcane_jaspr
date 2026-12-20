@@ -16,9 +16,15 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
   'line-height': f.select && (f.neon || f.classic || f.brutal)
       ? 'normal'
       : '${f.lineHeight / f.fontSize}',
-  'min-height': f.classic && !f.select && !f.multiline
-      ? 'max(${f.height / 16}rem,var(--field-editor-min,0px))'
-      : '${f.height / 16}rem',
+  if (f.minimal)
+    // The original multiline editor keeps its larger inline minimum on touch.
+    'min-height': f.multiline
+        ? '4rem'
+        : 'var(--minimalism-touch-height,${f.height / 16}rem)'
+  else if (f.classic && !f.select && !f.multiline)
+    'min-height': 'max(${f.height / 16}rem,var(--field-editor-min,0px))'
+  else
+    'min-height': '${f.height / 16}rem',
   // Native text layout centers the baseline differently at a fixed height.
   if (!f.multiline)
     'height': f.ascii && !f.select ? 'auto' : '${f.height / 16}rem',
@@ -291,7 +297,7 @@ h.Component _pickerTrigger(
               'justify-content': 'space-between',
               'width': '100%',
               'height': 'auto',
-              'min-height': _px(face.height),
+              if (!f.minimal) 'min-height': _px(face.height),
               if (f.ascii) ...{
                 'position': 'relative',
                 'line-height': '1.6',

@@ -10,11 +10,16 @@ async function measure(page, source, width) {
     const footer = document.querySelector(source ? '.kb-style-slot-active .kb-footer' : 'nav[aria-label=Footer]')
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     const runs = []
+    const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true})
     while (walker.nextNode()) {
       const node = walker.currentNode
       if (!node.data.includes('Start with') && node.data.trim() !== 'Rich Markdown Blocks') continue
       const s = getComputedStyle(node.parentElement)
-      runs.push([s.fontSize, s.lineHeight, s.fontWeight, s.textDecorationLine])
+      // Resolve the original ASCII color mix to the same sRGB bytes as the reader.
+      ctx.fillStyle = s.color
+      ctx.fillRect(0,0,1,1)
+      runs.push([s.fontSize, s.lineHeight, s.fontWeight, s.textDecorationLine,
+        ...ctx.getImageData(0,0,1,1).data])
     }
     const links = [...footer.querySelectorAll('a')].map(a => {
       const {x, y, width, height} = a.getBoundingClientRect()
@@ -48,6 +53,19 @@ async function main() {
           const target = expected.links[i]
           assert.ok(box.every((v, j) => Math.abs(v - target[j]) <= 1),
             `${label} footer link ${i} expected ${target}, got ${box}`)
+        }
+      }
+      if (id === 'shadcn' && colorScheme === 'dark') {
+        const page = pages[1]
+        await resize(page,1440,900)
+        // The muted token is below 4.5:1 on each of these three backgrounds.
+        for (const palette of ['Charcoal','Cream','Slate']) {
+          await page.getByRole('button',{name:'Palette',exact:true}).click()
+          const menu = page.getByRole('region',{name:'Palettes'})
+          await menu.getByRole('button',{name:palette,exact:true}).click()
+          await menu.waitFor({state:'hidden'})
+          const {runs} = await measure(page,false,1440)
+          assert.deepEqual(runs[0].slice(-4),[255,255,255,255],palette+' Tip uses full foreground')
         }
       }
     }

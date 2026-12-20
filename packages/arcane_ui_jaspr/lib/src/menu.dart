@@ -21,6 +21,10 @@ class _MenuState extends h.State<_Menu> {
   a.VoidCallback? detach;
 
   String get id => component.menu.id ?? fallback;
+  bool get minimal =>
+      component.theme.colors.roles != null &&
+      component.theme.controls?.buttonStyle == a.ButtonStyleId.minimalism;
+  String get edge => _color(component.theme.colors.roles!.border);
 
   // Resolve the current level against the latest model so persistent menus
   // never dispatch an old callback after an application state change.
@@ -228,8 +232,8 @@ class _MenuState extends h.State<_Menu> {
         attrs: {'role': 'separator'},
         css: {
           'height': '1px',
-          'background': 'var(--muted)',
-          'margin': '5px 8px',
+          'background': minimal ? edge : 'var(--muted)',
+          'margin': minimal ? '.25rem -.25rem' : '5px 8px',
         },
       );
     }
@@ -291,10 +295,29 @@ class _MenuState extends h.State<_Menu> {
           'font-weight': '600',
         },
         'width': '100%',
-        'padding': '8px 10px',
-        'border-color': 'transparent',
+        if (minimal) ...{
+          'min-height': 'var(--minimalism-touch-height, 2rem)',
+          'position': 'relative',
+          'padding': checked == null
+              ? '.375rem .5rem'
+              : '.375rem .5rem .375rem 2rem',
+          if (checked == null) 'font-family': 'Hack, monospace',
+          'background': 'transparent',
+          if (!item.enabled) 'opacity': '.5',
+          'font-size': '.875rem',
+          'line-height': '1.25rem',
+          'font-weight': '400',
+          'border': 'none',
+        } else ...{
+          'padding': '8px 10px',
+          'border-color': 'transparent',
+        },
         'color': destructive
-            ? _color(colors.textInk(colors.fill(a.ButtonVariant.destructive)))
+            ? minimal
+                  ? _color(colors.roles!.destructive)
+                  : _color(
+                      colors.textInk(colors.fill(a.ButtonVariant.destructive)),
+                    )
             : 'var(--ink)',
       },
       events: {
@@ -337,7 +360,12 @@ class _MenuState extends h.State<_Menu> {
           'click': (_) => backButton ? back() : select(item),
       },
       children: [
-        if (backButton || checked != null)
+        if (minimal && checked == true)
+          _el(
+            'span',
+            attrs: {'aria-hidden': 'true', 'data-minimal-indicator': ''},
+          )
+        else if (backButton || (!minimal && checked != null))
           _el(
             'span',
             attrs: {'aria-hidden': 'true'},
@@ -479,15 +507,30 @@ class _MenuState extends h.State<_Menu> {
               'bottom': 'auto',
               'z-index': '1000',
               'margin': '0',
-              'width': _px(menu.width ?? 260),
-              'max-width': 'calc(100vw - 16px)',
-              'padding': '6px',
-              'border': '1px solid var(--muted)',
+              if (minimal) ...{
+                if (menu.width case final width?)
+                  'width': _px(width)
+                else ...{
+                  'width': 'max-content',
+                  'min-width': '8rem',
+                },
+                'max-width': 'calc(100vw - 2rem)',
+                'padding': '.25rem',
+                'border': '1px solid $edge',
+                'box-shadow':
+                    '0 0 0 1px color-mix(in srgb, $edge 45%, transparent)',
+                'overflow-x': 'hidden',
+              } else ...{
+                'width': _px(menu.width ?? 260),
+                'max-width': 'calc(100vw - 16px)',
+                'padding': '6px',
+                'border': '1px solid var(--muted)',
+                'box-shadow': '0 6px 22px rgba(0,0,0,.14)',
+              },
               'border-radius': 'var(--radius)',
               'background': 'var(--surface)',
               'color': 'var(--ink)',
               'overflow-y': 'auto',
-              'box-shadow': '0 6px 22px rgba(0,0,0,.14)',
             },
             children: [
               if (parent != null)
@@ -515,6 +558,17 @@ class _MenuState extends h.State<_Menu> {
 }
 
 const _menubarCss = '''
+.arcane-ui [data-minimal-indicator]{
+  display:grid;place-items:center;position:absolute;left:.5rem;width:.875rem;height:.875rem
+}
+.arcane-ui [role=menuitemcheckbox]>[data-minimal-indicator]::after{
+  content:"";box-sizing:border-box;width:36%;height:64%;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:translateY(-12%) rotate(45deg)
+}
+.arcane-ui [role=menuitemradio]>[data-minimal-indicator]::after{
+  content:"";width:.375rem;height:.375rem;background:currentColor;border-radius:50%
+}
 .arcane-ui button[data-nav-trigger]:not([data-nav-trigger=""]) > span[aria-hidden]{
   position:relative;top:-1px
 }

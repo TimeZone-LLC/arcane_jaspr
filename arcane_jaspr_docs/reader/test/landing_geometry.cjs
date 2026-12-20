@@ -35,13 +35,25 @@ async function measure(page, source, width, height = 920) {
       }
       return {ink,frames}
     }
+    const glyphs = el => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const {color,lineHeight,fontSize} = getComputedStyle(el)
+      return {...rect(range),color,lineHeight,fontSize}
+    }
+    const numbers = [...root.querySelectorAll(source ? '.kb-landing-list-index' : '*')]
+      .filter(el=>!el.children.length && /^[123]$/.test(el.textContent.trim()))
+    const steps = ['Install Arcane','Use the primary','Let themes carry'].map((label,i)=>({
+      number:glyphs(numbers.find(el=>el.textContent.trim()===String(i+1))),
+      title:glyphs(text(label)),
+    }))
     const title = root.querySelector('h1')
     const style = getComputedStyle(root)
     return {
       articleWidth:source
         ? rect(root.querySelector('.kb-landing-hero')).width
         : root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
-      title:rect(title),
+      title:rect(title),steps,
       actionPaint:paint(text('Explore Ascii')),
       terminalPaint:paint(text('Write Markdown once.')),
       titleOverflow:title.scrollWidth-title.clientWidth,
@@ -94,6 +106,33 @@ async function main() {
         // The original Win95 rail crowds the mobile article. Syne extends
         // beyond its column. Compare fitted layouts by bounds and order.
         const fitted = narrowPrint || (stacked && (theme==='win95'||theme==='neubrutalism'))
+        // Measure the text itself. The reader uses a separate wrapper for
+        // each square and the preceding hero can grow to fit narrow screens.
+        const reflow = (narrowPrint && width>1100) || (theme==='win95' && width<=900)
+        for (const [i,step] of actual.steps.entries()) {
+          assert.ok(step.number.x+step.number.width<=step.title.x,label+' badge overlaps title')
+          if (i) {
+            const previous = actual.steps[i-1].title
+            assert.ok(step.title.y>=previous.y+previous.height,label+' overlapping steps')
+          }
+          for (const key of ['number','title']) {
+            const a = step[key], b = expected.steps[i][key]
+            const id = label+' step '+(i+1)+' '+key
+            assert.ok(a.x>=0 && a.x+a.width<=width+1,id+' offscreen')
+            for (const prop of ['color','lineHeight','fontSize']) {
+              if (prop==='color' && key==='number' && theme==='neon' && colorScheme==='dark') {
+                // The source uses black on a near-black panel.
+                assert.equal(a.color,'rgb(5, 150, 105)',id+' dark accent')
+              } else if (a[prop]!==b[prop]) differences.push([id,prop,a[prop],b[prop]])
+            }
+            // When the column changes width, wrapping can change the
+            // row height. The offset between each digit and its title stays fixed.
+            const row = reflow ? i : 0
+            const dx = a.x-b.x-(reflow ? step.title.x-expected.steps[i].title.x : 0)
+            const dy = a.y-b.y-(actual.steps[row].title.y-expected.steps[row].title.y)
+            if (Math.abs(dx)>0.2 || Math.abs(dy)>0.2) differences.push([id,dx,dy])
+          }
+        }
         if (!(width<=900 && theme==='win95')) compare('title',['x'])
         if (!fitted && (!bold || stacked)) compare('title',['y','height'])
         if (!fitted) {

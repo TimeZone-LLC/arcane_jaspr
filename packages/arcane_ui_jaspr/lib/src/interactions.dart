@@ -86,6 +86,8 @@ Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
     'justify-content': 'center',
     'min-height': f.classic
         ? 'var(--win95-command-height, ${_px(f.height)})'
+        : f.style == a.ButtonStyleId.minimalism
+        ? 'var(--minimalism-touch-height, ${_px(f.height)})'
         : _px(f.height),
     'padding': '0 ${_px(f.paddingX)}',
     'gap': f.terminal
@@ -253,6 +255,9 @@ $_enabled[data-button-style]:is(:active,[data-arcane-held]){
   color:var(--button-held-ink)!important;
   background-color:var(--button-hover-fill)!important;
   border-color:var(--button-hover-edge)!important
+}
+@media (hover:none) and (pointer:coarse){
+  .arcane-ui{--minimalism-touch-height:2.75rem}
 }
 @media (pointer:coarse),(max-width:600px){
   .arcane-ui{--win95-command-height:44px}

@@ -3878,6 +3878,15 @@ h.Component _button(
         },
         '--ascii-secondary': _color(p.roles!.secondaryForeground),
         '--ascii-held': _color(p.roles!.success),
+      } else if (t.controls?.buttonStyle == a.ButtonStyleId.minimalism) ...{
+        // Buttons with icons or custom children bypass the label face.
+        'min-height':
+            'var(--minimalism-touch-height, ${_px(t.controlHeight(w.size))})',
+        if (w.size == a.ButtonSize.iconSm ||
+            w.size == a.ButtonSize.iconMd ||
+            w.size == a.ButtonSize.iconLg)
+          'min-width':
+              'min(100%, var(--minimalism-touch-height, var(--target)))',
       },
     },
     events: {

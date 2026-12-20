@@ -4,11 +4,13 @@
 // Use --original-only to check reference probing, or --dark for dark mode.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
+const {resize} = require('./style_pages.cjs')
 
 const args = process.argv.slice(2)
 const [original = 'http://127.0.0.1:19848/arcane_jaspr/', reader = 'http://127.0.0.1:19848/reader/'] =
   args.filter(arg => !arg.startsWith('--'))
 const originalOnly = args.includes('--original-only')
+const touch = args.includes('--touch')
 const colorScheme = args.includes('--dark') ? 'dark' : 'light'
 const themes = {
   ascii:'Ascii', minimalism:'Minimalism', win95:'Windows 95', neon:'Neon',
@@ -18,7 +20,7 @@ const labels = ['Clicked 0', 'Secondary', 'Outline']
 
 async function open(browser, url) {
   // Separate contexts keep theme and palette preferences at their defaults.
-  const page = await browser.newPage({viewport:{width:1440,height:920}, colorScheme})
+  const page = await browser.newPage({viewport:{width:1440,height:920}, colorScheme, hasTouch:touch, isMobile:touch})
   page.setDefaultTimeout(12000)
   const response = await page.goto(url, {waitUntil:'networkidle'})
   assert.ok(response.ok(), 'Cannot open '+url)
@@ -138,6 +140,23 @@ function compare(expected, actual, label, failures) {
   }
 }
 
+// A small mouse window does not exercise touch-only stylesheet rules.
+async function touchSizes(page,source,width,height) {
+  await resize(page,width,height)
+  return page.evaluate(({source,labels})=>{
+    const root = document.querySelector(source ? '.kb-style-slot-active' : '[aria-label=Article]')
+    const controls = [...root.querySelectorAll('button')]
+    return labels.map(label=>{
+      const button = controls.find(el=>el.textContent.includes(label))
+      const {width,height,left,right} = button.getBoundingClientRect()
+      if (!width || !height || (!source && (left<0 || right>innerWidth+1))) {
+        throw Error('Missing or clipped touch control '+label)
+      }
+      return {width,height}
+    })
+  },{source,labels})
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
   try {
@@ -148,6 +167,19 @@ async function main() {
     for (const id of Object.keys(themes)) {
       await choose(reference,id,true)
       if (preview) await choose(preview,id,false)
+      if (touch) {
+        for (const [width,height] of [[320,568],[375,812],[568,320],[844,390],[1024,768]]) {
+          const expected = await touchSizes(reference,true,width,height)
+          if (!preview) continue
+          const actual = await touchSizes(preview,false,width,height)
+          for (const [index,label] of labels.entries()) {
+            compare({touch:expected[index]},{touch:actual[index]},id+' '+width+' '+label,failures)
+          }
+        }
+        for (const page of [reference,preview]) if (page) await resize(page,1440,920)
+        console.log(id+' '+colorScheme+' sampled '+labels.length+' buttons at five touch sizes')
+        continue
+      }
       for (const label of labels) {
         const expected = await probe(reference,label,true)
         if (preview) {

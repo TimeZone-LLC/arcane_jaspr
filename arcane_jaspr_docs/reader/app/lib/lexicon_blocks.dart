@@ -924,14 +924,25 @@ Widget lexiconBlock(
       final rich = attrs['richCallout'] == 'true';
       final brutal = style.id == 'neubrutalism';
       final colors = style.tokens;
-      final (icon, accent) = switch (kind) {
-        'Tip' || 'Check' => (ArcaneIcon.lightbulb, colors.success),
-        'Warning' => (ArcaneIcon.triangleAlert, colors.warning),
-        'Caution' => (ArcaneIcon.octagonAlert, colors.destructive),
-        'Important' => (ArcaneIcon.circleAlert, colors.primary),
-        _ => (ArcaneIcon.info, colors.info),
+      final (icon, glyph, accent) = switch (kind) {
+        'Tip' || 'Check' => (ArcaneIcon.lightbulb, '◇', colors.success),
+        'Warning' => (ArcaneIcon.triangleAlert, '!', colors.warning),
+        'Caution' => (ArcaneIcon.octagonAlert, '◇', colors.destructive),
+        'Important' => (ArcaneIcon.circleAlert, '!', colors.primary),
+        _ => (ArcaneIcon.info, 'i', colors.info),
       };
       final label = attrs['title'] ?? '';
+      // Markdown alert titles inherit the paragraph ink. The illustrated
+      // stylesheet keeps both lines bright inside its dark alert panel.
+      // Charcoal, Cream and Slate fall below 4.5:1 with muted text.
+      final surface = brutal ? colors.card : style.articleBackground;
+      final message =
+          colors.isDark &&
+              (rich || !brutal) &&
+              contrastRatio(colors.mutedForeground, surface) >= 4.5
+          ? muted
+          : body;
+      final edge = Color(style.controlBorder);
       // In a GitHub alert, adjacent paragraph margins collapse. A rich
       // callout has a separate title row and a padded content region.
       final gap = rich
@@ -941,47 +952,74 @@ Widget lexiconBlock(
               'neon' => 16.0,
               _ => 8.0,
             };
-      final header = Text(
+      Widget header = Text(
         label.isEmpty ? kind : label,
+        role: TextRole.paragraph,
         transform: rich ? null : TextTransform.uppercase,
         style: title.copyWith(
+          color: rich ? ink : message.color,
           fontFamily: brutal ? style.headingFont : style.bodyFont,
           fontWeight: brutal ? FontWeight.w900 : FontWeight.w700,
           fontSize: 14,
           height: rich ? 1.25 : 1.55,
+          letterSpacing: rich ? .14 : null,
         ),
       );
-      final inner = column([
-        Row(
+      // Only tagged callouts have an icon in the original. Keep the kind
+      // accessible even when a custom title replaces the default wording.
+      if (label.isNotEmpty && label != kind) {
+        header = ControlGroup(label: kind, child: header);
+      }
+      if (rich) {
+        final mark = style.id == 'ascii'
+            ? Text(
+                glyph,
+                excludeSemantics: true,
+                style: title.copyWith(
+                  color: Color(accent),
+                  fontSize: 16,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .14,
+                ),
+              )
+            : Icon.catalogue(
+                icon,
+                size: IconSize.sm,
+                tint: Color(brutal ? colors.primaryForeground : accent),
+              );
+        header = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
-          spacing: rich ? 8 : 7.2,
+          spacing: 8,
           children: [
-            SizedBox(
+            Container(
               width: 20,
               height: 20,
-              child: Center(
-                child: Icon.catalogue(
-                  icon,
-                  size: IconSize.sm,
-                  label: label.isEmpty || label == kind ? null : kind,
-                  tint: Color(accent),
-                ),
-              ),
+              alignment: Alignment.center,
+              decoration: brutal
+                  ? BoxDecoration(
+                      color: Color(colors.primary),
+                      border: Border.all(color: edge, width: 2),
+                      boxShadow: [
+                        BoxShadow(color: edge, offsetX: 2, offsetY: 2),
+                      ],
+                    )
+                  : null,
+              child: mark,
             ),
             Expanded(child: column([header])),
           ],
-        ),
+        );
+      }
+      final inner = column([
+        header,
         if (children.isNotEmpty)
           content(
             node,
-            (rich && colors.isDark ? muted : body).copyWith(
-              fontSize: 14,
-              height: rich ? 1.625 : 1.55,
-            ),
+            message.copyWith(fontSize: 14, height: rich ? 1.625 : 1.55),
           ),
       ], gap: gap);
       if (brutal) {
-        final edge = Color(style.controlBorder);
         final offset = rich ? 5.0 : 3.0;
         return Container(
           padding: rich

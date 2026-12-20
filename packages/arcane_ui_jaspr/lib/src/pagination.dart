@@ -19,7 +19,7 @@ Map<String, String> _pageButton(a.PageButton button) {
     'justify-content': 'center',
     'box-sizing': 'border-box',
     'height': _px(face.height),
-    'min-height': '0',
+    'min-height': face.minimal ? 'var(--minimalism-touch-height, 0px)' : '0',
     'min-width': _px(face.width(button.label!)),
     'white-space': 'nowrap',
     'padding': icon != null && face.width(button.label!) == 36 ? '0' : '0 12px',

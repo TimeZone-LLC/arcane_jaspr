@@ -62,7 +62,6 @@ h.Component _proseTable(a.ProseTable table, _Host host, a.ArcaneTheme theme) {
         attrs: {
           if (table.wrapCode) 'data-wrap-code': 'true',
           if (records) 'data-records': 'ascii',
-          if (style == a.ButtonStyleId.neucomic) 'data-heading': 'comic',
         },
         css: {
           ..._textStyle(table.textStyle),
@@ -215,7 +214,6 @@ h.Component _keyValues(a.KeyValueTable table, _Host host) {
 final _dataTableCss =
     '''
 .arcane-ui .au-prose-table[data-wrap-code] code{overflow-wrap:anywhere}
-.arcane-ui .au-prose-table[data-heading=comic] th span{font-family:"Space Grotesk",Arial,sans-serif!important}
 @media(max-width:38rem){
   .arcane-ui .au-prose-table[data-records=ascii]{
     display:block;
