@@ -3,7 +3,7 @@ part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 /// Keep the shared filtering, disabled states and callbacks. Only the
 /// presentation changes from a modal on native to an anchored list on web.
 class _Combobox extends h.StatefulComponent {
-  final a.ComboboxControl control;
+  final ComboboxControl control;
   final _Host host;
   final a.ArcaneTheme theme;
   const _Combobox(this.control, this.host, this.theme);

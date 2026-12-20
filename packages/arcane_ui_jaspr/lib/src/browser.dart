@@ -494,7 +494,8 @@ VoidCallback animate(
   double? x, y;
   (double, double)? pendingPointer;
   var tick = 0.0, sample = 0.0;
-  double? last;
+  var effect = field().effect;
+  double? last, pointerExit;
   var nextSample = 0.0;
   var invalidated = true;
   final sampling = AsciiSampling();
@@ -544,6 +545,13 @@ VoidCallback animate(
     final w = field();
     final settings = motionSettings();
     final moving = w.speed > 0 && settings.enabled && !prefers.matches;
+    if (effect != w.effect) {
+      // Every scene has its own origin. Keep the previous grid for the
+      // reveal, but don't carry elapsed time across a scene change.
+      effect = w.effect;
+      tick = sample = 0;
+      last = null;
+    }
     final due = last == null || time >= nextSample - 1;
     if (moving && !invalidated && !due) {
       scheduleSample();
@@ -551,7 +559,9 @@ VoidCallback animate(
     }
     // A standalone field remains an interactive canvas when its clock
     // stops. A decorative backdrop must stay still behind its controls.
-    if ((!settings.enabled || prefers.matches) && w.child != null) {
+    if ((!moving && pointerExit != null) ||
+        ((!settings.enabled || prefers.matches) && w.child != null)) {
+      pointerExit = null;
       pendingPointer = null;
       x = y = null;
     }
@@ -565,6 +575,14 @@ VoidCallback animate(
         y = (clientY - box.top) / box.height;
       }
     }
+    // Decay a moving brush over 270 ms, as in the original field. The
+    // event and frame clocks have the same origin but can differ by a frame.
+    final fade = pointerExit == null
+        ? 1.0
+        : (1 - (time - pointerExit!) / 270).clamp(0.0, 1.0);
+    if (fade == 0) {
+      x = y = pointerExit = null;
+    }
     node.toggleAttribute('data-animating', moving);
     final interval = time - (last ?? time);
     final delta = interval.clamp(0, 100).toDouble();
@@ -577,11 +595,16 @@ VoidCallback animate(
       final late = time - nextSample > 25;
       sampling.record(slow: work > 5000 || late, fast: work < 2000 && !late);
     }
-    if (moving) tick += delta * w.speed * settings.intensity / 100;
-    // Speed controls distance travelled, never the number of samples.
-    // Keep the base grid between samples so the brush can reuse it.
+    final speed = w.speed * settings.intensity;
+    if (moving) tick += delta * speed / 100;
+    // Local brushes can redraw at display cadence. Keep their underlying
+    // geometry on the original 50 ms steps, even on a late display frame.
+    final local =
+        w.effect == AsciiEffect.nebula ||
+        w.interaction != AsciiInteraction.scene;
+    final step = speed * .5;
     if (due) {
-      sample = tick;
+      sample = local && step > 0 ? ((tick / step) + .02).floor() * step : tick;
       if (last == null || time >= nextSample + 50) {
         nextSample = time.toDouble();
       }
@@ -632,7 +655,7 @@ VoidCallback animate(
       glyphs: w.glyphs,
       interaction: w.interaction,
       density: w.density,
-      pointerStrength: w.strength * settings.intensity,
+      pointerStrength: fade * w.strength * settings.intensity,
       previous: transition.previous,
       progress: transition.progress,
       protectCenter: w.child != null,
@@ -698,16 +721,16 @@ VoidCallback animate(
         (!motionSettings().enabled || prefers.matches)) {
       return;
     }
+    pointerExit = null;
     pendingPointer = (e.clientX, e.clientY);
     wake();
   }).toJS;
   target.addEventListener('pointermove', moves);
   target.addEventListener('pointerdown', moves);
   void clearPointer() {
-    if (pendingPointer == null && x == null) return;
+    if ((pendingPointer == null && x == null) || pointerExit != null) return;
     pendingPointer = null;
-    x = null;
-    y = null;
+    pointerExit = web.window.performance.now();
     wake();
   }
 
@@ -873,7 +896,7 @@ h.Component multilineText(String value) => h.Component.text(value);
 
 void focusMenu(h.BuildContext context, int? index) {
   final selector = index == null
-      ? '[aria-haspopup=menu],[data-nav-trigger],select[aria-haspopup=listbox],[data-combobox-trigger]'
+      ? '[aria-haspopup=menu],[data-nav-trigger],select[aria-haspopup=listbox],[data-combobox-trigger],[data-date-trigger]'
       : '[data-menu-index="$index"]';
   (_element(context)?.querySelector(selector) as web.HTMLElement?)?.focus();
 }
@@ -900,9 +923,12 @@ VoidCallback anchorMenu(
   final root = _element(context)!;
   final popup = root.lastElementChild as web.HTMLElement;
   final combo = popup.hasAttribute('data-combobox-popup');
+  final date = popup.getAttribute('data-date-popup');
   final select = popup.hasAttribute('data-select-popup');
   final button =
-      (combo
+      (date != null
+              ? root.querySelector('[data-date-trigger]')
+              : combo
               ? root.querySelector('[data-combobox-trigger]')
               : root.firstElementChild)
           as web.HTMLElement;
@@ -973,7 +999,19 @@ VoidCallback anchorMenu(
         ? triggerBottom
         : anchorTop;
     final bar = popup.hasAttribute('data-menubar-panel');
-    final gap = popup.hasAttribute('data-context-panel')
+    if (date != null) {
+      popup.style.setProperty(
+        '--date-width',
+        '${root.getBoundingClientRect().width}px',
+      );
+    }
+    final gap = date != null
+        ? switch (date) {
+            'win95' => 2,
+            'neucomic' || 'neubrutalism' => 16,
+            _ => 8,
+          }
+        : popup.hasAttribute('data-context-panel')
         ? 0
         : switch ((style, bar)) {
             ('win95', true) => 1,
@@ -1024,17 +1062,20 @@ VoidCallback anchorMenu(
       !popup.matches(':popover-open')) {
     popup.showPopover();
   }
-  if (combo) {
+  if (date != null || combo) {
     place();
-    (popup.querySelector('input:enabled, [role=option]:enabled')
-                as web.HTMLElement? ??
-            popup)
-        .focus();
+    final target = date == null
+        ? popup.querySelector('input:enabled, [role=option]:enabled')
+        : popup.querySelector('[data-calendar][aria-pressed=true]:enabled') ??
+              popup.querySelector('[data-calendar][aria-pressed]:enabled');
+    (target as web.HTMLElement? ?? popup).focus(
+      web.FocusOptions(preventScroll: true),
+    );
   }
   int? placementFrame;
   final observer = web.ResizeObserver(
     (JSArray<web.ResizeObserverEntry> _, web.ResizeObserver _) {
-      if (!combo) {
+      if (!combo && date == null) {
         place();
         return;
       }
@@ -1050,7 +1091,9 @@ VoidCallback anchorMenu(
   );
   observer.observe(button);
   observer.observe(popup);
-  if (popup.hasAttribute('data-menu-anchor-width')) observer.observe(root);
+  if (date != null || popup.hasAttribute('data-menu-anchor-width')) {
+    observer.observe(root);
+  }
   final fieldsets = web.MutationObserver(
     (() {
       if (!disposed && button.matches(':disabled,fieldset:disabled *')) {

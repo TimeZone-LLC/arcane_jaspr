@@ -533,6 +533,15 @@ class ArcaneDatePicker extends StatefulWidget {
   State<ArcaneDatePicker> createState() => _DatePickerState();
 }
 
+/// The web adapter anchors the calendar to this trigger. Other hosts can
+/// render the collection unchanged, including the modal dialog.
+class DatePickerControl extends Collection {
+  const DatePickerControl._({required super.children, required super.gap});
+
+  ChoiceTrigger get trigger => children.whereType<ChoiceTrigger>().first;
+  ArcaneDialog get panel => children.last as ArcaneDialog;
+}
+
 class _DatePickerState extends State<ArcaneDatePicker> {
   bool open = false;
   bool get range => widget.mode == CalendarMode.range;
@@ -613,7 +622,7 @@ class _DatePickerState extends State<ArcaneDatePicker> {
       date: true,
       clear: enabled && canClear ? clear : null,
     );
-    return Collection(
+    return DatePickerControl._(
       gap: face == null ? 6 : 0,
       children: [
         if (face == null && w.label != null) Text(w.label!),

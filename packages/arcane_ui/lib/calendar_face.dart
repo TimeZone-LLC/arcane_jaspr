@@ -26,6 +26,14 @@ class CalendarWeekdays extends Row {
   double get opacity => .7;
 }
 
+/// A date dropdown already owns its outer frame and caps the calendar width.
+class CalendarPopup extends InheritedWidget {
+  const CalendarPopup({required super.child});
+
+  @override
+  bool updateShouldNotify(CalendarPopup oldWidget) => false;
+}
+
 /// Both adapters share the same month geometry and date styling. The host
 /// supplies interactive button rendering and the calendar owns its state.
 class CalendarFace {
@@ -142,14 +150,16 @@ class CalendarFace {
     required String? hint,
     required Button Function(int) day,
   }) => LayoutBuilder(
-    builder: (_, bounds) {
+    builder: (context, bounds) {
+      final popup =
+          context.dependOnInheritedWidgetOfExactType<CalendarPopup>() != null;
       final scale = math.max(1.0, bounds.textScale);
       final columns = weekNumbers ? 8 : 7;
       final plain = ascii || neon;
       final inset = plain
           ? 0.0
           : classic
-          ? 7.0
+          ? (popup ? 3.0 : 7.0)
           : brutal
           ? 15.0
           : 13.0;
@@ -165,7 +175,9 @@ class CalendarFace {
         ButtonStyleId.win95 => (26.0, 27.2),
         _ => (24.0, 36.0),
       };
-      final minWidth = minDayWidth * scale;
+      // Compact dropdowns can narrow the day columns while retaining the
+      // normal row height. At larger text scales preserve horizontal scroll.
+      final minWidth = (popup ? 19.0 : minDayWidth) * scale;
       final minHeight = minDayHeight * scale;
       final width = math.max(
         2 * inset + (columns - 1) * gap + columns * minWidth,
@@ -352,7 +364,7 @@ class CalendarFace {
       Widget calendar = SizedBox(
         width: width,
         child: classic
-            ? _panel(body, raised: true)
+            ? (popup ? body : _panel(body, raised: true))
             : plain
             ? body
             : Container(

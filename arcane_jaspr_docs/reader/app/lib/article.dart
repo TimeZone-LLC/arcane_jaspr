@@ -89,6 +89,10 @@ class HeadingIds {
   }
 }
 
+const lexiconProse = Slot<({OriginalChrome style, Widget child})>(
+  'reader.lexiconProse',
+);
+
 const asciiSection = Slot<({Widget heading, Color ink})>(
   'reader.ascii-section',
 );
@@ -1091,14 +1095,22 @@ class _ArticleState extends State<Article> {
     );
   }
 
-  Widget _measured(Widget child) => Align(
-    alignment: Alignment.centerLeft,
-    child: Container(
+  Widget _measured(Widget child) {
+    final column = Container(
       width: double.infinity,
       constraints: BoxConstraints(maxWidth: style.proseWidth),
       child: child,
-    ),
-  );
+    );
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: lexicon
+          ? PlatformSlot(lexiconProse, (
+              style: style,
+              child: child,
+            ), fallback: column)
+          : column,
+    );
+  }
 
   // The ASCII stylesheet limits paragraphs and lists to 76 monospace
   // columns. Headings and code frames use the full article width.

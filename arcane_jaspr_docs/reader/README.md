@@ -103,7 +103,8 @@ node minimalism_touch.cjs
 node minimalism_touch.cjs --dark
 node dropdown_menu.cjs
 node dropdown_menu.cjs --dark
-for test in combobox_popup select_popup dialog_panels command_choices floating_panels; do
+for test in combobox_popup select_popup date_popup dialog_panels command_choices floating_panels \
+    ascii_frames ascii_card carousel_geometry minimalism_motion lexicon_article_icons; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
   node "${test}.cjs" --webkit
@@ -176,9 +177,13 @@ node lexicon_block_labels.cjs
 node lexicon_block_labels.cjs --dark
 ```
 
-The popup checks compare the reader with the original themes at 375px and 1440px. They cover combobox filtering, keyboard and pointer selection, command shortcuts, popovers, hover cards, and opening and dismissing dialogs, prompts, sheets and drawers. The Select check covers the two custom menus in NeuComic and NeuBrutalism. Both keep the browser's form control for labels, validation and submission.
+The popup checks compare the reader with the original themes at 375px and 1440px. They check the date picker’s 42 day cells, month navigation, focus and selection, including touch scrolling on a 667×320 screen. They also cover combobox filtering, keyboard and pointer selection, command shortcuts, popovers, hover cards, and opening and dismissing dialogs, prompts, sheets and drawers. The Select check covers the two custom menus in NeuComic and NeuBrutalism. Both keep the browser's form control for labels, validation and submission.
 
 The reader limits drawers to the viewport on small screens. Minimalism and Shadcn drawers can use the full viewport height even when the example is shorter. Neon uses its card color behind open panels to keep the content legible. The Lexicon block checks compare Markdown tab labels, code and frame labels, color values and file tree indentation.
+
+The Lexicon article checks compare the reading column, inline icons, file tree markers and card spacing at 320, 375, 768 and 1440 pixels. The desktop check also compares hover and press feedback.
+
+The card checks cover Ascii padding on both sides of the 500px breakpoint. The carousel check compares wrapping, card spacing and whether you can scroll to the last card on a phone.
 
 The navigation checks compare sidebar rows and hover and press styles with the original sites. They also check touch cancellation, keyboard activation and navigation to repeated headings. The Lexicon prose check measures the distance between headings around lists, quotes, callouts and a theme reference table at 375 and 1440 pixels.
 
@@ -244,9 +249,11 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 
 Run `node article_positions.cjs` and `node article_positions.cjs --dark` from `test/` to compare the vertical positions of article headings and edit links at 375 and 1440 pixels. The check reads routes from the generated book and tests each collection’s stylesheets. It flags movement over one CSS pixel, including repeated headings. When the original Windows 95 sidebar crowds the phone column, it checks the reader for overflow and usable width. Both sites need the same fonts.
 
-Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at six widths. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` to check the actions, terminal and numbered steps on the other five homepages. Use `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
+Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at 18 widths from 320 to 2560 pixels. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` to check the actions, terminal and numbered steps on the other five homepages. Use `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 
-Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. Use `node component_titles.cjs` to compare sidebar button heights, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
+Run `node ascii_frames.cjs` to compare all 15 Ascii backgrounds at desktop, phone and landscape sizes, verify six palettes, and check the first frame after switching scenes. `node minimalism_motion.cjs` compares the orbit, hover pause and text animation on Jaspr and Lexicon Home. Both checks support `--webkit` and `--dark`.
+
+Run `node ascii_playback.cjs` to check the moving border star and pause controls across theme changes. Use `node component_titles.cjs` to compare sidebar button dimensions and alignment, long component titles and source paths on phones. It also checks that text still wraps at 200% zoom.
 
 From `test/`, run `node reader_layout.cjs READER_URL ORIGINAL_JASPR_DOCS_URL OUTPUT_DIRECTORY` with both builds served locally. The check compares the Introduction heading and Overview row against the browser’s measurements of each original stylesheet at three viewport widths. It subtracts the height of the two removed links under Pages and saves paired screenshots for visual review. The phone check expects a usable full column in Windows 95 because the legacy site leaves a gap for its hidden sidebar.
 

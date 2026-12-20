@@ -41,14 +41,20 @@ void main() {
   test('published tabs switch panels and honor a non-first default', () {
     final tab = blocks('features/rich-markdown')
         .singleWhere((n) => n.attributes['kind'] == 'Tabs');
-    final binding = mount(render(tab) as ArcaneTabs);
+    ArcaneTabs tabs() {
+      final slot = render(tab) as PlatformSlot;
+      expect(slot.slot, lexiconTabsSlot);
+      return slot.fallback as ArcaneTabs;
+    }
+
+    final binding = mount(tabs());
     ArcaneTabBar bar() => binding.build() as ArcaneTabBar;
     expect(bar().tabs.map((t) => t.label), ['First', 'Second']);
     expect((bar().panel as Text).data, 'First tab content');
     bar().onChanged(1);
     expect((bar().panel as Text).data, 'Second tab content');
     tab.attributes['defaultValue'] = 'two';
-    expect((render(tab) as ArcaneTabs).initialIndex, 1);
+    expect(tabs().initialIndex, 1);
   });
 
   test(
@@ -74,7 +80,8 @@ void main() {
       final entry = (tree.children.last as Column).children.last as Padding;
       final folder = (entry.child as Column).children.first as ArcaneDisclosure;
       expect(folder.open, isTrue);
-      expect(((folder.summary as Padding).child as Text).data, 'content');
+      final summary = (folder.summary as Padding).child as Container;
+      expect((summary.child as Text).data, 'content');
       expect(
         ((folder.child as Padding).child as Column).children,
         hasLength(3),

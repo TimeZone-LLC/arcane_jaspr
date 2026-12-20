@@ -1,7 +1,7 @@
 // node component_titles.cjs [[original-root] reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,resize,original,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,resize,original,reader,colorScheme,themes} = require('./style_pages.cjs')
 
 // A single URL overrides just the reader, as in toolbar_spacing.cjs.
 const roots = process.argv.slice(2).filter(arg => !arg.startsWith('--'))
@@ -103,22 +103,37 @@ async function sidebarRows(browser) {
     open(browser,target+'#/jaspr/docs/components/sidebar'),
   ])
   try {
-    for (const [theme,breakpoint] of [['ascii',720],['neon',900],['win95',900]]) {
+    for (const theme of Object.keys(themes)) {
+      const breakpoint = theme === 'ascii' ? 720 : 900
       await Promise.all(pages.map(async (page,i) => {
         await resize(page,1440,900)
         await select(page,theme,i === 0)
       }))
-      for (const width of [375,breakpoint,breakpoint+1,1440]) {
+      for (const width of [320,375,breakpoint,breakpoint+1,912,1440]) {
         const [expected,actual] = await Promise.all(pages.map(async (page,i) => {
           await resize(page,width,900)
           return page.locator(i === 0
             ? '.kb-style-slot-active .arcane-demo-preview-scope button'
             : '[aria-label=Article] [data-sidebar-item]').evaluateAll(rows =>
               rows.filter(row => /Dashboard|Projects|Settings/.test(row.textContent))
-                .map(row => row.getBoundingClientRect().height))
+                .map(row => {
+                  const {left,width,height} = row.getBoundingClientRect()
+                  return {left,width,height}
+                }))
         }))
         assert.equal(expected.length,3)
-        assert.deepEqual(actual,expected,theme + ' sidebar at ' + width)
+        assert.equal(actual.length,3)
+        for (const [i,row] of actual.entries()) {
+          const label = theme + ' sidebar at ' + width + ' row ' + i
+          assert.equal(row.height,expected[i].height,label)
+          assert.ok(row.left>=0 && row.left+row.width<=width+1,label)
+          assert.ok(Math.abs(row.width-expected[i].width)<=1,label)
+          // Win95 originally keeps its desktop rail on phones, pushing
+          // the preview offscreen. Keep the demo centered in the reader.
+          if (theme!=='win95' || width>900) {
+            assert.ok(Math.abs(row.left-expected[i].left)<=1,label)
+          }
+        }
       }
     }
   } finally {

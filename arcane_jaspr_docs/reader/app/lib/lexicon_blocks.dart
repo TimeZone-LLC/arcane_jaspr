@@ -39,6 +39,7 @@ typedef LexiconInline = ({
   Color fill,
   Radius radius,
 });
+const lexiconLinkHover = Slot<Widget>('reader.lexiconLinkHover');
 const lexiconInlineSlot = Slot<LexiconInline>('reader.lexiconInline');
 const lexiconTabsSlot = Slot<({OriginalChrome style, ArcaneTabs tabs})>(
   'reader.lexiconTabs',
@@ -230,10 +231,27 @@ Widget lexiconBlock(
     link: link,
     alertBody: alertBody,
   );
-  Widget linked(Widget child) {
+  Widget linked(Widget child, {Widget Function()? feedback}) {
     final href = attrs['href'];
     if (href == null || link == null) return child;
-    return link(heading.isEmpty ? href : heading, href, child);
+    final target = link(heading.isEmpty ? href : heading, href, child);
+    if (target is! Card || target.href == null) return target;
+    // Lexicon rows keep their position and rules through hover and press.
+    // Preserve the article's internal navigation and external link handling.
+    return Card.ghost(
+      href: target.href,
+      onNavigate: target.onNavigate,
+      isExternal: target.isExternal,
+      ariaLabel: target.ariaLabel,
+      fillWidth: target.fillWidth,
+      padding: target.padding,
+      feedbackChild: () {
+        final active = feedback?.call() ?? child;
+        if (style.id == 'ascii' || style.id == 'neubrutalism') return active;
+        return PlatformSlot(lexiconLinkHover, active, fallback: active);
+      },
+      child: child,
+    );
   }
 
   Widget content(md.Element item, [TextStyle? textStyle]) {
@@ -283,13 +301,17 @@ Widget lexiconBlock(
     case 'Resource':
       final tile = kind == 'Tile';
       final resource = kind == 'Resource';
-      final decoration =
-          attrs.containsKey('href') &&
-              const {'minimalism', 'shadcn', 'neubrutalism'}.contains(style.id)
-          ? TextDecoration.underline
-          : null;
-      return linked(
-        Padding(
+      final print = style.id == 'neubrutalism';
+      Widget face(bool active) {
+        final decoration =
+            attrs.containsKey('href') &&
+                (print ||
+                    style.id == 'minimalism' ||
+                    style.id == 'shadcn' ||
+                    active && style.id == 'neon')
+            ? TextDecoration.underline
+            : null;
+        final row = Padding(
           padding: EdgeInsets.symmetric(
             vertical: resource
                 ? 13.12
@@ -305,10 +327,11 @@ Widget lexiconBlock(
                 SizedBox(
                   width: resource ? 20 : 24,
                   child: Center(
-                    child: Icon.catalogue(
-                      _icon(name),
+                    child: _icon(
+                      style,
+                      name,
                       size: resource ? IconSize.sm : IconSize.md,
-                      tint: muted.color,
+                      muted: true,
                     ),
                   ),
                 ),
@@ -338,6 +361,14 @@ Widget lexiconBlock(
                           : 15.68,
                       height: resource ? 1.25 : 1.3,
                       fontWeight: resource ? FontWeight.w700 : FontWeight.w600,
+                      // Keep print headings readable on the primary fill.
+                      color: active
+                          ? Color(
+                              print
+                                  ? style.tokens.primaryForeground
+                                  : style.tokens.primary,
+                            )
+                          : ink,
                       decoration: decoration,
                     ),
                   ),
@@ -356,8 +387,12 @@ Widget lexiconBlock(
               ),
             ],
           ),
-        ),
-      );
+        );
+        return print && active
+            ? Container(color: Color(style.tokens.primary), child: row)
+            : row;
+      }
+      return linked(face(false), feedback: () => face(true));
     case 'Columns':
       final digits = (attrs['cols'] ?? '').replaceAll(RegExp(r'[^0-9]'), '');
       final count = (int.tryParse(digits) ?? 2).clamp(1, 4);
@@ -541,16 +576,22 @@ Widget lexiconBlock(
       );
     case 'IconRow':
       return Wrap(
-        spacing: 8,
+        // Adjacent inline tags in Lexicon are separated by one prose space.
+        spacing: switch (style.bodyFont) {
+          'ArcaneMono' => 9.64,
+          'sans-serif' => 4.19,
+          'serif' => 4,
+          _ => 4.5,
+        },
         runSpacing: 6,
         children: items.map(nested).toList(),
       );
     case 'Icon':
       final name = attrs['name'] ?? node.textContent;
-      return Icon.catalogue(
-        _icon(name),
+      return _icon(
+        style,
+        name,
         label: name,
-        tint: ink,
         size: attrs['size'] == 'sm' ? IconSize.sm : IconSize.md,
       );
     case 'Tooltip':
@@ -577,9 +618,9 @@ Widget lexiconBlock(
         _ => 2.36,
       };
       final icon = switch (kind) {
-        'Banner' => ArcaneIcon.info,
-        'Update' => ArcaneIcon.clock,
-        _ => attrs['icon'] == null ? null : _icon(attrs['icon']!),
+        'Banner' => attrs['icon'] ?? 'info',
+        'Update' => 'clock',
+        _ => attrs['icon'],
       };
       return linked(
         column([
@@ -593,8 +634,7 @@ Widget lexiconBlock(
               Row(
                 spacing: panel ? 7.2 : 8,
                 children: [
-                  if (icon != null)
-                    Icon.catalogue(icon, size: IconSize.sm, tint: ink),
+                  if (icon != null) _icon(style, icon, muted: !banner),
                   Expanded(
                     child: Text(
                       heading,
@@ -882,7 +922,7 @@ Widget lexiconBlock(
         key: ValueKey(node),
         style: style,
         summary: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8.8, horizontal: 11.2),
+          padding: const EdgeInsets.symmetric(vertical: 8.8),
           child: Container(
             constraints: BoxConstraints(minHeight: style.bodyLineHeight),
             alignment: Alignment.centerLeft,
@@ -920,13 +960,7 @@ Widget lexiconBlock(
               SizedBox(
                 width: 16,
                 height: style.bodyLineHeight,
-                child: Center(
-                  child: Icon.catalogue(
-                    ArcaneIcon.fileText,
-                    size: IconSize.sm,
-                    tint: ink,
-                  ),
-                ),
+                child: Center(child: _icon(style, 'file-text')),
               ),
               Expanded(
                 child: Text(
@@ -1087,13 +1121,39 @@ class _MarkdownAccordion extends ArcaneAccordion {
 }
 
 class _MarkdownTriggerFace extends DisclosureFace {
-  _MarkdownTriggerFace(ButtonStyleId id, ThemePalette colors)
-    : super(id, colors, false, DisclosureVariant.minimal);
+  final bool folder;
+  _MarkdownTriggerFace(
+    ButtonStyleId id,
+    ThemePalette colors, {
+    this.folder = false,
+  }) : super(id, colors, false, DisclosureVariant.minimal);
 
   @override
   double get vertical => 0;
   @override
   bool get inline => false;
+  @override
+  double get horizontal => folder ? 11.2 : 0;
+  @override
+  double get iconGap => 6.4;
+  // Lexicon uses a square marker even when its glyph is a single
+  // terminal character. The standalone Ascii face uses its text advance.
+  @override
+  bool get ascii => false;
+  @override
+  double get iconWidth => 16;
+  @override
+  double get iconHeight => 16;
+  @override
+  bool get intrinsicMarker => false;
+  @override
+  int get iconInk => colors.mutedForeground;
+  @override
+  int get hoverFill => fill;
+  @override
+  String? mark(bool expanded) => style == ButtonStyleId.ascii ? '⌄' : null;
+  @override
+  double turns(bool expanded) => expanded ? .5 : 0;
 }
 
 // Tree folders have the same insets in every Lexicon style. The theme's
@@ -1123,6 +1183,7 @@ class _TreeFolderState extends State<_TreeFolder> {
         face: _MarkdownTriggerFace(
           ButtonStyleId.values.byName(widget.style.id),
           widget.style.tokens,
+          folder: true,
         ),
         variant: DisclosureVariant.minimal,
         summary: widget.summary,
@@ -1156,10 +1217,10 @@ class _MarkdownAccordionState extends State<_MarkdownAccordion> {
         height: style.bodyLineHeight,
         width: 16,
         child: Center(
-          child: Icon.catalogue(
-            expanded ? ArcaneIcon.chevronUp : ArcaneIcon.chevronDown,
-            size: IconSize.sm,
-            tint: Color(style.tokens.mutedForeground),
+          child: _icon(
+            style,
+            expanded ? 'chevron-up' : 'chevron-down',
+            muted: true,
           ),
         ),
       );
@@ -1213,20 +1274,63 @@ class _MarkdownAccordionState extends State<_MarkdownAccordion> {
   }
 }
 
-IconData _icon(String name) => switch (name) {
-  'rocket' => ArcaneIcon.rocket,
-  'settings' => ArcaneIcon.settings,
-  'github' => ArcaneIcon.github,
-  'book' => ArcaneIcon.book,
-  'globe' => ArcaneIcon.globe,
-  'activity' => ArcaneIcon.activity,
-  'message-circle' => ArcaneIcon.messageCircle,
-  'panel' => ArcaneIcon.panelRight,
-  'columns' => ArcaneIcon.columns2,
-  'book-open' => ArcaneIcon.bookOpen,
-  'search' => ArcaneIcon.search,
-  'server' => ArcaneIcon.server,
-  'palette' => ArcaneIcon.palette,
-  'lightbulb' => ArcaneIcon.lightbulb,
-  _ => ArcaneIcon.fileText,
-};
+// The ASCII stylesheet uses text cells, including the diamond for catalogue
+// entries without a dedicated terminal mark. Keep the inline example names.
+Icon _icon(
+  OriginalChrome style,
+  String name, {
+  IconSize size = IconSize.sm,
+  bool muted = false,
+  String? label,
+}) {
+  if (style.id == 'ascii') {
+    final glyph = switch (name) {
+      'settings' => '⚙',
+      'book' || 'book-open' => '§',
+      'globe' => '◈',
+      'activity' => '⚡',
+      'panel' || 'columns' => '◫',
+      'info' => 'i',
+      'clock' => '◷',
+      'file-text' => '▤',
+      'palette' => '◍',
+      'search' => '⌕',
+      'chevron-up' => '⌃',
+      'chevron-down' => '⌄',
+      _ => '◇',
+    };
+    return Icon(
+      glyph,
+      size: size.pixels,
+      label: label ?? '',
+      color: muted ? TextColor.mutedForeground : TextColor.primary,
+    );
+  }
+  final icon = switch (name) {
+    'chevron-up' => ArcaneIcon.chevronUp,
+    'chevron-down' => ArcaneIcon.chevronDown,
+    'clock' => ArcaneIcon.clock,
+    'info' => ArcaneIcon.info,
+    'rocket' => ArcaneIcon.rocket,
+    'settings' => ArcaneIcon.settings,
+    'github' => ArcaneIcon.github,
+    'book' => ArcaneIcon.book,
+    'globe' => ArcaneIcon.globe,
+    'activity' => ArcaneIcon.activity,
+    'message-circle' => ArcaneIcon.messageCircle,
+    'panel' => ArcaneIcon.panelRight,
+    'columns' => ArcaneIcon.columns2,
+    'book-open' => ArcaneIcon.bookOpen,
+    'search' => ArcaneIcon.search,
+    'server' => ArcaneIcon.server,
+    'palette' => ArcaneIcon.palette,
+    'lightbulb' => ArcaneIcon.lightbulb,
+    _ => ArcaneIcon.fileText,
+  };
+  return Icon.catalogue(
+    icon,
+    size: size,
+    label: label,
+    tint: Color(muted ? style.tokens.mutedForeground : style.heading),
+  );
+}

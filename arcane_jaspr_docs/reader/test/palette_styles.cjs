@@ -1,22 +1,12 @@
 // Run against the original Jaspr and Lexicon sites plus the shared reader.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,registry,original,reader,colorScheme} = require('./style_pages.cjs')
 
 const sites = [
   ['arcane_jaspr/docs/','jaspr/docs',33],
   ['arcane_lexicon/guide/basics/installation/','lexicon/guide/basics/installation',21],
 ]
-
-async function registry(page) {
-  return page.evaluate(() => {
-    for (const script of document.scripts) {
-      const match = script.textContent.match(/function getStylesheetOptions\(\)\s*{\s*return (\[.*?\]);/s)
-      if (match) return JSON.parse(match[1])
-    }
-    throw Error('Missing stylesheet registry')
-  })
-}
 
 async function measure(page,reference) {
   return page.evaluate(async reference => {

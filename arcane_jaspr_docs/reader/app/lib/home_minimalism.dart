@@ -289,6 +289,11 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
       MinimalismText lettering(MinimalismTextMotion effect) => MinimalismText(
         specimen,
         key: Key('${effect.name}-$replay-$milliseconds-$specimen'),
+        style: TextStyle(
+          fontFamily: chrome.codeFont,
+          fontSize: 16,
+          height: 1.6,
+        ),
         motion: animate ? effect : MinimalismTextMotion.none,
         duration: duration,
         cursor: animate && effect == MinimalismTextMotion.typewriter,

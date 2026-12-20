@@ -6,11 +6,12 @@ import 'package:arcane_docs/article.dart'
         articleNodes,
         asciiSection,
         boxedDemo,
+        lexiconProse,
         listingFrame;
 import 'package:arcane_docs/book.dart' show book;
 import 'package:arcane_docs/home_landing.dart' show landingPath;
 import 'package:arcane_docs/lexicon_blocks.dart'
-    show lexiconInlineSlot, lexiconTabsSlot;
+    show lexiconInlineSlot, lexiconLinkHover, lexiconTabsSlot;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
@@ -91,6 +92,29 @@ final _slots = webSlots()
       },
       [render(frame.child)],
     ),
+  )
+  // Lexicon measures prose in the article font. The advance of a zero
+  // varies by operating system and browser, even at the same point size.
+  ..registerLayout(lexiconProse, (item, render) {
+    final font = item.style.bodyFont;
+    return dom.div(
+      classes: 'reader-lexicon-prose',
+      styles: dom.Styles(
+        raw: {
+          'width': '100%',
+          'max-width': '65ch',
+          'font-family': font == 'sans-serif' ? 'system-ui' : font,
+          'font-size': '${item.style.bodySize / 16}rem',
+        },
+      ),
+      [render(item.child)],
+    );
+  })
+  ..registerLayout(
+    lexiconLinkHover,
+    (row, render) => dom.div(styles: const dom.Styles(raw: {'opacity': '.8'}), [
+      render(row),
+    ]),
   )
   ..registerLayout(lexiconTabsSlot, (item, render) {
     final s = item.style;

@@ -117,6 +117,11 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   min-width:min-content;
   & button[data-button-style]:not(dialog *){white-space:nowrap}
 }
+/* Center the intrinsic sidebar over the preview padding on narrow screens.
+   Its navigation width is independent of the article's reading measure. */
+[aria-label=Article] .arcane-ui section:has(>nav [data-sidebar-item]){
+  width:max-content!important;max-width:calc(100vw - 32px)!important;justify-self:center
+}
 /* Keep the empty state at least as wide as its action and inner padding. */
 .arcane-ui section:has(>.reader-boxed-demo[data-layout=empty]
   button:is([data-button-style=neucomic],[data-button-style=neubrutalism])){

@@ -10,6 +10,7 @@ import 'package:arcane_ui/tab_face.dart';
 import 'package:arcane_ui/menu_face.dart';
 import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/picker_face.dart';
 import 'package:arcane_ui/sidebar_face.dart';
 import 'package:arcane_ui/card_face.dart';
 import 'package:arcane_ui/resize_face.dart';
@@ -40,6 +41,7 @@ part 'src/pagination.dart';
 part 'src/disclosure.dart';
 part 'src/dialog_face.dart';
 part 'src/combobox.dart';
+part 'src/date_popup.dart';
 part 'src/toggle.dart';
 part 'src/tabs.dart';
 part 'src/fields.dart';
@@ -230,7 +232,23 @@ class _Node extends h.StatelessComponent {
     if (w is a.ArcaneAvatarGroup && w.intrinsic(c.theme)) {
       return _initialsGroup(w, c.theme);
     }
-    if (w is a.ComboboxControl &&
+    if (w is a.CardCarousel &&
+        w.height == null &&
+        w.children.every(
+          (child) =>
+              child is a.Card &&
+              !child.fillWidth &&
+              CardFace.resolve(c.theme, child) != null,
+        )) {
+      return _cardCarousel(w, host);
+    }
+    if (w is DatePickerControl &&
+        w.trigger.face != null &&
+        c.theme.controls?.buttonStyle != null &&
+        c.theme.colors.roles != null) {
+      return _DatePopup(w, host, c.theme);
+    }
+    if (w is ComboboxControl &&
         w.trigger.face != null &&
         c.theme.controls?.buttonStyle != null &&
         c.theme.colors.roles != null) {
@@ -528,6 +546,7 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _calendarCss +
                 _sidebarCss +
                 _cardCss +
+                _cardCarouselCss +
                 _paginationCss +
                 _disclosureCss +
                 _menubarCss +
@@ -540,6 +559,7 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _fieldCss +
                 _selectPopupCss +
                 _comboboxCss +
+                _datePopupCss +
                 _screenCss +
                 _dataTableCss +
                 _minimalismCss,
@@ -560,7 +580,10 @@ const _css = """
 .arcane-ui dialog::backdrop{background:rgb(0 0 0 / .5)}
 /* When the grid reaches its 160 by 56 cell limit, distribute the space
    between glyphs so pointer coordinates still line up with the artwork. */
-.arcane-ui pre[data-scene]{container-type:size;--scene-scale:1}
+.arcane-ui pre[data-scene]{
+  container-type:size;contain:strict;--scene-scale:1;
+  text-align:left;direction:ltr;letter-spacing:0;white-space:pre;user-select:none
+}
 /* Isolate frequent glyph paints only while the scene is visible and moving. */
 .arcane-ui pre[data-scene][data-animating]{will-change:transform}
 .arcane-ui pre[data-sampling=compact]{--scene-scale:1.4}
@@ -3015,6 +3038,20 @@ class _SceneState extends h.State<_Scene> {
   @override
   h.Component build(h.BuildContext context) {
     final w = component.field;
+    final palette = w.palette;
+    final dark =
+        palette == a.AsciiPalette.deepSpace || palette.name.endsWith('Dark');
+    // Retain opacity on the plane itself. Flattening it against the paper
+    // color changes antialiased glyphs where two planes overlap.
+    String ink(int plane) {
+      if (plane == 12) return _color(palette.foreground);
+      final tone = (plane >= 13 ? plane - 13 : plane) % 6;
+      if (tone == 5 && dark) {
+        return 'color-mix(in srgb,${_color(palette.foreground)} 71%,${_color(palette.background)})';
+      }
+      return _color(palette.ink(tone));
+    }
+
     final layers = a.AsciiGrid(
       36,
       12,
@@ -3052,7 +3089,11 @@ class _SceneState extends h.State<_Scene> {
             css: {
               'position': 'absolute',
               'inset': '0',
-              'color': _color(w.palette.ink(index)),
+              'color': ink(index),
+              if (index >= 13)
+                'opacity': dark ? '.14' : '.18'
+              else if (index >= 6 && index < 12)
+                'opacity': dark ? '.48' : '.66',
             },
             children: [h.Component.text(layer.isEmpty ? ' ' : layer)],
           ),

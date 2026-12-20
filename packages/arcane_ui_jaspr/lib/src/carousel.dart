@@ -1,5 +1,30 @@
 part of 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 
+// A themed card row shrinks to each label's longest word before scrolling.
+// A max-content scroll child would keep every label on a single line.
+h.Component _cardCarousel(a.CardCarousel carousel, _Host host) => _el(
+  'div',
+  attrs: {'data-card-carousel': ''},
+  css: {
+    'display': 'flex',
+    'width': '100%',
+    'gap': _px(carousel.gap),
+    'overflow-x': 'auto',
+    'overflow-y': 'hidden',
+    'scrollbar-width': 'none',
+    if (carousel.padding case final padding?) 'padding': _insets(padding),
+  },
+  children: [for (final child in carousel.children) host.render(child)],
+);
+
+const _cardCarouselCss = '''
+.arcane-ui [data-card-carousel]>[data-card-style]:not([data-card-style=ascii]){
+  min-width:auto;overflow-wrap:normal;grid-template-columns:minmax(min-content,auto)
+}
+.arcane-ui [data-card-carousel]>[data-card-style=ascii]{overflow-wrap:normal}
+.arcane-ui [data-card-carousel]::-webkit-scrollbar{display:none}
+''';
+
 class _Carousel extends h.StatefulComponent {
   final a.CarouselTrack track;
   final _Host host;

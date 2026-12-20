@@ -100,9 +100,22 @@ async function checkBrush(page) {
   for (let i=0;i<5 && art===initial;i++) art = await frame()
   assert.ok(art!==initial,'expected an animated background')
   await brush()
-  assert.ok(await frame() !== art,'moving over the overlay should displace glyphs')
+  const brushed = await frame()
+  assert.ok(brushed !== art,'moving over the overlay should displace glyphs')
   await page.mouse.move(0,0)
-  assert.ok(await frame() === art,'leaving the field should restore glyphs')
+  // The original dissipates the brush over 270ms while ambient motion
+  // continues. The first unhovered frame must still contain displaced cells.
+  assert.ok(await frame() !== art,'leaving the field cleared the brush abruptly')
+  await page.clock.runFor(288)
+  const before = await frame()
+  let restored = before
+  for (let i=0;i<5 && restored===before;i++) restored = await frame()
+  assert.ok(restored!==before,'background did not advance after pointer exit')
+  // Redraw this same sample with the entire pointer radius off the grid.
+  // Any residual brush displacement would make the two frames differ.
+  await scene.evaluate(el=>el.parentElement.dispatchEvent(
+    new PointerEvent('pointermove',{clientX:-3000,clientY:-3000,pointerType:'mouse'})))
+  assert.ok(await frame() === restored,'leaving the field should restore glyphs')
   await page.clock.resume()
   await button('Pause motion').click()
   await button('Play motion').waitFor()

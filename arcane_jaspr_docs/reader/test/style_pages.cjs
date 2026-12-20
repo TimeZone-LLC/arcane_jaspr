@@ -75,4 +75,14 @@ async function resize(page,width,height) {
   })
 }
 
-module.exports = {resize, original, reader, colorScheme, themes, open, select}
+async function registry(page) {
+  return page.evaluate(() => {
+    for (const script of document.scripts) {
+      const match = script.textContent.match(/function getStylesheetOptions\(\)\s*{\s*return (\[.*?\]);/s)
+      if (match) return JSON.parse(match[1])
+    }
+    throw Error('Missing stylesheet registry')
+  })
+}
+
+module.exports = {registry, resize, original, reader, colorScheme, themes, open, select}

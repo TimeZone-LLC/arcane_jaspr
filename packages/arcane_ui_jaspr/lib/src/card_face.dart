@@ -16,7 +16,9 @@ Map<String, String> _cardStyle(CardFace face, a.Card card, bool interactive) {
             .join(',');
   return {
     'box-sizing': 'border-box',
-    'padding': _insets(card.padding ?? a.EdgeInsets.all(face.padding)),
+    'padding': face.ascii && card.padding == null
+        ? 'var(--ascii-card-padding, ${_px(face.padding)})'
+        : _insets(card.padding ?? a.EdgeInsets.all(face.padding)),
     'background': _color(face.background),
     'border': '${_px(face.border)} solid ${_color(face.edge)}',
     'border-radius': _px(face.radius),
@@ -31,6 +33,9 @@ Map<String, String> _cardStyle(CardFace face, a.Card card, bool interactive) {
 
 final _cardCss =
     '''
+@media (max-width:500px){
+  .arcane-ui [data-card-style=ascii]{--ascii-card-padding:1.15rem}
+}
 .arcane-ui [data-card-style=ascii]>[data-ascii-frame]{
   --tl:"╭─ ✦ ";--tr:"╮";--bl:"╰";--br:"─╯";
   --across:"${'─' * 200}";--down:"${'│' * 100}";color:var(--card-edge)
