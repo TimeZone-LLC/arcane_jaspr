@@ -13,6 +13,7 @@ import 'package:arcane_ui_flutter/src/box.dart';
 import 'package:arcane_ui_flutter/src/window_insets.dart';
 import 'package:arcane_ui_flutter/src/visible_animation.dart';
 import 'package:arcane_ui_flutter/src/panel.dart';
+import 'package:arcane_ui_flutter/src/picker.dart';
 import 'package:arcane_ui_flutter/src/gallery.dart';
 import 'package:arcane_ui_flutter/src/flexi_cards.dart';
 import 'package:arcane_ui_flutter/src/card_image.dart';
@@ -51,6 +52,7 @@ import 'package:arcane_ui/label_face.dart';
 import 'package:arcane_ui/meter_face.dart';
 import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui/calendar_face.dart';
+import 'package:arcane_ui/picker_face.dart';
 import 'package:arcane_ui/sidebar_face.dart';
 import 'package:arcane_ui/card_face.dart';
 import 'package:arcane_ui_flutter/src/card_face.dart';
@@ -352,6 +354,14 @@ class _Node extends h.StatelessWidget {
     }
     if (w is a.ArcaneAvatarGroup && w.intrinsic(c.theme)) {
       return nativeInitialsGroup(context, w, c.theme);
+    }
+    if (w
+        case DatePickerControl(:final trigger) ||
+            ComboboxControl(:final trigger)
+        when trigger.face != null &&
+            c.theme.controls?.buttonStyle != null &&
+            c.theme.colors.roles != null) {
+      return _primitive(w, host, c, context);
     }
     if (w is a.StatelessWidget) {
       return host.render(
@@ -1870,9 +1880,12 @@ h.Widget _primitive(
     a.Button w, {
     h.FocusNode? focusNode,
     bool inactive = false,
+    a.VoidCallback? overrideAction,
   }) {
     final scope = a.ArcaneFieldScope.forControl(c, w);
-    final action = groupDisabled || inactive ? null : w.action(c);
+    final action = groupDisabled || inactive
+        ? null
+        : overrideAction ?? w.action(c);
     final button = _button(
       context,
       w,
@@ -1897,6 +1910,35 @@ h.Widget _primitive(
     );
   }
 
+  if (w
+      case DatePickerControl(:final trigger, :final panel, :final children) ||
+          ComboboxControl(:final trigger, :final panel, :final children)) {
+    final scope = a.ArcaneFieldScope.forControl(c, trigger);
+    final disabled = groupDisabled || scope?.disabled == true;
+    return h.Column(
+      mainAxisSize: h.MainAxisSize.min,
+      crossAxisAlignment: h.CrossAxisAlignment.stretch,
+      children: [
+        NativePicker(
+          face: trigger.face!,
+          panel: panel,
+          footer: w is ComboboxControl ? w.footer : null,
+          render: render,
+          disabled: disabled,
+          fieldFocus: scope == null ? null : FieldTarget.of(context),
+          focusCalendar: _focusCalendarDay,
+          button: (node) => renderButton(
+            trigger,
+            focusNode: node,
+            inactive: disabled,
+            overrideAction: panel.isOpen ? panel.onClose : null,
+          ),
+        ),
+        for (final extra in children)
+          if (extra != trigger && extra != panel) render(extra),
+      ],
+    );
+  }
   if (w is a.ArcaneDropdownMenu) {
     return NativeMenu(
       menu: w,
@@ -2708,6 +2750,22 @@ class _InputState extends h.State<_Input> {
 }
 
 a.SlotRegistry<h.Widget> nativeSlots() => a.SlotRegistry<h.Widget>();
+
+/// Match the browser's initial target, skipping navigation controls and
+/// disabled days. Ranges focus the first selected day in the displayed month.
+void _focusCalendarDay(h.FocusScopeNode scope) {
+  h.FocusNode? first;
+  for (final target in scope.traversalDescendants) {
+    final item = target.context?.findAncestorWidgetOfExactType<_Node>()?.node;
+    if (item is! CalendarButton || !item.day) continue;
+    if (item.active) {
+      target.requestFocus();
+      return;
+    }
+    first ??= target;
+  }
+  first?.requestFocus();
+}
 
 h.Widget _button(
   h.BuildContext context,

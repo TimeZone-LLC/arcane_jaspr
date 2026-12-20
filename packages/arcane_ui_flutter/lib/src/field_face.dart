@@ -394,11 +394,14 @@ Widget pickerTrigger(
     mark = SizedBox.square(dimension: 20.8, child: Center(child: mark));
   }
   Widget bracket(String value) {
+    final expanded = value == '[' && !face.date && trigger.expanded;
     final glyph = Text(
-      value,
+      expanded ? '⌄' : value,
       style: TextStyle(
         fontFamily: f.font,
-        color: Color(f.palette.primary),
+        color: Color(
+          expanded ? f.palette.secondaryForeground : f.palette.primary,
+        ),
         fontSize: 21.6,
       ),
     );
@@ -514,7 +517,11 @@ Widget pickerTrigger(
       face: f,
       enabled: enabled,
       fillColor: fill,
-      edgeColor: Color(face.edge),
+      edgeColor: Color(
+        !face.date && trigger.expanded && (f.minimal || f.shadcn)
+            ? f.focusBorder
+            : face.edge,
+      ),
       child: button,
     );
   }

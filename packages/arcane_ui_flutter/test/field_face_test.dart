@@ -17,6 +17,7 @@ void main() {
     );
     await tester.pumpWidget(
       ArcaneApp(
+        services: a.PlatformServices(),
         child: a.Theme(
           data: theme,
           child: a.Collection(
@@ -61,6 +62,7 @@ void main() {
     );
     await tester.pumpWidget(
       ArcaneApp(
+        services: a.PlatformServices(),
         child: a.Theme(
           data: theme,
           child: a.Center(
