@@ -131,7 +131,7 @@ nav[aria-label=Footer] a span{display:block}
 }
 /* The shared font weight enum stops at 900. */
 .reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic])
-  .reader-sidebar a[aria-current=page][data-custom-feedback] span:not([aria-hidden]){
+  .reader-sidebar a[aria-current=page][data-custom-feedback] span:not([data-arcane-icon]){
   font-weight:950!important
 }
 .reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
@@ -373,12 +373,13 @@ button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading ima
 [data-stylesheet=win95][data-mode=dark] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible)>div{
   outline-color:#8e8e8e
 }
-/* Neon puts the icon and label on the same text baseline. Continuation
-   lines start at the icon's left edge, with one space after the glyph. */
-[data-stylesheet=neon] [aria-label="Documentation navigation"] a>div>div:has(>div>span[aria-hidden]){
+/* The link names both spans for screen readers, so aria-hidden cannot
+   distinguish the icon from the label. Neon puts them on one baseline.
+   Continuation lines start at the icon's left edge, with one space after the glyph. */
+[data-stylesheet=neon] [aria-label="Documentation navigation"] a>div>div:has(>div>span[data-arcane-icon]){
   display:block!important;font-size:.8125rem;line-height:1.6;
   &>div{display:inline;padding:0!important}
-  & span[aria-hidden]{display:inline-block;width:16px;height:16px}
+  & span[data-arcane-icon]{display:inline-block;width:16px;height:16px}
   &>div:first-child::after{content:" "}
 }
 .reader-sidebar,.reader-outline{position:sticky;top:var(--pin);flex:none}

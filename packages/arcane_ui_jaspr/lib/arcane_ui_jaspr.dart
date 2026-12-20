@@ -1440,9 +1440,15 @@ h.Component _primitive(
     final ink = tint?.withAlpha(255).value ?? w.color?.resolve(p);
     return _el(
       'span',
-      attrs: w.label.isEmpty
-          ? {'aria-hidden': 'true'}
-          : {'role': 'img', 'aria-label': w.label},
+      attrs: {
+        'data-arcane-icon': '',
+        if (w.label.isEmpty)
+          'aria-hidden': 'true'
+        else ...{
+          'role': 'img',
+          'aria-label': w.label,
+        },
+      },
       css: {
         if (w.catalogueSize != null) ...{
           'font-family': 'ArcaneLucide',

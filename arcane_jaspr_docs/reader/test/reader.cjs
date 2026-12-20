@@ -62,7 +62,15 @@ function inspectTheme(theme) {
     while (nodes.nextNode()) {
       const el = nodes.currentNode.parentElement
       const text = nodes.currentNode.data.trim()
-      if (!text || el.closest('[aria-hidden="true"]') || !el.getClientRects().length) continue
+      // The link supplies its accessible name. Its visible text still
+      // needs a contrast and layout check even when hidden from speech.
+      if (!text || !el.getClientRects().length) continue
+      if (el.closest('[aria-hidden="true"]') && text !== container.getAttribute('aria-label')) continue
+      if (container.closest('[aria-label="Documentation navigation"]')) {
+        const range = document.createRange()
+        range.selectNodeContents(nodes.currentNode)
+        if (range.getClientRects().length > 1) failures.push(name+' wraps in the desktop sidebar')
+      }
       labels++
       const bg = background(el)
       const fg = over(rgba(style(el).color),bg)

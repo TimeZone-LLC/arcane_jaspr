@@ -163,6 +163,8 @@ node initial_appearance.cjs
 node initial_appearance.cjs --webkit
 node sidebar_spacing.cjs
 node sidebar_spacing.cjs --dark
+node sidebar_labels.cjs
+node sidebar_labels.cjs --webkit --dark
 node contents_spacing.cjs
 node contents_spacing.cjs --dark
 node navigation_feedback.cjs

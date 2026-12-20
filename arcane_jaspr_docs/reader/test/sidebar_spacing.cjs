@@ -15,13 +15,15 @@ async function measure(page, source, lexicon, id) {
         : el.getAttribute('aria-label') === label)
       if (!link) throw Error('Missing sidebar row ' + label)
       const {x,y,width,height} = link.getBoundingClientRect()
-      const text = link.querySelector(source ? (heading ? 'span' : '.sidebar-link-label')
-        : 'span:not([aria-hidden])')
+      const text = source ? link.querySelector(heading ? 'span' : '.sidebar-link-label') :
+        [...link.querySelectorAll('span')].find(el =>
+          el.textContent.trim().toLowerCase() === label.toLowerCase())
+      if (!text) throw Error('Missing sidebar text ' + label)
       const range = document.createRange()
       range.selectNodeContents(text)
       const {fontSize,fontWeight,lineHeight} = getComputedStyle(text)
       const icon = heading && !['ascii','win95'].includes(id)
-        ? link.querySelector(source ? '.sidebar-chevron i' : 'span[aria-hidden]') : null
+        ? link.querySelector(source ? '.sidebar-chevron i' : 'span[data-arcane-icon]') : null
       if (!source && id === 'win95' && heading) {
         // A collapsed group needs a visible vertical stroke in its plus.
         // An absolutely positioned child can otherwise resolve to 0px high.
