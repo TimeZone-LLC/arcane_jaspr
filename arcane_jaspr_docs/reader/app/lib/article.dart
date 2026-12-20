@@ -1513,20 +1513,23 @@ class _ArticleState extends State<Article> {
         viewportWidth: widget.viewportWidth,
         viewportHeight: widget.viewportHeight,
       );
+      final guide = JasprLanding(
+        open: widget.open,
+        viewportWidth: widget.viewportWidth,
+      );
+      if (showcase == null) {
+        return ThemeHome(key: Key(style.id), guide: guide);
+      }
       return Collection(
         gap: 32,
         children: [
-          // Keep each themed lab and its original article together before
-          // the shared documentation links.
-          ?showcase,
-          if (showcase != null)
-            (asciiLanding ? studyNotes : blocks)(
-              articleNodes(
-                book.pages.firstWhere((p) => p.id == 'jaspr/${style.id}'),
-              ),
+          showcase,
+          (asciiLanding ? studyNotes : blocks)(
+            articleNodes(
+              book.pages.firstWhere((p) => p.id == 'jaspr/${style.id}'),
             ),
-          JasprLanding(open: widget.open, viewportWidth: widget.viewportWidth),
-          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
+          ),
+          guide,
         ],
       );
     }
@@ -1602,7 +1605,7 @@ class _ArticleState extends State<Article> {
           else if (style.id == 'minimalism')
             themeDemo('lexicon/features/ascii-motion')!
           else
-            ThemeLaboratory(key: Key(style.id)),
+            ThemeHome(key: Key(style.id), lexicon: true),
           const SizedBox(height: 32),
           blocks(nodes.skip(1).toList()),
         ] else if (asciiLanding)

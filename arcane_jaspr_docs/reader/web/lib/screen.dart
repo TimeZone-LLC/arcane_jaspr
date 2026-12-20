@@ -436,7 +436,11 @@ class _DocumentState extends State<_Document> {
         _syncControls(before);
       });
       _syncArticle(
-        changed: after.page != before.page || after.reopens != before.reopens,
+        changed:
+            after.page != before.page ||
+            after.reopens != before.reopens ||
+            ((after.page == 'jaspr' || after.page == 'lexicon') &&
+                after.stylesheet != before.stylesheet),
       );
     }
   }

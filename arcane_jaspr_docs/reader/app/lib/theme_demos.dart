@@ -10,6 +10,9 @@ import 'package:image/image.dart' as image;
 part 'home_ascii.dart';
 part 'home_controls.dart';
 part 'home_minimalism.dart';
+part 'home_modern.dart';
+part 'home_print.dart';
+part 'home_win95.dart';
 
 typedef AsciiPlayback = ({bool paused, VoidCallback toggle});
 
@@ -111,7 +114,8 @@ abstract class _ShowcaseState<T extends StatefulWidget> extends State<T> {
 class _Laboratory extends StatefulWidget {
   final String initial;
   final double? viewportWidth;
-  const _Laboratory({this.initial = 'button', this.viewportWidth});
+  final Widget? motion;
+  const _Laboratory({this.initial = 'button', this.viewportWidth, this.motion});
   @override
   State<_Laboratory> createState() => _LaboratoryState();
 }
@@ -163,18 +167,24 @@ class _LaboratoryState extends State<_Laboratory> {
           ],
         )
       else
-        _row([
-          _picker(
-            'Component',
-            examples.keys.toList()..sort(),
-            examples.keys.firstWhere((name) => examples[name] == component),
-            (name) => setState(() => component = examples[name]!),
-          ),
-          Button.outline(
-            label: 'Reset',
-            onPressed: () => setState(() => revision++),
-          ),
-        ]),
+        Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            _picker(
+              'Component',
+              examples.keys.toList()..sort(),
+              examples.keys.firstWhere((name) => examples[name] == component),
+              (name) => setState(() => component = examples[name]!),
+            ),
+            Button.outline(
+              label: 'Reset',
+              onPressed: () => setState(() => revision++),
+            ),
+            ?widget.motion,
+          ],
+        ),
       if (widget.viewportWidth case final width?)
         showcaseDemo(
           component,
@@ -184,6 +194,8 @@ class _LaboratoryState extends State<_Laboratory> {
       else
         Container(
           key: Key('$component-$revision'),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 20),
           child: componentDemo(component),
         ),
     ],

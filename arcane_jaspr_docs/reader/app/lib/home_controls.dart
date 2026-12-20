@@ -1,26 +1,34 @@
 part of 'theme_demos.dart';
 
-/// The five styles without a dedicated art page use the original interactive
-/// demos. Changing stylesheet remounts the lab, changing palette preserves it.
-class ThemeLaboratory extends StatefulWidget {
-  const ThemeLaboratory({super.key});
+/// A stylesheet change opens a new home. Palette changes keep the current
+/// example, local controls and playback state.
+class ThemeHome extends StatefulWidget {
+  final bool lexicon;
+  final Widget? guide;
+  const ThemeHome({this.lexicon = false, this.guide, super.key});
 
   @override
-  State<ThemeLaboratory> createState() => _ThemeLaboratoryState();
+  State<ThemeHome> createState() => _ThemeHomeState();
 }
 
-class _ThemeLaboratoryState extends State<ThemeLaboratory> {
+class _ThemeHomeState extends State<ThemeHome> {
   bool paused = false;
+  bool guideOpen = false;
+
+  Widget cover(BuildContext context, String id) => switch (id) {
+    'win95' => _win95Home(context, widget.lexicon),
+    'neon' => _neonHome(context, widget.lexicon),
+    'shadcn' => _shadcnHome(context, widget.lexicon),
+    'neucomic' => _comicHome(context, widget.lexicon),
+    'neubrutalism' => _brutalHome(context, widget.lexicon),
+    _ => throw StateError('Missing home for $id'),
+  };
 
   @override
   Widget build(BuildContext context) {
     final chrome = originalChrome(context.theme);
     final p = chrome.tokens;
     final id = chrome.id;
-    final style = [...originalStyles, ...lexiconStyles].firstWhere(
-      (s) => s.theme.name == context.theme.name,
-      orElse: () => originalStyles.firstWhere((s) => s.id == id),
-    );
     final classic = id == 'win95';
     final print = id == 'neucomic' || id == 'neubrutalism';
     final edge = Color(print ? chrome.heading : p.border);
@@ -31,7 +39,6 @@ class _ThemeLaboratoryState extends State<ThemeLaboratory> {
       'neubrutalism' => 'button-group',
       _ => 'switch',
     };
-    final title = '${style.name}  /  ${style.label}';
     final panel = Container(
       decoration: BoxDecoration(
         color: Color(p.card),
@@ -57,49 +64,32 @@ class _ThemeLaboratoryState extends State<ThemeLaboratory> {
             ),
             color: classic || print ? Color(p.primary) : null,
             child: Text(
-              title,
+              '${componentNames.length} live examples',
+              role: TextRole.section,
               style: TextStyle(
                 fontFamily: chrome.headingFont,
                 color: Color(
                   classic || print ? p.primaryForeground : chrome.heading,
                 ),
                 fontWeight: FontWeight.w700,
-                fontSize: classic ? 16 : 24,
+                fontSize: classic ? 16 : 20,
                 height: 1.2,
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.all(14),
-            child: Collection(
-              children: [
-                _row([
-                  Text(
-                    '${componentNames.length} live examples',
-                    weight: FontWeight.w600,
-                  ),
-                  Button.outline(
-                    label: context.theme.reducedMotion
-                        ? 'Reduced motion'
-                        : paused
-                        ? 'Resume motion'
-                        : 'Pause motion',
-                    disabled: context.theme.reducedMotion,
-                    onPressed: () => setState(() => paused = !paused),
-                  ),
-                  if (id != 'neon')
-                    const ArcaneSpinner(label: 'Motion preview'),
-                ]),
-                if (classic)
-                  const ArcaneProgressBar(
-                    value: .5,
-                    indeterminate: true,
-                    label: 'Windows 95 activity',
-                  ),
-                if (id == 'shadcn') componentDemo('skeleton')!,
-                if (print) componentDemo('slot-counter')!,
-                _Laboratory(initial: initial),
-              ],
+            child: _Laboratory(
+              initial: initial,
+              motion: Button.outline(
+                label: context.theme.reducedMotion
+                    ? 'Reduced motion'
+                    : paused
+                    ? 'Resume motion'
+                    : 'Pause motion',
+                disabled: context.theme.reducedMotion,
+                onPressed: () => setState(() => paused = !paused),
+              ),
             ),
           ),
         ],
@@ -111,7 +101,31 @@ class _ThemeLaboratoryState extends State<ThemeLaboratory> {
       brightness: context.brightness,
       highContrast: reader?.highContrast ?? false,
       reduceMotion: context.theme.reducedMotion || paused,
-      child: Padding(padding: EdgeInsets.all(print ? 6 : 0), child: panel),
+      child: Center(
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: classic ? double.infinity : 1088,
+          ),
+          width: double.infinity,
+          child: Collection(
+            gap: 24,
+            children: [
+              Builder(builder: (inner) => cover(inner, id)),
+              Padding(padding: EdgeInsets.all(print ? 6 : 0), child: panel),
+              if (widget.guide case final guide?) ...[
+                DisclosureTrigger(
+                  summary: const Text('Documentation guide'),
+                  expanded: guideOpen,
+                  onPressed: () => setState(() => guideOpen = !guideOpen),
+                  variant: DisclosureVariant.default_,
+                  showChevron: true,
+                ),
+                if (guideOpen) guide,
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

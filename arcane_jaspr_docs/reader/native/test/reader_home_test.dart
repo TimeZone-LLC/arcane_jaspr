@@ -41,6 +41,68 @@ void main() {
     expect(find.semantics.byLabel(RegExp('01  Nebula')), findsOne);
   });
 
+  for (final (id, title, action) in [
+    ('win95', 'Windows 95', 'Preview'),
+    ('neon', 'Neon', 'Pulse'),
+    ('shadcn', 'Shadcn', 'Clear all'),
+    ('neucomic', 'NeuComic', 'Zap!'),
+    ('neubrutalism', 'NeuBrutalism', 'Shift'),
+  ]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('$id Home fits at 320px with ${scale}x text', (tester) async {
+        final style = originalStyles.firstWhere((s) => s.id == id);
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 800);
+        addTearDown(tester.view.reset);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        tester.platformDispatcher.defaultRouteNameTestValue = '/jaspr';
+        addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+        final services = a.PlatformServices()
+          ..register(
+            a.Operation.read,
+            (_) => a.Result.success(jsonEncode({'Jaspr': style.theme.name})),
+          );
+        await tester.pumpWidget(
+          ArcaneApp(services: services, child: const DocsApp()),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        final article = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Article',
+        );
+        final viewport = tester.getRect(
+          find.descendant(of: article, matching: find.byType(Scrollable)).first,
+        );
+        Finder caption(String label) => find
+            .descendant(
+              of: article,
+              matching: find.textContaining(
+                RegExp('^${RegExp.escape(label)}\$', caseSensitive: false),
+                findRichText: true,
+              ),
+            )
+            .first;
+        void fits(Finder text) {
+          final bounds = tester.getRect(text);
+          expect(bounds.isEmpty, isFalse);
+          expect(bounds.intersect(viewport), bounds);
+          expect(
+            tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+            isFalse,
+          );
+        }
+
+        fits(caption(title));
+        final button = caption(action);
+        await Scrollable.ensureVisible(tester.element(button), alignment: .5);
+        await tester.pump();
+        fits(button);
+        expect(button.hitTestable(), findsOneWidget);
+      });
+    }
+  }
+
   for (final id in ['minimalism', 'ascii']) {
     final ascii = id == 'ascii';
     final style = originalStyles.firstWhere((s) => s.id == id);

@@ -33,6 +33,42 @@ async function main() {
       await page.mouse.move(0,0)
       await settle()
     }
+    async function checkThemeHome(name,lexicon = false) {
+      const title = article.locator('h1').first()
+      await title.waitFor()
+      assert.equal(await title.textContent(),name)
+      const heading = await title.boundingBox()
+      assert.ok(heading.y >= 0 && heading.y < 920,name+' Home must open at the top')
+      assert.equal(await article.getByText('Arcane Jaspr documentation.',{exact:true}).count(),0)
+      const lab = article.getByText('83 live examples',{exact:true})
+      await lab.waitFor()
+      assert.ok((await lab.boundingBox()).y > heading.y+heading.height,name+' lab covers the title')
+      if (name === 'Windows 95') {
+        await button('Preview').click()
+        await button('Back').click()
+        await button('Minimize display properties').click()
+        await button('Restore display properties').click()
+        await article.getByRole('combobox',{name:'Screen saver'}).waitFor()
+      } else if (name === 'Neon') {
+        await button('Pulse').click()
+        assert.equal(await button('Pulse').getAttribute('aria-pressed'),'true')
+        await button('Sine').click()
+      } else if (name === 'Shadcn') {
+        const task = article.getByRole('checkbox',{name:lexicon?'Preview the layout':'Preview on mobile'})
+        await task.click()
+        await article.getByText('3 of 4 complete',{exact:true}).waitFor()
+        await task.click()
+        await article.getByText('2 of 4 complete',{exact:true}).waitFor()
+      } else if (name === 'NeuComic') {
+        const zap = article.getByRole('button',{name:/^Zap!$/i})
+        await zap.click()
+        assert.equal(await zap.getAttribute('aria-pressed'),'true')
+        await article.getByRole('button',{name:/^Pow!$/i}).click()
+      } else if (name === 'NeuBrutalism') {
+        await button('Shift').click()
+        await article.getByText('Print 02 / 12',{exact:true}).waitFor()
+      }
+    }
     const shot = async (theme,width) => {
       if (!shots) return
       // A lab search or a replay control can scroll a long page. Capture
@@ -102,10 +138,12 @@ async function main() {
       // would silently render with a system face in the same heading.
       const title = 'Arcane Jaspr documentation.'
       const landing = article.getByText(name === 'Ascii' ? title.toUpperCase() : title,{exact:true})
-      await landing.waitFor()
+      const featured = name !== 'Ascii' && name !== 'Minimalism'
+      if (featured) await checkThemeHome(name)
+      else await landing.waitFor()
       if (name === 'Ascii' || name === 'NeuBrutalism') {
         const family = name === 'Ascii' ? 'ArcaneCells' : 'Syne'
-        const actual = await landing.evaluate(async el => {
+        const actual = await (featured ? article.locator('h1').first() : landing).evaluate(async el => {
           await document.fonts.ready
           const style = getComputedStyle(el)
           const faces = await document.fonts.load(style.fontWeight+' '+style.fontSize+' '+style.fontFamily,el.textContent)
@@ -170,23 +208,25 @@ async function main() {
         await article.locator('.au-orbit[data-animate]').waitFor()
         const input = article.getByPlaceholder('Search all 83 examples…')
         await input.fill('slot counter')
-        await article.getByText('Slot Counter',{exact:true}).first().waitFor({state:'attached'})
+        assert.deepEqual(await pickerLabels(article.getByRole('combobox',{name:'Search results'})),['Slot Counter'])
         await input.fill('')
       } else {
-        const lab = article.getByText('83 live examples',{exact:true})
-        await lab.waitFor()
-        const [heading,examples] = await Promise.all([landing.boundingBox(),lab.boundingBox()])
-        assert.ok(heading && examples && heading.y + heading.height <= examples.y,
-          name+' landing heading must precede the example lab')
         await shot(name,1440)
         await button('Pause motion').click()
         await button('Resume motion').click()
         const components = article.getByRole('combobox',{name:'Component',exact:true})
         assert.equal((await pickerLabels(components)).length,83)
       }
+      const guide = article.getByRole('button',{name:/Documentation guide/i})
+      if (featured) {
+        await guide.click()
+        await landing.waitFor()
+      }
       if (name === 'Windows 95') {
         for (const label of ['Explore Ascii','Browse Components']) {
           const link = article.getByRole('link',{name:label,exact:true}).first()
+          await link.scrollIntoViewIfNeeded()
+          await settle()
           const face = await link.evaluate(el => {
             const style = getComputedStyle(el)
             return {
@@ -203,6 +243,7 @@ async function main() {
             return getComputedStyle(el).boxShadow
           })
           const raised = await bevel()
+          assert.ok(raised.includes('inset'),label+' needs the raised Win95 bevel')
           await link.hover()
           await page.mouse.down()
           try {
@@ -213,6 +254,10 @@ async function main() {
           }
           assert.equal(await bevel(),raised,label+' stayed pressed')
         }
+      }
+      if (featured) {
+        await guide.click()
+        await landing.waitFor({state:'hidden'})
       }
       await checkPhone(name)
       await checkModeSwitch(name,true)
@@ -236,7 +281,7 @@ async function main() {
         await article.locator('.au-orbit').locator('../..').getByText('Minimalism',{exact:true}).waitFor()
         await button('Replay entrance').click()
       } else {
-        await article.getByText('83 live examples',{exact:true}).waitFor()
+        await checkThemeHome(name,true)
       }
       await shot('Lexicon-'+name,1440)
       await checkPhone('Lexicon-'+name)

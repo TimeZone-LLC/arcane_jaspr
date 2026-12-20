@@ -13,15 +13,16 @@ async function measure(page, source, theme, width) {
     const rail = sidebar?.getBoundingClientRect()
     const title = root.querySelector(theme==='ascii' ? 'pre' : 'h1')
     const heading = title.getBoundingClientRect()
-    const author = [...root.querySelectorAll('*')].find(node=>
-      !node.children.length && node.textContent.trim()==='Write Markdown once.')
     return {
       gutter:innerWidth-doc.clientWidth,
       overflow:doc.scrollWidth-doc.clientWidth,
       sidebar:!!rail && rail.width>0 && rail.left>=0,
       x:heading.x,
       y:heading.y,
-      terminal:author?.getBoundingClientRect().x,
+      title:title.textContent.trim(),
+      visible:heading.width>0 && heading.height>0 && heading.top>=0 && heading.bottom<=innerHeight &&
+        heading.left>=0 && heading.right<=doc.clientWidth+1 && title.scrollWidth<=title.clientWidth+1,
+      guide:!!root.querySelector('.reader-landing'),
     }
   },{source,theme})
 }
@@ -36,7 +37,6 @@ async function main() {
     const app = await open(browser,reader+'#/jaspr')
     for (const theme of Object.keys(themes)) {
       const showcase = theme==='ascii' || theme==='minimalism'
-      const print = theme==='neucomic' || theme==='neubrutalism'
       const source = await open(browser,original+(showcase ? theme+'/' : ''))
       try {
         const pages = [source,app]
@@ -53,16 +53,15 @@ async function main() {
           assert.equal(actual.gutter,expected.gutter,key+' scrollbar width')
           assert.ok(actual.overflow<=1,key+' horizontal overflow')
           if (actual.sidebar!==expected.sidebar) failures.push([key,'sidebar',actual.sidebar,expected.sidebar])
-          // Win95 retains an empty sidebar column on the original mobile site.
-          if (theme==='win95' && width<=900) continue
-          const compare = prop => {
-            if (!(Math.abs(actual[prop]-expected[prop])<=1)) failures.push([key,prop,actual[prop],expected[prop]])
+          if (showcase) {
+            for (const prop of ['x','y']) {
+              if (Math.abs(actual[prop]-expected[prop])>1) failures.push([key,prop,actual[prop],expected[prop]])
+            }
+          } else {
+            assert.equal(actual.title,themes[theme],key+' theme heading')
+            assert.ok(actual.visible,key+' theme heading outside viewport')
+            assert.equal(actual.guide,false,key+' guide must start collapsed')
           }
-          compare('x')
-          if (!print) compare('y')
-          // The printed headings intentionally fit narrow columns and the
-          // terminal stacks early to avoid the original overlap.
-          if (!showcase && (!print || width===1440)) compare('terminal')
         }
       } finally {
         await source.close()

@@ -1,7 +1,7 @@
 // node landing_links.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open, select, original, reader, colorScheme} = require('./style_pages.cjs')
+const {open, select, resize, original, reader, colorScheme} = require('./style_pages.cjs')
 
 // Source links paint directly on the anchor. Reader links use nested text
 // and frames so compare the visible label and its nearest opaque fill.
@@ -49,6 +49,8 @@ async function main() {
     const pages = await Promise.all([open(browser,original),open(browser,reader+'#/jaspr')])
     for (const theme of ['neon','shadcn','win95','neucomic','neubrutalism']) {
       await Promise.all(pages.map((page,i)=>select(page,theme,i===0)))
+      await pages[1].getByRole('button',{name:/Documentation guide/}).click()
+      await resize(pages[1],1440,920)
       for (const label of ['Explore Ascii','Browse Components','Read the introduction']) {
         const [expected,actual] = await Promise.all(pages.map((page,i)=>states(page,i===0,label)))
         assert.deepEqual(actual,expected,[theme,colorScheme,label].join(' '))

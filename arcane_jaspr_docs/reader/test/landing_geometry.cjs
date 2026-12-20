@@ -11,12 +11,15 @@ async function measure(page, source, width, height = 920) {
     await document.fonts.ready
     await frame()
     await frame()
-    const root = document.querySelector(source ? '.kb-style-slot-active' : '[aria-label="Article"]')
+    const root = document.querySelector(source ? '.kb-style-slot-active' : '.reader-landing')
+    // The guide now follows the theme's own Home and component lab. Its
+    // contents must stay aligned regardless of their height or scroll offset.
+    const origin = (source ? root.querySelector('.kb-landing-hero') : root.firstElementChild).getBoundingClientRect()
     const text = value => [...root.querySelectorAll('*')].reverse()
       .find(el=>el.textContent.trim().startsWith(value))
     const rect = el => {
       const {x,y,width,height} = el.getBoundingClientRect()
-      return {x,y,width,height}
+      return {x,y:y-origin.top,width,height}
     }
     const action = label => {
       const link = [...root.querySelectorAll('a')].find(el=>el.textContent.trim()===label)
@@ -48,11 +51,8 @@ async function measure(page, source, width, height = 920) {
       title:glyphs(text(label)),
     }))
     const title = root.querySelector('h1')
-    const style = getComputedStyle(root)
     return {
-      articleWidth:source
-        ? rect(root.querySelector('.kb-landing-hero')).width
-        : root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+      articleWidth:origin.width, left:origin.left,
       title:rect(title),steps,
       actionPaint:paint(text('Explore Ascii')),
       terminalPaint:paint(text('Write Markdown once.')),
@@ -76,6 +76,10 @@ async function main() {
       await Promise.all(pages.map(async (page,i)=>{
         await page.setViewportSize({width:1440,height:920})
         await select(page,theme,i===0)
+        if (i) {
+          await page.getByRole('button',{name:/Documentation guide/}).click()
+          await page.locator('.reader-landing').waitFor()
+        }
       }))
       let desktop
       for (const [width,height=920] of [
@@ -102,13 +106,29 @@ async function main() {
         // Between the two desktop rails the original printed headings can
         // run into the terminal. Keep the reader stacked in narrow columns.
         const narrowPrint = bold && width>900 && expected.articleWidth<680
-        const stacked = width<=1100 || narrowPrint
+        const stacked = width<=1100 || (bold && actual.articleWidth<680)
+        // The reader no longer reserves an empty outline column in print
+        // styles. Check the same insets even when the content wraps differently.
+        const widerPrint = bold && Math.abs(actual.articleWidth-expected.articleWidth)>1
+        if (widerPrint) {
+          assert.ok(actual.articleWidth>expected.articleWidth,label+' lost usable width')
+          for (const key of ['title','resources']) {
+            const inset = box=>box[key].x-box.left
+            assert.ok(Math.abs(inset(actual)-inset(expected))<.1,label+' '+key+' inset')
+          }
+          const resourcePadding = box=>box.articleWidth-box.resources.width
+          assert.ok(Math.abs(resourcePadding(actual)-resourcePadding(expected))<.1,label+' resource padding')
+          for (const key of ['render','theme']) {
+            assert.ok(Math.abs(actual[key].x-actual.author.x)<.1,label+' terminal inset')
+            assert.ok(Math.abs(actual[key].width-actual.author.width)<.1,label+' terminal width')
+          }
+        }
         // The original Win95 rail crowds the mobile article. Syne extends
         // beyond its column. Compare fitted layouts by bounds and order.
-        const fitted = narrowPrint || (stacked && (theme==='win95'||theme==='neubrutalism'))
+        const fitted = widerPrint || narrowPrint || (stacked && (theme==='win95'||theme==='neubrutalism'))
         // Measure the text itself. The reader uses a separate wrapper for
         // each square and the preceding hero can grow to fit narrow screens.
-        const reflow = (narrowPrint && width>1100) || (theme==='win95' && width<=900)
+        const reflow = widerPrint || (narrowPrint && width>1100) || (theme==='win95' && width<=900)
         for (const [i,step] of actual.steps.entries()) {
           assert.ok(step.number.x+step.number.width<=step.title.x,label+' badge overlaps title')
           if (i) {
@@ -133,7 +153,7 @@ async function main() {
             if (Math.abs(dx)>0.2 || Math.abs(dy)>0.2) differences.push([id,dx,dy])
           }
         }
-        if (!(width<=900 && theme==='win95')) compare('title',['x'])
+        if (!widerPrint && !(width<=900 && theme==='win95')) compare('title',['x'])
         if (!fitted && (!bold || stacked)) compare('title',['y','height'])
         if (!fitted) {
           // The heading rule is a sibling in the reader and a CSS border
