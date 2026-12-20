@@ -873,7 +873,7 @@ h.Component multilineText(String value) => h.Component.text(value);
 
 void focusMenu(h.BuildContext context, int? index) {
   final selector = index == null
-      ? '[aria-haspopup=menu],[data-nav-trigger]'
+      ? '[aria-haspopup=menu],[data-nav-trigger],select[aria-haspopup=listbox],[data-combobox-trigger]'
       : '[data-menu-index="$index"]';
   (_element(context)?.querySelector(selector) as web.HTMLElement?)?.focus();
 }
@@ -898,8 +898,14 @@ VoidCallback anchorMenu(
   VoidCallback? onEscape,
 }) {
   final root = _element(context)!;
-  final button = root.firstElementChild as web.HTMLElement;
   final popup = root.lastElementChild as web.HTMLElement;
+  final combo = popup.hasAttribute('data-combobox-popup');
+  final select = popup.hasAttribute('data-select-popup');
+  final button =
+      (combo
+              ? root.querySelector('[data-combobox-trigger]')
+              : root.firstElementChild)
+          as web.HTMLElement;
   if (button.matches(':disabled,fieldset:disabled *')) {
     dismiss();
     return () {};
@@ -937,6 +943,16 @@ VoidCallback anchorMenu(
         offset: floating.offset.toDouble(),
         rtl: web.window.getComputedStyle(button).direction == 'rtl',
       );
+      popup.setAttribute(
+        'data-floating-edge',
+        point.top + popup.offsetHeight <= triggerTop
+            ? 'bottom'
+            : point.top >= triggerBottom
+            ? 'top'
+            : point.left + popup.offsetWidth <= rect.left
+            ? 'right'
+            : 'left',
+      );
       popup.style.left = '${point.left}px';
       popup.style.top = '${area.top + point.top}px';
       return;
@@ -969,7 +985,11 @@ VoidCallback anchorMenu(
             _ => 4,
           };
     final inset = bar && (style == 'minimalism' || style == 'shadcn') ? 4 : 0;
-    if (popup.hasAttribute('data-menu-anchor-width')) {
+    if (select || combo) {
+      final minimum = select ? 192 : 0;
+      popup.style.width =
+          '${rect.width.ceil().clamp(minimum, width < minimum + 16 ? minimum : width - 16)}px';
+    } else if (popup.hasAttribute('data-menu-anchor-width')) {
       // The original sizes a dropdown to its enclosing control, rounding
       // fractional columns outwards. A popover is outside normal flow.
       final anchor = root.getBoundingClientRect().width.ceil();
@@ -981,8 +1001,8 @@ VoidCallback anchorMenu(
     final above =
         availableBelow < popup.scrollHeight && availableAbove > availableBelow;
     final available = above ? availableAbove : availableBelow;
-    popup.style.maxHeight =
-        '${available.clamp(48, height < 64 ? 48 : height - 16)}px';
+    final limit = (combo || select) && height > 336 ? 320 : height - 16;
+    popup.style.maxHeight = '${available.clamp(48, limit < 48 ? 48 : limit)}px';
     final left = origin != null
         ? rect.left + origin.x
         : switch (alignment) {
@@ -1004,9 +1024,28 @@ VoidCallback anchorMenu(
       !popup.matches(':popover-open')) {
     popup.showPopover();
   }
+  if (combo) {
+    place();
+    (popup.querySelector('input:enabled, [role=option]:enabled')
+                as web.HTMLElement? ??
+            popup)
+        .focus();
+  }
+  int? placementFrame;
   final observer = web.ResizeObserver(
     (JSArray<web.ResizeObserverEntry> _, web.ResizeObserver _) {
-      place();
+      if (!combo) {
+        place();
+        return;
+      }
+      // Filtering can flip the popup and change its height. Avoid resizing
+      // the observed element inside WebKit's current layout pass.
+      placementFrame ??= web.window.requestAnimationFrame(
+        ((num _) {
+          placementFrame = null;
+          place();
+        }).toJS,
+      );
     }.toJS,
   );
   observer.observe(button);
@@ -1058,6 +1097,9 @@ VoidCallback anchorMenu(
   return () {
     disposed = true;
     observer.disconnect();
+    if (placementFrame != null) {
+      web.window.cancelAnimationFrame(placementFrame!);
+    }
     fieldsets.disconnect();
     if (onEscape != null) web.document.removeEventListener('keydown', escape);
     web.document.removeEventListener('pointerdown', outside, true.toJS);

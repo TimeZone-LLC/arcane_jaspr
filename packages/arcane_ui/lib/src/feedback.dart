@@ -106,6 +106,7 @@ class _PromptState extends State<_Prompt> {
       alert: true,
       title: w.title,
       showCloseButton: false,
+      showTitleCloseButton: true,
       onClose: dismiss,
       children: [?w.icon, Text(w.message)],
       actions: [

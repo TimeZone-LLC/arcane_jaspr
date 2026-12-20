@@ -38,9 +38,12 @@ part 'src/sidebar.dart';
 part 'src/card_face.dart';
 part 'src/pagination.dart';
 part 'src/disclosure.dart';
+part 'src/dialog_face.dart';
+part 'src/combobox.dart';
 part 'src/toggle.dart';
 part 'src/tabs.dart';
 part 'src/fields.dart';
+part 'src/select_popup.dart';
 part 'src/floating.dart';
 part 'src/gallery.dart';
 part 'src/flexi_cards.dart';
@@ -227,16 +230,32 @@ class _Node extends h.StatelessComponent {
     if (w is a.ArcaneAvatarGroup && w.intrinsic(c.theme)) {
       return _initialsGroup(w, c.theme);
     }
+    if (w is a.ComboboxControl &&
+        w.trigger.face != null &&
+        c.theme.controls?.buttonStyle != null &&
+        c.theme.colors.roles != null) {
+      return _Combobox(w, host, c.theme);
+    }
     if (w is a.StatelessWidget) {
-      return host.render(
-        c.guard(
-          () => switch (w) {
-            a.ArcaneToggleButton() ||
-            a.ArcaneToggleGroup() => renderToggle(w, c),
-            _ => w.build(c),
-          },
-        ),
+      final built = c.guard(
+        () => switch (w) {
+          a.ArcaneToggleButton() || a.ArcaneToggleGroup() => renderToggle(w, c),
+          _ => w.build(c),
+        },
       );
+      if (w is a.ArcaneDialog &&
+          built is a.Panel &&
+          w.child is! a.CommandRegion &&
+          c.theme.controls?.buttonStyle != null &&
+          c.theme.colors.roles != null) {
+        return _Panel(
+          built,
+          host.render(built.content),
+          built.entrance(c.theme),
+          face: _DialogFace(w, c.theme, host),
+        );
+      }
+      return host.render(built);
     }
     if (w is a.InheritedWidget) {
       final scope = _Scope(w, child: host.render(w.child));
@@ -512,11 +531,15 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _paginationCss +
                 _disclosureCss +
                 _menubarCss +
+                _dialogCss +
+                _floatingCss +
                 _menuSkinCss +
                 _classicMenuCss +
                 _printMenuCss +
                 _toggleCss +
                 _fieldCss +
+                _selectPopupCss +
+                _comboboxCss +
                 _screenCss +
                 _dataTableCss +
                 _minimalismCss,
@@ -1024,6 +1047,7 @@ h.Component _primitive(
   if (w is a.CommandRegion) {
     return _el(
       'div',
+      attrs: {'data-command-style': ?t.controls?.buttonStyle?.name},
       events: {
         'keydown': (event) {
           final key = event as web.KeyboardEvent;
@@ -1050,7 +1074,7 @@ h.Component _primitive(
           }
         },
       },
-      children: [render(w.child)],
+      children: [_commandContents(w, t, host, render)],
     );
   }
   if (w is a.BreadcrumbTrail) return _breadcrumbs(w, host, t);
@@ -2351,52 +2375,59 @@ h.Component _primitive(
         invalid: w.invalid,
         describedBy: w.describedBy,
       );
+      h.Component native(
+        Map<String, String> extra,
+        Map<String, h.EventCallback> events,
+      ) => _el(
+        'select',
+        css: {
+          if (w.fullWidth) 'width': '100%',
+          if (face == null)
+            ..._controlStyle(t, w.size.buttonSize)
+          else
+            ..._fieldStyle(face),
+        },
+        attrs: {
+          ...extra,
+          'value': ?selected,
+          if (!w.enabled || control.disabled) 'disabled': '',
+          if (w.name != null) 'name': w.name!,
+          if (w.ariaLabel != null) 'aria-label': w.ariaLabel!,
+          if (w.required) 'required': '',
+          ...control.attributes,
+        },
+        events: {
+          ...events,
+          'change': (e) => w.select((e.target as web.HTMLSelectElement).value),
+        },
+        children: [
+          if (w.placeholder != null || selected == null)
+            _el(
+              'option',
+              attrs: {
+                'disabled': '',
+                'value': '',
+                if (selected == null) 'selected': '',
+              },
+              children: [text(w.placeholder ?? '')],
+            ),
+          for (final item in w.options)
+            _el(
+              'option',
+              attrs: {
+                'value': item.value,
+                if (item.disabled) 'disabled': '',
+                if (item.value == selected) 'selected': 'true',
+              },
+              children: [text(item.label)],
+            ),
+        ],
+      );
       return control.wrap(
         w.label,
-        _el(
-          'select',
-          css: {
-            if (w.fullWidth) 'width': '100%',
-            if (face == null)
-              ..._controlStyle(t, w.size.buttonSize)
-            else
-              ..._fieldStyle(face),
-          },
-          attrs: {
-            'value': ?selected,
-            if (!w.enabled || control.disabled) 'disabled': '',
-            if (w.name != null) 'name': w.name!,
-            if (w.ariaLabel != null) 'aria-label': w.ariaLabel!,
-            if (w.required) 'required': '',
-            ...control.attributes,
-          },
-          events: {
-            'change': (e) =>
-                w.select((e.target as web.HTMLSelectElement).value),
-          },
-          children: [
-            if (w.placeholder != null || selected == null)
-              _el(
-                'option',
-                attrs: {
-                  'disabled': '',
-                  'value': '',
-                  if (selected == null) 'selected': '',
-                },
-                children: [text(w.placeholder ?? '')],
-              ),
-            for (final item in w.options)
-              _el(
-                'option',
-                attrs: {
-                  'value': item.value,
-                  if (item.disabled) 'disabled': '',
-                  if (item.value == selected) 'selected': 'true',
-                },
-                children: [text(item.label)],
-              ),
-          ],
-        ),
+        face != null && (face.comic || face.brutal)
+            ? _SelectPopup(w, control, t, native)
+            : native(const {}, const {}),
         face: face,
         fullWidth: w.fullWidth,
       );
@@ -3034,7 +3065,8 @@ class _Panel extends h.StatefulComponent {
   final a.Panel panel;
   final h.Component child;
   final a.MotionTiming timing;
-  const _Panel(this.panel, this.child, this.timing);
+  final _DialogFace? face;
+  const _Panel(this.panel, this.child, this.timing, {this.face});
   @override
   h.State<_Panel> createState() => _PanelState();
 }
@@ -3097,6 +3129,7 @@ class _PanelState extends h.State<_Panel> {
   @override
   h.Component build(h.BuildContext context) {
     final panel = component.panel;
+    final face = component.face;
     final center = panel.placement == a.PanelPlacement.center;
     final area = _ViewInsets.of(context);
     final available = '100% - ${_px(area.top + area.bottom)}';
@@ -3108,6 +3141,7 @@ class _PanelState extends h.State<_Panel> {
         if (component.timing.duration > Duration.zero) 'data-panel-motion': '',
         'aria-label': panel.label,
         if (panel.alert) 'role': 'alertdialog',
+        if (face != null) ...face.attributes,
         if (!panel.showBackdrop) 'data-arcane-transparent': '',
       },
       css: {
@@ -3138,6 +3172,7 @@ class _PanelState extends h.State<_Panel> {
         if (panel.placement == a.PanelPlacement.start)
           'margin-inline-start': '0',
         if (panel.placement == a.PanelPlacement.end) 'margin-inline-end': '0',
+        if (face != null) ...face.panelStyle,
       },
       events: {
         'keydown': (event) {
@@ -3181,7 +3216,7 @@ class _PanelState extends h.State<_Panel> {
               ),
             ],
           ),
-        if (panel.isOpen && panel.showDragHandle)
+        if (panel.isOpen && panel.showDragHandle && face == null)
           _el(
             'div',
             attrs: {'aria-hidden': 'true', 'data-sheet-handle': ''},
@@ -3193,7 +3228,8 @@ class _PanelState extends h.State<_Panel> {
               'background': 'var(--muted)',
             },
           ),
-        if (panel.isOpen) component.child,
+        if (panel.isOpen) ...?face?.children,
+        if (panel.isOpen && face == null) component.child,
       ],
     );
   }

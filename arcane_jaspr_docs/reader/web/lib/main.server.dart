@@ -89,6 +89,34 @@ body{margin:0;-webkit-font-smoothing:antialiased}
    Keep stretched actions aligned, allowing up to 9rem for the label
    before wrapping. The badge retains a 4px inset past its last glyph. */
 .reader-boxed-demo{display:contents}
+/* The original modern panels use the inner preview width. Keep the modal in
+   the browser top layer so the preview cannot clip keyboard focus. */
+[aria-label=Article] .arcane-ui:has(dialog:is([data-panel-modern],[data-panel-style=neon])){
+  container-type:inline-size
+}
+[aria-label=Article] .arcane-ui dialog[data-panel-modern][data-panel-kind=dialog]{
+  width:max(min(100%,12rem),100cqw - 2rem - 2px)!important
+}
+[aria-label=Article] .arcane-ui dialog[data-panel-modern]:not([data-panel-kind=dialog]){
+  max-width:calc(100cqw - 2px)!important
+}
+[aria-label=Article] .arcane-ui dialog[data-panel-style=neon][data-panel-kind=dialog]{
+  width:min(100cqw - 50px,100%)!important
+}
+@media(min-width:601px){
+  [aria-label=Article] .arcane-ui dialog[data-panel-style=neon][data-panel-kind=dialog]{
+    width:max-content!important
+  }
+}
+/* On narrow print previews the trigger can use the inset on both sides.
+   Keep the actions inside the opened panel free to wrap. */
+.reader-document:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism])
+  :is([id^="/jaspr/docs/components/alert-dialog#"],
+      [id^="/jaspr/docs/components/drawer#"],
+      [id^="/jaspr/docs/components/command#"]) .arcane-ui section{
+  min-width:min-content;
+  & button[data-button-style]:not(dialog *){white-space:nowrap}
+}
 /* Keep the empty state at least as wide as its action and inner padding. */
 .arcane-ui section:has(>.reader-boxed-demo[data-layout=empty]
   button:is([data-button-style=neucomic],[data-button-style=neubrutalism])){

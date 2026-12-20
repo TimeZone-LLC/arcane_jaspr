@@ -663,6 +663,20 @@ class ArcaneCombobox<T> extends StatefulWidget {
   State<ArcaneCombobox<T>> createState() => _ComboboxState<T>();
 }
 
+/// Hosts with anchored popovers can pair the trigger and its results. The
+/// default collection keeps the same dialog and callbacks on other hosts.
+class ComboboxControl extends Collection {
+  final Widget? footer;
+  const ComboboxControl._({
+    required super.children,
+    required super.gap,
+    this.footer,
+  });
+
+  ChoiceTrigger get trigger => children.whereType<ChoiceTrigger>().first;
+  ArcaneDialog get panel => children.last as ArcaneDialog;
+}
+
 class _ComboboxState<T> extends State<ArcaneCombobox<T>> {
   bool open = false;
   String query = '';
@@ -728,7 +742,8 @@ class _ComboboxState<T> extends State<ArcaneCombobox<T>> {
         : <ComboboxOption<T>>[];
     final size = ButtonSize.values.byName(w.size.name);
     final face = PickerFace.resolve(context.theme, size, w.label);
-    return Collection(
+    return ComboboxControl._(
+      footer: w.footer,
       gap: face == null ? 6 : 0,
       children: [
         if (face == null && w.label != null) Text(title),

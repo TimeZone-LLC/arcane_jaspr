@@ -40,6 +40,9 @@ typedef LexiconInline = ({
   Radius radius,
 });
 const lexiconInlineSlot = Slot<LexiconInline>('reader.lexiconInline');
+const lexiconTabsSlot = Slot<({OriginalChrome style, ArcaneTabs tabs})>(
+  'reader.lexiconTabs',
+);
 
 Widget lexiconInline(String value, OriginalChrome style, {required bool path}) {
   final ascii = style.id == 'ascii';
@@ -390,7 +393,13 @@ Widget lexiconBlock(
                 const SizedBox(height: 3.84),
                 Text(
                   value,
-                  style: muted.copyWith(fontSize: 12.48, height: 1.2),
+                  style: _inlineStyle(
+                    muted.copyWith(
+                      fontFamily: style.codeFont,
+                      fontSize: 12.48,
+                      height: 1.2,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 7.2),
                 if (attrs.containsKey('value') && children.isNotEmpty)
@@ -636,6 +645,7 @@ Widget lexiconBlock(
               style: small.copyWith(
                 fontSize: 11.52,
                 height: leading,
+                letterSpacing: 11.52 * .03,
                 color: muted.color,
               ),
             ),
@@ -673,8 +683,10 @@ Widget lexiconBlock(
               code ? heading.toUpperCase() : heading,
               role: TextRole.paragraph,
               style: small.copyWith(
+                fontFamily: grouped ? style.headingFont : body.fontFamily,
                 fontSize: code ? 12.48 : 13.76,
                 height: code ? 1 : 1.2,
+                letterSpacing: code ? 12.48 * .03 : null,
                 color: code && !grouped ? muted.color : ink,
                 fontWeight: grouped ? FontWeight.w900 : FontWeight.w700,
               ),
@@ -710,10 +722,10 @@ Widget lexiconBlock(
       final index = items.toList().indexWhere(
         (item) => item.attributes['value'] == attrs['defaultValue'],
       );
-      return ArcaneTabs(
+      final tabs = ArcaneTabs(
         key: ValueKey(node),
         label: attrs['label'] ?? 'Tabs',
-        // Lexicon's document tabs use prose spacing around the panel.
+        // Native tab strips need extra spacing to match the prose panel.
         panelGap: switch (style.id) {
           'shadcn' || 'minimalism' => 21,
           'neon' => 2,
@@ -732,6 +744,10 @@ Widget lexiconBlock(
             ),
         ],
       );
+      return PlatformSlot(lexiconTabsSlot, (
+        style: style,
+        tabs: tabs,
+      ), fallback: tabs);
     case 'AccordionGroup':
     case 'Accordion':
     case 'Expandable':
@@ -867,17 +883,21 @@ Widget lexiconBlock(
         style: style,
         summary: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8.8, horizontal: 11.2),
-          child: Text(
-            attrs['name'] ?? attrs['title'] ?? 'Folder',
-            style: title.copyWith(
-              fontSize: 13.92,
-              height: style.bodyLineHeight / 13.92,
+          child: Container(
+            constraints: BoxConstraints(minHeight: style.bodyLineHeight),
+            alignment: Alignment.centerLeft,
+            child: Text(
+              attrs['name'] ?? attrs['title'] ?? 'Folder',
+              style: title.copyWith(fontSize: 13.92, height: 1.25),
             ),
           ),
         ),
         open: attrs['defaultOpen'] == 'true',
         child: Padding(
           padding: EdgeInsets.only(
+            // The print style resets root list indentation only. Nested
+            // branches keep the tree stylesheet's .95rem left padding.
+            left: bold ? 15.2 : 0,
             right: 9.6,
             bottom:
                 9.6 +

@@ -208,8 +208,10 @@ h.Component _pickerTrigger(
   a.ChoiceTrigger control,
   a.PickerFace face,
   Map<String, String> attrs,
-  bool disabled,
-) {
+  bool disabled, {
+  String? popupId,
+  a.VoidCallback? toggle,
+}) {
   final f = face.field;
   final off = disabled || !control.enabled;
   final clear = face.clear;
@@ -285,9 +287,11 @@ h.Component _pickerTrigger(
               ...attrs,
               'type': 'button',
               'aria-haspopup': 'dialog',
+              if (popupId != null) 'data-combobox-trigger': f.style.name,
               'aria-expanded': '${control.expanded}',
               'aria-label': control.accessibleName!,
-              if (control.expanded) 'aria-controls': ?control.dialogId,
+              if (control.expanded)
+                'aria-controls': ?(popupId ?? control.dialogId),
               if (off) 'disabled': '',
             },
             css: {
@@ -318,6 +322,10 @@ h.Component _pickerTrigger(
               'font-size': _px(face.size),
               'font-weight': '${face.weight}',
               'background': _color(face.fill),
+              if (popupId != null && (f.minimal || f.shadcn))
+                '--picker-hover': f.palette.isDark
+                    ? 'color-mix(in srgb,${_color(f.palette.input)} 50%,transparent)'
+                    : _color(face.fill),
               '--field-edge': _color(face.edge),
               if (f.shadcn) 'box-shadow': '0 1px 2px #0000000d',
               if (f.brutal)
@@ -335,7 +343,9 @@ h.Component _pickerTrigger(
               },
               'text-align': 'start',
             },
-            events: {if (!off) 'click': (_) => control.onPressed?.call()},
+            events: {
+              if (!off) 'click': (_) => (toggle ?? control.onPressed)?.call(),
+            },
             children: [
               _el(
                 'span',

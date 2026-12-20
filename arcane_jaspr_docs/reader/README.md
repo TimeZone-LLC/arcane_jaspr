@@ -103,6 +103,12 @@ node minimalism_touch.cjs
 node minimalism_touch.cjs --dark
 node dropdown_menu.cjs
 node dropdown_menu.cjs --dark
+for test in combobox_popup select_popup dialog_panels command_choices floating_panels; do
+  node "${test}.cjs"
+  node "${test}.cjs" --dark
+  node "${test}.cjs" --webkit
+  node "${test}.cjs" --webkit --dark
+done
 node home_geometry.cjs
 node home_geometry.cjs --dark
 node ascii_playback.cjs
@@ -166,7 +172,13 @@ node reader_links.cjs
 node reader_links.cjs --webkit
 node lexicon_blocks.cjs
 node lexicon_blocks.cjs --dark
+node lexicon_block_labels.cjs
+node lexicon_block_labels.cjs --dark
 ```
+
+The popup checks compare the reader with the original themes at 375px and 1440px. They cover combobox filtering, keyboard and pointer selection, command shortcuts, popovers, hover cards, and opening and dismissing dialogs, prompts, sheets and drawers. The Select check covers the two custom menus in NeuComic and NeuBrutalism. Both keep the browser's form control for labels, validation and submission.
+
+The reader limits drawers to the viewport on small screens. Minimalism and Shadcn drawers can use the full viewport height even when the example is shorter. Neon uses its card color behind open panels to keep the content legible. The Lexicon block checks compare Markdown tab labels, code and frame labels, color values and file tree indentation.
 
 The navigation checks compare sidebar rows and hover and press styles with the original sites. They also check touch cancellation, keyboard activation and navigation to repeated headings. The Lexicon prose check measures the distance between headings around lists, quotes, callouts and a theme reference table at 375 and 1440 pixels.
 
@@ -189,7 +201,11 @@ node context_touch.cjs
 node context_touch.cjs --webkit
 node menu_viewports.cjs
 node menu_viewports.cjs --webkit --dark
+node panel_touch.cjs
+node panel_touch.cjs --webkit --dark
 ```
+
+The panel touch check taps the edges of drawer close controls and compares paired action heights on a 320px phone viewport across all seven themes.
 
 The Ascii menus stay inside the viewport. The Windows 95 phone layout gives the example the full reading column. Neon reserves 16px for context menu check marks so they don't overlap the text.
 

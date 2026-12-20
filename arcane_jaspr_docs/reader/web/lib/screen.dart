@@ -9,7 +9,8 @@ import 'package:arcane_docs/article.dart'
         listingFrame;
 import 'package:arcane_docs/book.dart' show book;
 import 'package:arcane_docs/home_landing.dart' show landingPath;
-import 'package:arcane_docs/lexicon_blocks.dart' show lexiconInlineSlot;
+import 'package:arcane_docs/lexicon_blocks.dart'
+    show lexiconInlineSlot, lexiconTabsSlot;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 import 'package:jaspr/dom.dart' as dom;
@@ -91,6 +92,56 @@ final _slots = webSlots()
       [render(frame.child)],
     ),
   )
+  ..registerLayout(lexiconTabsSlot, (item, render) {
+    final s = item.style;
+    final ascii = s.id == 'ascii';
+    final font = s.id == 'minimalism' ? s.codeFont : s.bodyFont;
+    return dom.div(
+      classes: 'reader-prose-tabs',
+      attributes: {if (ascii) 'data-ascii': ''},
+      styles: dom.Styles(
+        raw: {
+          '--tabs-font': font == 'sans-serif' ? 'system-ui' : font,
+          '--tabs-line': '${s.bodyLineHeight}px',
+          '--tabs-active': a.Color(s.tokens.primary).hex,
+          '--tabs-rule': ascii ? 'transparent' : a.Color(s.tokens.border).hex,
+          '--tabs-ink': a.Color(s.tokens.foreground).hex,
+          'color-scheme': s.tokens.isDark ? 'dark' : 'light',
+        },
+      ),
+      [
+        const Component.element(
+          tag: 'style',
+          children: [
+            dom.RawText('''
+/* Lexicon's Markdown tabs use the prose baseline and a full-width rule. */
+.reader-prose-tabs>div{gap:0!important}
+.reader-prose-tabs>div>[role=tablist]{
+  width:100%!important;gap:0 1.25rem!important;min-height:0!important;padding:0!important;
+  border:0!important;border-bottom:1px solid var(--tabs-rule)!important;
+  border-radius:0!important;background:transparent!important
+}
+.reader-prose-tabs>div>[role=tablist]>button{
+  font:700 1rem/var(--tabs-line) var(--tabs-font)!important;
+  min-height:0!important;padding:.75rem 0!important;box-shadow:none!important;
+  color:ButtonText!important;background:ButtonFace!important;border:revert!important;
+  border-bottom:2px solid transparent!important;border-radius:0!important
+}
+.reader-prose-tabs>div>[role=tablist]>button[aria-selected=true]{
+  color:var(--tabs-active)!important;border-bottom-color:currentColor!important
+}
+.reader-prose-tabs[data-ascii]>div>[role=tablist]>button{
+  font-weight:400!important;color:var(--tabs-ink)!important;
+  background:transparent!important;border:0!important
+}
+.reader-prose-tabs[data-ascii]>div>[role=tablist]>button>[aria-hidden]{display:none}
+'''),
+          ],
+        ),
+        render(item.tabs),
+      ],
+    );
+  })
   ..registerLayout(lexiconInlineSlot, (item, render) {
     final key = item.icon == null;
     return Component.element(

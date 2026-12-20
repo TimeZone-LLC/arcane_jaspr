@@ -92,6 +92,10 @@ class Panel extends Widget {
 
 class ArcaneDialog extends StatelessWidget {
   final bool isOpen, showCloseButton, barrierDismissible;
+
+  /// Override dismissal in a window title bar independently of the fallback
+  /// footer action. A prompt can already have a Cancel action in its footer.
+  final bool? showTitleCloseButton;
   final String? title, id;
   final bool escapeCloses, focusTrap, restoreFocus, alert;
   final Widget? child;
@@ -108,6 +112,7 @@ class ArcaneDialog extends StatelessWidget {
     this.actions,
     this.onClose,
     this.showCloseButton = true,
+    this.showTitleCloseButton,
     this.maxWidth = 500,
     this.id,
     this.escapeCloses = true,
