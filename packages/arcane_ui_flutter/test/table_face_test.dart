@@ -50,6 +50,22 @@ void main() {
             greaterThan(tester.getTopLeft(find.text('Admin')).dy),
           );
           expect(tester.getSize(find.byType(Table)).width, greaterThan(160));
+          // Height of the original CSS grid, excluding the outer frame.
+          // The two tables share typography but can have different insets.
+          final expected = switch (style) {
+            a.ButtonStyleId.ascii => grid == data ? 215.97 : 227.97,
+            a.ButtonStyleId.neon => grid == data ? 196.38 : 208.38,
+            a.ButtonStyleId.minimalism || a.ButtonStyleId.shadcn => 157.67,
+            a.ButtonStyleId.neucomic => 197.91,
+            a.ButtonStyleId.neubrutalism => grid == data ? 212.48 : 228.48,
+            a.ButtonStyleId.win95 => null,
+          };
+          if (expected != null) {
+            expect(
+              tester.getSize(find.byType(Table)).height,
+              closeTo(expected, .1),
+            );
+          }
           expect(tester.takeException(), isNull);
         }
       },

@@ -383,8 +383,17 @@ Widget _textTable(a.TableLayout layout) {
     bottom: BorderSide(color: bottom),
   );
 
+  double divider(int index) {
+    if (index < 0) return layout.headerRule;
+    if (layout.classic || (!layout.comic && index == layout.rows.length - 1)) {
+      return 0;
+    }
+    return layout.rowRule;
+  }
+
   Widget cell(int row, int col) {
     final header = row < 0;
+    final last = row == layout.rows.length - 1;
     final style = TextStyle(
       fontSize: header ? face.headerSize : layout.typeSize,
       fontWeight: header
@@ -398,23 +407,36 @@ Widget _textTable(a.TableLayout layout) {
     final align = header && layout.neon
         ? TextAlign.center
         : TextAlign.values.byName(layout.alignments[col].name);
+    // Collapsed rules occupy half a line on each side of a row boundary.
+    // The outermost rule belongs entirely to the last cell.
+    final above = header ? 0.0 : divider(row - 1) / 2;
+    final below = last ? divider(row) : divider(row) / 2;
+    final text = Text(
+      layout.value(row, col),
+      style: style,
+      textAlign: align,
+      softWrap: false,
+    );
     Widget result = Padding(
       padding: EdgeInsets.fromLTRB(
         layout.left(header, col),
-        layout.top(header),
+        layout.top(header) + above,
         layout.right(header),
-        layout.bottom(header),
+        layout.bottom(header) + below,
       ),
       child: Semantics(
         container: true,
         header: header,
         label: header ? null : layout.headers[col],
-        child: Text(
-          layout.value(row, col),
-          style: style,
-          textAlign: align,
-          softWrap: false,
-        ),
+        child: layout.classic
+            ? text
+            : Builder(
+                builder: (context) => fractionalBlock(
+                  context,
+                  a.TextStyle(fontSize: style.fontSize, height: style.height),
+                  text,
+                ),
+              ),
       ),
     );
     if (layout.ascii) {
@@ -460,12 +482,21 @@ Widget _textTable(a.TableLayout layout) {
         child: result,
       );
     }
-    final gap = layout.neon ? 1.0 : 0.0;
     return Container(
-      margin: gap > 0 ? EdgeInsets.all(gap) : null,
-      constraints: BoxConstraints(
-        minHeight: header ? face.headerHeight : face.rowHeight,
-      ),
+      // Neon uses 2px border-spacing between cells and around the grid.
+      margin: layout.neon
+          ? EdgeInsets.fromLTRB(
+              col == 0 ? 2 : 1,
+              header ? 2 : 1,
+              col == layout.headers.length - 1 ? 2 : 1,
+              last ? 2 : 1,
+            )
+          : null,
+      constraints: layout.classic || (header && layout.expanded)
+          ? BoxConstraints(
+              minHeight: header ? face.headerHeight : face.rowHeight,
+            )
+          : null,
       alignment: switch (align) {
         TextAlign.center => Alignment.center,
         TextAlign.right => Alignment.centerRight,
@@ -479,11 +510,7 @@ Widget _textTable(a.TableLayout layout) {
 
   TableRow row(int index) {
     final header = index < 0;
-    final width = header
-        ? layout.headerRule
-        : layout.classic || (!layout.comic && index == layout.rows.length - 1)
-        ? 0.0
-        : layout.rowRule;
+    final width = divider(index);
     return TableRow(
       decoration: BoxDecoration(
         color: header ? Color(layout.headerFill) : null,

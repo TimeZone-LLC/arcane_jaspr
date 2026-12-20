@@ -11,14 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _PaintCount extends a.AsciiFieldController {
   int paints = 0;
+  late a.AsciiGrid grid;
   @override
   void attach(a.AsciiGrid grid) {
     super.attach(grid);
+    this.grid = grid;
     paints++;
   }
 }
 
-FrameTiming _timing(int buildUs, int rasterUs) => FrameTiming(
+FrameTiming _timing(int buildUs, int rasterUs, {int frame = -1}) => FrameTiming(
+  frameNumber: frame,
   vsyncStart: 0,
   buildStart: 0,
   buildFinish: buildUs,
@@ -127,6 +130,69 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   }
+
+  testWidgets(
+    'fitted grids keep the original 3500-cell limit under frame pressure',
+    (tester) async {
+      tester.view.display.refreshRate = 120;
+      addTearDown(tester.view.display.resetRefreshRate);
+      for (final (size, canShrink) in const [
+        (f.Size(375, 448), false), // Mobile hero.
+        (f.Size(420, 500), false), // 70 × 50.
+        (f.Size(426, 500), true), // 71 × 50.
+      ]) {
+        final controller = _PaintCount();
+        await tester.pumpWidget(
+          f.MediaQuery.fromView(
+            view: tester.view,
+            child: f.Center(
+              child: f.SizedBox.fromSize(
+                size: size,
+                child: NativeScene(
+                  a.AsciiField(
+                    controller: controller,
+                    fitGrid: true,
+                    child: size.height == 448 ? const a.SizedBox() : null,
+                  ),
+                  (enabled: true, intensity: 1),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final full = controller.grid;
+        final cells = a.AsciiField.backdropGrid(size.width, size.height, 1);
+        expect((full.width, full.height), cells);
+        var frame = tester.platformDispatcher.frameData.frameNumber;
+        Future<void> report(int count, int rasterUs) async {
+          tester.platformDispatcher.onReportTimings!([
+            for (var i = 0; i < count; i++)
+              _timing(1000, rasterUs, frame: ++frame),
+          ]);
+          final paints = controller.paints;
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(controller.paints, paints + 1);
+        }
+
+        // Slow frames arrive while the scene is asleep between samples.
+        await report(4, 12000);
+        final lighter = controller.grid;
+        await report(1, 12000);
+        if (canShrink) {
+          expect(lighter.width, lessThan(full.width));
+          expect(controller.grid.width, lessThan(lighter.width));
+        } else {
+          expect(lighter, same(full));
+          expect(controller.grid, same(full));
+        }
+        await report(90, 1000);
+        expect((controller.grid.width, controller.grid.height), cells);
+        if (!canShrink) expect(controller.grid, same(full));
+        await tester.pumpWidget(const f.SizedBox.shrink());
+      }
+    },
+  );
 
   testWidgets(
     'scrolling over a fitted scene keeps the sample clock in charge',

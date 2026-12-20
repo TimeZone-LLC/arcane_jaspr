@@ -12,6 +12,7 @@ class FieldFeedback extends StatefulWidget {
     required this.enabled,
     this.focused,
     this.tracksDrag = false,
+    this.focusOnly = false,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class FieldFeedback extends StatefulWidget {
   final bool enabled;
   final bool? focused;
   final bool tracksDrag;
+  final bool focusOnly;
 
   @override
   State<FieldFeedback> createState() => _FieldFeedbackState();
@@ -62,8 +64,8 @@ class _FieldFeedbackState extends State<FieldFeedback> {
     final enabled = widget.enabled;
     final states = <WidgetState>{
       if (!enabled) WidgetState.disabled,
-      if (hover) WidgetState.hovered,
-      if (down != null) WidgetState.pressed,
+      if (!widget.focusOnly && hover) WidgetState.hovered,
+      if (!widget.focusOnly && down != null) WidgetState.pressed,
       if (widget.focused ?? focus) WidgetState.focused,
     };
     return Focus(
@@ -72,13 +74,13 @@ class _FieldFeedbackState extends State<FieldFeedback> {
       includeSemantics: false,
       onFocusChange: (value) => setState(() => focus = value),
       child: MouseRegion(
-        onEnter: (_) => setState(() => hover = true),
+        onEnter: widget.focusOnly ? null : (_) => setState(() => hover = true),
         onExit: (_) => setState(() {
           hover = false;
           down = null;
         }),
         child: Listener(
-          onPointerDown: enabled ? start : null,
+          onPointerDown: enabled && !widget.focusOnly ? start : null,
           onPointerMove: widget.tracksDrag ? null : move,
           onPointerUp: stop,
           onPointerCancel: stop,

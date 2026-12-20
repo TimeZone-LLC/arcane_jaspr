@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 
-const {original, reader, colorScheme, themes, open, select} = require('./style_pages.cjs')
+const {original, reader, colorScheme, themes, open, select, resize} = require('./style_pages.cjs')
 
 const cases = [
   {name:'Compact control', checked:false},
@@ -33,6 +33,45 @@ function measure(el) {
   }
 }
 
+// Keep the active example mounted when the dotted frame gains or loses
+// its corner art. Depending on sidebar width this can happen more than once.
+async function resizeChecked(page, box) {
+  await box.click()
+  try {
+    for (const width of [375,900,1024,1440]) {
+      await resize(page,width,920)
+      assert.ok(await box.isChecked(),'ASCII checkbox lost its value at '+width)
+    }
+  } finally {
+    await resize(page,1440,920)
+    if (await box.isChecked()) await box.click()
+    await page.mouse.move(0,0)
+  }
+}
+
+async function hoverAndHold(page, box, disabled) {
+  const face = () => box.evaluate(el=>{
+    const s = getComputedStyle(el)
+    return [s.transform,s.boxShadow]
+  })
+  const rest = await face()
+  await box.scrollIntoViewIfNeeded()
+  const {x,y,width,height} = await box.boundingBox()
+  await page.mouse.move(x + width / 2,y + height / 2)
+  const hover = await face()
+  if (disabled) assert.deepEqual(hover,rest,'disabled checkbox moved')
+  else assert.notDeepEqual(hover,rest,'missing checkbox hover')
+  await page.mouse.down()
+  try {
+    assert.deepEqual(await face(),hover,'press replaced the hover treatment')
+  } finally {
+    await page.mouse.move(1,1)
+    await page.mouse.up()
+  }
+  assert.deepEqual(await face(),rest,'checkbox stayed raised after cancellation')
+  return hover
+}
+
 async function probe(page, id, source) {
   await select(page,id,source)
   const scope = source ? page.locator('.kb-style-slot-active') : page.getByRole('region',{name:'Article'})
@@ -47,10 +86,16 @@ async function probe(page, id, source) {
     assert.equal(await box.isDisabled(),disabled,label+' disabled state')
     const metrics = await box.evaluate(measure)
     assert.ok(metrics.width > 0 && metrics.height > 0,label+' empty indicator')
+    if (id === 'neubrutalism') {
+      const [transform,shadow] = await hoverAndHold(page,box,disabled)
+      metrics.hoverTransform = transform
+      metrics.hoverShadow = shadow
+    }
     values.push(metrics)
   }
+  const compact = scope.getByRole('checkbox',{name:cases[0].name,exact:true})
+  if (id === 'ascii') await resizeChecked(page,compact)
   if (!source) {
-    const compact = scope.getByRole('checkbox',{name:cases[0].name,exact:true})
     await compact.press('Space')
     await scope.getByRole('checkbox',{name:cases[0].name,checked:true}).waitFor()
     await compact.click()

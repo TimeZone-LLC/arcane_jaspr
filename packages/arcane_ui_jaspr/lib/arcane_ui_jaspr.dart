@@ -2627,8 +2627,15 @@ h.Component _primitive(
                 ),
             ],
           ),
-        if (w.motif != null)
-          _el('div', css: {'position': 'relative'}, children: [render(w.child)])
+        // Dotted frames can gain or lose their corner art on resize.
+        // Keep the content mounted when its preceding sibling changes.
+        if (dotted || w.motif != null)
+          _el(
+            'div',
+            key: const h.ValueKey('ascii-frame-content'),
+            css: {'position': 'relative'},
+            children: [render(w.child)],
+          )
         else
           render(w.child),
         if (dotted)

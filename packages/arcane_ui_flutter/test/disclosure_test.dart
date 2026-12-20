@@ -4,6 +4,55 @@ import 'package:flutter/material.dart' as f;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final (style, triggerHeight, nextTop) in [
+    // Two title lines and three content lines, plus the theme's padding
+    // and either its row divider or its gap.
+    (a.ButtonStyleId.neucomic, 75.5, 75.5 + 74.25 + 18 + 2),
+    (a.ButtonStyleId.ascii, 81.0, 81 + 73.5 + 40 + 12),
+    (a.ButtonStyleId.neon, 81.0, 81 + 73.5 + 40 + 12),
+  ]) {
+    testWidgets('${style.name} preserves multiline accordion heights', (
+      tester,
+    ) async {
+      final theme = a.ArcaneTheme(
+        style.name,
+        columns: a.ArcaneTheme.grid,
+        controls: a.ControlConfig(buttonStyle: style),
+        colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff059669)),
+      );
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: theme,
+            child: const a.Center(
+              child: a.SizedBox(
+                width: 211,
+                child: a.ArcaneAccordion(
+                  items: [
+                    a.ArcaneAccordionItem(
+                      title: 'One\nTwo',
+                      content: 'A\nB\nC',
+                      defaultOpen: true,
+                    ),
+                    a.ArcaneAccordionItem(title: 'Next', content: 'D'),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final first = find.widgetWithText(f.TextButton, 'One\nTwo');
+      final next = find.widgetWithText(f.TextButton, 'Next');
+      expect(tester.getSize(first).height, closeTo(triggerHeight, .01));
+      expect(
+        tester.getTopLeft(next).dy - tester.getTopLeft(first).dy,
+        closeTo(nextTop, .01),
+      );
+    });
+  }
+
   testWidgets('changing the disclosure branch preserves the editable child', (
     tester,
   ) async {

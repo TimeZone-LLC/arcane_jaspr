@@ -1,6 +1,7 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui/alert_face.dart';
 import 'package:arcane_ui_flutter/src/button_face.dart';
+import 'package:arcane_ui_flutter/src/selectable_text.dart';
 import 'package:flutter/material.dart';
 
 Widget _mark(AlertFace f, Widget Function(a.Widget) render) {
@@ -52,6 +53,18 @@ Widget _mark(AlertFace f, Widget Function(a.Widget) render) {
   );
 }
 
+// Preserve the sheet's fractional line height when alert copy wraps.
+Widget _alertText(String value, TextStyle style) => Builder(
+  builder: (context) => fractionalBlock(
+    context,
+    a.TextStyle(fontSize: style.fontSize, height: style.height),
+    Text(
+      value,
+      style: style.copyWith(leadingDistribution: TextLeadingDistribution.even),
+    ),
+  ),
+);
+
 Widget themedAlert(
   a.AlertBody body,
   AlertFace f,
@@ -88,9 +101,9 @@ Widget themedAlert(
                   spacing: f.titleGap,
                   children: [
                     if (alert.title != null)
-                      Text(
+                      _alertText(
                         alert.title!,
-                        style: TextStyle(
+                        TextStyle(
                           color: Color(f.titleInk),
                           fontFamily: f.titleFont,
                           fontSize: f.titleSize,
@@ -100,7 +113,8 @@ Widget themedAlert(
                               FontWeight.values[f.titleWeight ~/ 100 - 1],
                         ),
                       ),
-                    if (alert.message != null) Text(alert.message!),
+                    if (alert.message != null)
+                      _alertText(alert.message!, messageStyle),
                     if (alert.child != null) render(alert.child!),
                   ],
                 ),

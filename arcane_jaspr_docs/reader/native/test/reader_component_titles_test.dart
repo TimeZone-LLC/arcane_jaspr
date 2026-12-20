@@ -60,9 +60,21 @@ void main() {
         tester.view.physicalSize = Size(width, 900);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 250));
-        final label = tester.getRect(find.text('Enable notifications'));
+        final tile = tester.widget<CheckboxListTile>(
+          find.ancestor(
+            of: find.text('Enable notifications'),
+            matching: find.byType(CheckboxListTile),
+          ),
+        );
+        // Measure the actual line boxes. The Text widget inside each box
+        // still has Flutter's integer height for every line it paints.
+        final label = tester.getRect(find.byWidget(tile.title!));
         final description = tester.getRect(
+          find.byWidget((tile.subtitle! as Padding).child!),
+        );
+        expect(
           find.text('Receive updates when a background task completes.'),
+          findsOneWidget,
         );
         expect(description.left, closeTo(label.left, .1));
         expect(description.top - label.bottom, closeTo(descriptionGap, .1));
@@ -84,6 +96,63 @@ void main() {
         }
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  // The sample includes three interactive rows and two disabled rows.
+  // Requiring five additional 48px rows would push some phone headings
+  // more than 100px below the original.
+  for (final (family, expectedTop) in [
+    ('ascii', 579.17),
+    ('minimalism', 808.02),
+    ('shadcn', 772.80),
+    ('neon', 749.58),
+    ('neucomic', 862.13),
+    ('neubrutalism', 892.09),
+  ]) {
+    testWidgets(
+      '$family phone checkbox group preserves usable tap areas',
+      (tester) async {
+        await mount(tester, 'checkbox', family);
+        final rows = find.byType(CheckboxListTile);
+        expect(rows, findsNWidgets(5));
+        for (var index = 0; index < 3; index++) {
+          final row = rows.at(index);
+          final bounds = tester.getRect(row);
+          expect(bounds.height, greaterThanOrEqualTo(48));
+          final initial = tester.widget<CheckboxListTile>(row).value;
+          await tester.tapAt(bounds.topCenter + const Offset(0, 1));
+          await tester.pump();
+          expect(tester.widget<CheckboxListTile>(row).value, !initial!);
+          await tester.tapAt(bounds.bottomCenter - const Offset(0, 1));
+          await tester.pump();
+          expect(tester.widget<CheckboxListTile>(row).value, initial);
+        }
+        for (final i in [3, 4]) {
+          expect(tester.widget<CheckboxListTile>(rows.at(i)).onChanged, isNull);
+        }
+        final heading = find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().toLowerCase() == 'arcanecheckbox' &&
+              (w.text.style?.fontSize ?? 0) > 19,
+        );
+        // In these narrower panels Inter wraps the notification description
+        // to three lines. Akzidenz fits it in two at the same 14px size.
+        final extraLine =
+            !hasAkzidenz && (family == 'neucomic' || family == 'neubrutalism');
+        expect(
+          tester.getTopLeft(heading).dy,
+          closeTo(
+            expectedTop + (extraLine ? 14 * 1.4 : 0),
+            family == 'shadcn' ? 6 : 1,
+          ),
+        );
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
   }
 
   // Measure below the entire example. These samples expose extra tap

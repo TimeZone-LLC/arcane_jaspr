@@ -27,6 +27,50 @@ Widget app(a.ArcaneTheme theme, a.Widget button) => ArcaneApp(
 
 void main() {
   testWidgets(
+    'NeuBrutalism actions yield inner padding before wrapping a label',
+    (tester) async {
+      final theme = themeFor(a.ButtonStyleId.neubrutalism);
+      final face = theme.buttonFace(a.ButtonVariant.primary, a.ButtonSize.md)!;
+      var taps = 0;
+      final button = a.Button.primary(
+        label: 'Create item',
+        onPressed: () => taps++,
+      );
+      final label = find.text('Create item');
+      final target = find.byType(FilledButton);
+      await tester.pumpWidget(app(theme, button));
+      final natural = tester.getSize(target);
+      final text = tester.getSize(label);
+      expect(
+        natural.width,
+        text.width + 2 * (face.paddingX + face.borderWidth),
+      );
+      expect(natural.height, face.height);
+
+      // The 375px empty-state example is just under 4px short of a full face.
+      final width = natural.width - 4;
+      await tester.pumpWidget(
+        app(theme, a.SizedBox(width: width, child: button)),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(target), Size(width, face.height));
+      expect(tester.getSize(label), text);
+      expect(tester.getCenter(label).dx, tester.getCenter(target).dx);
+      await tester.tap(target);
+      expect(taps, 1);
+
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(target).height, greaterThan(face.height));
+      expect(
+        tester.getRect(target).contains(tester.getRect(label).bottomRight),
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
     'prose table fallback keeps specimen and scene controls interactive',
     (tester) async {
       final taps = <String>[];

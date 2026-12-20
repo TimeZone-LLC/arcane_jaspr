@@ -1,6 +1,17 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/menu.dart' show ActionContent;
+import 'package:arcane_ui_flutter/src/selectable_text.dart';
 import 'package:flutter/material.dart';
+
+// Disclosure labels and bodies use inline Text even when they occupy
+// several lines. Keep the original line advance on both sides of the fold.
+Widget disclosureText(BuildContext context, a.Widget node, Widget content) =>
+    node is a.Text &&
+        node is! a.TextSpan &&
+        node.role == a.TextRole.inline &&
+        !node.heading
+    ? fractionalBlock(context, node.style, content)
+    : content;
 
 Widget styledDisclosureTrigger(
   a.DisclosureTrigger w,
@@ -110,6 +121,7 @@ Widget styledDisclosureTrigger(
                               .index],
                       fontSize: summary.style!.fontSize,
                       height: summary.style!.height,
+                      leadingDistribution: TextLeadingDistribution.even,
                       letterSpacing: summary.style!.letterSpacing,
                       color: face.ascii
                           ? Color(face.colors.primary)
@@ -126,7 +138,7 @@ Widget styledDisclosureTrigger(
                 if (w.showChevron && face.leading) marker(hover),
                 Flexible(
                   fit: face.inline ? FlexFit.loose : FlexFit.tight,
-                  child: content,
+                  child: disclosureText(context, summary, content),
                 ),
                 if (w.showChevron && !face.leading) marker(hover),
               ],

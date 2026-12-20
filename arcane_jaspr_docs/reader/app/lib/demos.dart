@@ -37,7 +37,7 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
     'card' => _cardExample(),
     'carousel' => _carouselExample(),
     'chart' => _chartExample(),
-    'checkbox' => edit(<ComponentSize>{
+    'checkbox' => actions(<ComponentSize>{
       ComponentSize.md,
       ComponentSize.lg,
     }, _checkboxExample),

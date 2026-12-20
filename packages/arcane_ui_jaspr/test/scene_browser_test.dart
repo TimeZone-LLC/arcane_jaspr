@@ -78,7 +78,7 @@ void main() {
     expect(frames.samples.length, greaterThan(1));
   });
 
-  testClient('mouse release keeps the brush until exit or cancellation', (
+  testClient('mouse hover survives release while touch clears on lift', (
     tester,
   ) async {
     final frames = _Frames();
@@ -93,7 +93,8 @@ void main() {
       clientX: (box.left + box.width / 2).round(),
       clientY: (box.top + box.height / 2).round(),
     );
-    Future<String?> send(String event) async {
+    Future<String?> send(String event, {String kind = 'mouse'}) async {
+      pointer.pointerType = kind;
       scene.dispatchEvent(web.PointerEvent(event, pointer));
       final next = Completer<void>();
       web.window.requestAnimationFrame(((num _) => next.complete()).toJS);
@@ -108,6 +109,8 @@ void main() {
       expect(await send('pointerup'), brushed);
       expect(await send(exit), initial);
     }
+    expect(await send('pointerdown', kind: 'touch'), isNot(initial));
+    expect(await send('pointerup', kind: 'touch'), initial);
   });
 
   testClient('paused backdrop ignores pointer input and stays asleep', (

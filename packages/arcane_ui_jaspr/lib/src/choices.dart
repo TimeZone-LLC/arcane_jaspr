@@ -75,6 +75,9 @@ Map<String, String> _choiceStyle(
     if (style == a.ButtonStyleId.neubrutalism) ...{
       '--choice-line': dark ? '#080808' : '#000',
       '--choice-shadow': dark ? '1px 1px #080808' : '2px 2px #000',
+      '--choice-hover-shadow': dark ? '2px 2px #080808' : '3px 3px #000',
+      if (!theme.reducedMotion)
+        '--choice-transition': '120ms cubic-bezier(.2,.8,.2,1)',
       '--track': _color(p.secondary),
       '--thumb': _color(dark ? p.foreground : p.card),
     },
@@ -240,6 +243,14 @@ $_choice:focus-visible{outline-offset:3px}
     border:3px solid var(--choice-edge);box-shadow:var(--choice-shadow)
   }
   $_choice[data-choice=neubrutalism]:checked{border-color:var(--choice-line)}
+  $_check[data-choice=neubrutalism]:enabled:hover{
+    transform:translate(-1px,-1px);box-shadow:var(--choice-hover-shadow)
+  }
+  @media (prefers-reduced-motion:no-preference){
+    $_check[data-choice=neubrutalism]{
+      transition:transform var(--choice-transition,0s),box-shadow var(--choice-transition,0s)
+    }
+  }
   $_switch[data-choice=neubrutalism]{
     width:calc(var(--choice-size)*4 - 24px);height:calc(var(--choice-size)*2 - 4px);padding:2px
   }

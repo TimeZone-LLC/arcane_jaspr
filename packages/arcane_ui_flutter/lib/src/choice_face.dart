@@ -3,13 +3,99 @@ import 'dart:math' as math;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:arcane_ui_flutter/src/selectable_text.dart';
 
 enum ChoiceKind { checkbox, radio, toggle }
+
+bool get _touch =>
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS;
+
+/// In a group, the empty space around a label can belong to its hit area.
+/// A gap is never credited to both neighbours. Give the shorter row first
+/// claim on space next to an explanation or a disabled control.
+class CheckboxInsets extends InheritedWidget {
+  final EdgeInsets padding;
+  final a.Flex? group;
+  const CheckboxInsets(
+    this.padding, {
+    this.group,
+    required super.child,
+    super.key,
+  });
+
+  static bool matches(a.Flex box) =>
+      _touch &&
+      box.effectiveDirection == a.FlexDirection.column &&
+      box.mainAxisSize == a.MainAxisSize.min &&
+      box.effectiveMainAxisAlignment == a.MainAxisAlignment.start &&
+      box.children.isNotEmpty &&
+      box.children.every(
+        (item) => item is a.ArcaneCheckbox && item.label?.isNotEmpty == true,
+      );
+
+  static a.Flex? paddedGroup(a.Widget? child) {
+    // A max-width constraint can sit between the padding and the group.
+    if (child is a.Container &&
+        child.padding == null &&
+        child.margin == null &&
+        child.height == null &&
+        child.decoration == null &&
+        child.color == null &&
+        child.alignment == null &&
+        child.constraints?.minHeight == 0 &&
+        child.constraints?.maxHeight == double.infinity) {
+      child = child.child;
+    }
+    return child is a.Flex && matches(child) ? child : null;
+  }
+
+  static List<EdgeInsets> rows(BuildContext context, a.Flex group) {
+    final outer = context.dependOnInheritedWidgetOfExactType<CheckboxInsets>();
+    final insets = outer?.group == group ? outer!.padding : EdgeInsets.zero;
+    final items = group.children.cast<a.ArcaneCheckbox>();
+    int priority(a.ArcaneCheckbox item) =>
+        item.disabled || item.onChanged == null
+        ? 0
+        : item.description != null
+        ? 1
+        : 2;
+    double share(int i, int neighbour, double edge) {
+      if (neighbour < 0 || neighbour >= items.length) return edge;
+      final rank = priority(items[i]).compareTo(priority(items[neighbour]));
+      return group.effectiveSpacing *
+          (rank == 0
+              ? .5
+              : rank > 0
+              ? 1
+              : 0);
+    }
+
+    return [
+      for (var i = 0; i < items.length; i++)
+        EdgeInsets.only(
+          top: share(i, i - 1, insets.top),
+          bottom: share(i, i + 1, insets.bottom),
+        ),
+    ];
+  }
+
+  @override
+  bool updateShouldNotify(CheckboxInsets oldWidget) =>
+      padding != oldWidget.padding || group != oldWidget.group;
+}
 
 /// The original native control owns focus, touch, dragging, group navigation
 /// and semantics. Only replace the visible indicator for a named stylesheet.
 class ChoiceFace {
-  ChoiceFace._(this.style, this.palette, this.kind, this.size, this.color);
+  ChoiceFace._(
+    this.style,
+    this.palette,
+    this.kind,
+    this.size,
+    this.color,
+    this.reducedMotion,
+  );
 
   static ChoiceFace? resolve(
     a.ArcaneTheme theme,
@@ -21,7 +107,14 @@ class ChoiceFace {
     final palette = theme.colors.roles;
     if (style == null || palette == null) return null;
     final fill = theme.colors.fill(a.ButtonVariant.values.byName(color.name));
-    return ChoiceFace._(style, palette, kind, size, Color(fill));
+    return ChoiceFace._(
+      style,
+      palette,
+      kind,
+      size,
+      Color(fill),
+      theme.reducedMotion,
+    );
   }
 
   final a.ButtonStyleId style;
@@ -29,6 +122,8 @@ class ChoiceFace {
   final ChoiceKind kind;
   final a.ComponentSize size;
   final Color color;
+  final bool reducedMotion;
+  bool get liftOnHover => brutal && kind == ChoiceKind.checkbox;
 
   bool get ascii => style == a.ButtonStyleId.ascii;
   bool get classic => style == a.ButtonStyleId.win95;
@@ -66,16 +161,28 @@ class ChoiceFace {
     return metric(14, 16, 20);
   }
 
-  bool get _touchCheckbox =>
-      kind == ChoiceKind.checkbox &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  double checkboxHeight(bool enabled, EdgeInsets padding) {
+    final minimum = ascii ? 44.0 : _width;
+    return _touch && enabled
+        ? math.max(minimum, kMinInteractiveDimension - padding.vertical)
+        : minimum;
+  }
 
-  double get checkboxHeight => _touchCheckbox
-      ? kMinInteractiveDimension
-      : ascii
-      ? 44
-      : _width;
+  Widget caption(
+    BuildContext context,
+    String value,
+    bool enabled, {
+    bool description = false,
+    String? semanticsLabel,
+  }) {
+    final style = label(enabled, description: description);
+    return fractionalBlock(
+      context,
+      a.TextStyle(fontSize: style.fontSize, height: style.height),
+      Text(value, semanticsLabel: semanticsLabel, style: style),
+    );
+  }
+
   double get checkboxDescriptionGap => ascii || classic ? 3.2 : 4;
 
   // Material uses a 40px compact checkbox/radio and a 60px switch.
@@ -140,9 +247,9 @@ class ChoiceFace {
     )!.withValues(alpha: alpha);
   }
 
-  List<BoxShadow>? get _shadows {
+  List<BoxShadow>? _shadows([double lift = 0]) {
     if (brutal && !radio) {
-      final offset = palette.isDark ? 1.0 : 2.0;
+      final offset = (palette.isDark ? 1.0 : 2.0) + lift;
       return [BoxShadow(color: _hardEdge, offset: Offset(offset, offset))];
     }
     if (shadcn) {
@@ -229,8 +336,9 @@ class ChoiceFace {
     bool compact = false,
     bool hasDescription = false,
     double inset = 0,
+    EdgeInsets padding = EdgeInsets.zero,
   }) {
-    final mark = ExcludeSemantics(
+    Widget markAt(double lift) => ExcludeSemantics(
       child: IgnorePointer(
         child: Opacity(
           opacity: enabled || classic || ascii || (brutal && radio)
@@ -238,10 +346,13 @@ class ChoiceFace {
               : comic && radio
               ? .45
               : .5,
-          child: _indicator(selected, enabled),
+          child: _indicator(selected, enabled, lift),
         ),
       ),
     );
+    final mark = liftOnHover && enabled
+        ? _HoverMark(reducedMotion: reducedMotion, builder: markAt)
+        : markAt(0);
     if (compact) {
       return Stack(
         alignment: Alignment.center,
@@ -264,7 +375,12 @@ class ChoiceFace {
     // Align described controls with the first line of the label. Neon
     // and the illustrated checkboxes keep this alignment on wrapped text.
     final top = switch (kind) {
-      ChoiceKind.checkbox when _touchCheckbox && !hasDescription => null,
+      ChoiceKind.checkbox
+          when _touch &&
+              enabled &&
+              !hasDescription &&
+              padding == EdgeInsets.zero =>
+        null,
       ChoiceKind.checkbox when neon => 1.0,
       ChoiceKind.checkbox when inkCheckbox => 0.0,
       _ when !hasDescription || toggle => null,
@@ -279,7 +395,7 @@ class ChoiceFace {
       children: [
         // ListTile can shrink below minTileHeight when it stacks a subtitle.
         // Constrain the tile itself so the entire row accepts taps.
-        if (_touchCheckbox)
+        if (kind == ChoiceKind.checkbox && _touch && enabled)
           ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: kMinInteractiveDimension,
@@ -291,8 +407,8 @@ class ChoiceFace {
         PositionedDirectional(
           start: trailing ? null : inset,
           end: trailing ? inset : null,
-          top: top ?? 0,
-          bottom: top == null ? 0 : null,
+          top: padding.top + (top ?? 0),
+          bottom: top == null ? padding.bottom : null,
           width: toggle ? _width : slot,
           child: Align(
             alignment: toggle
@@ -305,7 +421,7 @@ class ChoiceFace {
     );
   }
 
-  Widget _indicator(bool selected, bool enabled) {
+  Widget _indicator(bool selected, bool enabled, double lift) {
     if (ascii) {
       final glyph = switch (kind) {
         ChoiceKind.checkbox => selected ? '[×]' : '[ ]',
@@ -390,7 +506,7 @@ class ChoiceFace {
                     : 4,
               ),
         border: classic ? null : Border.all(width: side, color: outline),
-        boxShadow: _shadows,
+        boxShadow: _shadows(lift),
       ),
       child: !radio && selected && (neon || shadcn)
           ? Text(
@@ -522,7 +638,7 @@ class ChoiceFace {
             : minimal
             ? Border.all(color: Color(palette.input))
             : null,
-        boxShadow: _shadows,
+        boxShadow: _shadows(),
       ),
       child: Container(
         width: thumbSize,
@@ -673,4 +789,39 @@ class _ChoicePaint extends CustomPainter {
       old.square != square ||
       old.dotSize != dotSize ||
       old.field != field;
+}
+
+/// Only the square lifts. The transparent hover region leaves the tile
+/// underneath in charge of clicks, focus, and the stationary hit target.
+class _HoverMark extends StatefulWidget {
+  const _HoverMark({required this.builder, required this.reducedMotion});
+  final Widget Function(double) builder;
+  final bool reducedMotion;
+
+  @override
+  State<_HoverMark> createState() => _HoverMarkState();
+}
+
+class _HoverMarkState extends State<_HoverMark> {
+  bool hovered = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    opaque: false,
+    hitTestBehavior: HitTestBehavior.translucent,
+    onEnter: (_) => setState(() => hovered = true),
+    onExit: (_) => setState(() => hovered = false),
+    child: TweenAnimationBuilder<double>(
+      duration: widget.reducedMotion || MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 120),
+      curve: const Cubic(.2, .8, .2, 1),
+      tween: Tween(end: hovered ? 1 : 0),
+      builder: (_, lift, _) => Transform.translate(
+        offset: Offset(-lift, -lift),
+        transformHitTests: false,
+        child: widget.builder(lift),
+      ),
+    ),
+  );
 }

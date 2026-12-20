@@ -656,6 +656,10 @@ h.Widget _primitive(
         w.mainAxisSize == a.MainAxisSize.min &&
         w.effectiveSpacing > 0 &&
         w.effectiveMainAxisAlignment == a.MainAxisAlignment.start;
+    final checkboxRows =
+        explicitGaps && t.colors.roles != null && CheckboxInsets.matches(w)
+        ? CheckboxInsets.rows(context, w)
+        : null;
     final endsInButton =
         explicitGaps &&
         w.children.length > 1 &&
@@ -667,6 +671,10 @@ h.Widget _primitive(
         ? 0.0
         : buttonTapPadding(context, lastFace).clamp(0.0, w.effectiveSpacing);
     h.Widget flexChild(int index, a.Widget child) {
+      if (checkboxRows != null) {
+        final row = render(child);
+        return CheckboxInsets(checkboxRows[index], key: row.key, child: row);
+      }
       if (explicitGaps && child.runtimeType == a.Button) {
         final button = render(child);
         final gap = index == w.children.length - 1 ? leading : 0.0;
@@ -718,7 +726,7 @@ h.Widget _primitive(
       spacing: distribute || explicitGaps ? 0 : w.effectiveSpacing,
       children: [
         for (final (index, child) in w.children.indexed) ...[
-          if (explicitGaps && index > 0)
+          if (explicitGaps && checkboxRows == null && index > 0)
             h.SizedBox(
               height:
                   w.effectiveSpacing -
@@ -829,8 +837,27 @@ h.Widget _primitive(
         w.child is a.Text &&
         ActionContent.contains(context);
     final original = _insets(w.padding);
-    final padding = ButtonRun.surfacePadding(context, t, w.child, original);
+    var padding = ButtonRun.surfacePadding(context, t, w.child, original);
     h.Widget? child = w.child == null ? null : render(w.child!);
+    if (w is a.Padding &&
+        original != null &&
+        original.vertical > 0 &&
+        t.controls?.buttonStyle != null &&
+        t.colors.roles != null) {
+      final group = CheckboxInsets.paddedGroup(w.child);
+      if (group != null && group.effectiveSpacing > 0) {
+        // Keep distant blank space outside the hit area on roomy surfaces.
+        final edge = h.EdgeInsets.only(
+          top: original.top.clamp(0.0, h.kMinInteractiveDimension / 2),
+          bottom: original.bottom.clamp(0.0, h.kMinInteractiveDimension / 2),
+        );
+        child = CheckboxInsets(edge, group: group, child: child!);
+        padding = original.copyWith(
+          top: original.top - edge.top,
+          bottom: original.bottom - edge.bottom,
+        );
+      }
+    }
     // A solitary action may have all its padding below the label. Keep
     // that split inside its hit area so the button stays on its baseline.
     if (w.child case final a.Wrap row) {
@@ -1595,7 +1622,7 @@ h.Widget _primitive(
           padding: h.EdgeInsetsDirectional.only(
             start: w.showTreeLines ? 24 : 0,
           ),
-          child: render(w.child),
+          child: disclosureText(context, w.child, render(w.child)),
         ),
         if (w.showTreeLines)
           h.PositionedDirectional(
@@ -1722,17 +1749,23 @@ h.Widget _primitive(
           a.ComponentSize.md => 1,
           a.ComponentSize.lg => 1.25,
         },
-        title: h.Text(option.label, style: face?.label(enabled)),
+        title:
+            face?.caption(context, option.label, enabled) ??
+            h.Text(option.label),
         subtitle: option.description == null
             ? null
             : h.Padding(
                 padding: h.EdgeInsets.only(
                   top: standard ? face.descriptionGap : 0,
                 ),
-                child: h.Text(
-                  option.description!,
-                  style: face?.label(enabled, description: true),
-                ),
+                child:
+                    face?.caption(
+                      context,
+                      option.description!,
+                      enabled,
+                      description: true,
+                    ) ??
+                    h.Text(option.description!),
               ),
         secondary: option.icon == null ? null : render(option.icon!),
         contentPadding: h.EdgeInsets.symmetric(
@@ -2112,19 +2145,30 @@ h.Widget _primitive(
     final mark = h.Color(
       a.contrastRatio(color, 0xffffffff) >= 4.5 ? 0xffffffff : 0xff000000,
     );
+    final padding = face != null && w is! a.ToggleSwitch
+        ? context
+                  .dependOnInheritedWidgetOfExactType<CheckboxInsets>()
+                  ?.padding ??
+              h.EdgeInsets.zero
+        : h.EdgeInsets.zero;
     final title = w.label.isEmpty
         ? null
-        : h.Text(
-            w.label,
-            semanticsLabel: w.ariaLabel,
-            style: face?.label(change != null),
-          );
+        : face?.caption(
+                context,
+                w.label,
+                change != null,
+                semanticsLabel: w.ariaLabel,
+              ) ??
+              h.Text(w.label, semanticsLabel: w.ariaLabel);
     final subtitle = w.description == null
         ? null
-        : h.Text(
-            w.description!,
-            style: face?.label(change != null, description: true),
-          );
+        : face?.caption(
+                context,
+                w.description!,
+                change != null,
+                description: true,
+              ) ??
+              h.Text(w.description!);
     final compact = title == null && subtitle == null;
     final dense = w.size == a.ComponentSize.sm;
     final h.Widget control;
@@ -2177,7 +2221,7 @@ h.Widget _primitive(
             )
           : h.CheckboxListTile(
               overlayColor: noOverlay,
-              contentPadding: face == null ? null : h.EdgeInsets.zero,
+              contentPadding: face == null ? null : padding,
               fillColor: face == null ? null : noOverlay,
               side: face == null ? null : h.BorderSide.none,
               minLeadingWidth: face?.slot,
@@ -2185,7 +2229,7 @@ h.Widget _primitive(
               // Desktop density otherwise subtracts another 4px from the
               // stylesheet's gap between the indicator and its caption.
               visualDensity: face == null ? null : h.VisualDensity.standard,
-              minTileHeight: face?.checkboxHeight,
+              minTileHeight: face?.checkboxHeight(change != null, padding),
               minVerticalPadding: face == null ? null : 0,
               titleAlignment: face == null
                   ? null
@@ -2216,6 +2260,7 @@ h.Widget _primitive(
         child: FieldFeedback(
           theme: t,
           enabled: change != null,
+          focusOnly: face?.liftOnHover ?? false,
           child:
               face?.decorate(
                 child,
@@ -2223,6 +2268,7 @@ h.Widget _primitive(
                 enabled: change != null,
                 compact: compact,
                 hasDescription: subtitle != null,
+                padding: padding,
                 trailing: w is a.ToggleSwitch && w.labelLeft,
               ) ??
               child,

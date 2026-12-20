@@ -703,14 +703,21 @@ VoidCallback animate(
   }).toJS;
   target.addEventListener('pointermove', moves);
   target.addEventListener('pointerdown', moves);
-  final exits = (() {
+  void clearPointer() {
     if (pendingPointer == null && x == null) return;
     pendingPointer = null;
     x = null;
     y = null;
     wake();
+  }
+
+  final exits = clearPointer.toJS;
+  // A mouse can still hover after release. Touch capture can end without
+  // a move or leave, so discard the pending position on lift as well.
+  final release = ((web.PointerEvent event) {
+    if (event.pointerType != 'mouse') clearPointer();
   }).toJS;
-  // A mouse can still hover after release. Touch pointers leave on lift.
+  target.addEventListener('pointerup', release);
   target.addEventListener('pointerleave', exits);
   target.addEventListener('pointercancel', exits);
   // A paused scene still redraws when the host changes its effect.
@@ -738,6 +745,7 @@ VoidCallback animate(
     config.disconnect();
     target.removeEventListener('pointermove', moves);
     target.removeEventListener('pointerdown', moves);
+    target.removeEventListener('pointerup', release);
     target.removeEventListener('pointerleave', exits);
     target.removeEventListener('pointercancel', exits);
     prefers.removeEventListener('change', motion);

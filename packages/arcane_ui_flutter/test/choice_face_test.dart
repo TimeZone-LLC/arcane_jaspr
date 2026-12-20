@@ -1,6 +1,7 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,7 +48,11 @@ void main() {
         for (final (i, label) in ['Sync', 'Save'].indexed) {
           final row = tester.getRect(rows.at(i));
           final mark = tester.getRect(marks.at(i));
-          final caption = tester.getRect(find.text(label));
+          // The tile lays out fractional line boxes. Flutter paints the
+          // glyphs centered in those boxes at whole-pixel line advances.
+          final tile = tester.widget<CheckboxListTile>(rows.at(i));
+          final caption = tester.getRect(find.byWidget(tile.title!));
+          expect(find.text(label), findsOneWidget);
           if (i == 0) {
             expect(
               mark.center.dy,
@@ -82,6 +87,90 @@ void main() {
       TargetPlatform.iOS,
       TargetPlatform.macOS,
     }),
+  );
+
+  testWidgets(
+    'NeuBrutalism lifts only the enabled mark without stealing taps',
+    (tester) async {
+      final changes = <bool>[];
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: a.ArcaneTheme(
+              'neubrutalism',
+              columns: a.ArcaneTheme.grid,
+              colors: a.Palette.fromSeed(
+                const a.ThemeSeed(primary: 0xff006b80),
+              ),
+              controls: const a.ControlConfig(
+                buttonStyle: a.ButtonStyleId.neubrutalism,
+              ),
+            ),
+            child: a.Column(
+              spacing: 8,
+              children: [
+                a.ArcaneCheckbox(
+                  checked: false,
+                  label: 'Save',
+                  onChanged: changes.add,
+                ),
+                a.ArcaneCheckbox(
+                  checked: false,
+                  label: 'Disabled',
+                  disabled: true,
+                  onChanged: changes.add,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final marks = find.byWidgetPredicate(
+        (w) => w is ExcludeSemantics && w.child is IgnorePointer,
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(600, 500));
+      addTearDown(mouse.removePointer);
+      final mark = marks.first;
+      final idle = tester.getRect(mark);
+      final disabled = tester.getRect(marks.last);
+      final label = tester.getRect(find.text('Save'));
+      Offset shadow() =>
+          (tester
+                      .widget<Container>(
+                        find
+                            .descendant(
+                              of: mark,
+                              matching: find.byType(Container),
+                            )
+                            .first,
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .boxShadow!
+              .single
+              .offset;
+      final initial = shadow();
+      await mouse.moveTo(idle.center);
+      await tester.pumpAndSettle();
+      const shift = Offset(1, 1);
+      expect(tester.getRect(mark), idle.shift(-shift));
+      expect(shadow(), initial + shift);
+      expect(tester.getRect(find.text('Save')), label);
+      await mouse.down(idle.center);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getRect(mark), idle.shift(-shift));
+      await mouse.up();
+      await mouse.moveTo(label.center);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(mark), idle);
+      expect(shadow(), initial);
+      await mouse.moveTo(disabled.center);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(marks.last), disabled);
+      expect(changes, [true]);
+    },
   );
 
   for (final toggle in [false, true]) {

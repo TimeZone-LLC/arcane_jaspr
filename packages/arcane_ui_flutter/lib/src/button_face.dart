@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 
 import 'box.dart';
 import 'control_feedback.dart';
@@ -162,6 +163,50 @@ class ButtonRun extends InheritedWidget {
   }
 }
 
+// A thick border adds several pixels to the natural width. On narrow
+// surfaces let the label use that much of the inner padding before wrapping.
+class _FlexibleInset extends SingleChildRenderObjectWidget {
+  final double inset;
+  const _FlexibleInset(this.inset, {required super.child});
+
+  @override
+  _RenderFlexibleInset createRenderObject(BuildContext context) =>
+      _RenderFlexibleInset(inset);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFlexibleInset box) {
+    if (box.inset == inset) return;
+    box.inset = inset;
+    box.markNeedsLayout();
+  }
+}
+
+class _RenderFlexibleInset extends RenderShiftedBox {
+  double inset;
+  _RenderFlexibleInset(this.inset) : super(null);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      super.computeMaxIntrinsicWidth(height) + 2 * inset;
+
+  Size _size(BoxConstraints bounds, Size label) =>
+      bounds.constrain(Size(label.width + 2 * inset, label.height));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _size(constraints, child!.getDryLayout(constraints));
+
+  @override
+  void performLayout() {
+    final label = child!..layout(constraints, parentUsesSize: true);
+    size = _size(constraints, label.size);
+    (label.parentData! as BoxParentData).offset = Offset(
+      (size.width - label.size.width) / 2,
+      0,
+    );
+  }
+}
+
 /// Paint the entire face inside Material's stationary tap and focus target.
 /// Padded targets let even a 30px Win95 face receive taps over 48px.
 Widget styledButton(
@@ -192,6 +237,7 @@ Widget styledButton(
   // an enlarged label wraps. Keep at least the theme's target size when
   // the available gap is smaller than the transparent tap padding.
   final inset = gap > 0 ? math.max(gap, target - height) : 0.0;
+  final flexibleInset = face.brutal ? face.borderWidth : 0.0;
   return FilledButton(
     // The background builder paints raised shadows and translates the face.
     // Material's default clip would cut both off at the resting bounds.
@@ -214,7 +260,7 @@ Widget styledButton(
       padding: EdgeInsets.symmetric(
         horizontal: button is a.InputGroupButton && face.terminal
             ? a.InputGroupButton.paddingX
-            : face.paddingX,
+            : face.paddingX - flexibleInset,
       ),
       animationDuration: reduced ? Duration.zero : theme.motionDuration,
       textStyle: TextStyle(
@@ -272,7 +318,9 @@ Widget styledButton(
                   ]
                 : null,
           ),
-          child: !face.terminal || button.variant == a.ButtonVariant.outline
+          child: flexibleInset > 0
+              ? _FlexibleInset(flexibleInset, child: child!)
+              : !face.terminal || button.variant == a.ButtonVariant.outline
               ? child!
               : Row(
                   mainAxisSize: MainAxisSize.min,

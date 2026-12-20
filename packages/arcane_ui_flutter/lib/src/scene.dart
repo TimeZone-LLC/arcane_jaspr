@@ -551,6 +551,15 @@ class _Painter extends CustomPainter {
         (config.child != null) != (old.child != null);
   }
 
+  static (int, int) _fittedGrid(Size size, double scale) {
+    final full = a.AsciiField.backdropGrid(size.width, size.height, 1);
+    // The original AsciiField only reduces grids above 3500 cells. Changing
+    // resolution on a small field rebuilds its orbits and interrupts reveals
+    // even if the slow frames came from scrolling the surrounding page.
+    if (scale == 1 || full.$1 * full.$2 <= 3500) return full;
+    return a.AsciiField.backdropGrid(size.width, size.height, 1 / scale);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -562,7 +571,7 @@ class _Painter extends CustomPainter {
     final scale = moving ? cache.sampling.scale : 1.0;
     final overlay = config.usesFittedGrid;
     final (cols, rows) = overlay
-        ? a.AsciiField.backdropGrid(size.width, size.height, 1 / scale)
+        ? _fittedGrid(size, scale)
         : (
             (size.width / (cache.width * scale)).floor().clamp(8, 160),
             (size.height / (cache.height * scale)).floor().clamp(4, 56),
