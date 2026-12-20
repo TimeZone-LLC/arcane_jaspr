@@ -176,8 +176,8 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
   Widget _instruments(List<Widget> children) => Wrap(
     alignment: WrapAlignment.spaceBetween,
     crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 12,
-    runSpacing: 6,
+    spacing: 16,
+    runSpacing: 16,
     children: children,
   );
 
@@ -206,10 +206,17 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
     final step = compact ? AsciiAction.compactStep : AsciiAction.step;
     final label = (widget.viewportWidth ?? width) > 520;
     final gap = label ? 8.8 : 3.2;
+    // The shell spans 22 monospace cells. The label gap uses 1.2 cells
+    // at the instrument font size, which changes at 720px.
+    final labelGap = (compact ? 11.52 : 13) * .60205 * 1.2;
+    final pickerWidth = !label
+        ? 306.3
+        : compact
+        ? 404.83
+        : 421.33;
     return SizedBox(
-      width: math.min(width, label ? 421.33 : 306.4),
+      width: math.min(width, pickerWidth),
       child: Row(
-        spacing: gap,
         children: [
           AsciiButton(
             appearance: step,
@@ -218,16 +225,19 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
             semanticLabel: 'Previous background',
             onPressed: () => _stepScene(-1),
           ),
-          if (label)
+          SizedBox(width: gap),
+          if (label) ...[
             Text(
               'Background',
               muted: true,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.12,
                 height: 1.55,
-                letterSpacing: 1.04,
+                letterSpacing: compact ? 0 : 1.04,
               ),
             ),
+            SizedBox(width: labelGap),
+          ],
           Expanded(
             child: AsciiSceneSelect(
               ariaLabel: 'Background',
@@ -245,6 +255,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                   setState(() => _scene = AsciiEffect.values.byName(name)),
             ),
           ),
+          SizedBox(width: gap),
           AsciiButton(
             appearance: step,
             variant: ButtonVariant.secondary,
@@ -376,18 +387,25 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
             else
               _instruments([
                 _scenePicker(inner, compact),
-                _row([
-                  if (enabled)
+                Wrap(
+                  spacing: 2 * 13 * .60205,
+                  children: [
+                    if (enabled)
+                      Text(
+                        _sceneHint,
+                        muted: true,
+                        style: const TextStyle(fontSize: 13, height: 1.55),
+                      ),
                     Text(
-                      _sceneHint,
-                      muted: true,
-                      style: const TextStyle(fontSize: 13, height: 1.55),
+                      '⠁⠃⠇⡇⣧⣿',
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.55,
+                        color: Color(palette.cyan),
+                      ),
                     ),
-                  Text(
-                    '⠁⠃⠇⡇⣧⣿',
-                    style: TextStyle(fontSize: 13, color: Color(palette.cyan)),
-                  ),
-                ]),
+                  ],
+                ),
               ]),
           ],
         ),

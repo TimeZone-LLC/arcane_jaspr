@@ -15,7 +15,8 @@ class JasprLanding extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) => _Landing(
       originalChrome(context.theme),
-      math.min(bounds.maxWidth, 1280) / math.max(1, bounds.textScale),
+      bounds.maxWidth,
+      math.max(1, bounds.textScale),
       (viewportWidth ?? bounds.maxWidth) / math.max(1, bounds.textScale),
       open,
     ).build(),
@@ -24,9 +25,15 @@ class JasprLanding extends StatelessWidget {
 
 class _Landing {
   final OriginalChrome style;
-  final double width, viewport;
+  final double availableWidth, textScale, viewport;
   final ValueChanged<LexiconPage> open;
-  const _Landing(this.style, this.width, this.viewport, this.open);
+  const _Landing(
+    this.style,
+    this.availableWidth,
+    this.textScale,
+    this.viewport,
+    this.open,
+  );
 
   ThemePalette get colors => style.tokens;
   bool get ascii => style.id == 'ascii';
@@ -34,6 +41,14 @@ class _Landing {
   bool get comic => style.id == 'neucomic';
   bool get print => comic || style.id == 'neubrutalism';
   bool get modern => style.id == 'neon' || style.id == 'shadcn';
+  // Match the original 68rem article panel. The Win95 document window
+  // instead fills the entire client area beside its navigation rail.
+  double get maxWidth => windows
+      ? double.infinity
+      : modern
+      ? 1088
+      : 1280;
+  double get width => math.min(availableWidth, maxWidth) / textScale;
   bool get darkPrint => print && colors.isDark;
   bool get neon => style.id == 'neon';
   // The other two families append the guide to their own artwork pages.
@@ -87,7 +102,7 @@ class _Landing {
   Widget build() => Center(
     child: Container(
       width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 1280),
+      constraints: BoxConstraints(maxWidth: maxWidth),
       // The existing article gutters leave room for the printed shadows.
       child: Collection(
         gap: 0,

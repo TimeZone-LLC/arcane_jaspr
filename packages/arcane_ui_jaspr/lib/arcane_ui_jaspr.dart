@@ -797,11 +797,10 @@ h.Component _primitive(
     // Flutter's AspectRatio does, even for intrinsically sized media.
     return box(w.child, {
       'aspect-ratio': '${w.aspectRatio}',
-      if (w is a.ArcaneAspectRatio)
-        if (w.clipRadius(t) case final radius?) ...{
-          'overflow': 'hidden',
-          'border-radius': _px(radius),
-        },
+      if (w is a.ArcaneAspectRatio) ...{
+        'overflow': 'hidden',
+        if (w.clipRadius(t) case final radius?) 'border-radius': _px(radius),
+      },
       'display': 'grid',
       'grid-template': 'minmax(0,1fr) / minmax(0,1fr)',
       'place-items': 'stretch',

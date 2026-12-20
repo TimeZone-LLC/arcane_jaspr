@@ -3,8 +3,8 @@ const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
 
-async function measure(page, source, width) {
-  await page.setViewportSize({width,height:920})
+async function measure(page, source, width, height = 920) {
+  await page.setViewportSize({width,height})
   return page.evaluate(async source => {
     const frame = () => new Promise(resolve=>requestAnimationFrame(resolve))
     await frame()
@@ -25,7 +25,11 @@ async function measure(page, source, width) {
       return {...rect(link),underline}
     }
     const title = root.querySelector('h1')
+    const style = getComputedStyle(root)
     return {
+      articleWidth:source
+        ? rect(root.querySelector('.kb-landing-hero')).width
+        : root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
       title:rect(title),
       titleOverflow:title.scrollWidth-title.clientWidth,
       pageOverflow:document.documentElement.scrollWidth-innerWidth,
@@ -48,23 +52,31 @@ async function main() {
         await page.setViewportSize({width:1440,height:920})
         await select(page,theme,i===0)
       }))
-      for (const width of [1440,768,375,320]) {
-        const [expected,actual] = await Promise.all(pages.map((page,i)=>measure(page,i===0,width)))
-        const label = [theme,colorScheme,width].join('-')
+      let desktop
+      for (const [width,height=920] of [
+        [1440],[1920,1080],[1280,800],[1101],[1100],[1024,768],[960],
+        [901],[900],[800,400],[768],[568,320],[375],[320],
+      ]) {
+        const [expected,actual] = await Promise.all(pages.map((page,i)=>measure(page,i===0,width,height)))
+        if (width===1440) desktop = expected
+        const label = [theme,colorScheme,width+'x'+height].join('-')
         assert.ok(actual.titleOverflow<=1 && actual.pageOverflow<=1,label+' horizontal overflow')
-        const compare = (name,keys) => {
+        const compare = (name,keys,reference=expected) => {
           for (const key of keys) {
-            const a = actual[name][key], b = expected[name][key]
+            const a = actual[name][key], b = reference[name][key]
             if (Math.abs(a-b)>0.1) differences.push([label,name,key,a,b])
           }
         }
-        const stacked = width <= 1100
         const bold = theme==='neucomic'||theme==='neubrutalism'
+        // Between the two desktop rails the original printed headings can
+        // run into the terminal. Keep the reader stacked in narrow columns.
+        const narrowPrint = bold && width>900 && expected.articleWidth<680
+        const stacked = width<=1100 || narrowPrint
         // The original Win95 rail crowds the mobile article. Syne extends
         // beyond its column. Compare fitted layouts by bounds and order.
-        const fitted = stacked && (theme==='win95'||theme==='neubrutalism')
-        if (!(stacked && theme==='win95')) compare('title',['x'])
-        if ((!bold && !fitted) || (stacked && theme==='neucomic')) compare('title',['y','height'])
+        const fitted = narrowPrint || (stacked && (theme==='win95'||theme==='neubrutalism'))
+        if (!(width<=900 && theme==='win95')) compare('title',['x'])
+        if (!fitted && (!bold || stacked)) compare('title',['y','height'])
         if (!fitted) {
           // The heading rule is a sibling in the reader and a CSS border
           // on the original h2. Compare text origin and available width.
@@ -72,15 +84,19 @@ async function main() {
           for (const key of ['author','render','theme']) compare(key,['x','y','width','height'])
         }
         for (const key of ['explore','browse']) {
-          compare(key,['width','height'])
+          // The original can squeeze the actions below their own labels.
+          compare(key,['width','height'],narrowPrint ? desktop : expected)
           if (!fitted && (stacked || !bold)) compare(key,['x','y'])
           if (bold) assert.equal(actual[key].underline,expected[key].underline,label+' '+key)
         }
+        for (const key of ['title','explore','browse','author','render','theme','resources']) {
+          const box = actual[key]
+          assert.ok(box.x>=0 && box.x+box.width<=width+1,label+' '+key+' offscreen')
+        }
+        assert.ok(actual.explore.y>=actual.title.y+actual.title.height,label+' title overlap')
+        assert.ok(actual.browse.x>=actual.explore.x+actual.explore.width ||
+          actual.browse.y>=actual.explore.y+actual.explore.height,label+' buttons overlap')
         if (stacked) {
-          for (const key of ['title','explore','browse','author','render','theme','resources']) {
-            const box = actual[key]
-            assert.ok(box.x>=0 && box.x+box.width<=width+1,label+' '+key+' offscreen')
-          }
           assert.ok(actual.author.y>=actual.browse.y+actual.browse.height,label+' action overlap')
         } else {
           assert.ok(actual.title.x+actual.title.width<=actual.author.x,label+' terminal overlap')

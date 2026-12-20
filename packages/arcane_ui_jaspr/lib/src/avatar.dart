@@ -169,7 +169,9 @@ h.Component _avatar(a.ArcaneAvatar avatar, a.ArcaneTheme theme) {
             css: {
               'overflow': framedInitials ? 'clip' : 'hidden',
               'white-space': 'nowrap',
-              'max-width': '100%',
+              // Clip at the face edge so overhanging initial strokes survive.
+              'width': '100%',
+              'text-align': 'center',
               if (style.ascii)
                 'color': _color(style.palette?.primary ?? theme.colors.accent),
             },

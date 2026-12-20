@@ -230,7 +230,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "OtpField","OtpField","OtpField"
 "OtpSlots","OtpSlots","OtpSlots"
 "OutlineButtonMenu","StatelessWidget","StatelessWidget"
-"Padding","Container","Container"
+"Padding","Container","Padding"
 "PageButton","PageButton","PageButton"
 "Panel","Panel","Panel"
 "PlatformSlot","PlatformSlot","PlatformSlot"

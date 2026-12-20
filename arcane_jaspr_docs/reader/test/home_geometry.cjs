@@ -3,10 +3,11 @@ const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
 
-const widths = [320,375,768,900,1160,1440]
+const widths = [320,375,520,521,568,720,721,768,844,900,901,960,1024,1025,1160,1440,1920,2560]
+const heights = new Map([[568,320],[844,390],[960,540],[1024,768],[1920,1080],[2560,1440]])
 
 async function measure(page,theme,source,width) {
-  await page.setViewportSize({width,height:900})
+  await page.setViewportSize({width,height:heights.get(width) ?? 900})
   return page.evaluate(async ({theme,source})=>{
     const frame = () => new Promise(done=>requestAnimationFrame(done))
     await frame()
@@ -24,6 +25,9 @@ async function measure(page,theme,source,width) {
     const action = name=>rect([...root.querySelectorAll('a,button')].find(el=>el.textContent.trim()===name))
     if (theme === 'ascii') return {
       field:rect(root.querySelector('pre')),
+      background:rect(root.querySelector('select')),
+      previous:action('←'),
+      next:action('→'),
       alphabet:rect(root.querySelector(source ? '#alphabet h2 > span.arcane-text:last-of-type' : 'h2')),
       banner:rect(root.querySelector('input')),
       family:rect([...root.querySelectorAll('select')].find(el=>el.textContent.includes('Density'))),
@@ -172,6 +176,12 @@ async function main() {
       await Promise.all(pages.map((page,i)=>select(page,theme,i===0)))
       for (const width of widths) {
         const [expected,actual] = await Promise.all(pages.map((page,i)=>measure(page,theme,i===0,width)))
+        if (theme === 'ascii') {
+          const nav = pages[1].getByRole('region',{name:'Documentation navigation'})
+          const rail = width > 900 && width <= 1024
+          assert.equal(await nav.isVisible(),rail,'ASCII Home rail at '+width)
+          if (rail) assert.ok(await nav.getByRole('link',{name:'Home',exact:true}).isVisible())
+        }
         for (const [name,box] of Object.entries(expected)) {
           assert.ok(box.height>0,theme+' '+width+' '+name+' reference height')
           for (const [key,value] of Object.entries(box)) {
@@ -184,6 +194,7 @@ async function main() {
         }
       }
       if (theme === 'ascii') {
+        await pages[1].setViewportSize({width:1440,height:900})
         await desktopDrawer(pages[1])
         await checkBrush(pages[1])
         await stoppedScene(pages)

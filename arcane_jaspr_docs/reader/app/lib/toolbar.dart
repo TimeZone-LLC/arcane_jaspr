@@ -73,10 +73,10 @@ extension _Toolbar on _Layout {
       : ascii
       ? 4.8
       : 6;
-  double get pickerInset => ascii
-      ? 6
-      : classic
+  double get pickerInset => classic
       ? 2
+      : ascii || scaled <= 720
+      ? 6
       : 12;
   double get arrowGap => classic
       ? 2
@@ -151,8 +151,13 @@ extension _Toolbar on _Layout {
                   : minimal
                   ? 7.85
                   : 7.7);
+    // The source shortens both selects before moving them to the drawer.
+    // Keep enough room for longer names even with a compact arrow inset.
+    final minimum = scaled <= 720 && !ascii && !classic
+        ? (brutal && !palette ? 116 : 112)
+        : (palette ? colors : theme);
     return math.max(
-          (palette ? colors : theme).toDouble(),
+          minimum.toDouble(),
           content +
               2 * pickerInset +
               arrowGap +

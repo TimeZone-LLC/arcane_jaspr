@@ -123,7 +123,7 @@ extension _Navigation on _Layout {
     final linkHeight = neon && !withIcon ? 32.8 : css.navHeight;
     final height = menu
         ? math.max(36.0, linkHeight)
-        : !desktop
+        : !desktop && (!pages || classic) && (!ascii || scaled <= 720)
         ? math.max(44.0, linkHeight)
         : !heading
         ? linkHeight
@@ -498,12 +498,6 @@ extension _Navigation on _Layout {
         ? 2.0
         : 8.0;
     final links = <Widget>[
-      if (!toolbarSearch) ...[
-        Padding(padding: const EdgeInsets.all(12), child: searchField()),
-      ],
-      if (!toolbarPickers) ...[
-        Padding(padding: const EdgeInsets.all(12), child: drawerPickers()),
-      ],
       if (filtering) ...[
         navItem(
           'Arcane $other',
@@ -580,6 +574,24 @@ extension _Navigation on _Layout {
       if (mobile && lexicon)
         navItem('Docs', () => state.openRoute(_lexiconDocs), id: _lexiconDocs),
     ];
+    // Drawer controls span the panel independently of the tree indent.
+    // Include the space below each control before the Pages heading.
+    final searchPadding = switch (css.id) {
+      'ascii' when lexicon => const EdgeInsets.fromLTRB(14, 14, 14, 15),
+      'ascii' => const EdgeInsets.fromLTRB(16, 16, 16, 17),
+      'neon' => const EdgeInsets.fromLTRB(10, 10, 10, 16),
+      'minimalism' || 'shadcn' => const EdgeInsets.fromLTRB(10, 10, 10, 20),
+      _ => const EdgeInsets.all(12),
+    };
+    final pickerPadding = switch (css.id) {
+      'ascii' => const EdgeInsets.fromLTRB(28, 12, 28, 13),
+      'neon' => const EdgeInsets.fromLTRB(20, 10, 20, 11),
+      'neucomic' || 'neubrutalism' => const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+      _ => const EdgeInsets.fromLTRB(12, 12, 12, 13),
+    };
     // The tree has a style-specific inset. The footer spans the entire pane.
     final treeInset = EdgeInsets.fromLTRB(
       left,
@@ -611,6 +623,10 @@ extension _Navigation on _Layout {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!toolbarSearch)
+              Padding(padding: searchPadding, child: searchField()),
+            if (!toolbarPickers)
+              Padding(padding: pickerPadding, child: drawerPickers()),
             Padding(
               padding: treeInset,
               child: Column(
@@ -1055,8 +1071,8 @@ extension _Navigation on _Layout {
     final tocWidth = reserve
         ? css.tocWidth + columnGap + (brutal || classic ? 0 : padX + gutter)
         : 0.0;
-    // The Ascii observatory is a full-width landing page with a drawer.
-    final landingInset = math.max(10.4, width * .02);
+    // The observatory caps its 2vw gutter at two rem on wide displays.
+    final landingInset = (width * .02).clamp(10.4, 32.0);
     final right = asciiLanding
         ? landingInset
         : reserve && !classic

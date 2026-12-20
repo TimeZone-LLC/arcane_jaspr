@@ -294,9 +294,11 @@ class _Layout {
   bool get asciiLanding =>
       ascii &&
       (state.current.id == 'jaspr' || state.current.id == 'jaspr/ascii');
-  bool get drawer => !desktop || asciiLanding;
-  bool get toolbarSearch => desktop && (!ascii || scaled > 1024);
-  bool get toolbarPickers => scaled >= 740;
+  // The original keeps its 280px rail on tablets. The observatory takes
+  // over that space only once the wide showcase layout starts.
+  bool get drawer => !desktop || (asciiLanding && scaled > 1024);
+  bool get toolbarSearch => desktop;
+  bool get toolbarPickers => scaled > 600;
   bool get showToc =>
       scaled >
       (ascii
@@ -338,7 +340,7 @@ class _Layout {
       ? (brutal ? 21.6 : 20)
       : brutal
       ? math.min(72, width * .05)
-      : math.min(48, width * .03);
+      : (width * .03).clamp(28, 48);
   double get columnGap => classic
       ? 3
       : ascii

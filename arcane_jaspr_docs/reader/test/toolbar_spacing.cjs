@@ -37,8 +37,9 @@ async function geometry(logo) {
       centerDelta:Math.abs(center - (bar.getBoundingClientRect().top + bar.getBoundingClientRect().height / 2)),
       centerHit:covers(hit.left + hit.width / 2),
       extraHit:next - hit.right > 6 && covers((next + hit.right) / 2),
-      overlap:other.some(r => r.left < hit.right - .5 && r.right > hit.left + .5 &&
-        r.top < hit.bottom && r.bottom > hit.top),
+      overlap:[hit,...other].some((a,i,all) => all.slice(i+1).some(b =>
+        a.left < b.right - .5 && a.right > b.left + .5 &&
+        a.top < b.bottom - .5 && a.bottom > b.top + .5)),
       outside:Math.max(-hit.left,hit.right - innerWidth,-hit.top,hit.bottom - bar.getBoundingClientRect().bottom),
       frameDelta:frame && Math.max(...['top','bottom','left','right'].map(edge =>
         Math.abs(hit[edge] - frame[edge]))),
@@ -75,6 +76,63 @@ async function checkToolbar(logo,site,theme,width,mode) {
   }
 }
 
+async function checkLandscape(page,site,theme,width,height) {
+  const name = [site,theme,width,height].join(' ')
+  const toolbar = page.locator('.reader-toolbar')
+  const sidebar = page.getByRole('region',{name:'Documentation navigation'})
+  const search = page.getByPlaceholder('Search docs...')
+  const button = label => page.getByRole('button',{name:label,exact:true})
+  const drawer = width <= 900
+  const compact = width <= 600
+  if (drawer) {
+    await button('Browse docs').click()
+    // The responsive shell can replace controls as the drawer opens.
+    await resize(page,width,height)
+  }
+  try {
+    await sidebar.waitFor()
+    const pickers = compact ? sidebar : toolbar
+    for (const label of ['Reader theme','Palette']) {
+      const count = await button(label).count()
+      if (label === 'Palette' && site === 'lexicon' &&
+          !['neubrutalism','shadcn'].includes(theme)) {
+        assert.equal(count,0,name+' unexpected palette')
+        continue
+      }
+      assert.equal(count,1,name+' '+label)
+      const picker = pickers.getByRole('button',{name:label,exact:true})
+      assert.ok(await picker.isVisible(),name+' misplaced '+label)
+      const box = await picker.boundingBox()
+      assert.ok(box && box.x >= 0 && box.x+box.width <= width+1 && box.y+box.height <= height+1,
+        name+' clipped '+label)
+    }
+    assert.equal(await search.count(),1,name+' search field')
+    assert.ok(await (drawer ? sidebar : toolbar).getByPlaceholder('Search docs...').isVisible(),name)
+    const home = sidebar.getByRole('link',{name:'Home',exact:true})
+    const box = await home.boundingBox()
+    assert.ok(box && box.y >= 0 && box.y+box.height <= height+1,name+' Home below fold')
+    if (site === 'lexicon') {
+      // Top of the first row on the original Lexicon installation page.
+      const [desktop,wide,small] = {
+        ascii:[106.39,179.39,248.39],
+        minimalism:[94.59,168.59,237.59],
+        shadcn:[94.59,168.59,237.59],
+        neon:[94.59,164.59,229.59],
+        neubrutalism:[118,186.19,250.38],
+      }[theme]
+      const expected = compact ? small : drawer ? wide : desktop
+      assert.ok(Math.abs(box.y-expected)<=1,name+' Home top '+box.y+' vs '+expected)
+    }
+    if (theme === 'ascii') assert.equal(box.height,width<=720 ? 44 : 32,name+' ASCII row')
+  } finally {
+    if (drawer) {
+      await button('Close navigation').click()
+      // The drawer button's old position overlaps the logo after resizing.
+      await page.mouse.move(0,0)
+    }
+  }
+}
+
 async function check(browser,site) {
   const page = await open(browser,target + '#/' + site)
   const label = site === 'jaspr' ? 'ArcaneJaspr' : 'Example Docs'
@@ -84,10 +142,13 @@ async function check(browser,site) {
       if (site === 'lexicon' && ['win95','neucomic'].includes(theme)) continue
       await page.setViewportSize({width:1440,height:900})
       await select(page,theme,false)
-      for (const width of [1440,1160,901,900,375,320,1920]) {
-        await resize(page,width,900)
+      for (const [width,height] of [[1440,900],[1160,900],[1024,768],[901,900],[900,900],[901,420],
+        [900,390],[844,390],[721,360],[720,360],[601,350],[600,340],[568,320],
+        [375,900],[320,900],[1920,900]]) {
+        await resize(page,width,height)
         await logo.waitFor()
         await checkToolbar(logo,site,theme,width,colorScheme)
+        if (width>=568 && width<=1024) await checkLandscape(page,site,theme,width,height)
       }
     }
   } finally {

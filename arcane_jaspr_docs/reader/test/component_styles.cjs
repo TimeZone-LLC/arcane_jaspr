@@ -174,6 +174,20 @@ async function run() {
           await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
         })))
         const name = [id,theme,colorScheme].join('-')
+        if (id === 'aspect-ratio') {
+          const frames = await Promise.all(pair.map((el,i)=>el.evaluate((root,reader)=>{
+            const style = getComputedStyle(reader ? root.firstElementChild : root)
+            return [style.overflowX,style.overflowY,style.borderRadius]
+          },i)))
+          assert.deepEqual(frames[1],frames[0],name+' media clipping and corners')
+        }
+        if (id === 'avatar' && theme === 'shadcn') {
+          const widths = await Promise.all(pair.map((el,i)=>el.evaluate((root,reader)=>
+            [...root.querySelectorAll(reader ? '[data-avatar] > span > span:first-child' : '.arcane-avatar-fallback')]
+              .map(initials=>initials.getBoundingClientRect().width),i)))
+          assert.ok(widths[0].length,name+' initials')
+          assert.deepEqual(widths[1],widths[0],name+' initials clipping width')
+        }
         if (theme === 'neon' && id === 'accordion') {
           const frames = await Promise.all(pair.map((el,i)=>el.evaluate((root,reader)=>{
             const box = reader ? root.firstElementChild : root
