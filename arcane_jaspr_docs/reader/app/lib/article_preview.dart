@@ -405,7 +405,7 @@ class _PreviewState extends State<_Preview> {
           : PlatformSlot(boxedDemo, (
               layout: layout,
               child: widget.sample,
-            ), fallback: widget.sample),
+            ), fallback: padded ?? widget.sample),
     );
     final sample = maxWidth != null && maxWidth.isFinite
         ? Container(
