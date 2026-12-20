@@ -307,6 +307,125 @@ void main() {
     expect(taps, ['Back', 'Next', 'Back', 'Next', 'Back', 'Next']);
   });
 
+  testWidgets('stacked actions share the outer padding across wrapped rows', (
+    tester,
+  ) async {
+    final theme = themeFor(a.ButtonStyleId.neucomic);
+    var taps = 0;
+    await tester.pumpWidget(
+      app(
+        theme,
+        a.SizedBox(
+          width: 140,
+          child: a.Column(
+            mainAxisSize: a.MainAxisSize.min,
+            children: [
+              const a.Text('Above'),
+              a.Padding(
+                padding: const a.EdgeInsets.symmetric(vertical: 16),
+                child: a.Column(
+                  mainAxisSize: a.MainAxisSize.min,
+                  children: [
+                    a.Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        a.Button.primary(label: 'One', onPressed: () => taps++),
+                        a.Button.secondary(
+                          label: 'Two',
+                          onPressed: () => taps++,
+                        ),
+                        a.Button.outline(label: 'End', onPressed: () => taps++),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const a.Text('Below'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final buttons = find.byType(FilledButton);
+    final faces = find.descendant(
+      of: buttons,
+      matching: find.byType(AnimatedContainer),
+    );
+    var y = tester.getBottomLeft(find.text('Above')).dy + 16;
+    for (var i = 0; i < 3; i++) {
+      final target = tester.getRect(buttons.at(i));
+      final face = tester.getRect(faces.at(i));
+      expect(face.top, closeTo(y, .01));
+      expect(target.height, greaterThanOrEqualTo(theme.targetSize));
+      await tester.tapAt(target.topCenter + const Offset(0, 1));
+      y = face.bottom + 8;
+    }
+    expect(tester.getTopLeft(find.text('Below')).dy, closeTo(y + 8, .01));
+    expect(taps, 3);
+  });
+
+  testWidgets(
+    'a final action can share both the column gap and bottom padding',
+    (tester) async {
+      final theme = themeFor(a.ButtonStyleId.win95);
+      var taps = 0;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final width in [800.0, 375.0]) {
+        tester.view.physicalSize = Size(width, 600);
+        await tester.pumpWidget(
+          app(
+            theme,
+            a.Column(
+              mainAxisSize: a.MainAxisSize.min,
+              children: [
+                a.Padding(
+                  padding: const a.EdgeInsets.only(bottom: 16),
+                  child: a.ArcaneBox(
+                    maxWidth: 320,
+                    child: a.Collection(
+                      gap: 8,
+                      children: [
+                        const a.Text('Progress'),
+                        a.Button.secondary(
+                          label: 'Advance',
+                          onPressed: () => taps++,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const a.Text('Below'),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final target = tester.getRect(find.byType(FilledButton));
+        final face = tester.getRect(
+          find.descendant(
+            of: find.byType(FilledButton),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        expect(
+          face.top - tester.getBottomLeft(find.text('Progress')).dy,
+          closeTo(8, .01),
+        );
+        expect(
+          tester.getTopLeft(find.text('Below')).dy - face.bottom,
+          closeTo(16, .01),
+        );
+        expect(target.height, greaterThanOrEqualTo(theme.targetSize));
+        await tester.tapAt(target.bottomCenter - const Offset(0, 1));
+      }
+      expect(taps, 2);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('progress action uses only the final gap for touch padding', (
     tester,
   ) async {

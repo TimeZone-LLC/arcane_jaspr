@@ -149,6 +149,11 @@ class _ArticleState extends State<Article> {
       lexicon && (style.id == 'minimalism' || style.id == 'shadcn');
   bool get compactProse => lexicon && (ascii || boldTheme);
   bool get boldTheme => style.id == 'neubrutalism' || style.id == 'neucomic';
+  // The Win95 sheet uses larger inline code and changes the typeface
+  // in dark mode. Courier New and Hack have different baseline metrics.
+  double get _inlineCodeHeight =>
+      classic ? (style.codeFont == 'Courier New' ? 1.4 : 1.6) : 1;
+
   TextStyle get body => TextStyle(
     fontFamily: style.bodyFont,
     color: Color(style.body),
@@ -265,6 +270,7 @@ class _ArticleState extends State<Article> {
     bool strike = false,
     TextStyle? paragraphStyle,
     TextStyle? headingStyle,
+    bool sourcePath = false,
     double? sourceSpacing,
   }) sync* {
     for (final n in nodes) {
@@ -318,6 +324,12 @@ class _ArticleState extends State<Article> {
                   : FontWeight.w500,
               height: headingStyle != null
                   ? (style.id == 'neon' ? 1.7 : headingStyle.height)
+                  // A Flutter WidgetSpan includes its padding and border in
+                  // the line box. Let the surrounding prose set the leading.
+                  : !ascii &&
+                        !sourcePath &&
+                        const bool.fromEnvironment('dart.library.ui')
+                  ? _inlineCodeHeight
                   : lexicon && (plain || ascii || boldTheme)
                   ? style.bodyLineHeight / style.bodySize
                   : 1.7 * size / codeSize,
@@ -366,6 +378,7 @@ class _ArticleState extends State<Article> {
             strike: strike || n.tag == 'del',
             paragraphStyle: paragraphStyle,
             headingStyle: headingStyle,
+            sourcePath: sourcePath,
             sourceSpacing: sourceSpacing,
           );
         }
@@ -386,39 +399,38 @@ class _ArticleState extends State<Article> {
         style: textStyle,
       );
     }
+    // A standalone source path keeps its full line box when the chip
+    // wraps to a separate line below its label.
+    final path = switch (children) {
+      [md.Text(text: 'Source: '), md.Element(tag: 'code', :final textContent)]
+          when textContent.startsWith('lib/') =>
+        textContent,
+      _ => null,
+    };
     RichText paragraph([double? sourceSpacing]) => RichText(
       style: textStyle,
       children: spans(
         children,
         bold: bold,
         paragraphStyle: paragraphStyle,
+        sourcePath: path != null,
         sourceSpacing: sourceSpacing,
       ).toList(),
     );
-    // A standalone source path can use the full line below its label. Keep
-    // other inline code at the prose size, even if it contains a path.
-    if (children
-        case [
-          md.Text(text: 'Source: '),
-          md.Element(tag: 'code', :final textContent),
-        ]
-        when _compactArticle &&
-            style.codeFont == 'Hack' &&
-            textContent.startsWith('lib/')) {
+    if (path != null && _compactArticle && style.codeFont == 'Hack') {
       // Hack advances .60205em per cell. Include the inline padding and border.
       const advance = .60205;
       final inset = boldTheme ? (style.id == 'neucomic' ? 14 : 16) : 12;
       return LayoutBuilder(
         builder: (_, bounds) {
           final room = bounds.maxWidth - inset;
-          if (bounds.textScale != 1 ||
-              textContent.length * advance * 14 <= room) {
+          if (bounds.textScale != 1 || path.length * advance * 14 <= room) {
             return paragraph();
           }
           // Keep the source on the line below its label without clipping
           // its suffix. Allow at most .35px tighter tracking at 13px,
           // then wrap at the original size on narrower screens.
-          final spacing = (room - 1) / textContent.length - 13 * advance;
+          final spacing = (room - 1) / path.length - 13 * advance;
           return paragraph(spacing >= -.35 ? math.min(0.0, spacing) : null);
         },
       );

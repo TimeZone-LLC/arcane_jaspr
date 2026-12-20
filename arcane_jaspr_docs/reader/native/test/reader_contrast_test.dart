@@ -22,7 +22,6 @@ Future<void> loadFonts() async {
     ('sans-serif', 'SFNS'),
     ('monospace', 'SFNSMono'),
     ('serif', 'NewYork'),
-    ('Courier New', 'Supplemental/Courier New'),
   ]) {
     final loader = FontLoader(family);
     final native = File('/System/Library/Fonts/$face.ttf');

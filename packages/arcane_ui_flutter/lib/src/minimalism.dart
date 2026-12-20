@@ -122,6 +122,7 @@ class _MinimalismState extends State<NativeMinimalism>
           return;
         }
     }
+    stopSampling();
     setState(() {});
   }
 
@@ -146,7 +147,11 @@ class _MinimalismState extends State<NativeMinimalism>
       case a.MinimalismDatum():
         return watchVisibility(_datum(w));
       case a.MinimalismText():
-        if (finished) return watchVisibility(Text(w.text));
+        // The stylesheet leaves a transparent cursor in the line after its
+        // last blink. Removing its width can pull the next specimen up a row.
+        if (finished && !(enabled && w.cursor)) {
+          return watchVisibility(Text(w.text));
+        }
         // The final line determines wrapping and height once. A tightly sized
         // layout boundary keeps decoding and cursor changes in this paragraph.
         return watchVisibility(
@@ -155,12 +160,14 @@ class _MinimalismState extends State<NativeMinimalism>
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: LayoutBuilder(
-                  builder: (_, _) => ValueListenableBuilder(
-                    valueListenable: clock,
-                    builder: (_, _, _) => _text(w),
-                  ),
-                ),
+                child: finished
+                    ? Text(w.text)
+                    : LayoutBuilder(
+                        builder: (_, _) => ValueListenableBuilder(
+                          valueListenable: clock,
+                          builder: (_, _, _) => _text(w),
+                        ),
+                      ),
               ),
               IgnorePointer(
                 child: Opacity(
@@ -266,7 +273,9 @@ class _MinimalismState extends State<NativeMinimalism>
           (elapsed - unit.start).inMicroseconds / unit.duration.inMicroseconds;
       if (fraction >= 1) return TextSpan(text: unit.text);
       final decode = text.motion == a.MinimalismTextMotion.decode;
-      final alpha = decode ? ((fraction - .6) / .4).clamp(0.0, 1.0) : 0.0;
+      final alpha = decode && fraction > .6
+          ? Curves.easeOut.transform((fraction - .6) / .4)
+          : 0.0;
       final original = TextSpan(
         text: unit.text,
         style: TextStyle(color: ink.withValues(alpha: alpha)),
@@ -306,7 +315,12 @@ class _MinimalismState extends State<NativeMinimalism>
     return Text.rich(
       TextSpan(
         children: [
-          ...letters.map(letter),
+          // Once typing ends only the cursor changes. Shape the completed
+          // label as one run instead of rebuilding each grapheme per blink.
+          if (cursorTime >= Duration.zero)
+            TextSpan(text: text.text)
+          else
+            ...letters.map(letter),
           if (text.cursor)
             TextSpan(
               text: '_',

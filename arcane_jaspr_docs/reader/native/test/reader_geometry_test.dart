@@ -18,18 +18,20 @@ void main() {
   for (final (id, width, first, second, third, interval) in [
     ('ascii', 375, 359, 716, 1129, 1159),
     ('ascii', 1440, 281, 582, 911, 1073),
-    ('minimalism', 375, 292, 557, 880, 1037),
-    ('minimalism', 1440, 287, 524, 791, 1009),
-    ('shadcn', 375, 292, 557, 880, 1037),
-    ('shadcn', 1440, 287, 524, 791, 1009),
-    ('win95', 375, 348, 738, 1212, 1366),
-    ('win95', 1440, 294, 576, 906, 1294),
-    ('neon', 375, 286, 543, 855, 961),
-    ('neon', 1440, 283, 514, 774, 935),
+    ('minimalism', 375, 292, 557, 878, 1037),
+    ('minimalism', 1440, 287, 524, 790, 1009),
+    ('shadcn', 375, 292, 557, 878, 1037),
+    ('shadcn', 1440, 287, 524, 790, 1009),
+    // Courier New matches the desktop original at 895.77px and the
+    // mobile reader at 1165.77px. Hack has a shorter inline baseline.
+    ('win95', 375, 348, 736, hasCourierNew ? 1166 : 1162, 1354),
+    ('win95', 1440, 294, 574, hasCourierNew ? 896 : 892, 1282),
+    ('neon', 375, 286, 543, 851, 961),
+    ('neon', 1440, 283, 514, 770, 935),
     ('neucomic', 375, 343, 665, 1043, 1080),
     ('neucomic', 1440, 395, 714, 1061, 1077),
-    ('neubrutalism', 375, 346, 677, 1067, 1126),
-    ('neubrutalism', 1440, 398, 728, 1089, 1152),
+    ('neubrutalism', 375, 346, 677, 1063, 1126),
+    ('neubrutalism', 1440, 398, 728, 1085, 1152),
   ]) {
     testWidgets('$id section positions across code blocks at ${width}px', (
       tester,

@@ -86,6 +86,31 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
 
+  // Measure below the entire example. These samples expose extra tap
+  // padding around actions and rounding errors in long code listings.
+  for (final (slug, family, width, title, top) in [
+    ('button', 'neucomic', 375.0, 'Button', 932.77),
+    ('progress', 'win95', 1440.0, 'ArcaneProgressBar', 789.80),
+    ('scroll-area', 'win95', 1440.0, 'ArcaneScrollArea', 950.88),
+    ('data-table', 'win95', 1440.0, 'DataTable', 782.81),
+  ]) {
+    testWidgets('$family $slug heading below the demo and code', (
+      tester,
+    ) async {
+      await mount(tester, slug, family);
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      final heading = find.byWidgetPredicate(
+        (w) =>
+            w is RichText &&
+            w.text.toPlainText().toLowerCase() == title.toLowerCase() &&
+            (w.text.style?.fontSize ?? 0) > 19,
+      );
+      expect(tester.getTopLeft(heading).dy, closeTo(top, 1));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
   // First heading positions in the original Jaspr articles at 375px,
   // measured below the live demo, toolbar and complete source listing.
   for (final (slug, family, title, top) in [

@@ -1192,20 +1192,35 @@ h.Widget _primitive(
   if (w is a.Text) {
     final style = w.resolve(t);
     final decorated = w is a.TextSpan && w.decorated;
+    final listing = w.whiteSpace == a.WhiteSpace.pre && w.data.contains('\n');
     final type = _textStyle(
       style,
       paintBackground: !decorated,
-      evenLeading: !decorated,
+      evenLeading: !decorated && !listing,
     );
-    final text = h.Text(
-      w.displayed,
-      textAlign: w.textAlign == null
-          ? null
-          : h.TextAlign.values.byName(w.textAlign!.name),
-      maxLines: w.maxLines,
-      softWrap: w.wrap,
-      style: type,
-    );
+    // Plain listings and line numbers use the same fractional advances
+    // as highlighted code. Preserve unbroken selection across newlines.
+    final lines = listing
+        ? codeLines(context, w.style, [w], (_) => type)
+        : null;
+    final alignment = w.textAlign == null
+        ? null
+        : h.TextAlign.values.byName(w.textAlign!.name);
+    final text = lines == null
+        ? h.Text(
+            w.displayed,
+            textAlign: alignment,
+            maxLines: w.maxLines,
+            softWrap: w.wrap,
+            style: type,
+          )
+        : h.Text.rich(
+            h.TextSpan(children: lines),
+            textAlign: alignment,
+            maxLines: w.maxLines,
+            softWrap: w.wrap,
+            style: type,
+          );
     final content = h.Semantics(
       header: w.heading,
       excludeSemantics: w.excludeSemantics,
@@ -1244,7 +1259,12 @@ h.Widget _primitive(
       h.TextSpan(
         style: w.style == null ? null : runStyle(w.style!),
         children:
-            codeLines(context, w, (run) => runStyle(run.resolve(t))) ??
+            codeLines(
+              context,
+              w.style,
+              w.children,
+              (run) => runStyle(run.resolve(t)),
+            ) ??
             [
               for (final item in w.children)
                 if (item is a.TextSpan && item.decorated)

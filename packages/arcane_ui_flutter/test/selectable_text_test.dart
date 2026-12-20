@@ -35,6 +35,64 @@ void main() {
     }
   });
 
+  testWidgets('plain code and its line numbers keep the same fractional grid', (
+    tester,
+  ) async {
+    const style = a.TextStyle(
+      fontSize: 13,
+      height: 1.65,
+      fontFamily: 'Courier New',
+    );
+    const count = 30;
+    final source = List.generate(
+      count,
+      (i) => i == 2 ? '' : 'item($i);',
+    ).join('\n');
+    final numbers = List.generate(count, (i) => '${i + 1}').join('\n');
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final scale in [1.0, 1.25, 2.0]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.SingleChildScrollView(
+            child: a.SingleChildScrollView(
+              scrollDirection: a.Axis.horizontal,
+              child: a.Row(
+                children: [
+                  a.Text(
+                    numbers,
+                    style: style,
+                    whiteSpace: a.WhiteSpace.pre,
+                    selectable: false,
+                  ),
+                  a.Text(
+                    source,
+                    role: a.TextRole.code,
+                    style: style,
+                    whiteSpace: a.WhiteSpace.pre,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final value in [numbers, source]) {
+        final run = find.text(value, findRichText: true);
+        expect(run, findsOneWidget);
+        expect(
+          tester.getSize(run).height,
+          closeTo(count * 13 * 1.65 * scale, .51),
+        );
+        expect(
+          find.ancestor(of: run, matching: find.byType(f.SelectionArea)),
+          value == source ? findsOneWidget : findsNothing,
+        );
+      }
+    }
+  });
+
   testWidgets(
     'fractional code advances preserve source and follow text scaling',
     (tester) async {

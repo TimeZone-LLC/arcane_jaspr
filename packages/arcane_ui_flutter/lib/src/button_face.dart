@@ -85,7 +85,52 @@ class ButtonRun extends InheritedWidget {
   ) {
     if (padding == null ||
         padding.vertical == 0 ||
-        child is! a.Wrap ||
+        theme.controls?.buttonStyle == null) {
+      return padding;
+    }
+    // A width constraint does not add any space around the controls.
+    if (child is a.ArcaneBox &&
+        child.child is a.Collection &&
+        child.margin == null &&
+        child.padding == null &&
+        child.border == null &&
+        child.background == null &&
+        child.height == null) {
+      child = child.child;
+    }
+    // Only the outer edges of a shrink-wrapped stack can use its padding.
+    // The column already credits the gap above its last action.
+    final stack = switch (child) {
+      a.Collection() => (child.children, child.gap),
+      a.Column()
+          when child.mainAxisSize == a.MainAxisSize.min &&
+              child.effectiveDirection == a.FlexDirection.column &&
+              child.effectiveMainAxisAlignment == a.MainAxisAlignment.start =>
+        (child.children, child.effectiveSpacing),
+      _ => null,
+    };
+    if (stack != null) {
+      final (items, gap) = stack;
+      if (items.isEmpty) return padding;
+      final first = items.first;
+      final last = items.last;
+      final top = first is a.Wrap ? sharedInset(first, theme) / 2 : 0.0;
+      double bottom = items.length == 1 ? top : 0;
+      if (items.length > 1 && gap > 0 && last.runtimeType == a.Button) {
+        final face = plainFace(last, theme);
+        if (face != null && theme.targetSize <= kMinInteractiveDimension) {
+          bottom = math.max(
+            0,
+            theme.targetSize - _faceHeight(context, face, false) - gap,
+          );
+        }
+      }
+      return padding.copyWith(
+        top: math.max(0, padding.top - top),
+        bottom: math.max(0, padding.bottom - bottom),
+      );
+    }
+    if (child is! a.Wrap ||
         child.direction != a.Axis.horizontal ||
         child.children.isEmpty) {
       return padding;

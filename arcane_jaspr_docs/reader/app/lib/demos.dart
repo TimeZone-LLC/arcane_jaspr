@@ -16,6 +16,8 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
   if (component == null) return null;
   Widget edit<T>(T initial, Widget Function(T, ValueChanged<T>) example) =>
       _Interactive<T>(initial, example, key: Key(component));
+  Widget actions<T>(T initial, Widget Function(T, ValueChanged<T>) example) =>
+      _ActionDemo<T>(initial, example, key: Key(component));
 
   return switch (component) {
     'accordion' => _accordionExample(),
@@ -29,7 +31,7 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
     'avatar' => _avatarExample(),
     'badge' => _badgeExample(),
     'breadcrumb' => _breadcrumbExample(onNavigate),
-    'button' => edit((count: 0, result: ''), _buttonExample),
+    'button' => actions((count: 0, result: ''), _buttonExample),
     'button-group' => edit('Choose an action.', _buttonGroupExample),
     'calendar' => edit(DateTime(2026, 4, 24), _calendarExample),
     'card' => _cardExample(),
@@ -73,7 +75,7 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
     'navigation-menu' => _navigationMenuExample(),
     'pagination' => edit(2, _paginationExample),
     'popover' => edit(false, _popoverExample),
-    'progress' => edit(0.4, _progressExample),
+    'progress' => actions(0.4, _progressExample),
     'radio-group' => edit('starter', _radioGroupExample),
     'resizable' => _resizableExample(),
     'scroll-area' => _scrollAreaExample(),
@@ -128,6 +130,24 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
     'toast' => edit(false, _toastExample),
     _ => null,
   };
+}
+
+// Place the stage padding next to the actions so that the host can count
+// transparent tap targets toward it. Outside a stage, examples stay unpadded.
+Widget? paddedActionDemo(Widget demo, double inset) =>
+    demo is _ActionDemo ? demo.padded(inset) : null;
+
+class _ActionDemo<T> extends _Interactive<T> {
+  const _ActionDemo(super.initial, super.example, {super.key});
+
+  _ActionDemo<T> padded(double inset) => _ActionDemo<T>(
+    initial,
+    (value, update) => Padding(
+      padding: EdgeInsets.symmetric(vertical: inset),
+      child: example(value, update),
+    ),
+    key: key,
+  );
 }
 
 class _Interactive<T> extends StatefulWidget {

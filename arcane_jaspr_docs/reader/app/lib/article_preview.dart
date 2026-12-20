@@ -352,6 +352,10 @@ class _PreviewState extends State<_Preview> {
       'styling' || 'empty' => false,
       _ => null,
     };
+    const native = bool.fromEnvironment('dart.library.ui');
+    final padded = native && !ascii
+        ? paddedActionDemo(widget.sample, inset)
+        : null;
     final card = Card(
       fillWidth: fullWidth,
       // List controls paint on the closest surface, above the frame.
@@ -359,7 +363,7 @@ class _PreviewState extends State<_Preview> {
       border: false,
       padding: EdgeInsets.zero,
       child: stretch == null
-          ? widget.sample
+          ? padded ?? widget.sample
           : PlatformSlot(boxedDemo, (
               stretch: stretch,
               child: widget.sample,
@@ -403,7 +407,7 @@ class _PreviewState extends State<_Preview> {
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(
               horizontal: horizontal,
-              vertical: inset,
+              vertical: padded == null ? inset : 0,
             ),
             decoration: frame(background),
             child: sample,

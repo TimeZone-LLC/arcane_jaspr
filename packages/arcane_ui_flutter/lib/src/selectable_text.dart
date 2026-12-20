@@ -30,17 +30,19 @@ class _NativeSelectableTextState extends State<NativeSelectableText> {
 /// source listing. Leave wrapping prose and mixed line metrics to Flutter.
 List<TextSpan>? codeLines(
   BuildContext context,
-  a.RichText source,
+  a.TextStyle? metrics,
+  List<a.Widget> tokens,
   TextStyle Function(a.Text) styleOf,
 ) {
-  final first = source.children.firstOrNull;
-  final size = source.style?.fontSize;
-  final height = source.style?.height;
+  bool isCode(a.Widget? item) =>
+      item is a.Text &&
+      (item.role == a.TextRole.code || item.whiteSpace == a.WhiteSpace.pre);
+  final size = metrics?.fontSize;
+  final height = metrics?.height;
   if (size == null ||
       height == null ||
       height <= 1 ||
-      first is! a.Text ||
-      first.role != a.TextRole.code) {
+      !isCode(tokens.firstOrNull)) {
     return null;
   }
   final direction = Scrollable.maybeOf(context)?.axisDirection;
@@ -54,9 +56,9 @@ List<TextSpan>? codeLines(
   }
   final result = <TextSpan>[];
   var line = 0;
-  for (final token in source.children) {
+  for (final token in tokens) {
     if (token is! a.Text ||
-        token.role != a.TextRole.code ||
+        !isCode(token) ||
         token is a.TextSpan && token.decorated ||
         token.style?.fontSize != size ||
         token.style?.height != height) {

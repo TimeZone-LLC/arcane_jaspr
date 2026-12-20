@@ -16,7 +16,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final faces = [
     ('Times', File('/System/Library/Fonts/Times.ttc'), 'Inter-400.ttf'),
+    ('serif', File('/System/Library/Fonts/Times.ttc'), 'Inter-400.ttf'),
     ('Courier', File('/System/Library/Fonts/Courier.ttc'), 'Hack-Regular.ttf'),
+    ('Roboto', File('/System/Library/Fonts/SFNS.ttf'), 'Inter-400.ttf'),
     (
       '.AppleSystemUIFont',
       File('/System/Library/Fonts/SFNS.ttf'),
@@ -43,7 +45,59 @@ void main() {
   final page = book.pages.singleWhere(
     (p) => p.id == 'lexicon/reference/components',
   );
+  final install = book.pages.singleWhere(
+    (p) => p.id == 'lexicon/guide/basics/installation',
+  );
   for (final id in ['ascii', 'minimalism', 'neon', 'shadcn', 'neubrutalism']) {
+    testWidgets(
+      '$id inline code keeps the installation paragraph line height',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(375, 900);
+        addTearDown(tester.view.reset);
+        final style = lexiconStyles.firstWhere((s) => s.id == id);
+        final inset = switch (id) {
+          'ascii' => 13.6,
+          'neubrutalism' => 16.0,
+          _ => 20.0,
+        };
+        for (final dark in [false, true]) {
+          await tester.pumpWidget(
+            ArcaneApp(
+              child: a.ArcaneThemeProvider(
+                theme: style.themeFor(dark),
+                brightness: dark ? a.Brightness.dark : a.Brightness.light,
+                child: a.ArcaneScrollArea(
+                  height: 900,
+                  padding: a.EdgeInsets.symmetric(horizontal: inset),
+                  child: Article(
+                    page: install,
+                    open: (_) {},
+                    viewportWidth: 375,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+          final paragraph = find.byWidgetPredicate(
+            (w) =>
+                w is RichText &&
+                w.text.toPlainText().startsWith('With your site'),
+          );
+          // Chromium wraps the two package names onto separate lines at 375px.
+          // The ASCII paragraph occupies three lines in its monospace face.
+          final lines = id == 'ascii' ? 3 : 2;
+          expect(
+            tester.getSize(paragraph).height,
+            closeTo(lines * style.light.bodyLineHeight, 1),
+            reason: 'dark=$dark',
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
     testWidgets('$id inline keys, file path and badges at 375px', (
       tester,
     ) async {

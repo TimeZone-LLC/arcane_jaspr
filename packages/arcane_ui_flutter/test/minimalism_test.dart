@@ -180,6 +180,65 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('the last cursor blink preserves the wrapped specimen height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.Center(
+          child: a.SizedBox(
+            width: 65,
+            child: a.Column(
+              mainAxisSize: a.MainAxisSize.min,
+              children: [
+                a.MinimalismText(
+                  'ABC',
+                  style: a.TextStyle(fontSize: 20, height: 1),
+                  motion: a.MinimalismTextMotion.typewriter,
+                  duration: Duration(milliseconds: 300),
+                  cursor: true,
+                ),
+                a.Text('Next'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final next = tester.getTopLeft(find.text('Next'));
+    expect(tester.getSize(find.text('ABC_').last).height, 40);
+    await tester.pump(const Duration(milliseconds: 350));
+    final label = tester.widget<f.Text>(find.byType(f.Text).first);
+    expect((label.textSpan! as f.TextSpan).children, hasLength(2));
+    expect(tester.getTopLeft(find.text('Next')), next);
+    await tester.pump(const Duration(milliseconds: 2400));
+    expect(tester.getTopLeft(find.text('Next')), next);
+    expect(find.bySemanticsLabel('ABC'), findsOneWidget);
+    expect(find.bySemanticsLabel('ABC_'), findsNothing);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('decoded letters fade in with the stylesheet ease-out curve', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.MinimalismText('A', duration: Duration(milliseconds: 200)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    final label = tester.widget<f.Text>(find.byType(f.Text).first);
+    final letter = (label.textSpan! as f.TextSpan).children!.single;
+    // At 80% of the animation, the fade from 60% to 100% is halfway through.
+    expect(
+      letter.style!.color!.a,
+      closeTo(f.Curves.easeOut.transform(.5), .001),
+    );
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('decoding reserves space and exposes only the complete label', (
     tester,
   ) async {
