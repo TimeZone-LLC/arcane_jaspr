@@ -563,7 +563,9 @@ class _ArticleState extends State<Article> {
         style.h3Font,
         style.h3Weight,
         style.h3LineHeight / style.h3Size,
-        style.h3Spacing * size / style.h3Size,
+        level == 4 && lexicon && style.id == 'minimalism'
+            ? -.045 * size
+            : style.h3Spacing * size / style.h3Size,
         level == 3 ? TextRole.subsection : TextRole.minorHeading,
       ),
     };
@@ -675,12 +677,17 @@ class _ArticleState extends State<Article> {
     final study = asciiLanding && level == 2;
     Widget markedHeading() {
       if (!ascii || marker == null) return label;
-      final section =
-          level == 2 &&
+      final inlineMarker =
           !study &&
-          (!lexicon || !const bool.fromEnvironment('dart.library.ui'));
+          (!const bool.fromEnvironment('dart.library.ui') ||
+              (level == 2 && !lexicon));
+      // Study titles already have a 1.2ch flex gap after the marker.
       final prefix = Text(
-        section ? '${marker.$1} ' : '${marker.$1}\u00a0',
+        study
+            ? marker.$1
+            : inlineMarker
+            ? '${marker.$1} '
+            : '${marker.$1}\u00a0',
         selectable: false,
         excludeSemantics: true,
         style: TextStyle(
@@ -692,9 +699,9 @@ class _ArticleState extends State<Article> {
           color: Color(marker.$2),
         ),
       );
-      // The section prefix occupies only the first line. A generated
-      // prefix on web keeps it outside the title used for section links.
-      if (section) {
+      // Only the first line carries the prefix. Generated content on web
+      // keeps it outside the title used for section links.
+      if (inlineMarker) {
         return PlatformSlot(
           asciiSection,
           (heading: label, ink: Color(marker.$2)),
@@ -907,7 +914,7 @@ class _ArticleState extends State<Article> {
             fontFamily: heavy ? style.headingFont : style.bodyFont,
             fontWeight: boldTheme
                 ? FontWeight.w800
-                : classic
+                : classic || mono
                 ? FontWeight.w700
                 : FontWeight.w600,
             color: Color(headingInk),
@@ -1226,11 +1233,21 @@ class _ArticleState extends State<Article> {
     final children = node.children ?? <md.Node>[];
     switch (node.tag) {
       case 'lexicon':
+        // Neon panels inherit the foreground of the surrounding control.
+        // Ordinary article paragraphs use the muted color in dark mode.
+        final panelStyle = switch (node.attributes['kind']) {
+          'Frame' || 'View' || 'Tabs' when style.id == 'neon' => body.copyWith(
+            color: Color(style.tokens.foreground),
+          ),
+          _ => null,
+        };
         final component = lexiconBlock(
           node,
           style,
-          body,
-          blocks,
+          panelStyle ?? body,
+          panelStyle == null
+              ? blocks
+              : (nodes) => blocks(nodes, paragraphStyle: panelStyle),
           viewportWidth: widget.viewportWidth,
           link: link,
           alertBody: (nodes, textStyle) =>
@@ -1288,9 +1305,12 @@ class _ArticleState extends State<Article> {
             style,
             (nodes) => blocks(
               nodes,
-              paragraphStyle: boldTheme
-                  ? body.copyWith(fontWeight: FontWeight.w600)
-                  : null,
+              paragraphStyle: switch (style.id) {
+                'shadcn' || 'minimalism' when style.tokens.isDark =>
+                  body.copyWith(color: Color(style.tokens.mutedForeground)),
+                _ when boldTheme => body.copyWith(fontWeight: FontWeight.w600),
+                _ => null,
+              },
             ),
           );
         }
@@ -1302,13 +1322,19 @@ class _ArticleState extends State<Article> {
             style: body.copyWith(color: Color(style.tokens.warning)),
           );
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            // The study's transparent 4px left border still occupies space.
+            padding: EdgeInsets.fromLTRB(asciiLanding ? 20 : 16, 12, 16, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 marker('╭─ !'),
-                blocks(children),
+                blocks(
+                  children,
+                  paragraphStyle: lexicon && style.tokens.isDark
+                      ? body.copyWith(color: Color(style.tokens.warning))
+                      : null,
+                ),
                 if (!compactProse) const SizedBox(height: 16),
                 marker('╰───'),
               ],
@@ -1471,15 +1497,17 @@ class _ArticleState extends State<Article> {
       return Collection(
         gap: 32,
         children: [
+          // Keep each themed lab and its original article together before
+          // the shared documentation links.
           ?showcase,
-          JasprLanding(open: widget.open, viewportWidth: widget.viewportWidth),
-          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
           if (showcase != null)
             (asciiLanding ? studyNotes : blocks)(
               articleNodes(
                 book.pages.firstWhere((p) => p.id == 'jaspr/${style.id}'),
               ),
             ),
+          JasprLanding(open: widget.open, viewportWidth: widget.viewportWidth),
+          if (showcase == null) ThemeLaboratory(key: Key(style.id)),
         ],
       );
     }

@@ -280,7 +280,17 @@ class _Document extends StatefulComponent {
 }
 
 class _DocumentState extends State<_Document> {
-  late final _scroll = ((web.Event _) => _trackSection()).toJS;
+  late final _scroll = ((web.Event event) {
+    final frame = component.frame;
+    // Only Win95 scrolls its toolbar with the document. The menu's own
+    // scroll event does not bubble to the window.
+    if (event.type == 'scroll' &&
+        frame.stylesheet == 'win95' &&
+        frame.picker != null) {
+      _placePicker(frame.picker);
+    }
+    _trackSection();
+  }).toJS;
   int? _pending;
 
   @override
@@ -303,56 +313,60 @@ class _DocumentState extends State<_Document> {
     super.dispose();
   }
 
-  void _syncPicker(String? previous) {
-    context.binding.addPostFrameCallback(() {
-      if (!mounted) return;
-      final picker = component.frame.picker;
-      final button = web.document.querySelector(
-        'button[aria-label="${picker ?? previous}"]',
-      ) as web.HTMLElement?;
-      if (button == null) return;
-      final focus = web.FocusOptions(preventScroll: true);
-      if (picker == null) {
-        button.focus(focus);
-        return;
-      }
-      final layer =
-          web.document.querySelector('.reader-layers') as web.HTMLElement?;
-      final list = layer?.querySelector(
-        '[aria-label="Stylesheets"],[aria-label="Palettes"]',
-      ) as web.HTMLElement?;
-      if (layer == null || list == null) return;
-      final trigger = button.getBoundingClientRect();
-      final ceiling = component.frame.top;
-      final below = trigger.bottom + 6;
-      final above = trigger.top - ceiling - 6;
-      final remaining = web.window.innerHeight - below;
-      final drawer =
-          button.closest('[aria-label="Documentation navigation"]') != null;
-      final flip = drawer && above > remaining;
-      final room = flip
-          ? above
-          : web.window.innerHeight - (drawer ? below : ceiling);
-      final limit = (room - 16).clamp(1, web.window.innerHeight);
-      layer.style.setProperty('--picker-height', '${limit}px');
-      final panel = layer.lastElementChild!;
-      final top = flip
-          ? trigger.top - panel.getBoundingClientRect().height - 6
-          : drawer
-          ? below
-          : ceiling;
-      layer.style.setProperty('--picker-top', '${top}px');
-      if (previous == picker) return;
-      final selected =
-          list.querySelector('button[aria-pressed=true]') as web.HTMLElement?;
-      if (selected == null) return;
-      selected.focus(focus);
-      final row = selected.getBoundingClientRect();
-      final bounds = list.getBoundingClientRect();
-      if (row.bottom > bounds.bottom) {
-        list.scrollTop += row.bottom - bounds.bottom;
-      }
-    });
+  void _placePicker(String? previous) {
+    final picker = component.frame.picker;
+    final button = web.document.querySelector(
+      'button[aria-label="${picker ?? previous}"]',
+    ) as web.HTMLElement?;
+    if (button == null) return;
+    final trigger = button.getBoundingClientRect();
+    if (trigger.bottom <= 0 || trigger.top >= web.window.innerHeight) {
+      // Never focus a trigger that just scrolled out of sight.
+      if (picker != null) component.frame.dismissPicker();
+      return;
+    }
+    final focus = web.FocusOptions(preventScroll: true);
+    if (picker == null) {
+      button.focus(focus);
+      return;
+    }
+    final layer =
+        web.document.querySelector('.reader-layers') as web.HTMLElement?;
+    final list = layer?.querySelector(
+      '[aria-label="Stylesheets"],[aria-label="Palettes"]',
+    ) as web.HTMLElement?;
+    if (layer == null || list == null) return;
+    final toolbar = button.closest('.reader-toolbar');
+    final ceiling =
+        toolbar?.getBoundingClientRect().bottom ?? component.frame.top;
+    final below = trigger.bottom + 6;
+    final above = trigger.top - ceiling - 6;
+    final remaining = web.window.innerHeight - below;
+    final drawer =
+        button.closest('[aria-label="Documentation navigation"]') != null;
+    final flip = drawer && above > remaining;
+    final room = flip
+        ? above
+        : web.window.innerHeight - (drawer ? below : ceiling);
+    final limit = (room - 16).clamp(1, web.window.innerHeight);
+    layer.style.setProperty('--picker-height', '${limit}px');
+    final panel = layer.lastElementChild!;
+    final top = flip
+        ? trigger.top - panel.getBoundingClientRect().height - 6
+        : drawer
+        ? below
+        : ceiling;
+    layer.style.setProperty('--picker-top', '${top}px');
+    if (previous == picker) return;
+    final selected =
+        list.querySelector('button[aria-pressed=true]') as web.HTMLElement?;
+    if (selected == null) return;
+    selected.focus(focus);
+    final row = selected.getBoundingClientRect();
+    final bounds = list.getBoundingClientRect();
+    if (row.bottom > bounds.bottom) {
+      list.scrollTop += row.bottom - bounds.bottom;
+    }
   }
 
   // The original Ascii rail follows the most recent heading above 140px.
@@ -436,7 +450,9 @@ class _DocumentState extends State<_Document> {
       final before = oldComponent.frame;
       final after = component.frame;
       if (before.picker != null || after.picker != null) {
-        _syncPicker(before.picker);
+        context.binding.addPostFrameCallback(() {
+          if (mounted) _placePicker(before.picker);
+        });
       }
       _syncArticle(
         changed: after.page != before.page || after.reopens != before.reopens,
@@ -461,6 +477,7 @@ class _DocumentState extends State<_Document> {
           },
       },
       attributes: {
+        'data-site': frame.page.split('/').first,
         'data-stylesheet': frame.stylesheet,
         if (frame.reserveScrollbar) 'data-scrollbar': '',
         'data-mode': frame.dark ? 'dark' : 'light',
@@ -472,6 +489,8 @@ class _DocumentState extends State<_Document> {
           '--reader-border': a.Color(frame.tokens.border).hex,
           '--reader-paper': a.Color(frame.tokens.background).hex,
           '--reader-primary': a.Color(frame.tokens.primary).hex,
+          '--reader-ink': a.Color(frame.tokens.foreground).hex,
+          '--reader-on-primary': a.Color(frame.tokens.primaryForeground).hex,
           '--reader-line': a.Color(frame.controlBorder).hex,
         },
       ),

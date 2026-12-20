@@ -62,7 +62,61 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   display:grid!important;grid-template-columns:minmax(0,1fr)
 }
 .reader-paging a>div{align-items:center}
+/* Center the text itself in the 44px site links. An inline flex label
+   otherwise sits on the first line of the target. */
+nav[aria-label=Footer] a>div{display:flex;align-items:center}
+nav[aria-label=Footer] a span{display:block}
+[data-stylesheet=ascii] nav[aria-label=Footer] a span{text-underline-offset:.25em}
+:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) nav[aria-label=Footer] a span{
+  text-underline-offset:3px;text-decoration-thickness:2px!important
+}
+@media(hover:hover){
+  nav[aria-label=Footer] a:hover span{text-decoration-line:underline!important}
+  .reader-document:not([data-stylesheet=ascii]) nav[aria-label=Footer] a:hover span{
+    color:var(--reader-ink)!important
+  }
+  .reader-document:not(:is([data-stylesheet=ascii],[data-stylesheet=neucomic],[data-stylesheet=neubrutalism]))
+    nav[aria-label=Footer] a:hover span{text-underline-offset:.2em}
+  .reader-document:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) nav[aria-label=Footer] a:hover{
+    background-color:var(--reader-primary)!important;
+    & span{color:var(--reader-on-primary)!important;text-decoration-color:var(--reader-line)!important}
+  }
+}
 .reader-toolbar{position:sticky;top:0;z-index:50}
+/* The original sites use different form fonts, even when the surrounding
+   toolbar uses the same stylesheet. Keep the embedded lab inputs independent. */
+.reader-toolbar #docs-search{line-height:normal!important}
+[data-site=lexicon] .reader-toolbar #docs-search{line-height:1.6!important}
+[data-stylesheet=ascii] .reader-toolbar #docs-search{
+  font-size:1rem!important;line-height:1.6!important
+}
+[data-stylesheet=minimalism] .reader-toolbar #docs-search{font-family:Hack,monospace!important}
+[data-site=lexicon][data-stylesheet=minimalism] .reader-toolbar #docs-search{
+  font-family:"Geist Mono",monospace!important
+}
+[data-site=lexicon]:is([data-stylesheet=shadcn],[data-stylesheet=neon]) .reader-toolbar #docs-search{
+  font-family:Akzidenz-GroteskPro,sans-serif!important
+}
+:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) .reader-toolbar #docs-search{
+  font-weight:850!important
+}
+[data-site=lexicon][data-stylesheet=neubrutalism] .reader-toolbar #docs-search{line-height:1.7!important}
+/* These originals use the browser's input font (Arial in Chromium,
+   system-ui in WebKit). Leave the named typefaces above intact. */
+[data-site=jaspr]:is([data-stylesheet=neon],[data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) .reader-toolbar #docs-search{
+  font-family:revert!important
+}
+[data-stylesheet=win95] #docs-search{
+  font-family:revert!important;font-size:16.5px!important;line-height:normal!important;
+  height:max(18px,1.125rem)!important
+}
+[data-stylesheet=win95][data-mode=light] #docs-search::placeholder{color:#666}
+/* Win95 draws one dotted line around the icon and editor together. The
+   shared input's inset focus ring would run through the search text. */
+[data-stylesheet=win95] span:has(>span>#docs-search:focus-visible){
+  outline:1px dotted currentColor;outline-offset:-1px;
+  & #docs-search{outline:none!important}
+}
 /* The shared layout reserves a centered box. Block links otherwise shrink
    to the text line and leave the bottom of that box outside the target. */
 .reader-toolbar a:is([aria-label="ArcaneJaspr"],[aria-label="Example Docs"]),
@@ -293,10 +347,13 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading image…"]){
   flex-shrink:0
 }
-.reader-ascii-section>h2{text-wrap:balance}
-.reader-ascii-section>h2::before{
-  content:"## " / "";font-size:.7em;color:var(--marker-ink)
-}
+:is([data-stylesheet=minimalism],[data-stylesheet=ascii]) [aria-label="Article"]
+  :is(h1,h2[id],h3[id],.reader-lexicon-prose h4):not(.reader-landing *),
+.reader-ascii-section>:is(h2,h3,h4){text-wrap:balance}
+.reader-ascii-section>:is(h2,h3,h4)::before{color:var(--marker-ink)}
+.reader-ascii-section>h2::before{content:"## " / "";font-size:.7em}
+.reader-ascii-section>h3::before{content:"↳ " / ""}
+.reader-ascii-section>h4::before{content:":: " / ""}
 .reader-document :has(> .reader-permalink){position:relative}
 .reader-permalink{
   position:absolute;left:100%;top:50%;transform:translateY(-50%);
@@ -308,11 +365,20 @@ button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading ima
 .reader-permalink:focus-visible{outline:2px solid currentColor}
 @media(hover:none){.reader-permalink{opacity:1}}
 [data-stylesheet=win95] .reader-toolbar{position:relative}
-[data-stylesheet=win95] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible){
+/* Draw the dotted selection on the painted row, above its blue fill. */
+[data-stylesheet=win95] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible)>div{
   outline:1px dotted #fff;outline-offset:-3px
 }
-[data-stylesheet=win95][data-mode=dark] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible){
+[data-stylesheet=win95][data-mode=dark] [aria-label="Documentation navigation"] a[aria-current=page]:not(:focus-visible)>div{
   outline-color:#8e8e8e
+}
+/* Neon puts the icon and label on the same text baseline. Continuation
+   lines start at the icon's left edge, with one space after the glyph. */
+[data-stylesheet=neon] [aria-label="Documentation navigation"] a>div>div:has(>div>span[aria-hidden]){
+  display:block!important;font-size:.8125rem;line-height:1.6;
+  &>div{display:inline;padding:0!important}
+  & span[aria-hidden]{display:inline-block;width:16px;height:16px}
+  &>div:first-child::after{content:" "}
 }
 .reader-sidebar,.reader-outline{position:sticky;top:var(--pin);flex:none}
 .reader-sidebar{z-index:30}
@@ -321,14 +387,12 @@ button[data-ascii-label]:is([aria-label="Choose image"],[aria-label="Reading ima
 [data-stylesheet=ascii] [aria-label="Article"] .arcane-ui div:has(>section){
   position:relative;isolation:isolate;z-index:1
 }
+/* Both sites put the footer below the article and its outline. Include
+   the footer in the viewport minimum even with the Win95 bevel wrapper. */
 .reader-document [aria-label="Article"]{
-  height:auto!important;min-height:calc(100dvh - var(--toolbar-height));
-  overflow:visible!important
+  height:auto!important;min-height:0;overflow:visible!important
 }
-/* Lexicon puts the footer below the article and its outline. Count both
-   in the viewport minimum so short guides don't gain a scrollbar. */
-.reader-document [aria-label="Article"][id^="/lexicon/"]{min-height:0}
-.reader-document div:has(>div>div>[aria-label="Article"][id^="/lexicon/"]){
+.reader-document div:has(>div>div>[aria-label="Article"],>div>div>.reader-classic-panel>[aria-label="Article"]){
   min-height:calc(100dvh - var(--toolbar-height));justify-content:space-between!important
 }
 .reader-document [aria-label="Article"] :not(.scroll-area .scroll-area *){scroll-margin-top:var(--pin)}

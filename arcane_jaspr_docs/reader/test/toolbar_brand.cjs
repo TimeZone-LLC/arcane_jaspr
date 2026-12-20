@@ -31,6 +31,50 @@ function measure(source) {
   }
 }
 
+function searchMetrics(field) {
+  const type = getComputedStyle(field)
+  const ink = getComputedStyle(field,'::placeholder').color
+  const ctx = new OffscreenCanvas(1,1).getContext('2d')
+  ctx.fillStyle = ink
+  ctx.fillRect(0,0,1,1)
+  return {
+    family:type.fontFamily.split(',')[0], size:type.fontSize, weight:type.fontWeight,
+    lineHeight:type.lineHeight, placeholder:[...ctx.getImageData(0,0,1,1).data],
+  }
+}
+
+async function checkWin95Search(input, original, location) {
+  const label = 'Win95 '+location+' search '+colorScheme
+  assert.deepEqual(await input.evaluate(searchMetrics),await original.evaluate(searchMetrics),label)
+  const [expected,actual] = await Promise.all([original,input].map(async field=>{
+    await field.fill('Typography')
+    return field.evaluate(el=>{
+      const editor = el.getBoundingClientRect()
+      // The original input includes the magnifier. The reader paints
+      // both in a single row, so find the actual visible focus outline.
+      for (let node = el; node; node = node.parentElement) {
+        const style = getComputedStyle(node)
+        if (style.outlineStyle==='none') continue
+        return {
+          dots:style.outline,
+          height:node.getBoundingClientRect().height + 2*parseFloat(style.outlineOffset),
+          leading:editor.left-node.getBoundingClientRect().left,
+          focused:document.activeElement===el && el.value==='Typography',
+        }
+      }
+      return null
+    })
+  }))
+  assert.ok(expected && actual && actual.focused,label+' missing focus')
+  assert.equal(actual.dots,expected.dots,label+' focus dots')
+  assert.ok(actual.leading>=16 && Math.abs(actual.height-expected.height)<=1,
+    label+' outline must surround the icon and clear the text')
+  await Promise.all([input,original].map(async field=>{
+    await field.fill('')
+    await field.blur()
+  }))
+}
+
 async function check(browser,site) {
   const route = site==='jaspr' ? 'docs' : 'guide/basics/installation'
   const pages = await Promise.all([
@@ -39,11 +83,26 @@ async function check(browser,site) {
   ])
   try {
     for (const theme of Object.keys(themes)) {
-      if (theme==='ascii' || site==='lexicon' && ['win95','neucomic'].includes(theme)) continue
+      if (site==='lexicon' && ['win95','neucomic'].includes(theme)) continue
       await Promise.all(pages.map(async (page,i)=>{
         await resize(page,1440,920)
         await select(page,theme,i===0)
       }))
+      const [source,page] = pages
+      const input = page.locator('.reader-toolbar input')
+      const originalSearch = source.locator('.kb-style-slot-active .kb-topbar input')
+      assert.deepEqual(await input.evaluate(searchMetrics), await originalSearch.evaluate(searchMetrics),
+        site+' '+theme+' search typography')
+      if (theme==='win95') {
+        const logo = await page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]').boundingBox()
+        const brand = await source.locator('.kb-style-slot-active .kb-topbar-brand').boundingBox()
+        assert.ok(Math.abs(logo.x-brand.x)<=1,'Win95 logo moved away from the left edge')
+        const center = box=>box.y+box.height/2
+        assert.ok(Math.abs(center(await input.boundingBox())-center(await originalSearch.boundingBox()))<=1,
+          'Win95 search field is off-center')
+        await checkWin95Search(input,originalSearch,'toolbar')
+      }
+      if (theme==='ascii') continue
       for (const width of [320,375,600,601,720,721,900]) {
         const name = [site,theme,width,colorScheme].join(' ')
         const [expected,actual] = await Promise.all(pages.map(async (page,i)=>{
@@ -69,6 +128,15 @@ async function check(browser,site) {
           // but supplies no emblem. Its type still comes from the same theme.
           assert.deepEqual(actual.label,expected.label,name+' wordmark')
         }
+      }
+      if (theme==='win95') {
+        await Promise.all(pages.map(p=>resize(p,320,710)))
+        await source.getByRole('button',{name:'Toggle sidebar',exact:true}).click()
+        await page.getByRole('button',{name:'Browse docs',exact:true}).click()
+        await checkWin95Search(page.locator('.reader-layers #docs-search'),
+          source.locator('.kb-style-slot-active .kb-sidebar input'),'drawer')
+        await page.getByRole('button',{name:'Close navigation'}).click()
+        await source.keyboard.press('Escape')
       }
     }
   } finally {await Promise.all(pages.map(page=>page.close()))}

@@ -86,7 +86,6 @@ class _DocsState extends State<DocsApp> {
     'Style Reference',
     'Guides',
     'Basics',
-    'Reference',
   };
   final targets = ScrollTargetController();
   bool edited = false;

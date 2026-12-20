@@ -41,7 +41,7 @@ Widget _chartLayout(
   }) {
     final typography = TextStyle(
       fontSize: size,
-      height: heading && classic ? 1.3 : leading,
+      height: chart.lineHeight ?? (heading && classic ? 1.3 : leading),
       fontFamily: heading && brutal ? theme.fonts?.headingOrSans : font,
       fontWeight: weight,
       color: color ?? ink,

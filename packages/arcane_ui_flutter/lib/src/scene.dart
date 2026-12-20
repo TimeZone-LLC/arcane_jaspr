@@ -706,17 +706,22 @@ class _ArtState extends State<NativeArt> {
       );
     }
     final showcase = art.showcase && art.picture != null;
+    final meter = art.showcase && art.percent != null;
     final style = TextStyle(
       fontFamily: 'ArcaneMono',
       fontFamilyFallback: _artFallback,
-      fontSize: showcase
+      fontSize: meter
+          ? 16
+          : showcase
           ? 18
           : art.heading
           ? 14
           : 12,
       height: showcase ? 1.15 : 1,
       color: Color(
-        art.picture == null
+        meter
+            ? art.palette.green
+            : art.picture == null
             ? theme.colors.textInk(theme.colors.accent)
             : art.palette.foreground,
       ),

@@ -83,7 +83,7 @@ extension _Navigation on _Layout {
           Positioned(
             left: 3,
             top: 1,
-            bottom: 1,
+            height: 6,
             width: 1,
             child: Container(color: Color(css.navInk)),
           ),
@@ -164,7 +164,7 @@ extension _Navigation on _Layout {
                 ? 16
                 : 0,
             0,
-            nested && !heading && !ascii ? 12 : 0,
+            nested && !ascii ? 12 : 0,
             !standard || menu || nested && heading && !neon && open ? 0 : 4,
           );
     Widget face(bool feedback) {
@@ -187,6 +187,8 @@ extension _Navigation on _Layout {
           ? label.toUpperCase()
           : label;
       final border = standard && (active || groupFill || feedback);
+      final headingOpacity = nested && heading && !ascii ? .9 : 1.0;
+      final chevronOpacity = standard && !open && !feedback ? .6 : 1.0;
       final double indent = menu
           ? 10
           : classic
@@ -198,17 +200,17 @@ extension _Navigation on _Layout {
           : ascii
           ? 0
           : brutal
-          ? (nested
+          ? (heading
+                ? 16
+                : nested
                 ? 30.4
-                : pages
-                ? 18
-                : toolbarPadding)
+                : 19.2)
           : pages
           ? 8
           : border
           ? 9
           : 10;
-      final topAligned = withIcon && standard && !neon;
+      final topAligned = withIcon && standard;
       final row = Row(
         crossAxisAlignment: topAligned
             ? CrossAxisAlignment.start
@@ -218,7 +220,7 @@ extension _Navigation on _Layout {
             : classic
             ? 6
             : withIcon && neon
-            ? 3.5
+            ? 3.25
             : (withIcon || pages) && brutal
             ? 9.6
             : 8,
@@ -251,7 +253,11 @@ extension _Navigation on _Layout {
             icon(ArcaneIcon.check, ink: color)
           else if (withIcon)
             Padding(
-              padding: EdgeInsets.only(top: topAligned ? 2 : 0),
+              // Leave the line's remaining leading below the 16px icon.
+              // Neon has 6px padding per side and a shorter dark line.
+              padding: neon
+                  ? EdgeInsets.only(bottom: css.navHeight - 12 - 16)
+                  : EdgeInsets.only(top: topAligned ? 2 : 0),
               child: icon(
                 _pageIcons[pageIcon.trim().toLowerCase()] ??
                     ArcaneIcon.fileText,
@@ -262,7 +268,9 @@ extension _Navigation on _Layout {
             child: text(
               pages && !classic && !ascii ? 'PAGES' : name,
               family: pages && brutal && !comic ? css.headingFont : null,
-              color: color,
+              color: headingOpacity == 1
+                  ? color
+                  : Color(color).withOpacity(headingOpacity).value,
               wrap: true,
               size: !heading || ascii
                   ? css.navSize
@@ -311,7 +319,9 @@ extension _Navigation on _Layout {
           if (heading && !pages && !ascii && !classic)
             icon(
               open ? ArcaneIcon.chevronDown : ArcaneIcon.chevronRight,
-              ink: color,
+              ink: Color(standard ? css.tokens.foreground : color)
+                  .withOpacity(headingOpacity * chevronOpacity)
+                  .value,
             ),
         ],
       );
@@ -324,12 +334,15 @@ extension _Navigation on _Layout {
           : classic
           ? 1.0
           : (neon ? 6.0 : 8.0) - (border ? 1 : 0);
+      final trailing = heading && standard && !pages
+          ? (nested ? 7.0 : 11.0)
+          : 10.0;
       final item = Container(
         constraints: BoxConstraints(minHeight: height),
         padding: EdgeInsets.fromLTRB(
           indent,
           inset,
-          classic || ascii ? 2 : (border ? 9 : 10),
+          classic || ascii ? 2 : trailing - (border ? 1 : 0),
           inset,
         ),
         alignment: Alignment.centerLeft,
@@ -343,7 +356,7 @@ extension _Navigation on _Layout {
                 ? css.tokens.muted
                 : css.sidebar,
           ),
-          borderRadius: css.navRadius == 6
+          borderRadius: css.navRadius == 6 || neon && !menu
               ? Radius.sm
               : css.navRadius > 0
               ? Radius.xs
@@ -353,21 +366,34 @@ extension _Navigation on _Layout {
         child: row,
       );
       if (!brutal) return item;
+      // On a selected printed link the full border replaces the separator.
+      // The inset stripe sits inside that border.
+      final frame = active && !menu ? (comic ? 1.0 : 2.0) : 0.0;
       final tile = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            constraints: BoxConstraints(minHeight: height - stroke),
-            child: rowWithPadding(
-              row,
-              indent,
-              active || feedback,
-              pages,
-              height - stroke,
+            constraints: BoxConstraints(
+              minHeight: frame > 0 ? height : height - stroke,
             ),
+            alignment: Alignment.centerLeft,
+            padding: EdgeInsets.fromLTRB(indent, 12, pages ? 16 : 12.8, 12),
+            decoration: BoxDecoration(
+              color: Color(
+                active || feedback
+                    ? css.active
+                    : pages
+                    ? css.tokens.muted
+                    : css.sidebar,
+              ),
+              border: frame > 0
+                  ? Border.all(color: Color(line), width: frame)
+                  : null,
+            ),
+            child: row,
           ),
-          rule(),
+          if (frame == 0) rule(),
         ],
       );
       if (!active) return tile;
@@ -375,9 +401,9 @@ extension _Navigation on _Layout {
         children: [
           tile,
           Positioned(
-            right: 0,
-            top: 0,
-            bottom: stroke,
+            right: frame,
+            top: frame,
+            bottom: frame > 0 ? frame : stroke,
             width: 6,
             child: Container(color: Color(line)),
           ),
@@ -427,26 +453,6 @@ extension _Navigation on _Layout {
       ],
     );
   }
-
-  Widget rowWithPadding(
-    Widget row,
-    double indent,
-    bool active,
-    bool pages,
-    double height,
-  ) => Container(
-    constraints: BoxConstraints(minHeight: height),
-    alignment: Alignment.centerLeft,
-    color: Color(
-      active
-          ? css.active
-          : pages
-          ? css.tokens.muted
-          : css.sidebar,
-    ),
-    padding: EdgeInsets.fromLTRB(indent, 12, pages ? 16 : 12.8, 12),
-    child: row,
-  );
 
   Widget entry(
     LexiconPage entry, {
@@ -653,8 +659,8 @@ extension _Navigation on _Layout {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(child: body),
-        if (brutal && !comic)
-          Container(width: 4, height: height, color: Color(line))
+        if (brutal)
+          Container(width: comic ? 2 : 4, height: height, color: Color(line))
         else
           rule(vertical: true, length: height),
       ],
@@ -1133,7 +1139,6 @@ extension _Navigation on _Layout {
                 page.id != 'jaspr/ascii' &&
                 page.id != 'jaspr/minimalism')
               ...footer(page),
-            if (!lexicon) siteFooter(),
           ],
         ),
       ),
@@ -1142,14 +1147,13 @@ extension _Navigation on _Layout {
       asciiLanding ? landingInset : padX + gutter + centered,
       asciiLanding ? landingInset : padY,
       right + centered,
-      lexicon
-          ? (brutal && !desktop ? 40 : padY) + (page.id == 'lexicon' ? 16 : 0)
-          : 52,
+      asciiLanding
+          ? landingInset
+          : (brutal && !desktop ? 40 : padY) + (page.id == 'lexicon' ? 16 : 0),
     );
-    // Browsers scroll the entire page. Native panes scroll separately, so
-    // the footer belongs inside the article's scroll area on those hosts.
+    // Web scrolls both columns and the footer as one document. In Flutter
+    // each pane scrolls independently, so keep the footer with the article.
     const native = bool.fromEnvironment('dart.library.ui');
-    final inside = lexicon && native;
     final article = ArcaneScrollArea(
       key: Key(
         home || page.id == 'lexicon'
@@ -1159,10 +1163,10 @@ extension _Navigation on _Layout {
       height: height,
       label: 'Article',
       scrollbarSize: 5,
-      // Native Lexicon applies its inset inside the viewport, above the
+      // Flutter applies its inset inside the viewport, above the
       // footer. Null would add the theme's demo frame and a second inset.
-      padding: inside ? EdgeInsets.zero : padding,
-      child: inside
+      padding: native ? EdgeInsets.zero : padding,
+      child: native
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1201,7 +1205,7 @@ extension _Navigation on _Layout {
     );
     return Container(
       color: Color(css.articleBackground),
-      child: lexicon && !inside
+      child: !native
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

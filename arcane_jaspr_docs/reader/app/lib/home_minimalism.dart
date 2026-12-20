@@ -786,17 +786,9 @@ class _MinimalismLabState extends State<_MinimalismLab> {
           onOpenChange: (value) => setState(() => indexOpen = value),
           showTreeLines: false,
           showChevron: false,
-          summary: Row(
-            spacing: 8,
-            children: [
-              Text(indexOpen ? '▼' : '▶', style: labelStyle),
-              Flexible(
-                child: Text(
-                  'Browse all ${_MinimalismLab.count} examples',
-                  style: labelStyle,
-                ),
-              ),
-            ],
+          summary: Text(
+            'Browse all ${_MinimalismLab.count} examples',
+            style: labelStyle,
           ),
           child: LayoutBuilder(
             builder: (_, box) => Container(

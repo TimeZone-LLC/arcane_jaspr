@@ -119,14 +119,15 @@ async function main() {
             const warning = pages[1].getByRole('group',{name:'Warning',exact:true})
             assert.ok(await warning.getByText('JAVA 21 REQUIRED',{exact:true}).isVisible())
           }
-          if (route === 'features/typography' && id === 'neubrutalism') {
-            const weights = await Promise.all(pages.map((page, i) =>
+          if (route === 'features/typography') {
+            const [sourceQuote, readerQuote] = await Promise.all(pages.map((page, i) =>
               page.locator(i === 0 ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
                 .getByText('They can span multiple paragraphs.', {exact:true})
-                .evaluate(el => getComputedStyle(el).fontWeight)))
-            if (weights[0] !== weights[1]) {
-              failures.push(`${id} ${width}px quote weight ${weights[1]}, expected ${weights[0]}`)
-            }
+                .evaluate(el => {
+                  const {color, fontWeight} = getComputedStyle(el)
+                  return {color, fontWeight}
+                })))
+            assert.deepEqual(readerQuote, sourceQuote, id+' '+width+'px quote ink and weight')
           }
           if (route === 'reference/site-config' || route === 'reference/frontmatter') {
             const metrics = await Promise.all(pages.map((page, i) =>

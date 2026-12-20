@@ -111,6 +111,18 @@ async function compareGeometry(browser, route) {
         await resize(page, 1440, 900)
         await select(page, theme, i === 0)
       }))
+      if (!reference) {
+        for (const label of [
+          'Frame body supports standard markdown content.',
+          'View wraps content in a labeled container for grouped output.',
+          'First tab content',
+        ]) {
+          const [expected, actual] = await Promise.all(pages.map((page, i) =>
+            page.locator(i === 0 ? '.kb-style-slot-active .prose' : '[aria-label=Article]')
+              .getByText(label, {exact:true}).evaluate(el => getComputedStyle(el).color)))
+          assert.equal(actual, expected, theme + ' ' + colorScheme + ' ' + label)
+        }
+      }
       for (const width of [1440, 375]) {
         const [expected, actual] = await Promise.all(pages.map(async (page, i) => {
           await resize(page, width, 900)

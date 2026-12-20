@@ -299,7 +299,16 @@ class AsciiFrame extends Widget {
 class AsciiRadialMeter extends StatelessWidget {
   final double value;
   final String label;
-  const AsciiRadialMeter(this.value, {required this.label, super.key});
+
+  /// Use the full-size, green meter from the live signal showcase.
+  final AsciiPalette? showcasePalette;
+
+  const AsciiRadialMeter(
+    this.value, {
+    required this.label,
+    this.showcasePalette,
+    super.key,
+  });
   @override
   Widget build(BuildContext context) {
     final fraction = value.clamp(0.0, 1.0);
@@ -318,6 +327,8 @@ class AsciiRadialMeter extends StatelessWidget {
       rows.map((r) => r.join()).join('\n'),
       label: label,
       percent: pct,
+      showcase: showcasePalette != null,
+      palette: showcasePalette ?? AsciiPalette.deepSpace,
     );
   }
 }
@@ -327,11 +338,17 @@ class AsciiSignal extends Widget {
   final String label;
   final int columns;
   final List<double> history;
+
+  /// Custom plot presentation. Both hosts still sample only while visible
+  /// and pass the current window of values in chronological order.
+  final Widget Function(AsciiSignal signal, List<double> values)? plotBuilder;
+
   const AsciiSignal({
     required this.label,
     required this.sample,
     this.columns = 36,
     this.history = const [],
+    this.plotBuilder,
     super.key,
   }) : assert(columns > 0);
 }
@@ -359,22 +376,24 @@ class SignalSeries {
     }
   }
 
-  Widget plot(AsciiSignal signal) => Wrap(
-    spacing: 16,
-    runSpacing: 8,
-    children: [
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget plot(AsciiSignal signal) =>
+      signal.plotBuilder?.call(signal, List.unmodifiable(values)) ??
+      Wrap(
+        spacing: 16,
+        runSpacing: 8,
         children: [
-          Text(signal.label),
-          AsciiArt(asciiWaveform(values, columns: signal.columns, rows: 5)),
-          AsciiArt(asciiSparkline(values)),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(signal.label),
+              AsciiArt(asciiWaveform(values, columns: signal.columns, rows: 5)),
+              AsciiArt(asciiSparkline(values)),
+            ],
+          ),
+          AsciiRadialMeter(values.last, label: signal.label),
         ],
-      ),
-      AsciiRadialMeter(values.last, label: signal.label),
-    ],
-  );
+      );
 }
 
 /// A field retains at most one outgoing frame. Time comes from the host.

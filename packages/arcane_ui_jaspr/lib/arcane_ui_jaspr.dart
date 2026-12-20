@@ -2603,6 +2603,7 @@ h.Component _primitive(
             .split('\n')
             .fold<int>(1, (n, line) => math.max(n, line.runes.length));
     final fit = w.heading || w.picture != null;
+    final meter = w.showcase && w.percent != null;
     final size = w.heading ? 14 : 12;
     final attributes = <String, String>{
       if (w.label == null) 'aria-hidden': 'true' else 'aria-label': w.label!,
@@ -2629,9 +2630,17 @@ h.Component _primitive(
           'justify-content': 'center',
         },
         'max-width': '100%',
-        'font': w.heading ? 'bold 14px/1 $_artFont' : '12px/1.18 $_artFont',
+        'font': meter
+            ? '16px/1 $_artFont'
+            : w.heading
+            ? 'bold 14px/1 $_artFont'
+            : '12px/1.18 $_artFont',
         'color': _color(
-          w.picture == null ? p.textInk(p.accent) : w.palette.foreground,
+          meter
+              ? w.palette.green
+              : w.picture == null
+              ? p.textInk(p.accent)
+              : w.palette.foreground,
         ),
         if (w.picture != null) 'background': _color(w.palette.background),
       },

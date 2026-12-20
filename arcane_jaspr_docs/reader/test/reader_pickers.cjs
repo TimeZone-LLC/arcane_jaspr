@@ -24,6 +24,39 @@ function scrollbar() {
   return [style.scrollbarWidth,style.scrollbarColor,style.scrollbarGutter]
 }
 
+async function scrollWin95Picker(page,button,position) {
+  // A short viewport makes the list scroll independently of the document.
+  await resize(page,844,220)
+  await page.evaluate(()=>scrollTo(0,0))
+  const trigger = button('Reader theme')
+  const menu = page.getByRole('region',{name:'Stylesheets',exact:true})
+  const gap = async ()=>(await menu.boundingBox()).y-(await trigger.boundingBox()).y
+  const before = await position()
+  await trigger.click()
+  await menu.waitFor()
+  await page.keyboard.press('ArrowDown')
+  const focused = ()=>menu.evaluate(el=>[...el.querySelectorAll('button')].indexOf(document.activeElement))
+  const row = await focused()
+  assert.ok(row>=0)
+  const offset = await gap()
+  await menu.evaluate(el=>{el.scrollTop=24})
+  const top = await menu.evaluate(el=>el.scrollTop)
+  assert.ok(top>0,'Win95 list did not scroll')
+  assert.deepEqual(await position(),before,'Win95 list scrolled the document')
+  await page.evaluate(()=>scrollTo(0,5))
+  await resize(page,844,220)
+  assert.deepEqual(await position(),[5,...before.slice(1)])
+  assert.equal(await gap(),offset,'Win95 menu detached from toolbar')
+  assert.equal(await focused(),row,'Win95 menu lost keyboard focus')
+  assert.equal(await menu.evaluate(el=>el.scrollTop),top,'Win95 list jumped on scroll')
+  await page.evaluate(()=>scrollTo(0,450))
+  await menu.waitFor({state:'hidden'})
+  await resize(page,844,220)
+  assert.deepEqual(await position(),[450,...before.slice(1)])
+  assert.ok(await trigger.evaluate(el=>el!==document.activeElement),'Win95 focused offscreen trigger')
+  await page.evaluate(()=>scrollTo(0,0))
+}
+
 async function run() {
   const engine = process.argv.includes('--webkit') ? webkit : chromium
   const mode = process.argv.includes('--classic') ? 'disable' :
@@ -47,6 +80,7 @@ async function run() {
         await Promise.all([select(page,id,false),select(source,id,true)])
         assert.deepEqual(await page.evaluate(scrollbar),await source.evaluate(scrollbar),
           [book,id,colorScheme,'document scrollbar'].join(' '))
+        if (id==='win95') await scrollWin95Picker(page,button,position)
         for (const [width,height] of [[1440,900],[844,390],[375,710]]) {
           await resize(page,width,height)
           if (width<600) {

@@ -892,6 +892,75 @@ const field = AsciiMotionScope(
       ? .58 + .24 * math.sin(t * 2) + .15 * math.sin(t * 6)
       : .34 + .17 * math.cos(t * 3) + .38 * math.pow(math.sin(t * 2), 12);
 
+  Widget _signalPlot(AsciiSignal signal, List<double> samples) => LayoutBuilder(
+    builder: (_, bounds) {
+      // One meter row is 15 monospace cells. Keep at least 19rem for
+      // the waveform, moving the meter to its own line on small screens.
+      const gap = 20.0;
+      const meterWidth = 15 * 16 * .60205;
+      final stacked = bounds.maxWidth < 304 + meterWidth + gap;
+      final width = bounds.maxWidth - (stacked ? 0 : meterWidth + gap);
+      final size = math.min(20.48, 1.6 * width / signal.columns);
+      Widget art(String text, int ink, double height) => Text(
+        text,
+        whiteSpace: WhiteSpace.pre,
+        overflow: TextOverflow.clip,
+        selectable: false,
+        excludeSemantics: true,
+        style: TextStyle(
+          fontFamily: 'ArcaneMono',
+          fontFamilyFallback: _artFallback,
+          fontSize: size,
+          height: height,
+          color: Color(ink),
+        ),
+      );
+      final plot = Collection(
+        gap: 10.4,
+        children: [
+          Text(
+            signal.label,
+            muted: true,
+            style: const TextStyle(fontSize: 14, height: 1.55),
+          ),
+          art(
+            asciiWaveform(samples, columns: signal.columns, rows: 5),
+            palette.cyan,
+            1,
+          ),
+          art(asciiSparkline(samples), palette.violet, 1.55),
+        ],
+      );
+      final meter = Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10.4),
+        child: AsciiRadialMeter(
+          samples.last,
+          label: signal.label,
+          showcasePalette: palette,
+        ),
+      );
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: stacked
+            ? Collection(
+                gap: gap,
+                children: [
+                  plot,
+                  Center(child: meter),
+                ],
+              )
+            : Row(
+                spacing: gap,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: plot),
+                  meter,
+                ],
+              ),
+      );
+    },
+  );
+
   Widget _relay() => LayoutBuilder(
     builder: (_, bounds) {
       final compact = (widget.viewportWidth ?? bounds.maxWidth) <= 720;
@@ -963,6 +1032,7 @@ const field = AsciiMotionScope(
               padding: padding,
               child: ArcaneChart(
                 title: _traffic ? 'Requests / min' : 'Latency · ms',
+                lineHeight: 1.55,
                 points: [
                   for (final (i, name) in [
                     'East',
@@ -985,6 +1055,7 @@ const field = AsciiMotionScope(
             columns: 32,
             history: history,
             sample: _sample,
+            plotBuilder: _signalPlot,
           ),
         ),
         if (_open)

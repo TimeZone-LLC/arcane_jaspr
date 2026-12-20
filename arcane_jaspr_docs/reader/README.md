@@ -181,6 +181,10 @@ node lexicon_index.cjs
 node lexicon_index.cjs --dark
 node lexicon_steps.cjs
 node lexicon_steps.cjs --dark
+node article_headings.cjs --scrollbars
+node article_headings.cjs --dark
+node article_headings.cjs --webkit
+node article_headings.cjs --webkit --dark
 node article_positions.cjs
 node article_positions.cjs --dark
 node article_spacing.cjs

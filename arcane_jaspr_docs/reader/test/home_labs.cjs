@@ -1,7 +1,48 @@
 // node home_labs.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,resize,original,reader,colorScheme} = require('./style_pages.cjs')
+
+// The notes and links follow the live examples directly. Measure from the
+// document origin because the two pages may have different scroll offsets.
+async function notes(root) {
+  return root.evaluate(node => ({
+    headings:[...node.querySelectorAll('h2')].map(el => {
+      const style = getComputedStyle(el)
+      const text = document.createRange()
+      text.selectNodeContents(el)
+      return {title:el.innerText.trim(),left:text.getBoundingClientRect().left,
+        top:el.getBoundingClientRect().top+scrollY,
+        size:style.fontSize,weight:style.fontWeight,lineHeight:style.lineHeight}
+    }),
+    quote:[...node.querySelectorAll('p')].find(el=>el.textContent.includes('Keep the source values'))?.getBoundingClientRect().left,
+    links:[...node.querySelectorAll('a[href]')].filter(el=>el.innerText.trim() && el.innerText.trim()!=='#')
+      .map(el=>[el.innerText.trim(),el.getAttribute('href')]),
+  }))
+}
+
+async function checkNotes(source,article,theme,width) {
+  const ref = await notes(source.locator('.kb-style-slot-active .kb-landing-prose'))
+  const got = await notes(article)
+  assert.equal(ref.headings.length,theme==='ascii'?3:9)
+  if (theme==='ascii') assert.ok(Math.abs(got.quote-ref.quote)<=1,'Study quote inset at '+width)
+  const names = ref.headings.map(item=>item.title)
+  const headings = got.headings.filter(item=>names.includes(item.title))
+  assert.deepEqual(headings.map(item=>item.title),names)
+  for (const [i,expected] of ref.headings.entries()) {
+    const actual = headings[i]
+    const label = theme+' '+width+' '+expected.title
+    assert.ok(Math.abs(actual.top-expected.top)<=1,label+' top '+actual.top+' vs '+expected.top)
+    // A wrapped flex heading can shrink its generated ## prefix slightly.
+    const tolerance = theme==='ascii' && width===320 ? 1.5 : 1
+    assert.ok(Math.abs(actual.left-expected.left)<=tolerance,label+' left '+actual.left+' vs '+expected.left)
+    for (const key of ['size','weight','lineHeight']) assert.equal(actual[key],expected[key],label+' '+key)
+  }
+  for (const [name,url] of ref.links) {
+    const target = url.replace(/^\/arcane_jaspr\//,'#/jaspr/')
+    assert.ok(got.links.some(([label,href])=>label===name && href===target),theme+' missing '+name+' '+target)
+  }
+}
 
 async function checkLab(browser,theme) {
   const ascii = theme === 'ascii'
@@ -23,8 +64,8 @@ async function checkLab(browser,theme) {
     }))
 
     for (const width of [1440,375,320]) {
-      const size = {width,height:900}
-      await Promise.all([source.setViewportSize(size),page.setViewportSize(size)])
+      await Promise.all([resize(source,width,900),resize(page,width,900)])
+      await checkNotes(source,article,theme,width)
       await button('Clicked 0').scrollIntoViewIfNeeded()
       await code.waitFor()
       assert.equal(await code.textContent(),originalCode)
@@ -58,6 +99,15 @@ async function checkLab(browser,theme) {
       } else {
         const summary = article.getByText('Browse all 83 examples',{exact:true})
         const sourceSummary = lab.locator('summary')
+        const summaryStart = node => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getBoundingClientRect().left
+        }
+        const expectedStart = await sourceSummary.evaluate(summaryStart)
+        const actualStart = await summary.evaluate(summaryStart)
+        assert.ok(Math.abs(actualStart-expectedStart)<=1,
+          'Example index label shifted at '+width+': '+actualStart+' vs '+expectedStart)
         await Promise.all([sourceSummary.click(),summary.click()])
         const index = async (root,selector) => {
           const titles = root.locator(selector)

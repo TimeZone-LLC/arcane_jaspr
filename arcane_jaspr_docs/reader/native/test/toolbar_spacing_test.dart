@@ -49,9 +49,9 @@ void main() {
         ) async {
           await pumpDesktop(tester, style, dark: dark);
           final css = dark ? style.dark : style.light;
-          // Win95 has a symmetric desktop bevel. Other bars end in a rule.
+          // Win95's 50px raised strip begins 5px below the window edge.
           final center = switch (id) {
-            'win95' => 58 / 2,
+            'win95' => 5 + 50 / 2,
             'neubrutalism' => (css.topbarHeight - 3) / 2,
             _ => (css.topbarHeight - 1) / 2,
           };

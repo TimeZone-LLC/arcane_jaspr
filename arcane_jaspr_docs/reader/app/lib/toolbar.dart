@@ -8,16 +8,20 @@ extension _Toolbar on _Layout {
   );
 
   // Win95 panels have opposite edges for raised and recessed surfaces.
-  Widget bevel(Widget child, {bool inset = false}) {
+  Widget bevel(Widget child, {bool inset = false, bool toolbar = false}) {
     final hi = Container(
       width: double.infinity,
       height: double.infinity,
-      color: Color(night ? 0xff808080 : 0xffffffff),
+      color: Color(night ? (toolbar ? 0xff8e8e8e : 0xff808080) : 0xffffffff),
     );
     final lo = Container(
       width: double.infinity,
       height: double.infinity,
-      color: Color(night ? 0xff111111 : 0xff202020),
+      color: Color(
+        toolbar
+            ? (night ? 0xff1c1c1c : 0xff808080)
+            : (night ? 0xff111111 : 0xff202020),
+      ),
     );
     return Stack(
       children: [
@@ -824,11 +828,23 @@ extension _Toolbar on _Layout {
           Container(
             height: top - (classic ? 0 : stroke),
             alignment: Alignment.center,
+            padding: classic && desktop ? const EdgeInsets.only(top: 2) : null,
             child: Container(
               width: double.infinity,
               padding: EdgeInsets.symmetric(horizontal: classic ? 0 : pad),
               child: classic
-                  ? bevel(Padding(padding: const EdgeInsets.all(2), child: row))
+                  ? bevel(
+                      Container(
+                        // The raised Win95 strip leaves 5px above and 3px
+                        // below on desktop, with the controls centered in it.
+                        height: top - (desktop ? 12 : 14),
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(width: double.infinity, child: row),
+                      ),
+                      toolbar: true,
+                    )
                   : row,
             ),
           ),

@@ -84,34 +84,37 @@ extension _Footer on _Layout {
         ],
       ),
     );
-    // Lexicon wraps the links when its 18rem credit and nav no longer
-    // fit on one line. The footer spans both the article and its outline.
+    // The site footer spans the article and its outline. Only Lexicon
+    // reserves space for the credit before its links.
     final horizontal = neon ? padX : 32.0;
+    final vertical = neon && !desktop ? 24.0 : 32.0;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!lexicon) const SizedBox(height: 48),
         if (ascii)
           rule()
         else
           Container(height: 1, color: Color(css.tokens.border)),
-        if (lexicon)
-          Align(
-            alignment: Alignment.topCenter,
-            child: Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(maxWidth: 1440),
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontal,
-                vertical: neon && !desktop ? 24 : 32,
-              ),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 32,
-                runSpacing: 8,
-                children: [
+        Align(
+          alignment: Alignment.topCenter,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxWidth: 1440),
+            // The one-pixel Ascii rule sits inside the top padding.
+            padding: EdgeInsets.fromLTRB(
+              horizontal,
+              ascii ? vertical - 1 : vertical,
+              horizontal,
+              vertical,
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 32,
+              runSpacing: 8,
+              children: [
+                if (lexicon)
                   SizedBox(
                     width: math.min(
                       288.0,
@@ -132,15 +135,12 @@ extension _Footer on _Layout {
                       ],
                     ),
                   ),
-                  links,
-                ],
-              ),
+                links,
+              ],
             ),
-          )
-        else ...[
-          const SizedBox(height: 32),
-          Wrap(children: [links]),
-        ],
+          ),
+        ),
+        if (classic) const SizedBox(height: 5),
       ],
     );
   }

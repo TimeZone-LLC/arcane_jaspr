@@ -17,7 +17,11 @@ StateBinding _mount(StatefulWidget widget) {
   return binding;
 }
 
-Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
+Iterable<Widget> _preview(
+  StateBinding binding, {
+  double width = 800,
+  Widget? subtree,
+}) {
   Iterable<Widget> items(Widget widget) sync* {
     yield widget;
     switch (widget) {
@@ -43,6 +47,7 @@ Iterable<Widget> _preview(StateBinding binding, {double width = 800}) {
     }
   }
 
+  if (subtree != null) return items(subtree);
   final root = binding.build();
   final provider =
       (root is AsciiMotionScope ? root.child : root) as ArcaneThemeProvider;
@@ -117,6 +122,36 @@ void main() {
       isTrue,
     );
   });
+
+  test(
+    'relay keeps the plot and meter in sync across narrow and wide layouts',
+    () {
+      final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);
+      final signal = _preview(binding).whereType<AsciiSignal>().single;
+      final series = SignalSeries(signal);
+      for (final (width, size) in [(335.0, 16.75), (960.0, 20.48)]) {
+        final frame = _preview(
+          binding,
+          width: width,
+          subtree: series.plot(signal),
+        );
+        final artText = frame.whereType<Text>().where(
+          (t) => t.excludeSemantics,
+        );
+        expect(artText.map((t) => t.data), [
+          asciiWaveform(series.values, columns: 32, rows: 5),
+          asciiSparkline(series.values),
+        ]);
+        expect(artText.map((t) => t.style?.fontSize), everyElement(size));
+        final dial = frame.whereType<AsciiRadialMeter>().single;
+        expect(dial.value, series.values.last);
+        final art = dial.build(binding.context) as AsciiArt;
+        expect(art.showcase, isTrue);
+        expect(art.percent, (series.values.last * 100).round());
+        series.advance(signal, .2);
+      }
+    },
+  );
 
   test('relay changes metric, then confirms a station rename', () {
     final binding = _mount(themeDemo('jaspr/ascii') as StatefulWidget);

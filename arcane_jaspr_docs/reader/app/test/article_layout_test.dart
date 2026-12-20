@@ -515,7 +515,7 @@ void main() {
     );
   });
 
-  test('ASCII heading markers follow the original level and baseline', () {
+  test('ASCII headings keep inline markers out of the section labels', () {
     final jaspr = render('jaspr/docs/installation', 'ascii').content.children;
     final lexicon = render(
       'lexicon/reference/components',
@@ -528,25 +528,25 @@ void main() {
       (item) => item.id == 'Prerequisites',
     );
     final minor = lexicon.whereType<Column>().firstWhere(
-      (item) => item.children.firstOrNull is Row,
+      (item) =>
+          item.children.firstOrNull
+              is PlatformSlot<({Widget heading, Color ink})>,
     );
-    final slot = headingContent(section.child as Padding) as PlatformSlot;
-    expect(slot.slot, asciiSection);
-    final paragraph = slot.fallback as RichText;
-    expect(paragraph.role, TextRole.section);
-    expect((paragraph.children.first as Text).data, '## ');
-    final sub = headingContent(subsection.child as Padding) as Row;
-    final minorRow = minor.children.first as Row;
-    for (final row in [sub, minorRow]) {
-      expect(row.crossAxisAlignment, CrossAxisAlignment.baseline);
-    }
-    for (final (child, prefix, size, color) in [
-      (paragraph.children.first, '##', 16.8, 0xff6941b8),
-      (sub.children.first, '↳', 20, 0xff006b80),
-      (minorRow.children.first, '::', 16, 0xff925600),
+    final h2 = headingContent(section.child as Padding);
+    final h3 = headingContent(subsection.child as Padding);
+    for (final (child, role, prefix, size, color) in [
+      (h2, TextRole.section, '## ', 16.8, 0xff6941b8),
+      (h3, TextRole.subsection, '↳ ', 20, 0xff006b80),
+      (minor.children.first, TextRole.minorHeading, ':: ', 16, 0xff925600),
     ]) {
-      final marker = child as Text;
-      expect(marker.data.trim(), prefix);
+      final slot = child as PlatformSlot<({Widget heading, Color ink})>;
+      expect(slot.slot, asciiSection);
+      expect(slot.data.ink.value, color);
+      expect((slot.data.heading as Text).data, isNot(startsWith(prefix)));
+      final paragraph = slot.fallback as RichText;
+      expect(paragraph.role, role);
+      final marker = paragraph.children.first as Text;
+      expect(marker.data, prefix);
       expect(marker.style!.fontSize, closeTo(size, .001));
       expect(marker.style!.color!.value, color);
       expect(marker.excludeSemantics, isTrue);

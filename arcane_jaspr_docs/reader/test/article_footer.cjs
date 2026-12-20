@@ -12,7 +12,17 @@ async function footer(page, source, width) {
     const nav = root.querySelector('nav[aria-label="Previous and next page"]')
     const edit = root.querySelector(source ? '.kb-edit-link a' : 'a[aria-label="Edit this page"]')
     const r = nav.getBoundingClientRect()
+    const site = source ? root.querySelector('.kb-footer-nav') :
+      document.querySelector('nav[aria-label=Footer]')
     return {
+      // Compare independently of any wrapping earlier in the article.
+      end:document.documentElement.scrollHeight-(r.bottom+scrollY),
+      site:[...site.querySelectorAll('a')].map(link=>{
+        const b = link.getBoundingClientRect()
+        const ink = document.createRange()
+        ink.selectNodeContents(link.querySelector('span') || link)
+        return [b.x,b.top-r.bottom,b.width,b.height,ink.getBoundingClientRect().top-b.top]
+      }),
       box:[r.x,r.width,r.height],
       edit:edit?.href,
       links:[...nav.querySelectorAll('a')].map(a=>{
@@ -37,26 +47,44 @@ async function check(browser, slug, file) {
         await p.setViewportSize({width:1440,height:900})
         await select(p,id,i===0)
       }))
-      for (const width of [1440,375]) {
+      for (const width of [1920,1440,768,375,320]) {
         const [a,b] = await Promise.all(pages.map((p,i)=>footer(p,i===0,width)))
         const title = slug+' '+id+' '+width
         assert.ok(a.edit && b.edit?.endsWith(file),title+' source link')
         assert.equal(b.links.length,2,title)
         assert.deepEqual(b.links.map(l=>l.route),a.links.map(l=>l.route),title)
-        if (id==='win95' && width===375) {
-          assert.ok(b.box[1]>300 && b.links.every(l=>l.box[2]===b.box[1]),title)
+        if (id==='win95' && width<=900) {
+          // The source keeps the sidebar on phones, so only compare the
+          // full-width pager with the space reclaimed by the drawer.
+          assert.ok(b.box[1]>=width-48 && b.links.every(l=>Math.abs(l.box[2]-(width<=640?b.box[1]:(b.box[1]-16)/2))<=1),title)
+          assert.ok(b.site.every(([x,,w])=>x>=0 && x+w<=width),title)
           continue
         }
         function compare(expected, actual) {
           assert.ok(expected.every((v,i)=>Math.abs(v-actual[i])<=1),
             title+' expected '+expected+' got '+actual)
         }
+        assert.equal(b.site.length,a.site.length,title+' site links')
+        for (const [i,box] of a.site.entries()) compare(box,b.site[i])
+        compare([a.end],[b.end])
         compare(a.box,b.box)
         for (const [i,link] of a.links.entries()) compare(link.box,b.links[i].box)
       }
+      await Promise.all(pages.map(p=>resize(p,1440,900)))
+      const hover = await Promise.all(pages.map(async(p,i)=>{
+        const link = p.locator(i ? 'nav[aria-label=Footer] a' : '.kb-style-slot-active .kb-footer-link').first()
+        await link.hover()
+        return link.evaluate(a=>{
+          const ink = getComputedStyle(a.querySelector('span') || a)
+          return [ink.color,ink.textDecorationLine,ink.textUnderlineOffset,
+            ink.textDecorationThickness,ink.textDecorationColor,getComputedStyle(a).backgroundColor]
+        })
+      }))
+      assert.deepEqual(hover[1],hover[0],slug+' '+id+' site link hover')
       console.log(slug,id,'article footer passed')
     }
     const page = pages[1]
+    await resize(page,375,900)
     const nav = page.getByRole('navigation',{name:'Previous and next page'})
     const next = nav.getByRole('link',{name:/^Next,/})
     const hash = await next.getAttribute('href')

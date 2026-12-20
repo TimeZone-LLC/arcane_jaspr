@@ -31,6 +31,17 @@ async function studies(page, source, width) {
         boxes[name] = {x,y,width,height,size:parseFloat(style.fontSize),ink:style.color}
       }
     }
+    // Compare the visible glyphs, independently of the sampler's current frame.
+    const meter = root.querySelector('[role=meter][aria-label="Traffic · live sample"]')
+    const art = [...root.querySelectorAll('pre,span')].filter(node=>!node.childElementCount)
+    const wave = art.find(node=>/^[\u2800-\u28ff]{32}(?:\n[\u2800-\u28ff]{32}){4}$/.test(node.textContent))
+    const spark = art.find(node=>/^[▁-█]{32}$/.test(node.textContent))
+    for (const [name,el] of Object.entries({wave,spark,meter:source ? meter?.querySelector('pre') : meter})) {
+      if (!el) throw Error('Missing Relay station '+name+' in '+location.href)
+      const {x,y,width,height} = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      boxes[name] = {x,y,width,height,size:parseFloat(style.fontSize),ink:style.color}
+    }
     return boxes
   },source)
 }
@@ -45,7 +56,7 @@ async function main() {
       const [expected,actual] = await Promise.all(pages.map((p,i) => studies(p,i===0,width)))
       const names = ['banner text','character family','copy art','living illustrations',
         'characters','pointer','copy frame','copy dart','image to text','shading','color',
-        'copy image','component laboratory','83 examples','reset','hide code','copy code','relay station']
+        'copy image','component laboratory','83 examples','reset','hide code','copy code','relay station','wave','spark','meter']
       for (const name of names) {
         assert.ok(expected[name] && actual[name], width+' missing '+name)
         for (const [key,value] of Object.entries(expected[name])) {

@@ -118,7 +118,7 @@ async function main() {
         await scene.scrollIntoViewIfNeeded()
         // Mixed fallback fonts shift the Braille plots, banner and frame corners.
         for (const art of [
-          article.locator('pre:not([data-scene])').filter({hasText:/[\u2800-\u28ff]/}).first(),
+          article.locator('span[aria-hidden=true]').filter({hasText:/[\u2800-\u28ff]{32}/}).first(),
           ...['╭','╮','╰','╯'].map(glyph => article.getByText(glyph,{exact:true}).first()),
           article.getByText(/▓██/).first()
         ]) {

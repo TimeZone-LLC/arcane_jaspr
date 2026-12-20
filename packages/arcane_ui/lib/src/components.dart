@@ -803,13 +803,17 @@ class ArcaneChart extends StatelessWidget {
   final List<ArcaneChartPoint> points;
   final String? title, description;
   final Color? color;
+
+  /// Line height multiplier for the chart title and value labels.
+  final double? lineHeight;
   const ArcaneChart({
     required this.points,
     this.title,
     this.description,
     this.color,
+    this.lineHeight,
     super.key,
-  });
+  }) : assert(lineHeight == null || lineHeight > 0);
   @override
   Widget build(BuildContext context) {
     final style = context.theme.controls?.buttonStyle,
@@ -817,6 +821,9 @@ class ArcaneChart extends StatelessWidget {
     if (style != null && palette != null) {
       return _chartLayout(this, context.theme, style, palette);
     }
+    final labelStyle = lineHeight == null
+        ? null
+        : TextStyle(height: lineHeight);
     final peak = points.fold<num>(
       0,
       (v, item) => item.value.isFinite ? math.max(v, item.value) : v,
@@ -824,10 +831,11 @@ class ArcaneChart extends StatelessWidget {
     return Collection(
       gap: 8,
       children: [
-        if (title != null) Text(title!, heading: true),
-        if (description != null) Text(description!, muted: true),
+        if (title != null) Text(title!, heading: true, style: labelStyle),
+        if (description != null)
+          Text(description!, muted: true, style: labelStyle),
         for (final point in points) ...[
-          Text('${point.label}  ${point.value}'),
+          Text('${point.label}  ${point.value}', style: labelStyle),
           ProgressBar(
             value: peak > 0 && point.value.isFinite && point.value > 0
                 ? point.value / peak

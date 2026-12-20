@@ -30,6 +30,7 @@ function measure(source) {
     table:rgb(getComputedStyle(table).backgroundColor),
     heading:rgb(getComputedStyle(th).backgroundColor),
     headingInk:rgb(ink(th)),
+    headingWeight:[Number(getComputedStyle(th.querySelector('span') ?? th).fontWeight)],
     bodyInk:rgb(ink(td)),
     headingRule:rule(th),
     bodyRule:rule(td),
