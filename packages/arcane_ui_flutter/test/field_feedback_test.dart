@@ -1,10 +1,63 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('scrolling clears a choice hold before the finger lifts', (
+    tester,
+  ) async {
+    final log = <bool>[];
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: a.ArcaneTheme.win95,
+          child: a.ArcaneScrollArea(
+            height: 240,
+            child: a.Collection(
+              children: [
+                const a.SizedBox(height: 80),
+                a.Checkbox(label: 'Show', value: false, onChanged: log.add),
+                const a.SizedBox(height: 500),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final choice = find.text('Show');
+    final feedback = find.ancestor(
+      of: choice,
+      matching: find.byType(FieldFeedback),
+    );
+    final paint = find
+        .descendant(of: feedback, matching: find.byType(CustomPaint))
+        .first;
+    CustomPainter? edge() =>
+        tester.widget<CustomPaint>(paint).foregroundPainter;
+    expect(edge(), isNull);
+    final finger = await tester.startGesture(tester.getCenter(choice));
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(edge(), isNotNull);
+    await finger.moveBy(const Offset(0, -2));
+    await tester.pump();
+    expect(edge(), isNotNull, reason: 'minor finger motion keeps the hold');
+    await finger.moveBy(const Offset(0, -30));
+    await finger.moveBy(const Offset(0, -15));
+    await tester.pump();
+    expect(Scrollable.of(tester.element(choice)).position.pixels, isPositive);
+    expect(edge(), isNull);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(log, isEmpty);
+    await tester.tap(choice);
+    await tester.pumpAndSettle();
+    expect(log, [true]);
+  });
+
   for (final style in a.ButtonStyleId.values) {
     testWidgets('${style.name} custom actions own holds and picker focus', (
       tester,

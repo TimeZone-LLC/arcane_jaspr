@@ -3,6 +3,33 @@ import 'package:arcane_ui/arcane_ui.dart';
 import 'package:arcane_ui/disclosure_face.dart';
 import 'package:markdown/markdown.dart' as md;
 
+const _native = bool.fromEnvironment('dart.library.ui');
+
+// Match the browser's CSS families with named native faces. Keep a bundled
+// face last for devices that lack the desktop serif or monospace families.
+TextStyle _inlineStyle(TextStyle style) {
+  if (!_native) return style;
+  return switch (style.fontFamily) {
+    'serif' => style.copyWith(
+      fontFamily: 'Times',
+      fontFamilyFallback: const [
+        'Times New Roman',
+        'Noto Serif',
+        '.AppleSystemUIFont',
+        'Inter',
+      ],
+    ),
+    'Courier' => style.copyWith(fontFamilyFallback: const ['Hack']),
+    'sans-serif' => style.copyWith(
+      fontFamily: '.AppleSystemUIFont',
+      fontFamilyFallback: const ['Roboto', 'Inter'],
+      // Native SF text lacks the browser's optical spacing at 16px.
+      letterSpacing: -.31,
+    ),
+    _ => style,
+  };
+}
+
 // Lexicon's inline keys and paths use their own line boxes within prose.
 typedef LexiconInline = ({
   Text label,
@@ -21,18 +48,20 @@ Widget lexiconInline(String value, OriginalChrome style, {required bool path}) {
   final muted = Color(style.tokens.mutedForeground);
   final label = Text(
     value,
-    style: TextStyle(
-      fontFamily: style.codeFont,
-      fontSize: path ? (ascii ? 13.76 : 14) : 12.48,
-      height: path ? (neon ? 1.7 : 1.15) : 1,
-      fontWeight: !path
-          ? FontWeight.w600
-          : bold
-          ? FontWeight.w700
-          : neon
-          ? FontWeight.w500
-          : FontWeight.w400,
-      color: Color(path ? style.inlineInk : style.tokens.foreground),
+    style: _inlineStyle(
+      TextStyle(
+        fontFamily: style.codeFont,
+        fontSize: path ? (ascii ? 13.76 : 14) : 12.48,
+        height: path ? (neon ? 1.7 : 1.15) : 1,
+        fontWeight: !path
+            ? FontWeight.w600
+            : bold
+            ? FontWeight.w700
+            : neon
+            ? FontWeight.w500
+            : FontWeight.w400,
+        color: Color(path ? style.inlineInk : style.tokens.foreground),
+      ),
     ),
   );
   final Widget? icon = !path
@@ -488,14 +517,15 @@ Widget lexiconBlock(
         ], gap: 8),
       );
     case 'Badge':
-      return Text(node.textContent, style: body);
+      return Text(node.textContent, style: _inlineStyle(body));
     case 'BadgeRow':
       // Lexicon leaves the badge tags inline, with whitespace between labels.
+      final rowStyle = _inlineStyle(body);
       return RichText(
-        style: body,
+        style: rowStyle,
         children: [
           for (final (i, item) in items.indexed) ...[
-            if (i > 0) const Text(' '),
+            if (i > 0) Text(' ', style: _native ? rowStyle : null),
             nested(item),
           ],
         ],

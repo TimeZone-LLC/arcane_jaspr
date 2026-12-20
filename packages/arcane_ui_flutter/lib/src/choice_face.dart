@@ -47,8 +47,11 @@ class ChoiceFace {
   };
 
   double get _width {
-    if (ascii) return toggle ? 68 : 30;
-    if (classic) return radio ? 12 : 18;
+    if (ascii) return toggle ? 7 * 9.635 : 30;
+    if (classic) {
+      if (toggle) return 24;
+      return radio ? 12 : 18;
+    }
     if (toggle && !comic) {
       if (brutal) return metric(56, 72, 88);
       if (neon) return 40;
@@ -71,9 +74,40 @@ class ChoiceFace {
       a.ButtonStyleId.neubrutalism => radio ? 11.2 : 10.0,
       _ => 8.0,
     };
-    // The native checkbox and radio reserve a transparent 40px slot.
-    // Place text just after the painted indicator inside that target.
-    return toggle ? base + math.max(0, _width - 60) : base + _width - slot;
+    // The native control already reserves the slot, including any extra
+    // width needed by large switches. Start the label after the painted face.
+    return base + _width - slot;
+  }
+
+  // A trailing SwitchListTile uses the native switch's own width. Its
+  // minLeadingWidth setting only applies when the switch leads the label.
+  double get trailingGap => gap + slot - 60;
+
+  double get radioPadding => comic || brutal ? 4 : 0;
+  double get descriptionGap => comic || brutal || classic
+      ? 3.2
+      : neon
+      ? 4
+      : 0;
+
+  double get _trackHeight {
+    if (brutal) return metric(36, 44, 52);
+    if (neon) return 22.4;
+    return metric(16, 18, 22);
+  }
+
+  // The entire labelled row remains one hit target. The label can grow
+  // beyond the stylesheet minimum when the user enlarges text.
+  double get toggleHeight {
+    if (classic) return 24;
+    if (comic || ascii || brutal) return math.max(44, _trackHeight);
+    return _trackHeight;
+  }
+
+  double radioHeight(bool enabled) {
+    if (ascii || enabled) return 44;
+    if (comic || brutal) return math.max(34, _width + 8);
+    return _width;
   }
 
   Color get _hardEdge =>
@@ -110,7 +144,12 @@ class ChoiceFace {
 
   double _lineHeight(bool description) {
     if (classic && toggle) return 1.25;
-    if (toggle) return ascii ? 1.6 : 1.4;
+    if (toggle) {
+      if (brutal) return 1.7;
+      if (comic || minimal) return 1.5;
+      if (shadcn) return 1;
+      return ascii ? 1.6 : 1.4;
+    }
     if (description) {
       if ((shadcn || minimal) && radio) return 25.6 / 14;
       if (ascii && radio || shadcn) return 1.6;
@@ -211,9 +250,13 @@ class ChoiceFace {
     // full tap target and centering single-line controls.
     final top = !hasDescription || toggle
         ? null
+        : radio && (shadcn || minimal)
+        ? 0.0
+        : radio && neon
+        ? 1.0
         : classic
         ? (radio ? 11.0 : 10.0)
-        : inkCheckbox || shadcn && radio
+        : inkCheckbox
         ? 8.0
         : null;
     return Stack(
@@ -224,7 +267,7 @@ class ChoiceFace {
           end: trailing ? inset : null,
           top: top ?? 0,
           bottom: top == null ? 0 : null,
-          width: slot,
+          width: toggle ? _width : slot,
           child: Align(
             alignment: toggle
                 ? Alignment.center
@@ -394,11 +437,7 @@ class ChoiceFace {
   }
 
   Widget _track(bool selected) {
-    final height = brutal
-        ? metric(36, 44, 52)
-        : neon
-        ? 22.4
-        : metric(16, 18, 22);
+    final height = _trackHeight;
     final track = switch (style) {
       a.ButtonStyleId.minimalism => Color(
         selected ? palette.accent : palette.muted,

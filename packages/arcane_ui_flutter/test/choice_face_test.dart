@@ -5,6 +5,42 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('compact switches keep distinct full-row actions', (
+    tester,
+  ) async {
+    final taps = <String>[];
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: a.ArcaneTheme.shadcn,
+          child: a.Column(
+            crossAxisAlignment: a.CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final label in ['Sync', 'Save'])
+                a.ArcaneToggleSwitch(
+                  value: false,
+                  label: label,
+                  onChanged: (_) => taps.add(label),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rows = find.byType(SwitchListTile);
+    expect(rows, findsNWidgets(2));
+    final first = tester.getRect(rows.first);
+    final second = tester.getRect(rows.last);
+    expect(second.top - first.bottom, closeTo(8, .01));
+    await tester.tapAt(first.centerRight - const Offset(8, 0));
+    await tester.tapAt(Offset(first.center.dx, first.bottom + 4));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(taps, ['Sync', 'Save']);
+  });
+
   for (final style in a.ButtonStyleId.values) {
     testWidgets(
       '${style.name} choices retain native activation and semantics',

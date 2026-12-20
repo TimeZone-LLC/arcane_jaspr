@@ -129,6 +129,63 @@ void main() {
   }
 
   testWidgets(
+    'scrolling over a fitted scene keeps the sample clock in charge',
+    (tester) async {
+      tester.view.display.refreshRate = 120;
+      addTearDown(tester.view.display.resetRefreshRate);
+      final controller = _PaintCount();
+      await tester.pumpWidget(
+        f.MaterialApp(
+          home: f.SingleChildScrollView(
+            child: f.Column(
+              children: [
+                NativeScene(
+                  a.AsciiField(
+                    controller: controller,
+                    fitGrid: true,
+                    height: 448,
+                    child: const a.SizedBox(),
+                  ),
+                  (enabled: true, intensity: 1),
+                ),
+                const f.SizedBox(height: 900),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      const frame = Duration(microseconds: 8333);
+      final finger = await tester.startGesture(const f.Offset(72, 380));
+      await tester.pump(frame);
+      final touch = controller.paints;
+      await finger.moveBy(const f.Offset(40, 0));
+      await tester.pump(frame);
+      expect(controller.paints, touch + 1, reason: 'direct brush input');
+      await finger.moveBy(const f.Offset(0, -40));
+      await tester.pump(frame);
+      await finger.moveBy(const f.Offset(0, -20));
+      await tester.pump(frame);
+      final scroll = f.Scrollable.of(tester.element(find.byType(NativeScene)));
+      expect(scroll.position.pixels, isPositive);
+      final before = controller.paints;
+      for (var i = 0; i < 36; i++) {
+        await finger.moveBy(const f.Offset(0, -4));
+        await tester.pump(frame);
+      }
+      // At 120 Hz the drag delivers 36 moves but the 20 Hz scene needs
+      // only six new samples in 300 ms.
+      expect(controller.paints - before, 6);
+      await finger.up();
+      await tester.pumpWidget(const f.SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({
+      f.TargetPlatform.android,
+      f.TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
     'static scenes retain pixels across label changes and ignore disabled brushes',
     (tester) async {
       final services = a.PlatformServices();

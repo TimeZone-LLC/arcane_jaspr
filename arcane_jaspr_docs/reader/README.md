@@ -227,8 +227,14 @@ Run these from `test/` with the packaged sites running on port 19848. For separa
 ```sh
 node button_styles.cjs
 node button_styles.cjs --dark
+node win95_buttons.cjs
+node win95_buttons.cjs --dark
 node selection_styles.cjs
 node selection_styles.cjs --dark
 ```
 
 These checks cover the default palette of each Jaspr family. They compare the primary, secondary and outline buttons at rest, on hover, during a press and after cancellation. The checkbox checks cover three sizes, both disabled states and keyboard and pointer activation.
+
+The Windows 95 check covers the 600px breakpoint and large touchscreens. Its standard buttons are 30px tall on a wide desktop and 44px tall on narrow windows or coarse pointers.
+
+From `native/`, run `flutter test test/reader_buttons_test.dart test/reader_component_titles_test.dart test/lexicon_inline_test.dart` to compare Flutter with the browser measurements. The tests distinguish visible button bounds from tap targets, check the gaps between wrapped buttons, and measure headings below live examples. For the original text widths, use the optional fonts described in [local font setup](native/fonts/local/README.md).

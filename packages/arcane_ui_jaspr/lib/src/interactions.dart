@@ -84,7 +84,9 @@ Map<String, String> _buttonFace(a.ButtonFace f, a.ArcaneTheme theme) {
     'position': 'relative',
     'align-items': 'center',
     'justify-content': 'center',
-    'min-height': _px(f.height),
+    'min-height': f.classic
+        ? 'var(--win95-command-height, ${_px(f.height)})'
+        : _px(f.height),
     'padding': '0 ${_px(f.paddingX)}',
     'gap': f.terminal
         ? '${f.gapCh}ch'

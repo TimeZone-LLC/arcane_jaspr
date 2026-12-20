@@ -62,6 +62,7 @@ void main() {
         }
         await hold.moveBy(const f.Offset(36, 0));
         await tester.pump();
+        expect(fieldPaint(), isNotNull, reason: 'dragging keeps the hold');
         await hold.up();
         await tester.pumpAndSettle();
         expect(changes.last, greaterThan(range ? 25 : .5));

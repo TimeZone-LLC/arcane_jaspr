@@ -694,7 +694,8 @@ h.Widget _primitive(
   if (w is a.Wrap) {
     final horizontal = w.direction == a.Axis.horizontal;
     final text = h.Directionality.of(context);
-    return h.Wrap(
+    final inset = ButtonRun.sharedInset(w, t);
+    final wrap = h.Wrap(
       direction: _axis(w.direction),
       alignment: h.WrapAlignment.values.byName(w.alignment.name),
       runAlignment: h.WrapAlignment.values.byName(w.runAlignment.name),
@@ -710,9 +711,10 @@ h.Widget _primitive(
           ? h.VerticalDirection.up
           : h.VerticalDirection.down,
       spacing: w.spacing,
-      runSpacing: w.runSpacing,
+      runSpacing: w.runSpacing - inset,
       children: w.children.map(render).toList(),
     );
+    return ButtonRun(inset, child: wrap);
   }
   if (w is a.Stack) {
     return h.Stack(
@@ -1563,6 +1565,7 @@ h.Widget _primitive(
     h.Widget radioTile(int index) {
       final option = w.options[index];
       final enabled = !groupDisabled && w.enabledAt(index);
+      final standard = !framed && face != null;
       final radio = h.RadioListTile<int>(
         overlayColor: noOverlay,
         value: index,
@@ -1576,7 +1579,12 @@ h.Widget _primitive(
         radioBackgroundColor: face == null ? null : noOverlay,
         minLeadingWidth: face?.slot,
         horizontalTitleGap: face?.gap,
-        minTileHeight: face == null ? null : 48,
+        minTileHeight: standard
+            ? face.radioHeight(enabled)
+            : face == null
+            ? null
+            : 48,
+        minVerticalPadding: standard ? face.radioPadding : null,
         titleAlignment: face == null ? null : h.ListTileTitleAlignment.center,
         radioScaleFactor: switch (w.size) {
           a.ComponentSize.sm => .875,
@@ -1586,9 +1594,14 @@ h.Widget _primitive(
         title: h.Text(option.label, style: face?.label(enabled)),
         subtitle: option.description == null
             ? null
-            : h.Text(
-                option.description!,
-                style: face?.label(enabled, description: true),
+            : h.Padding(
+                padding: h.EdgeInsets.only(
+                  top: standard ? face.descriptionGap : 0,
+                ),
+                child: h.Text(
+                  option.description!,
+                  style: face?.label(enabled, description: true),
+                ),
               ),
         secondary: option.icon == null ? null : render(option.icon!),
         contentPadding: h.EdgeInsets.symmetric(
@@ -1776,6 +1789,7 @@ h.Widget _primitive(
         child: face != null
             ? MeterSlider(face, control)
             : FieldFeedback(
+                tracksDrag: true,
                 theme: t,
                 enabled:
                     !groupDisabled &&
@@ -1999,12 +2013,9 @@ h.Widget _primitive(
               trackColor: face == null ? null : noOverlay,
               trackOutlineColor: face == null ? null : noOverlay,
               minLeadingWidth: face?.slot,
-              horizontalTitleGap: face?.gap,
-              minTileHeight: face == null
-                  ? null
-                  : face.slot > 72
-                  ? 60
-                  : 48,
+              horizontalTitleGap: w.labelLeft ? face?.trailingGap : face?.gap,
+              minTileHeight: face?.toggleHeight,
+              minVerticalPadding: face == null ? null : 0,
               value: w.value,
               title: title,
               dense: dense,
@@ -2095,6 +2106,7 @@ h.Widget _primitive(
     return h.Semantics(
       label: w.label,
       child: FieldFeedback(
+        tracksDrag: true,
         theme: t,
         enabled: !groupDisabled && w.onChanged != null,
         child: h.Slider(
@@ -2109,9 +2121,10 @@ h.Widget _primitive(
   }
   if (w is a.ArcaneSelect) {
     final controls = t.controls;
-    // The scene picker has its own responsive caption outside the field.
+    // An accessibility label names the menu without adding another line
+    // above fields that already have a surrounding caption.
     final scenePicker = w is a.AsciiSceneSelect;
-    final label = w.label ?? (scenePicker ? null : w.ariaLabel);
+    final label = w.label;
     final title = w.required && label != null ? '$label *' : label;
     final scope = a.ArcaneFieldScope.forControl(c, w);
     final enabled = !groupDisabled && w.enabled && scope?.disabled != true;
@@ -2181,7 +2194,7 @@ h.Widget _primitive(
             : null,
       ),
     );
-    final control = scenePicker
+    final control = w.ariaLabel != null && label == null
         ? h.Semantics(label: w.ariaLabel, child: menu)
         : menu;
     return fieldSemantics(

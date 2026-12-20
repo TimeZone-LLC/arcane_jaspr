@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/src/control_feedback.dart';
+import 'package:flutter/gestures.dart' show computeHitSlop, kPrimaryButton;
 import 'package:flutter/material.dart';
 
 /// Observe the existing control instead of competing for taps, drags or focus.
@@ -10,6 +11,7 @@ class FieldFeedback extends StatefulWidget {
     required this.child,
     required this.enabled,
     this.focused,
+    this.tracksDrag = false,
     super.key,
   });
 
@@ -17,6 +19,7 @@ class FieldFeedback extends StatefulWidget {
   final Widget child;
   final bool enabled;
   final bool? focused;
+  final bool tracksDrag;
 
   @override
   State<FieldFeedback> createState() => _FieldFeedbackState();
@@ -24,10 +27,34 @@ class FieldFeedback extends StatefulWidget {
 
 class _FieldFeedbackState extends State<FieldFeedback> {
   bool hover = false, focus = false;
-  int? pointer;
+  PointerDownEvent? down;
+
+  @override
+  void didUpdateWidget(FieldFeedback oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) down = null;
+  }
+
+  void start(PointerDownEvent event) {
+    if (event.buttons == kPrimaryButton && down == null) {
+      setState(() => down = event);
+    }
+  }
+
+  void move(PointerMoveEvent event) {
+    final start = down;
+    if (start == null || start.pointer != event.pointer) return;
+    // A scrollable can win the gesture without sending a pointer cancel.
+    // Match Flutter's tap threshold without competing for the gesture.
+    final slop = computeHitSlop(
+      start.kind,
+      MediaQuery.gestureSettingsOf(context),
+    );
+    if ((event.position - start.position).distance > slop) stop(event);
+  }
 
   void stop(PointerEvent event) {
-    if (pointer == event.pointer) setState(() => pointer = null);
+    if (down?.pointer == event.pointer) setState(() => down = null);
   }
 
   @override
@@ -36,7 +63,7 @@ class _FieldFeedbackState extends State<FieldFeedback> {
     final states = <WidgetState>{
       if (!enabled) WidgetState.disabled,
       if (hover) WidgetState.hovered,
-      if (pointer != null) WidgetState.pressed,
+      if (down != null) WidgetState.pressed,
       if (widget.focused ?? focus) WidgetState.focused,
     };
     return Focus(
@@ -48,12 +75,11 @@ class _FieldFeedbackState extends State<FieldFeedback> {
         onEnter: (_) => setState(() => hover = true),
         onExit: (_) => setState(() {
           hover = false;
-          pointer = null;
+          down = null;
         }),
         child: Listener(
-          onPointerDown: enabled
-              ? (event) => setState(() => pointer = event.pointer)
-              : null,
+          onPointerDown: enabled ? start : null,
+          onPointerMove: widget.tracksDrag ? null : move,
           onPointerUp: stop,
           onPointerCancel: stop,
           child: buttonFeedback(

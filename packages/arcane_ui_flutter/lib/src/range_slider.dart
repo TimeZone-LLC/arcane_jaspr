@@ -156,6 +156,7 @@ class _NativeRangeSliderState extends State<NativeRangeSlider> {
             ExcludeFocus(
               child: ExcludeSemantics(
                 child: FieldFeedback(
+                  tracksDrag: true,
                   theme: widget.theme,
                   enabled: enabled,
                   child: RangeSlider(

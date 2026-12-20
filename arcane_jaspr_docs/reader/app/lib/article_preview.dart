@@ -417,7 +417,7 @@ class _PreviewState extends State<_Preview> {
   double get barHeight => classic ? 46 : 44;
 
   Widget codeBar() {
-    Widget action(String name, List<Widget> content, VoidCallback tap) => Card(
+    Widget action(String name, String caption, VoidCallback tap) => Card(
       variant: CardVariant.ghost,
       border: false,
       ariaLabel: name,
@@ -426,11 +426,9 @@ class _PreviewState extends State<_Preview> {
       child: Container(
         constraints: BoxConstraints(minHeight: barHeight),
         alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 5,
-          children: content,
-        ),
+        // A single label shrink-wraps inside the action. An aligned row
+        // would take all the available width and push Copy onto a new line.
+        child: Text(caption, style: label, selectable: false),
       ),
     );
     if (ascii) {
@@ -512,9 +510,7 @@ class _PreviewState extends State<_Preview> {
         },
       );
     }
-    final copyButton = action('Copy code', [
-      Text(status ?? 'Copy', style: label, selectable: false),
-    ], copy);
+    final copyButton = action('Copy code', status ?? 'Copy', copy);
     return LayoutBuilder(
       builder: (_, bounds) {
         final narrow = bounds.maxWidth < 540;
@@ -526,9 +522,11 @@ class _PreviewState extends State<_Preview> {
           children: [
             Text('Code', style: label.copyWith(color: quiet)),
             if (narrow)
-              action('Preview options', [
-                Text(showOptions ? 'Hide options' : 'Options', style: label),
-              ], () => setState(() => showOptions = !showOptions))
+              action(
+                'Preview options',
+                showOptions ? 'Hide options' : 'Options',
+                () => setState(() => showOptions = !showOptions),
+              )
             else ...[
               selector,
               sourcePicker,
@@ -591,7 +589,15 @@ class _PreviewState extends State<_Preview> {
               )
             // Keep the code out of an inline text baseline on the web.
             // The horizontal viewport has no bounded width to stretch to.
-            : Align(alignment: Alignment.centerLeft, child: text),
+            : Container(
+                // Flutter rounds each line to a logical pixel. Reserve the
+                // fractional leading so long samples keep their full height.
+                constraints: BoxConstraints(
+                  minHeight: sourceText.split('\n').length * 13 * 1.65,
+                ),
+                alignment: Alignment.centerLeft,
+                child: text,
+              ),
       ),
     );
     return classic ? bevel(code) : code;

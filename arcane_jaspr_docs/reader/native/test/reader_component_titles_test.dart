@@ -1,0 +1,179 @@
+import 'dart:convert';
+
+import 'package:arcane_docs/app.dart';
+import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_test_fonts.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late bool hasAkzidenz;
+  setUpAll(() async {
+    await loadReaderTestFonts();
+    final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
+    hasAkzidenz = assets.listAssets().contains(
+      'fonts/local/Akzidenz-GroteskPro-500.ttf',
+    );
+  });
+
+  // First heading positions in the original Jaspr articles at 375px,
+  // measured below the live demo, toolbar and complete source listing.
+  for (final (slug, family, title, top) in [
+    ('dropdown-menu', 'neubrutalism', 'ArcaneDropdownMenu', 859.0),
+    ('dropdown-menu', 'minimalism', 'ArcaneDropdownMenu', 778.89),
+    ('dropdown-menu', 'neon', 'ArcaneDropdownMenu', 728.89),
+    ('radio-group', 'shadcn', 'ArcaneRadioGroup', 826.55),
+    ('radio-group', 'neon', 'ArcaneRadioGroup', 785.55),
+    ('radio-group', 'neubrutalism', 'ArcaneRadioGroup', 990.3),
+    ('input-group', 'neubrutalism', 'ArcaneInputGroup', 944.75),
+    ('switch', 'neubrutalism', 'ArcaneToggleSwitch', 996.91),
+    ('switch', 'minimalism', 'ArcaneToggleSwitch', 762.02),
+    ('switch', 'shadcn', 'ArcaneToggleSwitch', 736.02),
+    ('switch', 'neon', 'ArcaneToggleSwitch', 714.77),
+    ('navigation-menu', 'neubrutalism', 'ArcaneNavDropdown', 944.75),
+    ('breadcrumb', 'neon', 'ArcaneBreadcrumbs', 707.45),
+    ('carousel', 'minimalism', 'CardCarousel', 757.45),
+  ]) {
+    testWidgets('$family $slug heading and source path', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(375, 900);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.defaultRouteNameTestValue =
+          '/jaspr/docs/components/$slug';
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      final style = originalStyles.firstWhere((s) => s.id == family);
+      final services = a.PlatformServices()
+        ..register(
+          a.Operation.read,
+          (_) => a.Result.success(jsonEncode({'Jaspr': style.theme.name})),
+        );
+      await tester.pumpWidget(
+        ArcaneApp(services: services, child: const DocsApp()),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      for (final width in [375.0, 390.0, 320.0, 1440.0]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        final article = find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Article',
+        );
+        final content = find.descendant(
+          of: article,
+          matching: find.byType(RichText),
+        );
+        final paragraphs = content.evaluate().map(
+          (e) => e.renderObject! as RenderParagraph,
+        );
+        final heading = paragraphs.singleWhere(
+          (p) =>
+              p.text.toPlainText() == title &&
+              (p.text.style?.fontSize ?? 0) > 20,
+        );
+        final source = paragraphs.singleWhere(
+          (p) => p.text.toPlainText().startsWith('Source: '),
+        );
+        final path = paragraphs.singleWhere(
+          (p) => p.text.toPlainText().startsWith('lib/component/'),
+        );
+        final brutal = family == 'neubrutalism';
+        final desktop = width == 1440;
+        final reason = '$title at ${width}px';
+        // Copy and the selectors must share the Code row. A wrapped action
+        // pushes all subsequent text down even when the sample itself fits.
+        final bar = paragraphs.singleWhere(
+          (p) => p.text.toPlainText() == 'Code',
+        );
+        final copy = paragraphs.singleWhere(
+          (p) => p.text.toPlainText() == 'Copy',
+        );
+        expect(
+          copy.localToGlobal(Offset.zero).dy,
+          closeTo(bar.localToGlobal(Offset.zero).dy, 1),
+          reason: reason,
+        );
+        if (width == 375 && hasAkzidenz) {
+          expect(
+            heading.localToGlobal(Offset.zero).dy,
+            closeTo(top, 2),
+            reason: reason,
+          );
+        }
+        for (final p in [heading, path]) {
+          expect(p.didExceedMaxLines, isFalse, reason: reason);
+          final boxes = p.getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: p.text.toPlainText().length,
+            ),
+          );
+          expect(boxes, isNotEmpty);
+          for (final box in boxes) {
+            expect(box.left, greaterThanOrEqualTo(-1), reason: reason);
+            expect(
+              box.right,
+              lessThanOrEqualTo(p.size.width + 1),
+              reason: reason,
+            );
+          }
+        }
+
+        // The original uses one line, even when its title escapes the column.
+        // A 320px phone and the wider Inter fallback can need a second line.
+        final leading = brutal ? (desktop ? 67.68 : 37.6) : 45.0;
+        final canWrap =
+            width == 320 ||
+            (!desktop &&
+                family == 'minimalism' &&
+                !hasAkzidenz &&
+                slug == 'dropdown-menu');
+        expect(
+          heading.size.height,
+          canWrap
+              ? anyOf(closeTo(leading, 1), closeTo(2 * leading, 1))
+              : closeTo(leading, 1),
+          reason: reason,
+        );
+        // The shortest example still fits the wider illustrated column
+        // at 320px, using the compact 13px source face.
+        final wrapsPath = width == 320 && !(brutal && slug == 'radio-group');
+        expect(
+          path.size.height,
+          closeTo(wrapsPath ? 47.6 : 23.8, 1),
+          reason: reason,
+        );
+
+        // On a phone the source chip starts immediately below its label.
+        // On desktop both share a line.
+        final offset =
+            path.localToGlobal(Offset.zero) - source.localToGlobal(Offset.zero);
+        final inset = brutal ? 8 : 6;
+        if (desktop) {
+          expect(offset.dx, greaterThan(inset));
+          expect(offset.dy, lessThan(6));
+        } else {
+          expect(offset.dx, closeTo(inset, 1), reason: reason);
+          expect(
+            offset.dy,
+            closeTo(
+              brutal
+                  ? 31
+                  : family == 'neon'
+                  ? 28
+                  : 30,
+              1,
+            ),
+            reason: reason,
+          );
+        }
+      }
+    });
+  }
+}

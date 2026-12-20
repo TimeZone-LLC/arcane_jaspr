@@ -8,6 +8,42 @@ import 'box.dart';
 import 'control_feedback.dart';
 import 'panel.dart';
 
+// A horizontal button row measures its gap between painted faces. Count
+// the invisible touch padding towards that gap when the row wraps.
+class ButtonRun extends InheritedWidget {
+  const ButtonRun(this.inset, {required super.child, super.key});
+
+  final double inset;
+
+  static double sharedInset(a.Wrap row, a.ArcaneTheme theme) {
+    if (row.direction != a.Axis.horizontal ||
+        row.runSpacing == 0 ||
+        row.children.length < 2 ||
+        theme.controls?.buttonStyle == null) {
+      return 0;
+    }
+    double inset = 0;
+    for (final child in row.children) {
+      // Mixed rows and specialized controls keep their own layout rules.
+      if (child is! a.Button ||
+          child.runtimeType != a.Button ||
+          child.label == null ||
+          child.icon != null ||
+          child.truncate ||
+          child.loading) {
+        return 0;
+      }
+      final face = theme.buttonFace(child.variant, child.size);
+      if (face == null) return 0;
+      inset = math.max(inset, kMinInteractiveDimension - face.height);
+    }
+    return math.min(row.runSpacing, inset);
+  }
+
+  @override
+  bool updateShouldNotify(ButtonRun oldWidget) => oldWidget.inset != inset;
+}
+
 /// Paint the entire face inside Material's stationary tap and focus target.
 /// Padded targets let even a 30px Win95 face receive taps over 48px.
 Widget styledButton(
@@ -25,12 +61,15 @@ Widget styledButton(
   final classicAction =
       face.classic && (button is a.InputGroupButton || face.ghost);
   final dark = theme.colors.roles!.isDark;
-  final minimum = command
-      ? (MediaQuery.sizeOf(context).width <= 600 ||
-                defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS
-            ? 44.0
-            : 34.0)
+  final compactClassic =
+      face.classic &&
+      (MediaQuery.sizeOf(context).width <= 600 ||
+          defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  final minimum = compactClassic
+      ? 44.0
+      : command
+      ? 34.0
       : button is a.InputGroupButton && face.comic
       ? math.max(face.height, button.editorHeight)
       : face.height;
@@ -38,7 +77,16 @@ Widget styledButton(
       ? math.max(minimum, target)
       : minimum;
   final radius = BorderRadius.circular(face.radius);
+  final inset =
+      context.dependOnInheritedWidgetOfExactType<ButtonRun>()?.inset ?? 0;
+  // Place the gap inside the hit area but outside the paint, even when
+  // an enlarged label wraps. Fall back to Flutter's padded target if the
+  // face and gap together would be too small to tap.
+  final fitsTarget = inset > 0 && height + inset >= target;
   return FilledButton(
+    // The background builder paints raised shadows and translates the face.
+    // Material's default clip would cut both off at the resting bounds.
+    clipBehavior: Clip.none,
     focusNode: focusNode,
     onPressed: action,
     style: FilledButton.styleFrom(
@@ -49,9 +97,11 @@ Widget styledButton(
       backgroundColor: Colors.transparent,
       disabledBackgroundColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: radius),
-      tapTargetSize: MaterialTapTargetSize.padded,
+      tapTargetSize: fitsTarget
+          ? MaterialTapTargetSize.shrinkWrap
+          : MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
-      minimumSize: Size(target, height),
+      minimumSize: Size(target, height + inset),
       padding: EdgeInsets.symmetric(
         horizontal: button is a.InputGroupButton && face.terminal
             ? a.InputGroupButton.paddingX
@@ -194,7 +244,7 @@ Widget styledButton(
                         : face.ink,
                   ),
                   button.variant == a.ButtonVariant.primary,
-                  hover,
+                  active,
                   disabled,
                 )
               : null,
@@ -222,6 +272,10 @@ Widget styledButton(
             child: result,
           );
         }
+        result = Padding(
+          padding: EdgeInsets.symmetric(vertical: inset / 2),
+          child: result,
+        );
         if (disabled) {
           return Opacity(
             opacity: face.terminal || classicAction ? 1 : .5,

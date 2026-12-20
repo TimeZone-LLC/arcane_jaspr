@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:arcane_ui_flutter/src/box.dart';
+import 'package:arcane_ui_flutter/src/button_face.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,7 +117,7 @@ void main() {
       const heights = {
         a.ButtonStyleId.ascii: 44.0,
         a.ButtonStyleId.minimalism: 36.0,
-        a.ButtonStyleId.win95: 30.0,
+        a.ButtonStyleId.win95: 44.0,
         a.ButtonStyleId.neon: 40.0,
         a.ButtonStyleId.shadcn: 36.0,
         a.ButtonStyleId.neucomic: 42.0,
@@ -195,7 +196,8 @@ void main() {
       final label = tester.getRect(text);
       final font = DefaultTextStyle.of(tester.element(text)).style;
       expect(target.height, greaterThanOrEqualTo(theme.targetSize));
-      expect(bounds.height, closeTo(face.height, .01));
+      expect(bounds.height, closeTo(face.classic ? 44 : face.height, .01));
+      expect(tester.widget<FilledButton>(button).clipBehavior, Clip.none);
       expect(font.fontFamily, face.font);
       expect(font.fontSize, face.size);
       expect(font.letterSpacing, face.tracking);
@@ -254,6 +256,87 @@ void main() {
       expect(taps, 2);
     });
   }
+
+  testWidgets(
+    'wrapped labels keep the visual gap and focus when a sibling loads',
+    (tester) async {
+      var taps = 0;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      Future<void> show(bool busy) async {
+        await tester.pumpWidget(
+          app(
+            themeFor(a.ButtonStyleId.shadcn),
+            a.SizedBox(
+              width: 200,
+              child: a.Wrap(
+                runSpacing: 8,
+                children: [
+                  a.Button.primary(
+                    label: 'Long label',
+                    onPressed: () => taps++,
+                  ),
+                  a.Button.secondary(
+                    label: 'Save',
+                    loading: busy,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      await show(false);
+      final faces = find.byType(AnimatedContainer);
+      final first = tester.getRect(faces.first);
+      expect(first.height, greaterThan(44));
+      expect(tester.getRect(faces.last).top - first.bottom, closeTo(8, .01));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await show(true);
+      expect(
+        Focus.of(tester.element(find.text('Long label'))).hasFocus,
+        isTrue,
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(taps, 1);
+    },
+  );
+
+  testWidgets('touch hold and cancel restore the Ascii frame and arrow', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      app(
+        themeFor(a.ButtonStyleId.ascii),
+        a.Button.primary(label: 'Go', onPressed: () => taps++),
+      ),
+    );
+    await tester.pumpAndSettle();
+    TerminalFrame frame() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.foregroundPainter)
+        .whereType<TerminalFrame>()
+        .single;
+    final rest = frame();
+    expect(rest.hover, isFalse);
+    final touch = await tester.startGesture(tester.getCenter(find.text('Go')));
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+    expect(frame().hover, isTrue);
+    expect(find.text('✓'), findsOneWidget);
+    await touch.cancel();
+    await tester.pumpAndSettle();
+    expect(taps, 0);
+    expect(frame().hover, isFalse);
+    expect(frame().ink, rest.ink);
+    expect(find.text('→'), findsOneWidget);
+  });
 
   testWidgets(
     'reduced motion, disabled and truncated labels keep their behavior',

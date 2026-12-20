@@ -101,6 +101,7 @@ class _Scene extends State<NativeScene>
     if (!moving) _cache.sampling.reset();
     _cache.setPixelRatio(MediaQuery.devicePixelRatioOf(context));
     final config = widget.config;
+    final scroll = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
     // Zero speed stops the clock but still permits direct manipulation.
     final interactive =
         config.strength > 0 &&
@@ -117,7 +118,15 @@ class _Scene extends State<NativeScene>
           child: Listener(
             onPointerDown: (e) => pointer.value = e.localPosition,
             onPointerCancel: (_) => pointer.value = null,
-            onPointerMove: (e) => pointer.value = e.localPosition,
+            // Flutter still dispatches pointer moves to this listener
+            // after the enclosing scroll view has won the gesture. Clear
+            // the brush once, then let the scene paint on its own clock.
+            onPointerMove: (e) {
+              pointer.value =
+                  e.kind == ui.PointerDeviceKind.touch && scroll?.value == true
+                  ? null
+                  : e.localPosition;
+            },
             onPointerUp: (_) => pointer.value = null,
             child: CustomPaint(
               willChange: moving,
