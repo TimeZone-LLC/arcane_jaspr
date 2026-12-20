@@ -113,6 +113,14 @@ for test in combobox_popup select_popup date_popup dialog_panels command_choices
 done
 node home_geometry.cjs
 node home_geometry.cjs --dark
+for test in article_viewports home_viewports sidebar_scrollbars scroll_area lexicon_table_scroll; do
+  node "${test}.cjs"
+  node "${test}.cjs" --dark
+done
+for test in code_geometry reader_pickers preview_origins dropdown_menu; do
+  node "${test}.cjs" --scrollbars
+  node "${test}.cjs" --scrollbars --dark
+done
 node ascii_playback.cjs
 node ascii_playback.cjs --dark
 node component_titles.cjs
@@ -190,6 +198,8 @@ The Lexicon article checks compare the reading column, inline icons, file tree m
 
 The card checks cover Ascii padding on both sides of the 500px breakpoint. The carousel check compares wrapping, card spacing and whether you can scroll to the last card on a phone.
 
+Chromium normally hides scrollbars in headless mode. The viewport checks enable them to compare Home and article positions near layout breakpoints. They also check the width left for text in the sidebar and Scroll Area example. Use `--scrollbars` to check the heights of code panels, the spacing of grouped buttons and the page position when a menu or drawer opens.
+
 The toolbar picker checks compare document scrollbar styles with the originals. They also verify that opening a menu preserves the page width and scroll position, that each row responds across its full width, and that Escape returns focus without moving the phone drawer. The touch checks compare fields, actions, switches and verification digits at 320, 375 and 768 pixels.
 
 The navigation checks compare sidebar rows and hover and press styles with the original sites. They also check touch cancellation, keyboard activation and navigation to repeated headings. The Lexicon prose check measures the distance between headings around lists, quotes, callouts and a theme reference table at 375 and 1440 pixels.
@@ -212,6 +222,7 @@ node menu_surfaces.cjs --dark
 node context_touch.cjs
 node context_touch.cjs --webkit
 node menu_viewports.cjs
+node menu_viewports.cjs --scrollbars
 node menu_viewports.cjs --webkit --dark
 node panel_touch.cjs
 node panel_touch.cjs --webkit --dark
@@ -254,7 +265,7 @@ Flutter and the shared web reader draw their own navigation and article widgets.
 
 ### Compare reader layout with the original site
 
-Run `node article_positions.cjs` and `node article_positions.cjs --dark` from `test/` to compare the vertical positions of article headings and edit links at 375 and 1440 pixels. The check reads routes from the generated book and tests each collection’s stylesheets. It flags movement over one CSS pixel, including repeated headings. When the original Windows 95 sidebar crowds the phone column, it checks the reader for overflow and usable width. Both sites need the same fonts.
+Run `node article_positions.cjs` and `node article_positions.cjs --dark` from `test/` to compare the vertical positions of article headings and edit links at 375 and 1440 pixels. Add `--scrollbars` to measure the space taken up by visible scrollbars. The check reads routes from the generated book and tests each collection’s stylesheets. It flags movement over one CSS pixel, including repeated headings. When the original Windows 95 sidebar crowds the phone column, it checks the reader for overflow and usable width. Both sites need the same fonts.
 
 Run `node home_geometry.cjs` and `node home_geometry.cjs --dark` from `test/` to compare Ascii and Minimalism Home at 18 widths from 320 to 2560 pixels. The checks cover the main actions, lettering, orbit, study controls and Ascii navigation drawer. Run `node landing_geometry.cjs` to check the actions, terminal and numbered steps on the other five homepages. Use `node home_labs.cjs` for the Ascii and Minimalism labs. Repeat with `--dark` to compare dark mode.
 

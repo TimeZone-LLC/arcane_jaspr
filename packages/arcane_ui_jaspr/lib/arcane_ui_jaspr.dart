@@ -643,7 +643,15 @@ const _css = """
 .arcane-ui .scroll-area::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:var(--bar-size)}
 .arcane-ui .scroll-area::-webkit-scrollbar-track{background:var(--track)}
 .arcane-ui .scroll-area[data-bars=hidden]::-webkit-scrollbar{display:none}
-@media (hover:hover){.arcane-ui .scroll-area[data-bars=hover]:not(:hover):not(:focus-within){scrollbar-color:transparent transparent}}
+@media (hover:hover){.arcane-ui .scroll-area[data-bars=hover]:not([data-scroll-style],:hover,:focus-within){scrollbar-color:transparent transparent}}
+.arcane-ui .scroll-area[data-scroll-style=win95]{scrollbar-color:auto}
+.arcane-ui .scroll-area[data-scroll-style=win95]::-webkit-scrollbar-thumb{
+  background:var(--w95-face,var(--surface));box-shadow:var(--w95-raised);border-radius:0
+}
+.arcane-ui .scroll-area[data-scroll-style=win95]::-webkit-scrollbar-track{
+  --tile:linear-gradient(45deg,var(--w95-face,var(--surface)) 25%,transparent 25% 75%,var(--w95-face,var(--surface)) 75%);
+  background:var(--tile) 0 0/2px 2px,var(--tile) 1px 1px/2px 2px var(--w95-field,#fff)
+}
 .arcane-ui .scroll-area:focus-visible{outline-offset:-3px}
 .arcane-ui .grid{display:grid;grid-template-columns:repeat(var(--compact),minmax(0,1fr))}
 @container (min-width:600px){.arcane-ui .grid{grid-template-columns:repeat(var(--medium),minmax(0,1fr))}}
@@ -1143,6 +1151,20 @@ h.Component _primitive(
   if (w is a.ArcaneTabBar) return _TabBar(w, host, t);
   if (w is a.ArcaneScrollArea) {
     final frame = w.frame(t);
+    // Fixed panels use the theme's scrollbar metrics. Keep custom tracks,
+    // explicit visibility modes and embedded viewports under caller control.
+    final skin =
+        w.scrollbar == a.ScrollbarVisibility.hover &&
+            w.scrollbarStyle == a.ScrollbarStyle.thin &&
+            w.scrollbarSize == 8 &&
+            w.thumbColor == null &&
+            w.trackColor == null &&
+            w.padding == null &&
+            (w.width != null || w.height != null)
+        ? t.controls?.buttonStyle
+        : null;
+    final classic = skin == a.ButtonStyleId.win95;
+    final print = skin != null && frame != null;
     final overflow = w.scrollbar == a.ScrollbarVisibility.always
         ? 'scroll'
         : 'auto';
@@ -1152,6 +1174,7 @@ h.Component _primitive(
       attrs: {
         'tabindex': '0',
         'data-bars': w.scrollbar.name,
+        if (skin != null) 'data-scroll-style': skin.name,
         if (w.label != null) ...{'role': 'region', 'aria-label': w.label!},
       },
       css: {
@@ -1182,12 +1205,19 @@ h.Component _primitive(
         },
         'overflow-y': w.vertical ? overflow : 'hidden',
         'overflow-x': w.horizontal ? overflow : 'hidden',
-        '--thumb': _color(w.thumbColor?.value ?? p.muted),
-        '--track': w.trackColor == null
+        '--thumb': print
+            ? (skin == a.ButtonStyleId.neucomic ? '#171717' : '#000')
+            : _color(w.thumbColor?.value ?? p.muted),
+        '--track': print
+            ? _color(p.roles!.muted)
+            : w.trackColor == null
             ? 'transparent'
             : _color(w.trackColor!.value),
-        '--bar-size': _px(w.thickness),
-        '--scroll-width': w.scrollbar == a.ScrollbarVisibility.hidden
+        '--bar-size': classic ? '16px' : _px(w.thickness),
+        '--scroll-width': classic
+            ? 'auto'
+            : w.scrollbar == a.ScrollbarVisibility.hidden ||
+                  skin != null && !print
             ? 'none'
             : w.thickness <= 6
             ? 'thin'
@@ -1206,6 +1236,7 @@ h.Component _primitive(
     // width. Otherwise the browser wraps code before it can scroll.
     return _el(
       'div',
+      classes: 'au-scroll-x',
       css: {'overflow-x': 'auto'},
       children: [
         box(w.child, {'width': 'max-content', 'min-width': '100%'}),
@@ -2782,7 +2813,8 @@ class _LayoutState extends h.State<_Layout> {
       if (mounted) {
         stop = browser.observe(context, (b) {
           if (!mounted ||
-              (bounds.maxWidth == b.maxWidth &&
+              (bounds.viewportWidth == b.viewportWidth &&
+                  bounds.maxWidth == b.maxWidth &&
                   bounds.maxHeight == b.maxHeight &&
                   bounds.keyboardInset == b.keyboardInset &&
                   bounds.textScale == b.textScale)) {

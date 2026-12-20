@@ -1,4 +1,4 @@
-// node reader_pickers.cjs [original-root] [reader-root] [--dark] [--webkit]
+// node reader_pickers.cjs [original-root] [reader-root] [--dark] [--webkit] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium,webkit} = require('playwright')
 const {open,select,resize,original,reader,themes,colorScheme} = require('./style_pages.cjs')
@@ -26,7 +26,8 @@ function scrollbar() {
 
 async function run() {
   const engine = process.argv.includes('--webkit') ? webkit : chromium
-  const browser = await engine.launch()
+  const browser = await engine.launch(process.argv.includes('--scrollbars')
+    ? {ignoreDefaultArgs:['--hide-scrollbars']} : {})
   let count = 0
   try {
     for (const book of ['jaspr','lexicon']) {
@@ -44,7 +45,15 @@ async function run() {
           [book,id,colorScheme,'document scrollbar'].join(' '))
         for (const [width,height] of [[1440,900],[844,390],[375,710]]) {
           await resize(page,width,height)
-          if (width<600) await button('Browse docs').click()
+          if (width<600) {
+            // With overflow hidden, html.clientWidth includes the reserved
+            // gutter. Measure the actual document on both sides of the change.
+            const contentWidth = ()=>page.locator('.reader-document').evaluate(el=>el.offsetWidth)
+            const beforeWidth = await contentWidth()
+            await button('Browse docs').click()
+            await resize(page,width,height)
+            assert.equal(await contentWidth(),beforeWidth,book+' '+id+' drawer changed page width')
+          }
           // Win95's toolbar scrolls with the page. Keep its trigger visible.
           else await page.evaluate(y=>scrollTo(0,y),id==='win95' ? 0 : 140)
           for (const [label,name] of [['Reader theme','Stylesheets'],['Palette','Palettes']]) {

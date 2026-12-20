@@ -1056,12 +1056,16 @@ extension _Navigation on _Layout {
     final reserve = brutal
         ? desktop
         : titles.isNotEmpty && (classic ? scaled >= 1120 : showToc);
-    final gutter = standard ? math.max(0.0, (available - 1440) / 2) : 0.0;
+    // The ASCII shell caps at 1728px. Its article and outline share a
+    // second 1440px limit, leaving a small inset on either side.
+    final gutter = standard || (ascii && !asciiLanding)
+        ? math.max(0.0, (available - 1440) / 2)
+        : 0.0;
     final tocWidth = reserve
         ? css.tocWidth + columnGap + (brutal || classic ? 0 : padX + gutter)
         : 0.0;
     // The observatory caps its 2vw gutter at two rem on wide displays.
-    final landingInset = (width * .02).clamp(10.4, 32.0);
+    final landingInset = (viewportWidth * .02).clamp(10.4, 32.0);
     final right = asciiLanding
         ? landingInset
         : reserve && !classic
@@ -1086,7 +1090,7 @@ extension _Navigation on _Layout {
           ? (paused: state.motionPaused, toggle: state.toggleMotion)
           : null,
       open: state.open,
-      viewportWidth: width,
+      viewportWidth: viewportWidth,
       viewportHeight: bounds.maxHeight,
     );
     // The original limits the prose column, leaving the breadcrumbs,

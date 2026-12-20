@@ -1,4 +1,4 @@
-// node dropdown_menu.cjs [original-root] [reader-root] [--dark]
+// node dropdown_menu.cjs [original-root] [reader-root] [--dark] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {original, reader, themes, colorScheme, select, resize} = require('./style_pages.cjs')
@@ -58,12 +58,19 @@ async function inspect(page,source,width,hasTouch) {
   const trigger = scope.getByText('Open menu',{exact:true})
   // Measure the resting anchor before a print theme lifts it on hover.
   const anchor = await trigger.boundingBox()
+  const position = () => page.evaluate(() => {
+    const root = document.documentElement
+    return [scrollY, root.clientWidth, getComputedStyle(root).overflowY]
+  })
+  const before = source ? null : await position()
   if (hasTouch) await trigger.tap()
   else await trigger.click()
   const menu = page.getByRole('menu').filter({hasText:'Profile'})
   await menu.waitFor()
   await resize(page,width,920)
+  if (!source) assert.deepEqual(await position(),before,'Opening the menu shifted the page')
   const result = await menu.evaluate(measure,anchor)
+  result.spaceBelow = page.viewportSize().height - anchor.y - anchor.height
   if (!hasTouch && width===1440) {
     // Compare normal and destructive actions, both checkbox states and a
     // selected radio. A theme can apply a different hover rule to each.
@@ -89,6 +96,7 @@ async function inspect(page,source,width,hasTouch) {
   }
   await page.keyboard.press('Escape')
   await menu.waitFor({state:'hidden'})
+  if (!source) assert.deepEqual(await position(),before,'Closing the menu shifted the page')
   return result
 }
 
@@ -111,7 +119,16 @@ function compare(source,app,id,width,hasTouch,failures) {
       if (!ok) failures.push(name+' '+label+' '+key+' expected '+expected+', got '+actual)
     }
   }
-  match('panel',source.panel,app.panel)
+  // When the old sidebar pushes the Win95 trigger down, the reference
+  // opens upward. Check placement against the room at each actual trigger.
+  if (legacy) {
+    for (const result of [source,app]) {
+      assert.equal(result.panel.above,result.spaceBelow < result.panel.height,
+        name+' Win95 menu must open below when it fits')
+    }
+  }
+  const panel = legacy ? {...source.panel,above:app.spaceBelow < source.panel.height} : source.panel
+  match('panel',panel,app.panel)
   source.rows.forEach((row,i) => match(row.label,row,app.rows[i]))
   source.hover?.forEach((row,i) => match(row.label+' hover',row,app.hover[i]))
 }
@@ -143,7 +160,8 @@ async function check(browser,hasTouch,width,failures) {
 }
 
 async function run() {
-  const browser = await chromium.launch()
+  const browser = await chromium.launch(process.argv.includes('--scrollbars')
+    ? {ignoreDefaultArgs:['--hide-scrollbars']} : {})
   const failures = []
   try {
     // A reopened source menu highlights the last focused item. Compare

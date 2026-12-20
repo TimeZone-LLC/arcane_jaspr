@@ -54,6 +54,7 @@ h.Component _proseTable(a.ProseTable table, _Host host, a.ArcaneTheme theme) {
 
   return _el(
     'div',
+    classes: 'au-scroll-x',
     css: {'overflow-x': 'auto', 'max-width': '100%'},
     children: [
       _el(
@@ -504,6 +505,7 @@ h.Component _textTable(a.TableLayout layout) {
 
   return _el(
     'div',
+    classes: 'au-scroll-x',
     attrs: {
       'role': 'region',
       'tabindex': '0',

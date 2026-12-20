@@ -1,4 +1,4 @@
-// node code_geometry.cjs [original-root] [reader-root] [--dark]
+// node code_geometry.cjs [original-root] [reader-root] [--dark] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open, select, original, reader, themes, colorScheme} = require('./style_pages.cjs')
@@ -25,6 +25,10 @@ async function measure({source, theme}) {
     while (panel.tagName !== 'SECTION' && !panel.clientLeft) panel = panel.parentElement
   }
   const frame = panel.getBoundingClientRect()
+  // On narrow Win95 pages the original pre can overflow its wrapper.
+  // The wrapper is the actual positioning context for its Copy button.
+  const copyFrame = source && theme==='win95'
+    ? scroll.closest('.code-block-wrapper').getBoundingClientRect() : frame
   const viewport = scroll.getBoundingClientRect()
   const right = viewport.left + scroll.clientLeft + scroll.clientWidth
 
@@ -60,7 +64,7 @@ async function measure({source, theme}) {
       firstX:first.left - frame.left, firstY:first.top - frame.top,
       pitch:last.top - first.top, glyphWidth:longest - first.left,
       rightInset:frame.right - right, end,
-      copyTop:button.top - frame.top, copyRight:frame.right - button.right,
+      copyTop:button.top - frame.top, copyRight:copyFrame.right - button.right,
       copyWidth:button.width, copyHeight:button.height,
     },
   }
@@ -121,7 +125,8 @@ async function compare(browser, slug) {
 }
 
 async function main() {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE,
+    ignoreDefaultArgs:process.argv.includes('--scrollbars') ? ['--hide-scrollbars'] : []})
   try {
     const differences = await Promise.all(['jaspr/docs','lexicon/guide/basics/installation']
       .map(slug => compare(browser,slug)))

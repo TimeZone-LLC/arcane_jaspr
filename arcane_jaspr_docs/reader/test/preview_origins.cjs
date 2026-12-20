@@ -1,4 +1,4 @@
-// node preview_origins.cjs [original-root] [reader-root] [--dark]
+// node preview_origins.cjs [original-root] [reader-root] [--dark] [--scrollbars]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
 const {open, select, resize, original, reader, colorScheme, themes} = require('./style_pages.cjs')
@@ -26,7 +26,8 @@ function actions(sample, id) {
 }
 
 async function run() {
-  const browser = await chromium.launch({executablePath: process.env.CHROME_EXECUTABLE})
+  const browser = await chromium.launch({executablePath: process.env.CHROME_EXECUTABLE,
+    ignoreDefaultArgs:process.argv.includes('--scrollbars') ? ['--hide-scrollbars'] : []})
   try {
     const responsive = ['button-group', 'toggle-group', 'empty', 'breadcrumb']
     for (const id of ['checkbox', 'item', 'skeleton', ...responsive]) {

@@ -34,8 +34,10 @@ typedef ReaderFrame = ({
   int reopens,
   double top,
   double outer,
+  bool reserveScrollbar,
   String stylesheet,
   ThemePalette tokens,
+  int controlBorder,
   bool dark,
   void Function(String title) trackSection,
 });
@@ -303,7 +305,10 @@ class _Layout {
   bool get brutal => comic || css.id == 'neubrutalism';
   bool get lexicon => state.lexicon;
   double get width => bounds.maxWidth;
-  double get scaled => width / bounds.textScale;
+  // Media queries and vw units use the entire browser viewport. The
+  // measured width still determines how much space is available to draw.
+  double get viewportWidth => bounds.viewportWidth ?? width;
+  double get scaled => viewportWidth / bounds.textScale;
   bool get desktop => scaled > 900;
   bool get asciiLanding =>
       ascii &&
@@ -341,11 +346,11 @@ class _Layout {
       ? 14 // The Win95 frame contributes another two pixels.
       : ascii
       ? (scaled <= 1024
-            ? (width * .03).clamp(13.6, 24)
-            : (width * .022).clamp(16, 36))
+            ? (viewportWidth * .03).clamp(13.6, 24)
+            : (viewportWidth * .022).clamp(16, 36))
       : !desktop
       ? (brutal ? 16 : 20)
-      : (width * .04).clamp(brutal ? 20 : 24, 56);
+      : (viewportWidth * .04).clamp(brutal ? 20 : 24, 56);
   double get padY => classic
       ? 10
       : ascii
@@ -353,15 +358,15 @@ class _Layout {
       : !desktop
       ? (brutal ? 21.6 : 20)
       : brutal
-      ? math.min(72, width * .05)
-      : (width * .03).clamp(28, 48);
+      ? math.min(72, viewportWidth * .05)
+      : (viewportWidth * .03).clamp(28, 48);
   double get columnGap => classic
       ? 3
       : ascii
-      ? (width * .02).clamp(16, 36)
+      ? (viewportWidth * .02).clamp(16, 36)
       : brutal
-      ? (width * .03).clamp(16, 40)
-      : (width * .03).clamp(28, 48);
+      ? (viewportWidth * .03).clamp(16, 40)
+      : (viewportWidth * .03).clamp(28, 48);
 
   Widget text(
     String data, {
@@ -523,8 +528,10 @@ class _Layout {
         reopens: state.reopens,
         top: top,
         outer: outer,
+        reserveScrollbar: viewportWidth > width,
         stylesheet: css.id,
         tokens: css.tokens,
+        controlBorder: css.controlBorder,
         dark: night,
         trackSection: state.trackSection,
       ), fallback: Stack(children: [content, ...layers])),

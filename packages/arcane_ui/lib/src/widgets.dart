@@ -115,6 +115,9 @@ class EdgeInsets {
 }
 
 class BoxConstraints {
+  /// Browser layout viewport in CSS pixels, including any scrollbar gutter.
+  /// Use [maxWidth] for the space available to this widget.
+  final double? viewportWidth;
   final double minWidth,
       minHeight,
       maxWidth,
@@ -122,6 +125,7 @@ class BoxConstraints {
       keyboardInset,
       textScale;
   const BoxConstraints({
+    this.viewportWidth,
     this.minWidth = 0,
     this.minHeight = 0,
     this.maxWidth = double.infinity,

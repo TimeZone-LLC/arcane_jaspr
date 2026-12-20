@@ -81,6 +81,17 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   font-weight:950!important
 }
 .reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
+/* Match the horizontal gutter as well as the thumb. Platform scrollbars
+   otherwise add height to every overflowing code block or table in the article. */
+.reader-document:not([data-stylesheet=win95]) :is(.reader-listing,.au-scroll-x){
+  scrollbar-width:thin;scrollbar-color:var(--reader-primary) transparent
+}
+.reader-document:is([data-stylesheet=minimalism],[data-stylesheet=shadcn]) :is(.reader-listing,.au-scroll-x){
+  scrollbar-color:color-mix(in srgb,var(--reader-border) 72%,transparent) transparent
+}
+.reader-document:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) :is(.reader-listing,.au-scroll-x){
+  scrollbar-color:var(--reader-primary) var(--reader-paper)
+}
 .reader-listing>span{display:block;width:max-content;min-width:100%}
 .reader-listing code{line-height:var(--code-leading)!important}
 .reader-document td code.gfm-color_chip::after{content:""}
@@ -138,21 +149,36 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 }
 /* Keep the empty state at least as wide as its action and inner padding. */
 .arcane-ui section:has(>.reader-boxed-demo[data-layout=empty]
-  button:is([data-button-style=neucomic],[data-button-style=neubrutalism])){
+  button:is([data-button-style=minimalism],[data-button-style=neucomic],[data-button-style=neubrutalism])){
   min-width:min-content
 }
 .reader-boxed-demo[data-layout=empty]
-  button:is([data-button-style=neucomic],[data-button-style=neubrutalism]){
+  button:is([data-button-style=minimalism],[data-button-style=neucomic],[data-button-style=neubrutalism]){
   white-space:nowrap
 }
 .reader-boxed-demo[data-layout=stretch] button[data-button-style=neubrutalism]{
-  padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important
+  padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important;
+  min-width:min(calc(100% + 12px),9.5rem)!important
+}
+.reader-boxed-demo[data-layout=progress] button[data-button-style=neubrutalism]{
+  padding-inline:clamp(6px,calc(50% - 4.875rem),24px)!important
 }
 .reader-boxed-demo:is([data-layout=center],[data-layout=empty]) button[data-button-style=neubrutalism]{
   flex-shrink:0;max-width:calc(100% + 36px)!important
 }
+.reader-boxed-demo[data-layout=center] button[data-button-style=neubrutalism]:first-child{
+  padding-inline:clamp(2px,calc(50% - 2.625rem),24px)!important
+}
 .reader-boxed-demo:has(button[data-button-style=neubrutalism]) [data-badge=status]{
+  min-width:min(calc(100% + 12px),9.5rem)!important;
   padding-inline-end:clamp(4px,calc(100% - 9.3125rem),12px)!important
+}
+/* The centered style example can use the card's two 24px insets to
+   keep the Live stylesheet label on one line. */
+.reader-boxed-demo[data-layout=center]:has(button[data-button-style=neubrutalism]) [data-badge=status]{
+  min-width:min(calc(100% + 48px),9.625rem)!important;
+  margin-left:clamp(-24px,calc(100% - 8.125rem),0px);
+  @media(max-width:340px){padding-inline:2px!important;letter-spacing:normal!important}
 }
 .reader-ascii-section>h2{text-wrap:balance}
 .reader-ascii-section>h2::before{
@@ -186,6 +212,12 @@ body{margin:0;-webkit-font-smoothing:antialiased}
   height:auto!important;min-height:calc(100dvh - var(--toolbar-height));
   overflow:visible!important
 }
+/* Lexicon puts the footer below the article and its outline. Count both
+   in the viewport minimum so short guides don't gain a scrollbar. */
+.reader-document [aria-label="Article"][id^="/lexicon/"]{min-height:0}
+.reader-document div:has(>div>div>[aria-label="Article"][id^="/lexicon/"]){
+  min-height:calc(100dvh - var(--toolbar-height));justify-content:space-between!important
+}
 .reader-document [aria-label="Article"] :not(.scroll-area .scroll-area *){scroll-margin-top:var(--pin)}
 .reader-layers{position:fixed;inset:0 var(--outer);z-index:60;pointer-events:none}
 .reader-layers>div{pointer-events:auto}
@@ -201,7 +233,14 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 }
 /* Only the navigation drawer is modal. Opening a toolbar picker must
    preserve the document scrollbar, scroll position and content width. */
-html:has(.reader-layers [aria-label="Documentation navigation"]){overflow:hidden}
+html:has(.reader-layers [aria-label="Documentation navigation"]){
+  overflow:hidden
+}
+/* Only keep space that the page was using before the drawer opened.
+   Forcing a gutter on a short page would narrow it on open. */
+html:has(.reader-document[data-scrollbar] .reader-layers [aria-label="Documentation navigation"]){
+  scrollbar-gutter:stable
+}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
@@ -238,6 +277,26 @@ html:has(.reader-layers [aria-label="Documentation navigation"]){overflow:hidden
     transform:translate(3px,3px)
   }
 }
+/* Reader navigation keeps the original scroll thumb visible between
+   interactions. Component previews retain their own hover behavior. */
+[data-stylesheet=neon]{--rail-radius:2px}
+[data-stylesheet=shadcn]{--rail-radius:4px}
+:is([data-stylesheet=shadcn],[data-stylesheet=minimalism]){
+  --rail-thumb:color-mix(in srgb,var(--reader-border) 72%,transparent);
+}
+:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]){
+  --rail-size:.55rem;--rail-track:var(--reader-paper);--rail-edge:var(--reader-line);
+}
+.reader-document:not([data-stylesheet=win95]) .scroll-area:is([aria-label="Documentation navigation"],[aria-label="Page contents"]){
+  --rail-color:var(--rail-thumb,var(--reader-primary));
+  scrollbar-width:thin;scrollbar-color:var(--rail-color) var(--rail-track,transparent)!important;
+  &::-webkit-scrollbar{width:var(--rail-size,.5rem);height:var(--rail-size,.5rem)}
+  &::-webkit-scrollbar-track{background:var(--rail-track,transparent)}
+  &::-webkit-scrollbar-thumb{
+    background:var(--rail-color);border:2px solid var(--rail-edge,transparent);
+    border-radius:var(--rail-radius,0);background-clip:padding-box
+  }
+}
 /* The document scrolls on html, outside the themed reader element. */
 html:has(.reader-document[data-stylesheet=win95]){
   --high:#fff;--light:#dfdfdf;--shade:#808080;--w95-face:#c0c0c0;--w95-field:#fff;
@@ -246,7 +305,10 @@ html:has(.reader-document[data-stylesheet=win95]){
   --w95-down:url("$_arrowSvg d='$_arrowDown'/%3E%3C/svg%3E");
   --w95-left:url("$_arrowSvg d='$_arrowLeft'/%3E%3C/svg%3E");
   --w95-right:url("$_arrowSvg d='$_arrowRight'/%3E%3C/svg%3E");
-  scrollbar-width:auto;scrollbar-color:auto;
+}
+html:has(.reader-document[data-stylesheet=win95]),
+.reader-document[data-stylesheet=win95] :is(.reader-listing,.au-scroll-x,[aria-label="Documentation navigation"],[aria-label="Page contents"]){
+  scrollbar-width:auto;scrollbar-color:auto!important;
   &::-webkit-scrollbar{width:16px;height:16px}
   &::-webkit-scrollbar-track{
     --tile:linear-gradient(45deg,var(--w95-face) 25%,transparent 25% 75%,var(--w95-face) 75%);

@@ -354,6 +354,7 @@ class _PreviewState extends State<_Preview> {
     final horizontal = switch (widget.component) {
       // Intrinsic rows can extend into the sample padding. The available
       // column can be narrow even on tablets with both rails visible.
+      'button-group' || 'toggle-group' when bold => 1.0,
       'button-group' || 'toggle-group' when !classic => 6.0,
       'breadcrumb' when bold => 6.0,
       'input-otp' when style.id == 'minimalism' || style.id == 'shadcn' => 6.0,
@@ -367,6 +368,7 @@ class _PreviewState extends State<_Preview> {
     final layout = switch (widget.component) {
       'spacing' || 'effects' => 'stretch',
       'styling' => 'center',
+      'progress' => 'progress',
       'empty' => 'empty',
       _ => null,
     };
@@ -412,7 +414,7 @@ class _PreviewState extends State<_Preview> {
           if (ascii) return asciiStage(sample, background);
           // The measured stage includes a one-pixel border on each side
           // of the lab's 320px (desktop) or 360px (phone) sample area.
-          final box = Container(
+          Widget box(double side) => Container(
             constraints: BoxConstraints(
               minHeight: widget.showcase && style.id == 'minimalism'
                   ? (widget.viewportWidth <= 720 ? 362 : 322)
@@ -424,13 +426,22 @@ class _PreviewState extends State<_Preview> {
             ),
             alignment: Alignment.center,
             padding: EdgeInsets.symmetric(
-              horizontal: horizontal,
+              horizontal: side,
               vertical: padded == null ? inset : 0,
             ),
             decoration: frame(background),
             child: sample,
           );
-          return classic ? bevel(box) : box;
+          if (widget.component == 'calendar' && brutal) {
+            // A week needs seven 24px cells, six 4px gaps and 30px of
+            // calendar chrome. Allow for the two 3px stage borders too.
+            return LayoutBuilder(
+              builder: (_, bounds) =>
+                  box(((bounds.maxWidth - 228) / 2).clamp(4.0, horizontal)),
+            );
+          }
+          final stage = box(horizontal);
+          return classic ? bevel(stage) : stage;
         },
       ),
     );
@@ -614,9 +625,11 @@ class _PreviewState extends State<_Preview> {
             // Keep the code out of an inline text baseline on the web.
             // The horizontal viewport has no bounded width to stretch to.
             : Container(
-                // Keep the inset inside the scroller so long lines can
-                // reach the edge of the code panel on narrow screens.
-                padding: const EdgeInsets.all(16),
+                // The original pre scrolls the leading inset with the text.
+                // Its trailing inset does not extend the scroll range.
+                padding: const bool.fromEnvironment('dart.library.ui')
+                    ? const EdgeInsets.all(16)
+                    : const EdgeInsets.fromLTRB(16, 16, 0, 16),
                 // Flutter rounds each line to a logical pixel. Reserve the
                 // fractional leading so long samples keep their full height.
                 // The browser already lays out each line at its own subpixel

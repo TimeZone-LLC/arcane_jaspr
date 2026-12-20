@@ -27,7 +27,8 @@ async function measure(page, source, width) {
 
 async function main() {
   assert.ok(articles.length && new Set(articles).size === articles.length,'Missing or duplicate article IDs')
-  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
+  const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE,
+    ignoreDefaultArgs:process.argv.includes('--scrollbars') ? ['--hide-scrollbars'] : []})
   const queue = [...articles]
   const failures = []
   let cases = 0, compared = 0, narrow = 0

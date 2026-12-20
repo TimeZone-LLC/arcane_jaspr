@@ -370,6 +370,7 @@ VoidCallback observe(h.BuildContext c, ValueChanged<BoxConstraints> resize) {
         16;
     resize(
       BoxConstraints(
+        viewportWidth: web.window.innerWidth.toDouble(),
         maxWidth: node.getBoundingClientRect().width.toDouble(),
         maxHeight: height,
         keyboardInset: area.top + area.bottom,

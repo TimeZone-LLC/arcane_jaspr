@@ -457,10 +457,11 @@ class _ArticleState extends State<Article> {
             return paragraph();
           }
           // Keep the source on the line below its label without clipping
-          // its suffix. Allow at most .35px tighter tracking at 13px,
-          // then wrap at the original size on narrower screens.
+          // its suffix. A visible scrollbar can leave just 324px for
+          // the path. Tighten tracking by up to .6px at 13px before
+          // falling back to wrapping at the original size.
           final spacing = (room - 1) / path.length - 13 * advance;
-          return paragraph(spacing >= -.35 ? math.min(0.0, spacing) : null);
+          return paragraph(spacing >= -.6 ? math.min(0.0, spacing) : null);
         },
       );
     }
@@ -566,7 +567,7 @@ class _ArticleState extends State<Article> {
         level == 3 ? TextRole.subsection : TextRole.minorHeading,
       ),
     };
-    Text labelAt(double pixels) => Text(
+    Text labelAt(double pixels, {double? tracking}) => Text(
       title,
       role: role,
       heading: true,
@@ -580,7 +581,7 @@ class _ArticleState extends State<Article> {
             : null,
         fontWeight: _weight(weight),
         fontSize: pixels,
-        letterSpacing: spacing,
+        letterSpacing: tracking ?? spacing,
         height: pixels == size ? height : height * size / pixels,
         color: Color(style.heading),
       ),
@@ -594,11 +595,15 @@ class _ArticleState extends State<Article> {
             // or a narrow column would require an unreadably small title.
             final fit = (bounds.maxWidth - 1 - spacing * title.length) / em;
             final minimum = math.max(29.0, size * .75);
-            return labelAt(
-              bounds.textScale == 1 && fit >= minimum && fit < size
-                  ? fit
-                  : size,
-            );
+            if (bounds.textScale != 1 || fit >= size) return labelAt(size);
+            if (fit >= minimum) return labelAt(fit);
+            // A desktop scrollbar in a phone-sized window can leave a
+            // long identifier just a few pixels short of fitting. Retain
+            // the minimum font size and original line height.
+            final tighten = (minimum - fit) * em / title.length;
+            return tighten <= .4
+                ? labelAt(minimum, tracking: spacing - tighten)
+                : labelAt(size);
           },
         );
       }
@@ -622,6 +627,9 @@ class _ArticleState extends State<Article> {
       'ascii' => 9.64,
       'win95' => style.bodySize * .64,
       'minimalism' when lexicon => 10.0,
+      // The section link uses the body font. Its # is 8px in the serif
+      // fallback and just under 10px in the system sans-serif face.
+      'neon' || 'shadcn' when lexicon && style.bodyFont == 'sans-serif' => 10.0,
       'neubrutalism' when lexicon => 10.4,
       _ => lexicon ? 8.0 : 10.69,
     };
@@ -667,7 +675,10 @@ class _ArticleState extends State<Article> {
     final study = asciiLanding && level == 2;
     Widget markedHeading() {
       if (!ascii || marker == null) return label;
-      final section = level == 2 && !study && !lexicon;
+      final section =
+          level == 2 &&
+          !study &&
+          (!lexicon || !const bool.fromEnvironment('dart.library.ui'));
       final prefix = Text(
         section ? '${marker.$1} ' : '${marker.$1}\u00a0',
         selectable: false,
@@ -681,7 +692,7 @@ class _ArticleState extends State<Article> {
           color: Color(marker.$2),
         ),
       );
-      // Jaspr's section prefix occupies only the first line. A generated
+      // The section prefix occupies only the first line. A generated
       // prefix on web keeps it outside the title used for section links.
       if (section) {
         return PlatformSlot(

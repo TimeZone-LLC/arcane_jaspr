@@ -458,12 +458,17 @@ class _DocumentState extends State<_Document> {
       },
       attributes: {
         'data-stylesheet': frame.stylesheet,
+        if (frame.reserveScrollbar) 'data-scrollbar': '',
         'data-mode': frame.dark ? 'dark' : 'light',
       },
       styles: dom.Styles(
         raw: {
           '--toolbar-height': '${frame.top}px',
           '--outer': '${frame.outer}px',
+          '--reader-border': a.Color(frame.tokens.border).hex,
+          '--reader-paper': a.Color(frame.tokens.background).hex,
+          '--reader-primary': a.Color(frame.tokens.primary).hex,
+          '--reader-line': a.Color(frame.controlBorder).hex,
         },
       ),
       [

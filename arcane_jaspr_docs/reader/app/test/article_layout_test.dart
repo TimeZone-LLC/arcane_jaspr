@@ -380,6 +380,24 @@ void main() {
       }
     });
 
+    test('a narrow scrollbar leaves room for the dropdown title', () {
+      for (final (theme, column, minimum, em, line) in [
+        ('neon', 324.0, 29.0, 11.36, 45.0),
+        ('shadcn', 324.0, 29.0, 11.36, 45.0),
+        ('neubrutalism', 332.0, 30.0, 11.04, 37.6),
+      ]) {
+        final title = blocks('dropdown-menu', theme, column).first as Text;
+        final style = title.style!;
+        expect(style.fontSize, minimum);
+        expect(style.letterSpacing, inInclusiveRange(-.4, 0));
+        expect(
+          minimum * em + title.data.length * style.letterSpacing!,
+          closeTo(column - 1, .001),
+        );
+        expect(style.height! * minimum, closeTo(line, .001));
+      }
+    });
+
     test('only the standalone path gets the smaller code size', () {
       for (final theme in [
         'neon',
@@ -402,6 +420,25 @@ void main() {
               .singleWhere((span) => span.data.startsWith('package:'));
           expect(api.style!.fontSize, 14);
         }
+      }
+    });
+
+    test('source paths fit beside a visible phone scrollbar', () {
+      for (final (theme, column, inset) in [
+        ('minimalism', 324.0, 12),
+        ('shadcn', 324.0, 12),
+        ('neon', 324.0, 12),
+        ('neucomic', 332.0, 14),
+        ('neubrutalism', 332.0, 16),
+      ]) {
+        final path = source(blocks('carousel', theme, column));
+        final style = path.style!;
+        expect(style.fontSize, 13);
+        expect(style.letterSpacing, inInclusiveRange(-.6, 0));
+        expect(
+          path.data.length * (13 * .60205 + style.letterSpacing!) + inset,
+          lessThanOrEqualTo(column),
+        );
       }
     });
 
