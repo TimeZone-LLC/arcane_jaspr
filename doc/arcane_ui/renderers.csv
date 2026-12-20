@@ -68,7 +68,7 @@ shared_widget,jaspr_dispatch,flutter_dispatch
 "ArcaneImageCard","StatelessWidget","StatelessWidget"
 "ArcaneInfiniteCarousel","StatefulWidget","StatefulWidget"
 "ArcaneInlineHeroBanner","StatefulWidget","StatefulWidget"
-"ArcaneInputGroup","StatelessWidget","StatelessWidget"
+"ArcaneInputGroup","ArcaneInputGroup","StatelessWidget"
 "ArcaneItem","ArcaneItem","ArcaneItem"
 "ArcaneKbd","ArcaneKbd","ArcaneKbd"
 "ArcaneLoadingSpinner","ArcaneLoadingSpinner","ArcaneLoadingSpinner"
