@@ -61,14 +61,15 @@ async function checkQuote(page,base) {
     assert.equal(await node.getAttribute('aria-hidden'),'true')
     assert.equal(await node.evaluate(el => getComputedStyle(el).color),amber)
   }
-  // Computed from the original 60rem study column, 16px side insets,
+  // Computed from the original 60rem study column, 16px padding plus a
+  // transparent 4px left border,
   // 28px lines, a 16px paragraph gap and two 12px vertical insets.
   for (const [width,height] of [[1440,152],[375,208],[320,236]]) {
     await resize(page,width,950)
     const a = await top.boundingBox()
     const b = await bottom.boundingBox()
     assert.ok(Math.abs(b.y + b.height - a.y + 24 - height) < 1, 'Quote height at '+width)
-    assert.ok(Math.abs(a.x - (width === 1440 ? 256 : 26.4)) < 1, 'Quote inset at '+width)
+    assert.ok(Math.abs(a.x - (width === 1440 ? 260 : 30.4)) < 1, 'Quote inset at '+width)
   }
 }
 

@@ -76,6 +76,20 @@ async function checkWin95Search(input, original, location) {
   }))
 }
 
+// After a custom scrollbar is removed, WebKit can reserve a gutter on
+// just one page. Compare the same CSS media width on both sides of 720px.
+async function resizeToolbar(page,width) {
+  await resize(page,width,900)
+  if (width!==721 || !process.argv.includes('--webkit')) return
+  const gutter = await page.evaluate(()=>{
+    const client = document.documentElement.clientWidth
+    return matchMedia('(width: '+client+'px)').matches ? innerWidth-client : 0
+  })
+  if (gutter>0) await resize(page,width+gutter,900)
+  assert.ok(await page.evaluate(w=>matchMedia('(width: '+w+'px)').matches,width),
+    'Expected a 721px CSS media viewport')
+}
+
 async function check(browser,site) {
   const route = site==='jaspr' ? 'docs' : 'guide/basics/installation'
   const pages = await Promise.all([
@@ -107,7 +121,7 @@ async function check(browser,site) {
       for (const width of [320,375,600,601,720,721,900]) {
         const name = [site,theme,width,colorScheme].join(' ')
         const [expected,actual] = await Promise.all(pages.map(async (page,i)=>{
-          await resize(page,width,900)
+          await resizeToolbar(page,width)
           return page.evaluate(measure,i===0)
         }))
         assert.equal(actual.home,'#/'+site,name)
