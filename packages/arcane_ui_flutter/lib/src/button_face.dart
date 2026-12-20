@@ -273,6 +273,13 @@ Widget styledButton(
       foregroundBuilder: (context, states, child) {
         final disabled = states.contains(WidgetState.disabled);
         final held = !disabled && states.contains(WidgetState.pressed);
+        // Play keeps its brackets when focus leaves. Reduced motion uses
+        // the same brackets with muted text, without toggled semantics.
+        final paused =
+            face.terminal &&
+            face.ghost &&
+            button is a.AsciiButton &&
+            button.motionPaused == true;
         final hover =
             !disabled &&
             (states.contains(WidgetState.hovered) || button.pressed == true);
@@ -283,17 +290,18 @@ Widget styledButton(
               ? theme.colors.muted
               : held
               ? face.heldInk
-              : hover
+              : hover || paused
               ? face.hoverInk
               : face.ink,
         );
         final secondary = button.variant == a.ButtonVariant.secondary;
-        final bracketed = hover || states.contains(WidgetState.focused);
+        final bracketed =
+            paused || hover || states.contains(WidgetState.focused);
         final chevrons = face.ghost && !bracketed;
         Widget glyph(String text) => ExcludeSemantics(
           child: Text(
             text,
-            style: (secondary || face.ghost) && !disabled
+            style: (secondary || face.ghost) && (!disabled || paused)
                 ? TextStyle(
                     color: Color(
                       bracketed

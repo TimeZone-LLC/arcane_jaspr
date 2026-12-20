@@ -8,6 +8,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// Seeded palettes assign identical foregrounds to both playback states.
+// Use the distinct inks from the light Ascii stylesheet here.
+class _PlaybackRoles extends Fake implements a.ThemePalette {
+  @override
+  final bool isDark = false;
+  @override
+  final int background = 0xfff7f5ef,
+      card = 0xfff7f5ef,
+      foreground = 0xff182031,
+      mutedForeground = 0xff595e68,
+      primary = 0xff006b80,
+      primaryForeground = 0xffffffff,
+      secondary = 0xfff7f5ef,
+      secondaryForeground = 0xff6941b8,
+      ring = 0xff006b80,
+      border = 0xff595e68,
+      success = 0xff147545,
+      destructive = 0xffb91c1c,
+      destructiveForeground = 0xffffffff;
+}
+
 a.ArcaneTheme themeFor(a.ButtonStyleId style, {bool reduced = false}) =>
     a.ArcaneTheme(
       'Stylesheet',
@@ -656,6 +677,59 @@ void main() {
     expect(after.controller, same(before.controller));
     expect(after.controller.text, 'Draft notes');
     expect(after.focusNode.hasFocus, isTrue);
+  });
+
+  testWidgets('Ascii playback keeps paused brackets and label ink at rest', (
+    tester,
+  ) async {
+    final colors = a.Palette.fromThemePalette(_PlaybackRoles());
+    final theme = a.ArcaneTheme(
+      'Ascii',
+      columns: const a.Adaptive(compact: 1),
+      colors: colors,
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.ascii),
+    );
+    final target = find.byType(FilledButton);
+    for (final (label, paused, disabled) in [
+      ('Pause', false, false),
+      ('Play', true, false),
+      ('Still', true, true),
+      ('Pause', false, false),
+    ]) {
+      await tester.pumpWidget(
+        app(
+          theme,
+          a.AsciiButton(
+            appearance: a.AsciiAction.compactInstrument,
+            label: label,
+            motionPaused: paused,
+            disabled: disabled,
+            variant: a.ButtonVariant.ghost,
+            onPressed: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final glyph in paused ? ['[', ']'] : ['‹', '›']) {
+        expect(
+          tester.widget<Text>(find.text(glyph)).style!.color,
+          Color(paused ? colors.accent : colors.muted),
+        );
+      }
+      final ink = disabled
+          ? colors.muted
+          : paused
+          ? colors.roles!.secondaryForeground
+          : colors.roles!.foreground;
+      expect(
+        DefaultTextStyle.of(tester.element(find.text(label))).style.color,
+        Color(ink),
+      );
+      expect(
+        tester.getSemantics(target),
+        isSemantics(label: label, hasTapAction: !disabled),
+      );
+    }
   });
 
   testWidgets('touch hold and cancel restore the Ascii frame and arrow', (
