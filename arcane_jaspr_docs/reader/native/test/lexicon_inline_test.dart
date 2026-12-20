@@ -14,18 +14,28 @@ import 'reader_test_fonts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final faces = [
+    ('Times', File('/System/Library/Fonts/Times.ttc'), 'Inter-400.ttf'),
+    ('Courier', File('/System/Library/Fonts/Courier.ttc'), 'Hack-Regular.ttf'),
+    (
+      '.AppleSystemUIFont',
+      File('/System/Library/Fonts/SFNS.ttf'),
+      'Inter-400.ttf',
+    ),
+  ];
+  final systemFonts =
+      Platform.isMacOS && faces.every((face) => face.$2.existsSync());
   setUpAll(() async {
     await loadReaderTestFonts();
-    // Flutter tests do not see installed system fonts by default.
-    for (final (family, face) in [
-      ('Times', 'Times.ttc'),
-      ('Courier', 'Courier.ttc'),
-      ('.AppleSystemUIFont', 'SFNS.ttf'),
-    ]) {
-      final file = File('/System/Library/Fonts/$face');
-      if (!file.existsSync()) continue;
+    // Bind a complete set of faces so Flutter's Ahem test font cannot replace
+    // missing system families and force the file path onto two lines.
+    for (final (family, file, bundled) in faces) {
       final loader = FontLoader(family);
-      loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+      loader.addFont(
+        systemFonts
+            ? file.readAsBytes().then(ByteData.sublistView)
+            : rootBundle.load('fonts/$bundled'),
+      );
       await loader.load();
     }
   });
@@ -62,11 +72,14 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 100));
-        // Chromium on macOS, with the original stylesheet and system fonts.
+        // Original Chromium measurements on macOS, or the bundled Inter/Hack
+        // measurements when those system families are unavailable.
         final serif = !dark && (id == 'neon' || id == 'shadcn');
         final (pathWidth, badgeWidth) = switch (id) {
           'ascii' => (275.92, 269.75),
           'neubrutalism' => (298.72, 221.78),
+          _ when !systemFonts && serif => (262.13, 221.77),
+          _ when !systemFonts => (292.41, id == 'minimalism' ? 212.48 : 213.09),
           _ when serif => (221.20, 192.42),
           _ => (291.56, 212.16),
         };
@@ -91,14 +104,15 @@ void main() {
           find.text(labels, findRichText: true),
         );
         expect(badges.size.height, closeTo(style.light.bodyLineHeight, .5));
-        if (Platform.isMacOS) {
-          final runs = badges.getBoxesForSelection(
-            const TextSelection(baseOffset: 0, extentOffset: labels.length),
-          );
-          expect(runs.last.right - runs.first.left, closeTo(badgeWidth, .5));
-          expect(path.width, closeTo(pathWidth, .5));
-          expect(box('⌘').width, closeTo(serif ? 25.08 : 23.19, .5));
-        }
+        final runs = badges.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: labels.length),
+        );
+        expect(runs.last.right - runs.first.left, closeTo(badgeWidth, .5));
+        expect(path.width, closeTo(pathWidth, .5));
+        expect(
+          box('⌘').width,
+          closeTo(systemFonts && serif ? 25.08 : 23.19, .5),
+        );
       }
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
