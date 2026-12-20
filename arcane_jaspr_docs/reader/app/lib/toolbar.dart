@@ -408,25 +408,38 @@ extension _Toolbar on _Layout {
     int ink, {
     double size = 16,
     double height = 1.6,
-  }) => Text(
-    glyph,
-    selectable: false,
-    excludeSemantics: true,
-    maxLines: 1,
-    style: TextStyle(
-      fontFamily: css.bodyFont,
-      fontFamilyFallback: const [
-        'Hack',
-        'SFMono-Regular',
-        'Consolas',
-        'monospace',
-      ],
-      fontSize: size,
-      fontWeight: FontWeight.w400,
-      color: Color(ink),
-      height: height,
-    ),
-  );
+  }) {
+    // ArcaneMono and Hack lack these three marks. Use the packaged icon
+    // face on Flutter, where system fallback can leave an empty button.
+    if (const bool.fromEnvironment('dart.library.ui')) {
+      final fallback = switch (glyph) {
+        '☼' => ArcaneIcon.sun,
+        '☾' => ArcaneIcon.moon,
+        'Ⅱ' => ArcaneIcon.pause,
+        _ => null,
+      };
+      if (fallback != null) return icon(fallback, ink: ink);
+    }
+    return Text(
+      glyph,
+      selectable: false,
+      excludeSemantics: true,
+      maxLines: 1,
+      style: TextStyle(
+        fontFamily: css.bodyFont,
+        fontFamilyFallback: const [
+          'Hack',
+          'SFMono-Regular',
+          'Consolas',
+          'monospace',
+        ],
+        fontSize: size,
+        fontWeight: FontWeight.w400,
+        color: Color(ink),
+        height: height,
+      ),
+    );
+  }
 
   Widget classicFlag() => SizedBox(
     width: 16,
@@ -580,6 +593,14 @@ extension _Toolbar on _Layout {
       'win95' => (50, 53, 107, 64, 70),
       'neucomic' => (61, 61, 113, 74, 75),
       'neubrutalism' => (65, 66, 117, 78, 79),
+      // Flutter measures Lexicon's system sans-serif Docs label at 34.73px.
+      _ when lexicon && const bool.fromEnvironment('dart.library.ui') => (
+        31,
+        36,
+        82,
+        44,
+        48,
+      ),
       _ => (31, 34, 82, 44, 48),
     };
     return {

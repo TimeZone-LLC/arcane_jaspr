@@ -128,37 +128,42 @@ void main() {
     final label = tester.getRect(
       find.descendant(of: link, matching: find.text(title)),
     );
-    Rect stroke({required bool horizontal}) => tester.getRect(
+    final ink = Color(style.light.controlBorder);
+    final frame = find.descendant(
+      of: link,
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).border ==
+                Border.all(color: ink, width: 2),
+      ),
+    );
+    final rail = tester.getRect(
       find.descendant(
         of: link,
         matching: find.byWidgetPredicate(
-          (w) =>
-              w is Container &&
-              w.color == Color(style.light.controlBorder) &&
-              (w.constraints?.maxHeight == 3) == horizontal,
+          (w) => w is Container && w.color == ink,
         ),
       ),
     );
-    final divider = stroke(horizontal: true);
-    final rail = stroke(horizontal: false);
 
-    // The selected face moves down and right inside a stationary tap target.
-    expect(divider.left - target.left, closeTo(2, .1));
-    expect(rail.top - target.top, closeTo(2, .1));
+    // The active link replaces the divider with a full frame. Its face
+    // moves inside the stationary target and the rail sits inside the frame.
     final row = target.shift(const Offset(2, 2));
+    expect(tester.getRect(frame), row);
+    final inside = row.deflate(2);
     expect(rail.width, closeTo(6, .1));
-    expect(rail.right, closeTo(row.right, .1));
-    expect(rail.bottom, closeTo(divider.top, .1));
+    expect(rail.right, closeTo(inside.right, .1));
+    expect(rail.top, closeTo(inside.top, .1));
+    expect(rail.bottom, closeTo(inside.bottom, .1));
     expect(
       label.height,
       greaterThan(style.light.navSize * 1.5),
       reason: 'The title must wrap to exercise a tall row',
     );
-    expect(label.top - row.top, closeTo(12, .1));
-    expect(divider.top - label.bottom, closeTo(12, .1));
-    expect(divider.height, closeTo(3, .1));
-    expect(divider.bottom, closeTo(row.bottom, .1));
-    expect(divider.width, closeTo(row.width, .1));
+    expect(label.top - inside.top, closeTo(12, .1));
+    expect(inside.bottom - label.bottom, closeTo(12, .1));
   });
 
   for (final id in lexiconStyles.map((s) => s.id).toSet()) {

@@ -1,18 +1,34 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_docs_native/main.dart' show readerSlots;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'reader_test_fonts.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(loadReaderTestFonts);
+  final systemFont = kIsWeb ? null : File('/System/Library/Fonts/SFNS.ttf');
+  final measureSystemText = systemFont?.existsSync() ?? false;
+  setUpAll(() async {
+    await loadReaderTestFonts();
+    if (!measureSystemText || systemFont == null) return;
+    // Match the system font aliases used for the desktop screenshots.
+    for (final family in ['.AppleSystemUIFont', 'Roboto', 'sans-serif']) {
+      final loader = FontLoader(family)
+        ..addFont(systemFont.readAsBytes().then(ByteData.sublistView));
+      await loader.load();
+    }
+  });
   for (final (site, label, path, styles) in [
     ('Jaspr', 'ArcaneJaspr', '/jaspr/docs', originalStyles),
     ('Lexicon', 'Example Docs', '/lexicon/docs', lexiconStyles),
@@ -35,7 +51,11 @@ void main() {
           ),
         );
       await tester.pumpWidget(
-        ArcaneApp(services: services, child: const DocsApp()),
+        ArcaneApp(
+          services: services,
+          slots: readerSlots,
+          child: const DocsApp(),
+        ),
       );
       await tester.pumpAndSettle();
     }
@@ -67,6 +87,42 @@ void main() {
             final rect = tester.getRect(control.first);
             expect(rect.height, closeTo(css.searchHeight, .01), reason: name);
             expect(rect.center.dy, closeTo(center, .01), reason: name);
+            if (name == 'Docs' &&
+                measureSystemText &&
+                css.bodyFont == 'sans-serif') {
+              final label = find.descendant(
+                of: control.first,
+                matching: find.text('Docs'),
+              );
+              final paragraph = tester.renderObject<RenderParagraph>(label);
+              expect(
+                paragraph.didExceedMaxLines,
+                isFalse,
+                reason: 'Docs was ellipsized',
+              );
+            }
+            if (id == 'ascii' && name.endsWith(' mode')) {
+              final glyph = dark ? a.ArcaneIcon.sun() : a.ArcaneIcon.moon();
+              expect(
+                find.descendant(
+                  of: control.first,
+                  matching: find.text(glyph.character),
+                ),
+                findsOneWidget,
+              );
+            }
+          }
+          if (id == 'ascii' && site == 'Jaspr') {
+            final pause = find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == 'Pause motion',
+            );
+            expect(
+              find.descendant(
+                of: pause.first,
+                matching: find.text(a.ArcaneIcon.pause().character),
+              ),
+              findsOneWidget,
+            );
           }
         }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
       }

@@ -50,7 +50,8 @@ void main() {
       expect(start.top - box.top, closeTo(12, .01));
       expect(box.bottom - end.bottom, closeTo(12, .01));
       for (final line in [start, end]) {
-        expect(line.left - box.left, closeTo(16, .01));
+        // The study reserves an extra 4px for the transparent left border.
+        expect(line.left - box.left, closeTo(20, .01));
         expect(box.right - line.right, closeTo(16, .01));
       }
 

@@ -288,9 +288,17 @@ void main() {
               : closeTo(leading, 1),
           reason: reason,
         );
-        // The shortest example still fits the wider illustrated column
-        // at 320px, using the compact 13px source face.
-        final wrapsPath = width == 320 && !(brutal && slug == 'radio-group');
+        // At 320px the compact Hack face fits 36 characters, or 37 in
+        // the wider NeuBrutalism column. Longer paths wrap at full size.
+        final wrapsPath =
+            width == 320 && path.text.toPlainText().length > (brutal ? 37 : 36);
+        if (width == 320) {
+          expect(
+            path.text.style?.fontSize,
+            wrapsPath ? 14 : 13,
+            reason: reason,
+          );
+        }
         expect(
           path.size.height,
           closeTo(wrapsPath ? 47.6 : 23.8, 1),
