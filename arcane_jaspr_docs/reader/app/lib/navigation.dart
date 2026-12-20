@@ -1147,7 +1147,9 @@ extension _Navigation on _Layout {
       height: height,
       label: 'Article',
       scrollbarSize: 5,
-      padding: inside ? null : padding,
+      // Native Lexicon applies its inset inside the viewport, above the
+      // footer. Null would add the theme's demo frame and a second inset.
+      padding: inside ? EdgeInsets.zero : padding,
       child: inside
           ? Column(
               mainAxisSize: MainAxisSize.min,

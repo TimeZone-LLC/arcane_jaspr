@@ -83,6 +83,11 @@ void main() {
       final box = tester.getRect(current);
       expect(box.right, lessThanOrEqualTo(width));
       expect(box.top, tester.getTopLeft(separators.last).dy);
+      if (bold && width == 1440) {
+        // Original desktop content starts at 363px. The article supplies
+        // its own padding and must not inherit the scroll demo's frame.
+        expect(tester.getTopLeft(label('Home')).dx, closeTo(363, 1));
+      }
       if (bold) {
         final rows = width < 400 ? 1 : 0;
         expect(

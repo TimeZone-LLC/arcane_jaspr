@@ -7,6 +7,34 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('CSS line height splits leading evenly for titles and prose', (
+    tester,
+  ) async {
+    const title = a.TextStyle(fontSize: 72, height: .94);
+    const body = a.TextStyle(fontSize: 16, height: 1.72);
+    await tester.pumpWidget(
+      const ArcaneApp(
+        child: a.Column(
+          children: [
+            a.Text('Title', style: title),
+            a.RichText(
+              style: body,
+              children: [a.Text('Body', style: body)],
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final label in ['Title', 'Body']) {
+      final finder = find.byWidgetPredicate(
+        (w) => w is f.RichText && w.text.toPlainText() == label,
+      );
+      final text = tester.widget<f.RichText>(finder);
+      final run = text.text.getSpanForPosition(const f.TextPosition(offset: 0));
+      expect(run!.style!.leadingDistribution, f.TextLeadingDistribution.even);
+    }
+  });
+
   testWidgets(
     'fractional code advances preserve source and follow text scaling',
     (tester) async {
