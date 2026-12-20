@@ -61,7 +61,7 @@ ArcaneFormProvider,true,true,true
 ArcaneFormScope,true,true,true
 ArcaneFormSection,false,true,true
 ArcaneGallery,true,true,true
-ArcaneGap,false,true,true
+ArcaneGap,true,true,true
 ArcaneGlyph,true,true,true
 ArcaneHeroCarousel,true,true,true
 ArcaneHoverCard,true,true,true
@@ -127,7 +127,7 @@ ArcaneToggleButton,true,true,true
 ArcaneToggleButtonGroup,false,true,true
 ArcaneToggleGroup,true,true,true
 ArcaneToggleSwitch,true,true,true
-ArcaneToolbar,false,true,true
+ArcaneToolbar,true,true,true
 ArcaneTooltip,true,false,true
 ArcaneTopAnnouncementBar,false,true,true
 ArcaneVirtualScroll,true,true,true
@@ -152,8 +152,8 @@ Bar,false,true,true
 BreadcrumbTrail,true,true,true
 Builder,true,true,true
 Button,true,true,true
-ButtonGroup,false,true,true
-ButtonPanel,false,true,true
+ButtonGroup,true,true,true
+ButtonPanel,true,true,true
 Card,true,true,true
 CardCarousel,true,true,true
 CardImage,true,true,true
@@ -204,7 +204,7 @@ GalleryBoard,true,false,true
 GalleryGrip,true,true,true
 GalleryRegion,true,true,true
 GuestGuard,true,false,true
-Gutter,false,true,true
+Gutter,true,true,true
 Icon,true,true,true
 IconButton,true,true,true
 IconButtonMenu,true,true,true
