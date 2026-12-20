@@ -257,6 +257,117 @@ void main() {
     });
   }
 
+  testWidgets('group gutters and toolbar padding include the tap target', (
+    tester,
+  ) async {
+    final theme = themeFor(a.ButtonStyleId.shadcn);
+    final taps = <String>[];
+    final actions = [
+      a.Button.secondary(label: 'Back', onPressed: () => taps.add('Back')),
+      a.Button.primary(label: 'Next', onPressed: () => taps.add('Next')),
+    ];
+    await tester.pumpWidget(
+      app(
+        theme,
+        a.Column(
+          mainAxisSize: a.MainAxisSize.min,
+          children: [
+            const a.Text('Group'),
+            a.ButtonGroup(children: actions),
+            const a.Gutter.medium(),
+            const a.Text('Toolbar'),
+            a.ArcaneToolbar(children: actions),
+            const a.Gutter.medium(),
+            const a.Text('Panel'),
+            a.ButtonPanel(children: actions),
+            const a.Text('After'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // A 36px face shares its extra touch space with the 16px gutter,
+    // the toolbar's 4px vertical padding or the panel's 8px padding.
+    for (final (before, after, height) in [
+      ('Group', 'Toolbar', 36 + 16),
+      ('Toolbar', 'Panel', 36 + 8 + 16),
+      ('Panel', 'After', 36 + 16),
+    ]) {
+      final start = tester.getBottomLeft(find.text(before)).dy;
+      final end = tester.getTopLeft(find.text(after)).dy;
+      expect(end - start, closeTo(height, .01), reason: before);
+    }
+    final buttons = find.byType(FilledButton);
+    expect(buttons, findsNWidgets(6));
+    for (var i = 0; i < 6; i++) {
+      final target = tester.getRect(buttons.at(i));
+      expect(target.height, greaterThanOrEqualTo(theme.targetSize));
+      await tester.tapAt(target.topCenter + const Offset(0, 1));
+    }
+    expect(taps, ['Back', 'Next', 'Back', 'Next', 'Back', 'Next']);
+  });
+
+  testWidgets('progress action uses only the final gap for touch padding', (
+    tester,
+  ) async {
+    final theme = themeFor(a.ButtonStyleId.shadcn);
+    var taps = 0;
+    Future<void> show(double gap, {bool loading = false}) async {
+      await tester.pumpWidget(
+        app(
+          theme,
+          a.Collection(
+            gap: gap,
+            children: [
+              const a.Text('Progress'),
+              const a.Wrap(
+                children: [
+                  a.ArcaneCircularProgress(
+                    value: .4,
+                    size: 72,
+                    label: 'Completed',
+                  ),
+                ],
+              ),
+              a.Button.secondary(
+                label: 'Advance progress',
+                loading: loading,
+                onPressed: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    final meter = find.bySemanticsLabel('Completed');
+    for (final gap in [8.0, 4.0, 16.0]) {
+      await show(gap);
+      final circle = tester.getRect(meter);
+      final target = tester.getRect(find.byType(FilledButton));
+      final face = tester.getRect(
+        find.descendant(
+          of: find.byType(FilledButton),
+          matching: find.byType(AnimatedContainer),
+        ),
+      );
+      expect(
+        circle.top - tester.getBottomLeft(find.text('Progress')).dy,
+        closeTo(gap, .01),
+      );
+      expect(face.top - circle.bottom, closeTo(gap, .01));
+      expect(face.height, closeTo(36, .01));
+      expect(target.top, greaterThanOrEqualTo(circle.bottom));
+      expect(target.height, greaterThanOrEqualTo(theme.targetSize));
+      await tester.tapAt(target.topCenter + const Offset(0, 1));
+    }
+    expect(taps, 3);
+    final element = tester.element(meter);
+    await show(16, loading: true);
+    expect(tester.element(meter), same(element));
+  });
+
   testWidgets(
     'wrapped labels keep the visual gap and focus when a sibling loads',
     (tester) async {
@@ -306,6 +417,83 @@ void main() {
       expect(taps, 1);
     },
   );
+
+  testWidgets('adding a wrapped action preserves keyboard focus', (
+    tester,
+  ) async {
+    final theme = themeFor(a.ButtonStyleId.shadcn);
+    var taps = 0;
+    Future<void> show(bool expanded) async {
+      await tester.pumpWidget(
+        app(
+          theme,
+          a.Container(
+            padding: const a.EdgeInsets.all(8),
+            child: a.Wrap(
+              runSpacing: 8,
+              children: [
+                a.Button.primary(label: 'Save', onPressed: () => taps++),
+                if (expanded)
+                  a.Button.secondary(label: 'Cancel', onPressed: () {}),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(false);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final save = find.text('Save');
+    expect(Focus.of(tester.element(save)).hasFocus, isTrue);
+    await show(true);
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(Focus.of(tester.element(save)).hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+  });
+
+  testWidgets('appending a button preserves the second input draft and focus', (
+    tester,
+  ) async {
+    final theme = themeFor(a.ButtonStyleId.shadcn);
+    Future<void> show(bool canSave) async {
+      await tester.pumpWidget(
+        app(
+          theme,
+          a.SizedBox(
+            width: 320,
+            child: a.Column(
+              mainAxisSize: a.MainAxisSize.min,
+              spacing: 8,
+              children: [
+                const a.TextInput(label: 'Title'),
+                const a.TextInput(label: 'Notes'),
+                if (canSave) a.Button.primary(label: 'Save', onPressed: () {}),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(false);
+    final notes = find.byType(EditableText).at(1);
+    await tester.enterText(notes, 'Draft notes');
+    await tester.pump();
+    final before = tester.widget<EditableText>(notes);
+    expect(before.focusNode.hasFocus, isTrue);
+    await show(true);
+    expect(find.text('Save'), findsOneWidget);
+    final after = tester.widget<EditableText>(notes);
+    expect(after.controller, same(before.controller));
+    expect(after.controller.text, 'Draft notes');
+    expect(after.focusNode.hasFocus, isTrue);
+  });
 
   testWidgets('touch hold and cancel restore the Ascii frame and arrow', (
     tester,

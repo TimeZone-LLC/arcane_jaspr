@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 enum ChoiceKind { checkbox, radio, toggle }
@@ -47,7 +48,10 @@ class ChoiceFace {
   };
 
   double get _width {
-    if (ascii) return toggle ? 7 * 9.635 : 30;
+    if (ascii) {
+      if (toggle) return 7 * 9.635;
+      return radio ? 30 : 3 * 9.635;
+    }
     if (classic) {
       if (toggle) return 24;
       return radio ? 12 : 18;
@@ -62,8 +66,19 @@ class ChoiceFace {
     return metric(14, 16, 20);
   }
 
+  bool get _touchCheckbox =>
+      kind == ChoiceKind.checkbox &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  double get checkboxHeight => _touchCheckbox
+      ? kMinInteractiveDimension
+      : ascii
+      ? 44
+      : _width;
+  double get checkboxDescriptionGap => ascii || classic ? 3.2 : 4;
+
   // Material uses a 40px compact checkbox/radio and a 60px switch.
-  double get indicatorHeight => _width;
   double get slot => math.max(toggle ? 60 : 40, _width);
   double get gap {
     final base = switch (style) {
@@ -246,22 +261,33 @@ class ChoiceFace {
         ],
       );
     }
-    // Align described options with the first line, retaining Material's
-    // full tap target and centering single-line controls.
-    final top = !hasDescription || toggle
-        ? null
-        : radio && (shadcn || minimal)
-        ? 0.0
-        : radio && neon
-        ? 1.0
-        : classic
-        ? (radio ? 11.0 : 10.0)
-        : inkCheckbox
-        ? 8.0
-        : null;
+    // Align described controls with the first line of the label. Neon
+    // and the illustrated checkboxes keep this alignment on wrapped text.
+    final top = switch (kind) {
+      ChoiceKind.checkbox when _touchCheckbox && !hasDescription => null,
+      ChoiceKind.checkbox when neon => 1.0,
+      ChoiceKind.checkbox when inkCheckbox => 0.0,
+      _ when !hasDescription || toggle => null,
+      ChoiceKind.checkbox when ascii || classic => 2.0,
+      ChoiceKind.checkbox => 0.0,
+      ChoiceKind.radio when shadcn || minimal => 0.0,
+      ChoiceKind.radio when neon => 1.0,
+      ChoiceKind.radio when classic => 11.0,
+      _ => null,
+    };
     return Stack(
       children: [
-        control,
+        // ListTile can shrink below minTileHeight when it stacks a subtitle.
+        // Constrain the tile itself so the entire row accepts taps.
+        if (_touchCheckbox)
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: kMinInteractiveDimension,
+            ),
+            child: control,
+          )
+        else
+          control,
         PositionedDirectional(
           start: trailing ? null : inset,
           end: trailing ? inset : null,

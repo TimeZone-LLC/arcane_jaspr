@@ -206,6 +206,15 @@ Widget? themedEmptyState(ArcaneEmptyState state, ArcaneTheme theme) {
     EmptyStateSize.lg => 1.25,
   };
   final inset = (face.simple || face.ascii ? 24.0 : 32.0) * factor;
+  final actions = [?state.action, ?state.secondaryAction];
+  // Keep both vertical gaps on the action row so a native renderer can
+  // count the button's transparent tap area towards the same space.
+  final padding = EdgeInsets.fromLTRB(
+    inset,
+    inset,
+    inset,
+    actions.isEmpty ? inset : 0,
+  );
   final gap =
       (face.simple
           ? 12.0
@@ -276,30 +285,32 @@ Widget? themedEmptyState(ArcaneEmptyState state, ArcaneTheme theme) {
           ),
         ),
       ],
-      if (state.action != null || state.secondaryAction != null) ...[
-        SizedBox(
-          height:
-              gap +
-              (face.bold
-                      ? 12
-                      : face.simple || face.classic
-                      ? 8
-                      : 0) *
-                  factor,
+      if (actions.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(
+            top:
+                gap +
+                (face.bold
+                        ? 12
+                        : face.simple || face.classic
+                        ? 8
+                        : 0) *
+                    factor,
+            bottom: inset,
+          ),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: face.bold ? 12 : 8,
+            runSpacing: 8,
+            children: actions,
+          ),
         ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: face.bold ? 12 : 8,
-          runSpacing: 8,
-          children: [?state.action, ?state.secondaryAction],
-        ),
-      ],
     ],
   );
   if (face.neon || face.classic || state.variant == EmptyStateStyle.card) {
-    return Card(padding: EdgeInsets.all(inset), child: body);
+    return Card(padding: padding, child: body);
   }
-  return Padding(padding: EdgeInsets.all(inset), child: body);
+  return Padding(padding: padding, child: body);
 }
 
 Widget _emptyIcon(CardFace face, ArcaneGlyph icon, double factor) {

@@ -639,6 +639,56 @@ h.Widget _primitive(
           (horizontal ? margin.horizontal : margin.vertical);
     }
 
+    // In a shrink-wrapped column the last action can use the preceding
+    // gap as part of its hit target. Keep the gaps stable when actions
+    // are inserted or removed so existing fields retain focus and drafts.
+    final explicitGaps =
+        direction == a.FlexDirection.column &&
+        t.controls?.buttonStyle != null &&
+        w.mainAxisSize == a.MainAxisSize.min &&
+        w.effectiveSpacing > 0 &&
+        w.effectiveMainAxisAlignment == a.MainAxisAlignment.start;
+    final endsInButton =
+        explicitGaps &&
+        w.children.length > 1 &&
+        w.children.last.runtimeType == a.Button;
+    final lastFace = endsInButton
+        ? ButtonRun.plainFace(w.children.last, t)
+        : null;
+    final leading = lastFace == null
+        ? 0.0
+        : buttonTapPadding(context, lastFace).clamp(0.0, w.effectiveSpacing);
+    h.Widget flexChild(int index, a.Widget child) {
+      if (explicitGaps && child.runtimeType == a.Button) {
+        final button = render(child);
+        final gap = index == w.children.length - 1 ? leading : 0.0;
+        return ButtonRun(gap, key: button.key, top: gap, child: button);
+      }
+      if (direction == a.FlexDirection.column &&
+          index > 0 &&
+          t.controls?.buttonStyle != null &&
+          child is a.Gutter &&
+          !child.horizontal) {
+        final group = w.children[index - 1];
+        if (group is! a.ButtonGroup || group.runtimeType != a.ButtonGroup) {
+          return render(child);
+        }
+        // Unframed groups use the adjacent gutter for touch padding.
+        // Framed ones already include it in the container below.
+        final actions = group.build(c);
+        if (actions is a.Wrap) {
+          final padding = ButtonRun.surfacePadding(
+            context,
+            t,
+            actions,
+            h.EdgeInsets.only(bottom: child.size.pixels),
+          );
+          return h.SizedBox(height: padding!.bottom);
+        }
+      }
+      return render(child);
+    }
+
     h.Widget buildFlex(bool distribute) => h.Flex(
       direction: _axis(direction.axis),
       textDirection: direction == a.FlexDirection.rowReverse
@@ -657,16 +707,22 @@ h.Widget _primitive(
       textBaseline: cross == a.CrossAxisAlignment.baseline
           ? h.TextBaseline.alphabetic
           : null,
-      spacing: distribute ? 0 : w.effectiveSpacing,
+      spacing: distribute || explicitGaps ? 0 : w.effectiveSpacing,
       children: [
         for (final (index, child) in w.children.indexed) ...[
-          if (distribute && index > 0 && w.effectiveSpacing != 0)
+          if (explicitGaps && index > 0)
+            h.SizedBox(
+              height:
+                  w.effectiveSpacing -
+                  (index == w.children.length - 1 ? leading : 0),
+            )
+          else if (distribute && index > 0 && w.effectiveSpacing != 0)
             h.SizedBox(
               width: horizontal ? w.effectiveSpacing : null,
               height: horizontal ? null : w.effectiveSpacing,
             ),
           if (distribute && automatic(child)) const h.Spacer(),
-          render(child),
+          flexChild(index, child),
           if (distribute && automatic(child)) const h.Spacer(),
         ],
       ],
@@ -714,7 +770,10 @@ h.Widget _primitive(
       runSpacing: w.runSpacing - inset,
       children: w.children.map(render).toList(),
     );
-    return ButtonRun(inset, child: wrap);
+    final outer = context.dependOnInheritedWidgetOfExactType<ButtonRun>();
+    return outer?.forRow == w
+        ? ButtonRun(outer!.inset, top: outer.top, child: wrap)
+        : ButtonRun(inset, child: wrap);
   }
   if (w is a.Stack) {
     return h.Stack(
@@ -761,11 +820,26 @@ h.Widget _primitive(
         w.width == null &&
         w.child is a.Text &&
         ActionContent.contains(context);
-    final child = w.child == null ? null : render(w.child!);
+    final original = _insets(w.padding);
+    final padding = ButtonRun.surfacePadding(context, t, w.child, original);
+    h.Widget? child = w.child == null ? null : render(w.child!);
+    // A solitary action may have all its padding below the label. Keep
+    // that split inside its hit area so the button stays on its baseline.
+    if (w.child case final a.Wrap row) {
+      child = ButtonRun(
+        ((original?.vertical ?? 0) - (padding?.vertical ?? 0)).clamp(
+          0.0,
+          double.infinity,
+        ),
+        top: (original?.top ?? 0) - (padding?.top ?? 0),
+        forRow: row.children.length == 1 ? row : null,
+        child: child!,
+      );
+    }
     final box = h.Container(
       width: w.width,
       height: w.height,
-      padding: _insets(w.padding),
+      padding: padding,
       margin: _insets(w.margin),
       decoration: decoration == null
           ? null
@@ -2051,21 +2125,24 @@ h.Widget _primitive(
               side: face == null ? null : h.BorderSide.none,
               minLeadingWidth: face?.slot,
               horizontalTitleGap: face?.gap,
-              minTileHeight: face == null ? null : 48,
+              // Desktop density otherwise subtracts another 4px from the
+              // stylesheet's gap between the indicator and its caption.
+              visualDensity: face == null ? null : h.VisualDensity.standard,
+              minTileHeight: face?.checkboxHeight,
+              minVerticalPadding: face == null ? null : 0,
               titleAlignment: face == null
                   ? null
                   : h.ListTileTitleAlignment.center,
               value: w.value,
-              title:
-                  title != null && face?.inkCheckbox == true && subtitle == null
-                  ? h.ConstrainedBox(
-                      constraints: h.BoxConstraints(
-                        minHeight: face!.indicatorHeight,
+              title: title,
+              subtitle: subtitle == null || face == null
+                  ? subtitle
+                  : h.Padding(
+                      padding: h.EdgeInsets.only(
+                        top: face.checkboxDescriptionGap,
                       ),
-                      child: title,
-                    )
-                  : title,
-              subtitle: subtitle,
+                      child: subtitle,
+                    ),
               dense: dense,
               activeColor: face == null ? active : h.Colors.transparent,
               checkColor: face == null ? mark : h.Colors.transparent,

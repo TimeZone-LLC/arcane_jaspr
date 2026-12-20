@@ -64,6 +64,9 @@ extension NativeFieldMetrics on a.FieldFace {
     suffixIconConstraints: const BoxConstraints(),
     border: InputBorder.none,
     isDense: true,
+    // Desktop compact density otherwise removes 8px from the stylesheet's
+    // vertical padding. Multiline editors size themselves from their rows.
+    visualDensity: multiline ? VisualDensity.standard : null,
     contentPadding: padding,
     constraints: BoxConstraints(minHeight: height),
   );

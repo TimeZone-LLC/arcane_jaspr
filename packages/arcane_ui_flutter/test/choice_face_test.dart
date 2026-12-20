@@ -1,45 +1,132 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('compact switches keep distinct full-row actions', (
-    tester,
-  ) async {
-    final taps = <String>[];
-    await tester.pumpWidget(
-      ArcaneApp(
-        child: a.Theme(
-          data: a.ArcaneTheme.shadcn,
-          child: a.Column(
-            crossAxisAlignment: a.CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              for (final label in ['Sync', 'Save'])
-                a.ArcaneToggleSwitch(
-                  value: false,
-                  label: label,
-                  onChanged: (_) => taps.add(label),
+  testWidgets(
+    'checkbox captions align with their marks and mobile rows accept edge taps',
+    (tester) async {
+      final mobile = defaultTargetPlatform != TargetPlatform.macOS;
+      for (final style in a.ButtonStyleId.values) {
+        final taps = <String>[];
+        await tester.pumpWidget(
+          ArcaneApp(
+            child: a.Theme(
+              data: a.ArcaneTheme(
+                style.name,
+                columns: a.ArcaneTheme.grid,
+                colors: a.Palette.fromSeed(
+                  const a.ThemeSeed(primary: 0xff006b80),
                 ),
-            ],
+                controls: a.ControlConfig(buttonStyle: style),
+              ),
+              child: a.Column(
+                spacing: 8,
+                children: [
+                  for (final label in ['Sync', 'Save'])
+                    a.ArcaneCheckbox(
+                      checked: false,
+                      label: label,
+                      description: label == 'Sync' ? null : 'Keep changes',
+                      onChanged: (_) => taps.add(label),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final rows = find.byType(CheckboxListTile);
+        final marks = find.byWidgetPredicate(
+          (w) => w is ExcludeSemantics && w.child is IgnorePointer,
+        );
+        expect(marks, findsNWidgets(2));
+        for (final (i, label) in ['Sync', 'Save'].indexed) {
+          final row = tester.getRect(rows.at(i));
+          final mark = tester.getRect(marks.at(i));
+          final caption = tester.getRect(find.text(label));
+          if (i == 0) {
+            expect(
+              mark.center.dy,
+              closeTo(caption.center.dy, 3),
+              reason: style.name,
+            );
+          } else {
+            final offset = switch (style) {
+              a.ButtonStyleId.ascii || a.ButtonStyleId.win95 => 2,
+              a.ButtonStyleId.neon => 1,
+              _ => 0,
+            };
+            expect(
+              mark.top - caption.top,
+              closeTo(offset, .01),
+              reason: style.name,
+            );
+          }
+          if (mobile) {
+            expect(row.height, greaterThanOrEqualTo(48), reason: style.name);
+          } else if (i == 0) {
+            expect(row.height, lessThan(48), reason: style.name);
+          }
+          await tester.tapAt(row.topCenter + const Offset(0, 1));
+          await tester.tapAt(row.bottomCenter - const Offset(0, 1));
+        }
+        expect(taps, ['Sync', 'Sync', 'Save', 'Save'], reason: style.name);
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  for (final toggle in [false, true]) {
+    final kind = toggle ? 'switches' : 'checkboxes';
+    testWidgets('compact $kind keep distinct full-row actions', (tester) async {
+      final taps = <String>[];
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.Theme(
+            data: a.ArcaneTheme.shadcn,
+            child: a.Column(
+              crossAxisAlignment: a.CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                for (final label in ['Sync', 'Save'])
+                  if (toggle)
+                    a.ArcaneToggleSwitch(
+                      value: false,
+                      label: label,
+                      onChanged: (_) => taps.add(label),
+                    )
+                  else
+                    a.ArcaneCheckbox(
+                      checked: false,
+                      label: label,
+                      onChanged: (_) => taps.add(label),
+                    ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final rows = find.byType(SwitchListTile);
-    expect(rows, findsNWidgets(2));
-    final first = tester.getRect(rows.first);
-    final second = tester.getRect(rows.last);
-    expect(second.top - first.bottom, closeTo(8, .01));
-    await tester.tapAt(first.centerRight - const Offset(8, 0));
-    await tester.tapAt(Offset(first.center.dx, first.bottom + 4));
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-    expect(taps, ['Sync', 'Save']);
-  });
+      );
+      await tester.pumpAndSettle();
+      final rows = find.byType(toggle ? SwitchListTile : CheckboxListTile);
+      expect(rows, findsNWidgets(2));
+      final first = tester.getRect(rows.first);
+      final second = tester.getRect(rows.last);
+      expect(second.top - first.bottom, closeTo(8, .01));
+      await tester.tapAt(first.centerRight - const Offset(8, 0));
+      await tester.tapAt(Offset(first.center.dx, first.bottom + 4));
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(taps, ['Sync', 'Save']);
+    });
+  }
 
   for (final style in a.ButtonStyleId.values) {
     testWidgets(

@@ -195,6 +195,10 @@ void main() {
         expect(changes, ['Ada', 'Starter']);
         expect(tester.takeException(), isNull);
       },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
     );
   }
 }

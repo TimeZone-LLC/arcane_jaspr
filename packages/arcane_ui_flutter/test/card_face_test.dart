@@ -122,6 +122,75 @@ void main() {
     expect(tester.getSize(card), f.Size(80 + 2 * edge, 28 + 2 * edge));
   });
 
+  testWidgets(
+    'empty state measures the action gap from the painted button and keeps its tap area',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final width in [375.0, 1440.0]) {
+        tester.view.physicalSize = f.Size(width, 800);
+        for (final style in a.ButtonStyleId.values) {
+          final theme = a.ArcaneTheme(
+            style.name,
+            columns: a.ArcaneTheme.grid,
+            controls: a.ControlConfig(buttonStyle: style),
+            colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff059669)),
+          );
+          var taps = 0;
+          await tester.pumpWidget(
+            ArcaneApp(
+              child: a.Theme(
+                data: theme,
+                child: a.Column(
+                  children: [
+                    a.ArcaneEmptyState.noResults(
+                      description: 'Try again',
+                      action: a.Button.primary(
+                        label: 'Add',
+                        onPressed: () => taps++,
+                      ),
+                    ),
+                    const a.Text('Next'),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final reason = '${style.name} at $width';
+          final button = find.byType(f.FilledButton);
+          final target = tester.getRect(button);
+          final face = tester.getRect(
+            find.descendant(
+              of: button,
+              matching: find.byType(f.AnimatedContainer),
+            ),
+          );
+          final (above, below) = switch (style) {
+            a.ButtonStyleId.ascii => (0, 24),
+            a.ButtonStyleId.neon => (0, 33), // Includes the card border.
+            a.ButtonStyleId.win95 => (16, 32),
+            a.ButtonStyleId.minimalism || a.ButtonStyleId.shadcn => (20, 24),
+            _ => (28, 32),
+          };
+          final description = tester.getRect(find.text('Try again'));
+          final next = tester.getRect(find.text('Next'));
+          expect(
+            face.top - description.bottom,
+            closeTo(above, .01),
+            reason: reason,
+          );
+          expect(next.top - face.bottom, closeTo(below, .01), reason: reason);
+          expect(target.height, greaterThanOrEqualTo(48), reason: reason);
+          await tester.tapAt(target.topCenter + const f.Offset(0, 1));
+          await tester.tapAt(target.bottomCenter - const f.Offset(0, 1));
+          expect(taps, 2, reason: reason);
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(f.TargetPlatform.macOS),
+  );
+
   testWidgets('card insets and intrinsic carousel widths follow each sheet', (
     tester,
   ) async {

@@ -22,6 +22,70 @@ void main() {
     );
   });
 
+  Future<void> mount(WidgetTester tester, String slug, String family) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(375, 900);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.defaultRouteNameTestValue =
+        '/jaspr/docs/components/$slug';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final style = originalStyles.firstWhere((s) => s.id == family);
+    final services = a.PlatformServices()
+      ..register(
+        a.Operation.read,
+        (_) => a.Result.success(jsonEncode({'Jaspr': style.theme.name})),
+      );
+    await tester.pumpWidget(
+      ArcaneApp(services: services, child: const DocsApp()),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  // The checkbox sample has five rows. Even a small default tile inset
+  // accumulates into a visible shift of the heading below the example.
+  for (final (family, captionX, descriptionGap, phoneTop, desktopTop) in [
+    ('ascii', 72.88, 3.2, 579.17, 576.81),
+    ('minimalism', 94.0, 4.0, 808.02, 766.81),
+    ('shadcn', 94.0, 4.0, 772.8, 743.2),
+    ('neon', 73.0, 4.0, 749.58, 713.19),
+    ('neucomic', 116.0, 4.0, 862.13, 959.56),
+    ('neubrutalism', 120.0, 4.0, 892.09, 982.73),
+    // The original Win95 sidebar leaves an 84px column on compact screens.
+    ('win95', 657.5, 3.2, null, 726.38),
+  ]) {
+    testWidgets('$family checkbox labels and heading', (tester) async {
+      await mount(tester, 'checkbox', family);
+      for (final (width, top) in [(375.0, phoneTop), (1440.0, desktopTop)]) {
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+        final label = tester.getRect(find.text('Enable notifications'));
+        final description = tester.getRect(
+          find.text('Receive updates when a background task completes.'),
+        );
+        expect(description.left, closeTo(label.left, .1));
+        expect(description.top - label.bottom, closeTo(descriptionGap, .1));
+        if (width == (phoneTop == null ? 1440 : 375)) {
+          expect(label.left, closeTo(captionX, .2));
+        }
+        if (top != null && hasAkzidenz) {
+          final heading = find.byWidgetPredicate(
+            (w) =>
+                w is RichText &&
+                w.text.toPlainText().toLowerCase() == 'arcanecheckbox' &&
+                (w.text.style?.fontSize ?? 0) > 19,
+          );
+          expect(
+            tester.getTopLeft(heading).dy,
+            closeTo(top, 3),
+            reason: '$width px',
+          );
+        }
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
   // First heading positions in the original Jaspr articles at 375px,
   // measured below the live demo, toolbar and complete source listing.
   for (final (slug, family, title, top) in [
@@ -41,23 +105,7 @@ void main() {
     ('carousel', 'minimalism', 'CardCarousel', 757.45),
   ]) {
     testWidgets('$family $slug heading and source path', (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(375, 900);
-      addTearDown(tester.view.reset);
-      tester.platformDispatcher.defaultRouteNameTestValue =
-          '/jaspr/docs/components/$slug';
-      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
-      final style = originalStyles.firstWhere((s) => s.id == family);
-      final services = a.PlatformServices()
-        ..register(
-          a.Operation.read,
-          (_) => a.Result.success(jsonEncode({'Jaspr': style.theme.name})),
-        );
-      await tester.pumpWidget(
-        ArcaneApp(services: services, child: const DocsApp()),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await mount(tester, slug, family);
       for (final width in [375.0, 390.0, 320.0, 1440.0]) {
         tester.view.physicalSize = Size(width, 900);
         await tester.pump();

@@ -8,12 +8,49 @@ import 'box.dart';
 import 'control_feedback.dart';
 import 'panel.dart';
 
+double _faceHeight(BuildContext context, a.ButtonFace face, bool command) {
+  if (!face.classic) return face.height;
+  if (MediaQuery.sizeOf(context).width <= 600 ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS) {
+    return 44;
+  }
+  return command ? 34 : face.height;
+}
+
+double buttonTapPadding(
+  BuildContext context,
+  a.ButtonFace face, {
+  bool command = false,
+}) =>
+    math.max(0, kMinInteractiveDimension - _faceHeight(context, face, command));
+
 // A horizontal button row measures its gap between painted faces. Count
 // the invisible touch padding towards that gap when the row wraps.
 class ButtonRun extends InheritedWidget {
-  const ButtonRun(this.inset, {required super.child, super.key});
+  const ButtonRun(
+    this.inset, {
+    this.top,
+    this.forRow,
+    required super.child,
+    super.key,
+  });
 
   final double inset;
+  final double? top;
+  final a.Wrap? forRow;
+
+  static a.ButtonFace? plainFace(a.Widget child, a.ArcaneTheme theme) {
+    if (child is! a.Button ||
+        (child.runtimeType != a.Button && !a.ArcaneToolbar.isCommand(child)) ||
+        child.label == null ||
+        child.icon != null ||
+        child.truncate ||
+        child.loading) {
+      return null;
+    }
+    return theme.buttonFace(child.variant, child.size);
+  }
 
   static double sharedInset(a.Wrap row, a.ArcaneTheme theme) {
     if (row.direction != a.Axis.horizontal ||
@@ -25,15 +62,7 @@ class ButtonRun extends InheritedWidget {
     double inset = 0;
     for (final child in row.children) {
       // Mixed rows and specialized controls keep their own layout rules.
-      if (child is! a.Button ||
-          child.runtimeType != a.Button ||
-          child.label == null ||
-          child.icon != null ||
-          child.truncate ||
-          child.loading) {
-        return 0;
-      }
-      final face = theme.buttonFace(child.variant, child.size);
+      final face = plainFace(child, theme);
       if (face == null) return 0;
       inset = math.max(inset, kMinInteractiveDimension - face.height);
     }
@@ -41,7 +70,51 @@ class ButtonRun extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(ButtonRun oldWidget) => oldWidget.inset != inset;
+  bool updateShouldNotify(ButtonRun oldWidget) =>
+      oldWidget.inset != inset ||
+      oldWidget.top != top ||
+      oldWidget.forRow != forRow;
+
+  // The toolbar and panel include padding around the action row. Spend
+  // that space on the outer halves of the first and last hit targets.
+  static EdgeInsets? surfacePadding(
+    BuildContext context,
+    a.ArcaneTheme theme,
+    a.Widget? child,
+    EdgeInsets? padding,
+  ) {
+    if (padding == null ||
+        padding.vertical == 0 ||
+        child is! a.Wrap ||
+        child.direction != a.Axis.horizontal ||
+        child.children.isEmpty) {
+      return padding;
+    }
+    final inset = sharedInset(child, theme);
+    double? extra;
+    for (final button in child.children) {
+      final face = plainFace(button, theme);
+      if (face == null) return padding;
+      final height = _faceHeight(
+        context,
+        face,
+        a.ArcaneToolbar.isCommand(button as a.Button),
+      );
+      final space = inset > 0
+          ? math.max(inset, theme.targetSize - height)
+          : math.max(0.0, kMinInteractiveDimension - height);
+      extra = math.min(extra ?? space, space);
+    }
+    final used = math.min(extra ?? 0.0, padding.vertical);
+    final top = (used / 2).clamp(
+      math.max(0.0, used - padding.bottom),
+      padding.top,
+    );
+    return padding.copyWith(
+      top: padding.top - top,
+      bottom: math.max(0, padding.bottom - (used - top)),
+    );
+  }
 }
 
 /// Paint the entire face inside Material's stationary tap and focus target.
@@ -61,28 +134,19 @@ Widget styledButton(
   final classicAction =
       face.classic && (button is a.InputGroupButton || face.ghost);
   final dark = theme.colors.roles!.isDark;
-  final compactClassic =
-      face.classic &&
-      (MediaQuery.sizeOf(context).width <= 600 ||
-          defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
-  final minimum = compactClassic
-      ? 44.0
-      : command
-      ? 34.0
-      : button is a.InputGroupButton && face.comic
+  final minimum = button is a.InputGroupButton && face.comic
       ? math.max(face.height, button.editorHeight)
-      : face.height;
+      : _faceHeight(context, face, command);
   final height = target > kMinInteractiveDimension
       ? math.max(minimum, target)
       : minimum;
   final radius = BorderRadius.circular(face.radius);
-  final inset =
-      context.dependOnInheritedWidgetOfExactType<ButtonRun>()?.inset ?? 0;
+  final row = context.dependOnInheritedWidgetOfExactType<ButtonRun>();
+  final gap = row?.inset ?? 0;
   // Place the gap inside the hit area but outside the paint, even when
-  // an enlarged label wraps. Fall back to Flutter's padded target if the
-  // face and gap together would be too small to tap.
-  final fitsTarget = inset > 0 && height + inset >= target;
+  // an enlarged label wraps. Keep at least the theme's target size when
+  // the available gap is smaller than the transparent tap padding.
+  final inset = gap > 0 ? math.max(gap, target - height) : 0.0;
   return FilledButton(
     // The background builder paints raised shadows and translates the face.
     // Material's default clip would cut both off at the resting bounds.
@@ -97,7 +161,7 @@ Widget styledButton(
       backgroundColor: Colors.transparent,
       disabledBackgroundColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: radius),
-      tapTargetSize: fitsTarget
+      tapTargetSize: inset > 0
           ? MaterialTapTargetSize.shrinkWrap
           : MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
@@ -273,7 +337,12 @@ Widget styledButton(
           );
         }
         result = Padding(
-          padding: EdgeInsets.symmetric(vertical: inset / 2),
+          padding: row?.top != null
+              ? EdgeInsets.only(
+                  top: row!.top!,
+                  bottom: math.max(0, inset - row.top!),
+                )
+              : EdgeInsets.symmetric(vertical: inset / 2),
           child: result,
         );
         if (disabled) {
