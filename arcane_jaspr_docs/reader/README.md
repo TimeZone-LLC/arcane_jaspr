@@ -101,8 +101,8 @@ node minimalism_fields.cjs
 node minimalism_fields.cjs --dark
 node minimalism_touch.cjs
 node minimalism_touch.cjs --dark
-node minimalism_menu.cjs
-node minimalism_menu.cjs --dark
+node dropdown_menu.cjs
+node dropdown_menu.cjs --dark
 node home_geometry.cjs
 node home_geometry.cjs --dark
 node ascii_playback.cjs
@@ -179,6 +179,19 @@ The preview origin test compares fractional positions and sizes of the preview f
 The palette test switches through the 33 Jaspr and 21 Lexicon variants. It compares the introduction and installation pages against their original renders, including the fonts Chromium used, heading geometry, text and background colors, the installation icon, contents typography and inline code spacing.
 
 The lettering test compares the eight rows and five colors of the ASCII heading with the original at 1440, 375 and 320 pixels. It checks the font and rendered dimensions in each layout.
+
+The dropdown comparison checks the opened panel, command labels, hover colors and selection indicators against each original theme. The following reader-only checks accept a single reader URL. They verify that a long press opens the context menu, a drag cancels the hold, keyboard focus returns to the trigger, check marks stay clear of labels, and the last command remains reachable in short landscape windows.
+
+```sh
+node menu_surfaces.cjs
+node menu_surfaces.cjs --dark
+node context_touch.cjs
+node context_touch.cjs --webkit
+node menu_viewports.cjs
+node menu_viewports.cjs --webkit --dark
+```
+
+The Ascii menus stay inside the viewport. The Windows 95 phone layout gives the example the full reading column. Neon reserves 16px for context menu check marks so they don't overlap the text.
 
 The component comparison measures 56 examples in each of the seven Jaspr themes. It flags differences greater than one CSS pixel in width or height. It also checks typography, sidebar backgrounds, chart frames, splitter, tab and menu keyboard controls, disclosure state, pagination, grouped search, progress and slider interaction. Set `ARCANE_COMPONENT_CAPTURES` to save paired screenshots for reviewing colors, type and artwork.
 

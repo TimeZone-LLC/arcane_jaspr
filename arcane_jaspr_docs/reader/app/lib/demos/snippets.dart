@@ -408,7 +408,7 @@ const _snippets = <String, String>{
     constraints: const BoxConstraints(maxWidth: 420),
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
         ArcaneDropdownMenu(

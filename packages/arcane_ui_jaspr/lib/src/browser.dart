@@ -941,10 +941,43 @@ VoidCallback anchorMenu(
       popup.style.top = '${area.top + point.top}px';
       return;
     }
-    final anchorTop = origin == null ? triggerTop : triggerTop + origin.y;
-    final anchorBottom = origin == null ? triggerBottom : anchorTop;
-    final availableAbove = anchorTop - 12;
-    final availableBelow = height - anchorBottom - 12;
+    final style = popup.getAttribute('data-menu-style');
+    // Keep a lifted print button's popover at its resting anchor.
+    final resting =
+        popup.hasAttribute('data-menu-anchor-width') &&
+            (style == 'neubrutalism' || style == 'neucomic')
+        ? root.getBoundingClientRect()
+        : null;
+    final anchorTop = resting != null
+        ? resting.top - area.top
+        : triggerTop + (origin?.y ?? 0);
+    final anchorBottom = resting != null
+        ? resting.bottom - area.top
+        : origin == null
+        ? triggerBottom
+        : anchorTop;
+    final bar = popup.hasAttribute('data-menubar-panel');
+    final gap = popup.hasAttribute('data-context-panel')
+        ? 0
+        : switch ((style, bar)) {
+            ('win95', true) => 1,
+            ('ascii', false) ||
+            ('win95', false) ||
+            ('neucomic' || 'neubrutalism', true) => 0,
+            ('ascii' || 'minimalism' || 'shadcn', true) ||
+            ('neon' || 'neucomic' || 'neubrutalism', _) => 8,
+            _ => 4,
+          };
+    final inset = bar && (style == 'minimalism' || style == 'shadcn') ? 4 : 0;
+    if (popup.hasAttribute('data-menu-anchor-width')) {
+      // The original sizes a dropdown to its enclosing control, rounding
+      // fractional columns outwards. A popover is outside normal flow.
+      final anchor = root.getBoundingClientRect().width.ceil();
+      popup.style.width =
+          '${anchor.clamp(160, width < 176 ? 160 : width - 16)}px';
+    }
+    final availableAbove = anchorTop - gap - 8;
+    final availableBelow = height - anchorBottom - gap - 8;
     final above =
         availableBelow < popup.scrollHeight && availableAbove > availableBelow;
     final available = above ? availableAbove : availableBelow;
@@ -953,12 +986,14 @@ VoidCallback anchorMenu(
     final left = origin != null
         ? rect.left + origin.x
         : switch (alignment) {
-            DropdownAlignment.left => rect.left,
+            DropdownAlignment.left => (resting?.left ?? rect.left) - inset,
             DropdownAlignment.center =>
               rect.left + (rect.width - popup.offsetWidth) / 2,
             DropdownAlignment.right => rect.right - popup.offsetWidth,
           };
-    final top = above ? anchorTop - popup.offsetHeight - 4 : anchorBottom + 4;
+    final top = above
+        ? anchorTop - popup.offsetHeight - gap
+        : anchorBottom + gap;
     popup.style.left =
         '${left.clamp(8, (width - popup.offsetWidth - 8).clamp(8, double.infinity))}px';
     popup.style.top =
@@ -976,6 +1011,7 @@ VoidCallback anchorMenu(
   );
   observer.observe(button);
   observer.observe(popup);
+  if (popup.hasAttribute('data-menu-anchor-width')) observer.observe(root);
   final fieldsets = web.MutationObserver(
     (() {
       if (!disposed && button.matches(':disabled,fieldset:disabled *')) {

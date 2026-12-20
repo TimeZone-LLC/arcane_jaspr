@@ -49,6 +49,9 @@ part 'src/carousel.dart';
 part 'src/slot_counter.dart';
 part 'src/minimalism.dart';
 part 'src/menu.dart';
+part 'src/menu_classic.dart';
+part 'src/menu_print.dart';
+part 'src/menu_skin.dart';
 part 'src/otp.dart';
 part 'src/nav_dropdown.dart';
 part 'src/toast.dart';
@@ -509,6 +512,9 @@ h.Component themeElement(a.ArcaneTheme t, h.Component child) {
                 _paginationCss +
                 _disclosureCss +
                 _menubarCss +
+                _menuSkinCss +
+                _classicMenuCss +
+                _printMenuCss +
                 _toggleCss +
                 _fieldCss +
                 _screenCss +
