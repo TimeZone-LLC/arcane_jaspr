@@ -683,6 +683,14 @@ h.Widget _primitive(
     h.Widget flexChild(int index, a.Widget child) {
       if (checkboxRows != null) {
         final row = render(child);
+        if (index == checkboxRows.length - 1 &&
+            checkboxRows.last.bottom > 0 &&
+            cross == a.CrossAxisAlignment.stretch &&
+            t.controls?.buttonStyle == a.ButtonStyleId.shadcn &&
+            child is a.ArcaneCheckbox &&
+            (child.disabled || child.onChanged == null)) {
+          return CheckboxInsets.lastRow(t, w, checkboxRows, row);
+        }
         return CheckboxInsets(checkboxRows[index], key: row.key, child: row);
       }
       if (explicitGaps && child.runtimeType == a.Button) {
@@ -2346,6 +2354,12 @@ h.Widget _primitive(
     // An accessibility label names the menu without adding another line
     // above fields that already have a surrounding caption.
     final scenePicker = w is a.AsciiSceneSelect;
+    // At large type, keep the scene name between the step buttons. The
+    // open menu and the accessible value retain the full numbered label.
+    final largeScene =
+        scenePicker &&
+        w.size == a.ComponentSize.sm &&
+        h.MediaQuery.textScalerOf(context).scale(16) >= 24;
     final label = w.label;
     final title = w.required && label != null ? '$label *' : label;
     final scope = a.ArcaneFieldScope.forControl(c, w);
@@ -2363,12 +2377,18 @@ h.Widget _primitive(
         borderRadius: radius,
         elevation: t.elevation.round(),
         focusColor: h.Colors.transparent,
+        menuWidth: largeScene
+            ? (h.MediaQuery.sizeOf(context).width - 24).clamp(0.0, 420.0)
+            : null,
         selectedItemBuilder: (_) => [
           for (final item in w.options)
             h.Align(
               alignment: h.AlignmentDirectional.centerStart,
               child: h.Text(
-                item.label,
+                largeScene
+                    ? item.label.replaceFirst(RegExp(r'^\d+  '), '')
+                    : item.label,
+                semanticsLabel: largeScene ? item.label : null,
                 maxLines: 1,
                 overflow: h.TextOverflow.ellipsis,
               ),

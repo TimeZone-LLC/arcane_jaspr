@@ -202,9 +202,9 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
         ),
       );
 
-  Widget _scenePicker(double width, bool compact) {
+  Widget _scenePicker(double width, bool compact, double textScale) {
     final step = compact ? AsciiAction.compactStep : AsciiAction.step;
-    final label = (widget.viewportWidth ?? width) > 520;
+    final label = (widget.viewportWidth ?? width) / textScale > 520;
     final gap = label ? 8.8 : 3.2;
     // The shell spans 22 monospace cells. The label gap uses 1.2 cells
     // at the instrument font size, which changes at 720px.
@@ -215,7 +215,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
         ? 404.83
         : 421.33;
     return SizedBox(
-      width: math.min(width, pickerWidth),
+      width: math.min(width, pickerWidth * math.max(1.0, textScale)),
       child: Row(
         children: [
           AsciiButton(
@@ -384,10 +384,10 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
               ),
             ),
             if ((widget.viewportWidth ?? width) <= 900)
-              Center(child: _scenePicker(inner, compact))
+              Center(child: _scenePicker(inner, compact, box.textScale))
             else
               _instruments([
-                _scenePicker(inner, compact),
+                _scenePicker(inner, compact, box.textScale),
                 Wrap(
                   spacing: 2 * 13 * .60205,
                   children: [

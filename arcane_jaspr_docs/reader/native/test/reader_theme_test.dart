@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/original_styles.dart';
 import 'package:arcane_docs_native/main.dart' show readerSlots;
@@ -15,6 +17,142 @@ void main() {
       ..addFont(rootBundle.load('fonts/ArcaneMono-400.ttf'));
     await mono.load();
   });
+
+  Finder labeled(String label) => find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.label == label,
+    description: label,
+  );
+  Finder control(String label) => labeled(label).first;
+
+  testWidgets('Android Back dismisses one reader layer at a time', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.reset);
+    final services = a.PlatformServices()
+      ..register(a.Operation.read, (_) => const a.Result.success(null));
+    await tester.pumpWidget(
+      ArcaneApp(services: services, slots: readerSlots, child: const DocsApp()),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.tap(control(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Browse docs');
+    await tap('Palette');
+    expect(labeled('Palettes'), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(labeled('Palettes'), findsNothing);
+    expect(labeled('Close navigation'), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(labeled('Browse docs'), findsOneWidget);
+    await tap('Browse docs');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(labeled('Browse docs'), findsOneWidget);
+    // Escape and Back must both leave the root route at the bottom.
+    expect(await tester.binding.handlePopRoute(), isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final width in [375.0, 1440.0]) {
+    testWidgets('Keyboard and screen reader access to menus at ${width}px', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 760);
+      addTearDown(tester.view.reset);
+      final services = a.PlatformServices()
+        ..register(a.Operation.read, (_) => const a.Result.success(null))
+        ..register(
+          a.Operation.write,
+          (_) => const a.Result<void>.success(null),
+        );
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: services,
+          slots: readerSlots,
+          child: const DocsApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tap(String label) async {
+        await tester.tap(control(label));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+
+      void focused(String label) {
+        final context = FocusManager.instance.primaryFocus?.context;
+        expect(
+          find.descendant(
+            of: labeled(label),
+            matching: find.byElementPredicate((e) => e == context),
+          ),
+          findsOneWidget,
+          reason: 'Expected focus within $label',
+        );
+      }
+
+      final article = find.semantics.byLabel('Article');
+      expect(article, findsOne);
+      if (width == 375) {
+        await tap('Browse docs');
+        focused('Close navigation');
+        expect(find.semantics.byLabel('Home'), findsOne);
+        expect(find.semantics.byLabel('Pages'), findsOne);
+        expect(find.semantics.byLabel('Reader theme\nAscii'), findsOne);
+        expect(article, findsNothing);
+      }
+      await tap('Reader theme');
+      final names = originalStyles.map((s) => s.name).toSet().toList();
+      focused(names.first);
+      for (final name in names) {
+        expect(find.semantics.byLabel(name), findsOne);
+      }
+      expect(article, findsNothing);
+      expect(find.semantics.byLabel('Documentation navigation'), findsNothing);
+      await press(LogicalKeyboardKey.arrowUp);
+      focused(names.last);
+      await press(LogicalKeyboardKey.arrowDown);
+      focused(names.first);
+      await press(LogicalKeyboardKey.tab);
+      focused(names[1]);
+      await press(LogicalKeyboardKey.escape);
+      focused('Reader theme');
+      await press(LogicalKeyboardKey.enter);
+      focused(names.first);
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.enter);
+      focused('Reader theme');
+      await press(LogicalKeyboardKey.enter);
+      focused(names[1]);
+      await press(LogicalKeyboardKey.escape);
+      await tap('Palette');
+      focused('Palettes');
+      tester.semantics.performAction(
+        find.semantics.byAction(SemanticsAction.dismiss),
+        SemanticsAction.dismiss,
+      );
+      await tester.pumpAndSettle();
+      focused('Palette');
+      if (width == 375) {
+        expect(article, findsNothing);
+        await press(LogicalKeyboardKey.escape);
+        focused('Browse docs');
+      }
+      expect(article, findsOne);
+    });
+  }
 
   testWidgets('system bars follow the restored and selected reader mode', (
     tester,
@@ -92,10 +230,6 @@ void main() {
       expect(styles, hasLength(7));
       expect(originalStyles, hasLength(33));
       expect(lexiconStyles, hasLength(21));
-      Finder labeled(String label) => find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.label == label,
-      );
-      Finder control(String label) => labeled(label).first;
       for (final (trigger, menu) in [
         ('Reader theme', 'Stylesheets'),
         ('Palette', 'Palettes'),

@@ -51,6 +51,7 @@ class _Scene extends State<NativeScene>
   }
 
   bool get animated =>
+      widget.config.density > 0 &&
       widget.config.speed > 0 &&
       widget.motion.enabled &&
       !MediaQuery.disableAnimationsOf(context);
@@ -105,6 +106,7 @@ class _Scene extends State<NativeScene>
     final scroll = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
     // Zero speed stops the clock but still permits direct manipulation.
     final interactive =
+        config.density > 0 &&
         config.strength > 0 &&
         (config.child == null ||
             (widget.motion.enabled &&
@@ -280,7 +282,10 @@ class _GlyphCache {
   a.AsciiTransition transition = a.AsciiTransition();
   final sampling = SceneSampling();
   double deltaMs = 0;
-  final _tiles = <int, int>{};
+  // Store each source rectangle once. Copying its four floats into the
+  // draw buffer avoids recomputing the same tile for every cell and tick.
+  final _tiles = <int, Float32x4>{};
+  int _cellWidth = 0, _cellHeight = 0;
   static const _stride = 32;
   final _codes = <int>[];
   int _nextBraille = 0x2801;
@@ -300,6 +305,7 @@ class _GlyphCache {
   }
 
   late Float32List _positions, _sources;
+  late Float32x4List _rects;
   var _inks = Int32List(0);
   static final _software =
       Platform.isLinux &&
@@ -312,9 +318,20 @@ class _GlyphCache {
   late final double width = _glyph.width;
   late final double height = _glyph.height;
 
-  int _append(int code) {
+  Float32x4 _tile(int index) {
+    final left = (index % _stride) * _cellWidth;
+    final top = (index ~/ _stride) * _cellHeight;
+    return Float32x4(
+      left.toDouble(),
+      top.toDouble(),
+      (left + _cellWidth).toDouble(),
+      (top + _cellHeight).toDouble(),
+    );
+  }
+
+  Float32x4 _append(int code) {
     _codes.add(code);
-    return _codes.length - 1;
+    return _tile(_codes.length - 1);
   }
 
   static TextPainter _painter() => TextPainter(
@@ -366,6 +383,7 @@ class _GlyphCache {
     if (cells > _inks.length) {
       _positions = Float32List(4 * cells);
       _sources = Float32List(4 * cells);
+      _rects = Float32x4List.view(_sources.buffer);
       _inks = Int32List(cells);
     }
     final previous = _tiles.length;
@@ -380,19 +398,20 @@ class _GlyphCache {
     const gutter = 1;
     final cellWidth = (width * atlasScale).ceil() + 2 * gutter;
     final cellHeight = (height * atlasScale).ceil() + 2 * gutter;
+    if (_cellWidth != cellWidth || _cellHeight != cellHeight) {
+      _cellWidth = cellWidth;
+      _cellHeight = cellHeight;
+      for (var i = 0; i < _codes.length; i++) {
+        _tiles[_codes[i]] = _tile(i);
+      }
+    }
     final stepX = size.width / grid!.width;
     final stepY = size.height / grid!.height;
     final factor = scale / atlasScale;
     var count = 0;
     void drawCell(int x, int y, int code, int ink) {
-      final tile = _tiles[code] ??= _append(code);
+      _rects[count] = _tiles[code] ??= _append(code);
       final index = count * 4;
-      final left = (tile % _stride) * cellWidth;
-      final top = (tile ~/ _stride) * cellHeight;
-      _sources[index] = left.toDouble();
-      _sources[index + 1] = top.toDouble();
-      _sources[index + 2] = (left + cellWidth).toDouble();
-      _sources[index + 3] = (top + cellHeight).toDouble();
       _positions[index] = factor;
       _positions[index + 2] = x * stepX - gutter * factor;
       _positions[index + 3] = y * stepY - gutter * factor;

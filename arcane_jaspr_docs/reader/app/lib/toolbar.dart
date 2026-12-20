@@ -178,49 +178,52 @@ extension _Toolbar on _Layout {
   Widget picker(bool palette, {bool compact = false}) {
     final label = palette ? state.style.label : state.style.name;
     final color = ascii ? (palette ? css.link : accent) : quiet;
-    return click(
-      palette ? 'Palette' : 'Reader theme',
-      control(
-        SizedBox(
-          width: double.infinity,
-          child: Row(
-            spacing: arrowGap,
-            children: [
-              Expanded(
-                child: text(
-                  label,
-                  color: color,
-                  size: classic
-                      ? 16.5
-                      : ascii
-                      ? 14.4
-                      : 13,
-                  height: classic ? 1 : 1.25,
-                  letterSpacing: ascii ? 0 : null,
-                  weight: brutal
-                      ? 800
-                      : ascii || classic
-                      ? 400
-                      : 500,
-                  family: minimal ? css.codeFont : null,
+    return _target(
+      click(
+        palette ? 'Palette' : 'Reader theme',
+        control(
+          SizedBox(
+            width: double.infinity,
+            child: Row(
+              spacing: arrowGap,
+              children: [
+                Expanded(
+                  child: text(
+                    label,
+                    color: color,
+                    size: classic
+                        ? 16.5
+                        : ascii
+                        ? 14.4
+                        : 13,
+                    height: classic ? 1 : 1.25,
+                    letterSpacing: ascii ? 0 : null,
+                    weight: brutal
+                        ? 800
+                        : ascii || classic
+                        ? 400
+                        : 500,
+                    family: minimal ? css.codeFont : null,
+                  ),
                 ),
-              ),
-              if (ascii)
-                asciiMark('⌄', color, size: compact ? 14 : 16)
-              else
-                Icon.catalogue(
-                  ArcaneIcon.chevronDown,
-                  size: classic ? IconSize.xs : IconSize.sm,
-                  tint: Color(color),
-                ),
-            ],
+                if (ascii)
+                  asciiMark('⌄', color, size: compact ? 14 : 16)
+                else
+                  Icon.catalogue(
+                    ArcaneIcon.chevronDown,
+                    size: classic ? IconSize.xs : IconSize.sm,
+                    tint: Color(color),
+                  ),
+              ],
+            ),
           ),
+          width: compact ? null : pickerWidth(palette),
+          padding: compact ? math.min(6, pickerInset) : pickerInset,
         ),
-        width: compact ? null : pickerWidth(palette),
-        padding: compact ? math.min(6, pickerInset) : pickerInset,
+        () => state.toggleMenu(palette),
+        radius: css.navRadius,
       ),
-      () => state.toggleMenu(palette),
-      radius: css.navRadius,
+      expanded: state.paletteMenu == palette,
     );
   }
 
@@ -420,7 +423,7 @@ extension _Toolbar on _Layout {
       };
       if (fallback != null) return icon(fallback, ink: ink);
     }
-    return Text(
+    final mark = Text(
       glyph,
       selectable: false,
       excludeSemantics: true,
@@ -439,6 +442,9 @@ extension _Toolbar on _Layout {
         height: height,
       ),
     );
+    return const bool.fromEnvironment('dart.library.ui')
+        ? _region(readerMark, mark)
+        : mark;
   }
 
   Widget classicFlag() => SizedBox(
@@ -508,6 +514,7 @@ extension _Toolbar on _Layout {
             child: Center(
               child: text(
                 lexicon ? 'D' : 'A',
+                decorative: true,
                 color: ink,
                 family: brandFont,
                 weight: 900,
@@ -522,6 +529,7 @@ extension _Toolbar on _Layout {
           Expanded(
             child: text(
               ascii ? brand.toUpperCase() : brand,
+              decorative: true,
               family: brandFont,
               size: ascii
                   ? (desktop
@@ -619,6 +627,7 @@ extension _Toolbar on _Layout {
       final child = control(
         text(
           name,
+          decorative: true,
           size: classic ? 16.5 : 14,
           weight: classic
               ? 400
@@ -766,18 +775,21 @@ extension _Toolbar on _Layout {
       spacing: gap,
       children: [
         if (drawer)
-          click(
-            browse ? 'Close navigation' : 'Browse docs',
-            control(
-              ascii
-                  ? asciiMark(browse ? '[×]' : '[≡]', css.link)
-                  : actionIcon(
-                      browse ? ArcaneIcon.x : ArcaneIcon.panelLeft,
-                      css.topbarInk,
-                    ),
-              width: button,
+          _target(
+            click(
+              browse ? 'Close navigation' : 'Browse docs',
+              control(
+                ascii
+                    ? asciiMark(browse ? '[×]' : '[≡]', css.link)
+                    : actionIcon(
+                        browse ? ArcaneIcon.x : ArcaneIcon.panelLeft,
+                        css.topbarInk,
+                      ),
+                width: button,
+              ),
+              state.toggleBrowse,
             ),
-            state.toggleBrowse,
+            expanded: browse,
           ),
         Expanded(child: brandLabel(narrow)),
         if (toolbarSearch)
@@ -942,6 +954,7 @@ class _AsciiGlyphState extends State<_AsciiGlyph> {
       final alpha = const [255, 159, 64, 159][frame % 4];
       return layout.text(
         '>_',
+        decorative: true,
         color: Color(layout.css.link).withAlpha(alpha).value,
         size: 16,
         height: 1,

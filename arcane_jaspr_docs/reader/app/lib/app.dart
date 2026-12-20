@@ -29,7 +29,10 @@ typedef ReaderFrame = ({
   Widget body,
   List<Widget> layers,
   String? picker,
+  String themeLabel,
+  String paletteLabel,
   VoidCallback dismissPicker,
+  VoidCallback? dismissDrawer,
   String page,
   int reopens,
   double top,
@@ -45,6 +48,9 @@ typedef ReaderFrame = ({
 });
 
 const readerFrame = Slot<ReaderFrame>('reader.frame');
+const readerTarget = Slot<({Widget child, bool? expanded})>('reader.target');
+const readerCovered = Slot<({Widget child, bool covered})>('reader.covered');
+const readerMark = Slot<Widget>('reader.mark');
 const readerToolbar = Slot<Widget>('reader.toolbar');
 const readerSidebar = Slot<Widget>('reader.sidebar');
 const readerOutline = Slot<Widget>('reader.outline');
@@ -52,6 +58,17 @@ const classicPanel = Slot<Widget>('reader.classic-panel');
 
 Widget _region(Slot<Widget> slot, Widget child) =>
     PlatformSlot(slot, child, fallback: child);
+
+// Native controls keep their focus and semantics when a layer is dismissed.
+Widget _target(Widget child, {bool? expanded}) => PlatformSlot(readerTarget, (
+  child: child,
+  expanded: expanded,
+), fallback: child);
+
+Widget _covered(Widget child, bool covered) => PlatformSlot(readerCovered, (
+  child: child,
+  covered: covered,
+), fallback: child);
 
 class DocsApp extends StatefulWidget {
   /// Browser hosts can resolve the toolbar breakpoint using the same media
@@ -226,14 +243,30 @@ class _DocsState extends State<DocsApp> {
     if (samePage) {
       reopens++;
       selectedHeading = null;
+      if (current.browse) return toggleBrowse();
     }
     router?.go((id: id, browse: false), replace: current.browse || samePage);
   }
 
-  void toggleBrowse() => router?.go((
-    id: current.id,
-    browse: !current.browse,
-  ), replace: current.browse);
+  void toggleBrowse() {
+    final routes = router;
+    if (routes == null) return;
+    final history = routes.history;
+    if (current.browse && history is MemoryHistory && history.canPop) {
+      // Pop the drawer entry instead of replacing it with a duplicate
+      // article. A deep link may have opened the drawer on a new page.
+      final stack = history.snapshot();
+      final previous = routes.parse(Uri.parse(stack[stack.length - 2]));
+      if (previous == (id: current.id, browse: false)) {
+        history.back();
+        return;
+      }
+    }
+    routes.go((
+      id: current.id,
+      browse: !current.browse,
+    ), replace: current.browse);
+  }
 
   void choose(OriginalStyle value) => persist(() {
     if (value.id != selections[value.site]?.id) selectedHeading = null;
@@ -466,6 +499,7 @@ class _Layout {
 
   Widget build() {
     final browsing = drawer && state.current.browse;
+    final picking = state.paletteMenu != null;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -480,7 +514,10 @@ class _Layout {
                   readerSidebar,
                   SizedBox(width: panel, child: sidebar(height, false)),
                 ),
-              Expanded(key: ValueKey(state.reopens), child: reader()),
+              Expanded(
+                key: ValueKey(state.reopens),
+                child: _covered(reader(), browsing),
+              ),
             ],
           ),
         ),
@@ -493,29 +530,39 @@ class _Layout {
           bottom: 0,
           left: 0,
           right: 0,
-          child: OnGesture.press(
-            action: state.toggleBrowse,
-            child: Container(color: const Color(0x66000000)),
+          child: _covered(
+            OnGesture.press(
+              action: state.toggleBrowse,
+              child: Container(color: const Color(0x66000000)),
+            ),
+            true,
           ),
         ),
         Positioned(
           top: top,
           left: classic ? inset : 0,
           width: math.min(width * .92, classic ? 240.0 : 352.0),
-          child: sidebar(height, true),
+          child: _covered(sidebar(height, true), picking),
         ),
       ],
-      if (state.paletteMenu != null) ...[
+      if (picking) ...[
         Positioned.fill(
-          child: OnGesture.press(
-            action: state.dismissPicker,
-            child: Container(color: const Color(0x01000000)),
+          child: _covered(
+            OnGesture.press(
+              action: state.dismissPicker,
+              child: Container(color: const Color(0x01000000)),
+            ),
+            true,
           ),
         ),
         Positioned(
           top: top,
           right: menuRight(state.paletteMenu!),
-          width: math.min(220, width - menuRight(state.paletteMenu!) - 12),
+          // Allow long names to use the drawer width at larger text sizes.
+          width: math.min(
+            220 * math.max(1.0, bounds.textScale),
+            width - menuRight(state.paletteMenu!) - 12,
+          ),
           child: menu(),
         ),
       ],
@@ -526,12 +573,15 @@ class _Layout {
       child: PlatformSlot(readerFrame, (
         body: content,
         layers: layers,
+        themeLabel: state.style.name,
+        paletteLabel: state.style.label,
         picker: switch (state.paletteMenu) {
           null => null,
           true => 'Palette',
           false => 'Reader theme',
         },
         dismissPicker: state.dismissPicker,
+        dismissDrawer: browsing ? state.toggleBrowse : null,
         page: state.current.id,
         reopens: state.reopens,
         top: top,

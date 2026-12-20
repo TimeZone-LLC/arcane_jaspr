@@ -21,6 +21,7 @@ import 'package:universal_web/js_interop.dart';
 import 'package:universal_web/web.dart' as web;
 
 part 'article_links.dart';
+part 'overlay_focus.dart';
 
 final _slots = webSlots()
   ..registerLayout(
@@ -222,6 +223,12 @@ final _slots = webSlots()
     // code runs have smaller glyphs, with a separate line height.
     return dom.pre(
       classes: 'reader-listing',
+      // Keyboard users need to pan long code lines at phone widths.
+      attributes: const {
+        'tabindex': '0',
+        'role': 'group',
+        'aria-label': 'Code sample',
+      },
       styles: dom.Styles(
         raw: {
           'padding':
@@ -322,11 +329,16 @@ class _DocumentState extends State<_Document> {
     _trackSection();
   }).toJS;
   int? _pending;
+  bool _tabExit = false;
+  web.MutationObserver? _controlObserver;
 
   @override
   void initState() {
     super.initState();
     if (const bool.fromEnvironment('dart.library.js_interop')) {
+      context.binding.addPostFrameCallback(() {
+        if (mounted) _syncControls(null);
+      });
       _syncArticle(initial: true);
       web.window.addEventListener('scroll', _scroll);
       web.window.addEventListener('resize', _scroll);
@@ -336,6 +348,7 @@ class _DocumentState extends State<_Document> {
   @override
   void dispose() {
     if (const bool.fromEnvironment('dart.library.js_interop')) {
+      _controlObserver?.disconnect();
       web.window.removeEventListener('scroll', _scroll);
       web.window.removeEventListener('resize', _scroll);
       if (_pending case final frame?) web.window.cancelAnimationFrame(frame);
@@ -345,17 +358,24 @@ class _DocumentState extends State<_Document> {
 
   void _placePicker(String? previous) {
     final picker = component.frame.picker;
-    final button = web.document.querySelector(
-      'button[aria-label="${picker ?? previous}"]',
-    ) as web.HTMLElement?;
-    if (button == null) return;
+    final label = picker ?? previous;
+    if (label == null) return;
+    final button = _control(label);
+    final focus = web.FocusOptions(preventScroll: true);
+    if (button == null) {
+      // On a phone the pickers only exist inside the open drawer.
+      if (picker != null) {
+        component.frame.dismissPicker();
+        (_control('Browse docs') ?? _article)?.focus(focus);
+      }
+      return;
+    }
     final trigger = button.getBoundingClientRect();
     if (trigger.bottom <= 0 || trigger.top >= web.window.innerHeight) {
       // Never focus a trigger that just scrolled out of sight.
       if (picker != null) component.frame.dismissPicker();
       return;
     }
-    final focus = web.FocusOptions(preventScroll: true);
     if (picker == null) {
       button.focus(focus);
       return;
@@ -387,7 +407,8 @@ class _DocumentState extends State<_Document> {
         ? below
         : ceiling;
     layer.style.setProperty('--picker-top', '${top}px');
-    if (previous == picker) return;
+    // The menu can be remounted when the drawer becomes a sidebar.
+    if (previous == picker && list.contains(web.document.activeElement)) return;
     final selected =
         list.querySelector('button[aria-pressed=true]') as web.HTMLElement?;
     if (selected == null) return;
@@ -479,11 +500,14 @@ class _DocumentState extends State<_Document> {
     if (const bool.fromEnvironment('dart.library.js_interop')) {
       final before = oldComponent.frame;
       final after = component.frame;
-      if (before.picker != null || after.picker != null) {
-        context.binding.addPostFrameCallback(() {
-          if (mounted) _placePicker(before.picker);
-        });
-      }
+      context.binding.addPostFrameCallback(() {
+        if (!mounted) return;
+        _syncControls(before);
+        if (before.picker != null || after.picker != null) {
+          if (!_tabExit) _placePicker(before.picker);
+          _tabExit = false;
+        }
+      });
       _syncArticle(
         changed: after.page != before.page || after.reopens != before.reopens,
       );
@@ -497,14 +521,8 @@ class _DocumentState extends State<_Document> {
     return dom.div(
       classes: 'reader-document',
       events: {
-        if (frame.picker != null)
-          'keydown': (event) {
-            final key = event as web.KeyboardEvent;
-            if (key.key == 'Escape' && !key.isComposing) {
-              key.preventDefault();
-              frame.dismissPicker();
-            }
-          },
+        if (frame.picker != null || frame.dismissDrawer != null)
+          'keydown': (event) => _overlayKey(event as web.KeyboardEvent),
       },
       attributes: {
         'data-site': frame.page.split('/').first,

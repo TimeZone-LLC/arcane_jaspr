@@ -88,6 +88,44 @@ void main() {
       }),
     );
   }
+  testWidgets('empty scenes idle until density returns', (tester) async {
+    final controller = _PaintCount();
+    Future<void> show(double density) async {
+      await tester.pumpWidget(
+        f.MediaQuery.fromView(
+          view: tester.view,
+          child: NativeScene(
+            a.AsciiField(
+              controller: controller,
+              density: density,
+              fitGrid: true,
+            ),
+            (enabled: true, intensity: 1),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await show(1);
+    expect(controller.capture().trim(), isNotEmpty);
+    await show(0);
+    final idle = controller.paints;
+    expect(controller.capture().trim(), isEmpty);
+    final finger = await tester.startGesture(const f.Offset(160, 120));
+    await tester.pump(const Duration(milliseconds: 100));
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(controller.paints, idle);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await show(1);
+    final active = controller.paints;
+    expect(controller.capture().trim(), isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(controller.paints, active + 1);
+    await tester.pumpWidget(const f.SizedBox.shrink());
+  });
+
   for (final hz in [60, 90, 120]) {
     testWidgets('fitted scene sleeps between 20 Hz samples at $hz Hz', (
       tester,
@@ -517,6 +555,17 @@ void main() {
       fresh: true,
     );
     expect(grown, orderedEquals(rebuilt));
+
+    // Moving the same field to a denser display changes its tile bounds.
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = const f.Size(720, 360);
+    final scaled = await sample(a.AsciiPalette.amberLight, seed: 104);
+    final freshScaled = await sample(
+      a.AsciiPalette.amberLight,
+      seed: 104,
+      fresh: true,
+    );
+    expect(scaled, orderedEquals(freshScaled));
   });
 
   testWidgets(

@@ -296,11 +296,13 @@ The code checks compare line positions, syntax colors, horizontal scroll range a
 
 The article checks compare heading positions after code samples, lists and tables in both collections. Use `--tables` for long reference pages, including the stacked Ascii records on narrow screens. The footer checks cover previous and next links and the responsive layout of the article footer. The Lexicon checks exercise interactive Markdown examples, keyboard navigation, bookmarks and syntax highlighting. Use the original site and reader roots as the first and second arguments when serving the builds on different ports. The link checks take only the reader root.
 
-To check document scrolling in Chromium and WebKit, run these commands from `test/` with the shared reader running. Each check visits all seven Jaspr themes, scrolls with Page Down, follows an article heading, opens another page and checks the mobile drawer at 375 pixels.
+Run these checks from `test/` with the shared reader running. The scrolling tests visit all seven Jaspr themes, scroll with Page Down, follow an article heading, open another page and check the mobile drawer at 375 pixels. The accessibility tests cover keyboard navigation and focus when the drawer and pickers open, close or move as the viewport changes. They run across all seven Jaspr and five Lexicon themes.
 
 ```sh
 node reader_scroll.cjs http://127.0.0.1:19848/reader/
 node reader_scroll.cjs http://127.0.0.1:19848/reader/ --webkit
+node reader_accessibility.cjs http://127.0.0.1:19848/reader/
+node reader_accessibility.cjs http://127.0.0.1:19848/reader/ --webkit --dark
 ```
 
 ### Compare controls with the original site

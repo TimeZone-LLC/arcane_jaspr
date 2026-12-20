@@ -267,6 +267,7 @@ extension _Navigation on _Layout {
           Expanded(
             child: text(
               pages && !classic && !ascii ? 'PAGES' : name,
+              decorative: !pages,
               family: pages && brutal && !comic ? css.headingFont : null,
               color: headingOpacity == 1
                   ? color
@@ -430,6 +431,7 @@ extension _Navigation on _Layout {
               feedbackOffset: brutal && !menu ? 2 : 0,
             ),
     );
+    if (menu && active) return _target(link);
     if (!classic || !nested || menu) return link;
     final ink = Color(css.border);
     return Stack(
@@ -702,6 +704,7 @@ extension _Navigation on _Layout {
         label,
         text(
           label,
+          decorative: true,
           size: 14,
           height: lineHeight,
           color: brutal
@@ -804,6 +807,7 @@ extension _Navigation on _Layout {
             if (ascii)
               text(
                 open ? '[−]' : '[+]',
+                decorative: true,
                 color: css.link,
                 weight: 700,
                 size: 14.4,
@@ -812,6 +816,7 @@ extension _Navigation on _Layout {
               flex: 3,
               child: text(
                 standard ? 'ON THIS PAGE' : 'On this page',
+                decorative: true,
                 color: ascii
                     ? accent
                     : standard
@@ -904,6 +909,7 @@ extension _Navigation on _Layout {
             : css.tokens.foreground;
         final caption = text(
           title,
+          decorative: true,
           wrap: !classic || bounds.textScale > 1,
           size: size,
           height: leading,
@@ -928,6 +934,7 @@ extension _Navigation on _Layout {
               if (ascii)
                 text(
                   selected ? '→\u00a0' : (index + 1).toString().padLeft(2, '0'),
+                  decorative: true,
                   size: size,
                   weight: 400,
                   height: leading,

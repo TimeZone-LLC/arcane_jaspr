@@ -33,13 +33,14 @@ void main() {
     ('Jaspr', 'ArcaneJaspr', '/jaspr/docs', originalStyles),
     ('Lexicon', 'Example Docs', '/lexicon/docs', lexiconStyles),
   ]) {
-    Future<void> pumpDesktop(
+    Future<void> pumpReader(
       WidgetTester tester,
       OriginalStyle style, {
       required bool dark,
+      Size viewport = const Size(1600, 900),
     }) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(1600, 900);
+      tester.view.physicalSize = viewport;
       addTearDown(tester.view.reset);
       tester.platformDispatcher.defaultRouteNameTestValue = path;
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
@@ -60,6 +61,90 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    for (final scale in [1.65, 2.0]) {
+      testWidgets('$site ASCII phone marks fit at ${scale}x text', (
+        tester,
+      ) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pumpReader(
+          tester,
+          styles.firstWhere((s) => s.id == 'ascii'),
+          dark: false,
+          viewport: const Size(393, 852),
+        );
+        Finder control(String name) => find
+            .byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == name,
+              description: name,
+            )
+            .first;
+
+        void fits(Finder glyph, Finder button, {double? slotWidth}) {
+          final paragraph = tester.renderObject<RenderParagraph>(glyph);
+          final bounds = tester.getRect(button).inflate(.1);
+          expect(paragraph.didExceedMaxLines, isFalse);
+          // The font's descent can extend below its line box. Measure
+          // each character against the slot that actually clips it.
+          for (var i = 0; i < paragraph.text.toPlainText().length; i++) {
+            final box = paragraph
+                .getBoxesForSelection(
+                  TextSelection(baseOffset: i, extentOffset: i + 1),
+                )
+                .single
+                .toRect()
+                .shift(paragraph.localToGlobal(Offset.zero));
+            if (slotWidth != null) {
+              expect(box.width, lessThanOrEqualTo(slotWidth));
+            }
+            expect(
+              bounds.contains(box.topLeft),
+              isTrue,
+              reason: '$box in $bounds',
+            );
+            expect(
+              bounds.contains(box.bottomRight),
+              isTrue,
+              reason: '$box in $bounds',
+            );
+          }
+        }
+
+        final brand = find.descendant(
+          of: control(label),
+          matching: find.textContaining(RegExp(r'^[·+✦✧]$')),
+        );
+        fits(brand, control(label), slotWidth: 15);
+        for (final (name, mark) in [
+          ('Browse docs', '[≡]'),
+          ('Close navigation', '[×]'),
+        ]) {
+          final button = control(name);
+          final glyph = find.descendant(of: button, matching: find.text(mark));
+          fits(glyph, button);
+          if (name == 'Close navigation') {
+            await tester.tap(control('Reader theme'));
+            await tester.pumpAndSettle();
+            final option = find.text('NeuBrutalism').last;
+            final paragraph = tester.renderObject<RenderParagraph>(option);
+            expect(
+              paragraph
+                  .getBoxesForSelection(
+                    const TextSelection(baseOffset: 0, extentOffset: 12),
+                  )
+                  .map((box) => box.top)
+                  .toSet(),
+              hasLength(1),
+            );
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          }
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+        }
+      });
+    }
+
     for (final id in styles.map((s) => s.id).toSet()) {
       final style = styles.firstWhere((s) => s.id == id);
       for (final dark in [false, true]) {
@@ -67,7 +152,7 @@ void main() {
             'centers equal-height Docs, theme and mode controls', (
           tester,
         ) async {
-          await pumpDesktop(tester, style, dark: dark);
+          await pumpReader(tester, style, dark: dark);
           final css = dark ? style.dark : style.light;
           // Win95's 50px raised strip begins 5px below the window edge.
           final center = switch (id) {
@@ -133,7 +218,7 @@ void main() {
     ) async {
       final style = styles.firstWhere((s) => s.id == 'neubrutalism');
       final css = style.dark;
-      await pumpDesktop(tester, style, dark: true);
+      await pumpReader(tester, style, dark: true);
       final link = find.byWidgetPredicate(
         (w) =>
             w is Semantics &&

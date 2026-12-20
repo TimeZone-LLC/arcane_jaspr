@@ -142,10 +142,7 @@ void main() {
             !hasAkzidenz && (family == 'neucomic' || family == 'neubrutalism');
         expect(
           tester.getTopLeft(heading).dy,
-          closeTo(
-            expectedTop + (extraLine ? 14 * 1.4 : 0),
-            family == 'shadcn' ? 6 : 1,
-          ),
+          closeTo(expectedTop + (extraLine ? 14 * 1.4 : 0), 1),
         );
       },
       variant: const TargetPlatformVariant({

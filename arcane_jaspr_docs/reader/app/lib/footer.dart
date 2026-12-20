@@ -26,10 +26,12 @@ extension _Footer on _Layout {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (sidebar && ascii) text(':: ', size: 13, color: accent),
+        if (sidebar && ascii)
+          text(':: ', decorative: true, size: 13, color: accent),
         Flexible(
           child: text(
             title,
+            decorative: true,
             size: sidebar ? 13 : 14,
             weight: brutal ? 700 : 400,
             height: _leading,
@@ -183,12 +185,13 @@ extension _Footer on _Layout {
             height: 44,
             child: Center(
               child: ascii
-                  ? text('✎', size: 16, color: editInk)
+                  ? text('✎', decorative: true, size: 16, color: editInk)
                   : icon(ArcaneIcon.pencil, ink: editInk),
             ),
           ),
           text(
             'Edit this page',
+            decorative: true,
             size: 14,
             height: _leading,
             color: editInk,
@@ -416,7 +419,13 @@ class _PageLinkState extends State<_PageLink> {
     final arrow = l.ascii
         ? SizedBox(
             width: 16,
-            child: l.text(dir, size: 16, height: 1, color: muted),
+            child: l.text(
+              dir,
+              decorative: true,
+              size: 16,
+              height: 1,
+              color: muted,
+            ),
           )
         : l.icon(
             next ? ArcaneIcon.arrowRight : ArcaneIcon.arrowLeft,
@@ -428,7 +437,7 @@ class _PageLinkState extends State<_PageLink> {
       spacing: 12,
       children: [
         if (!next) ...[
-          if (l.ascii) l.text('[$dir]', color: ink, size: 16),
+          if (l.ascii) l.text('[$dir]', decorative: true, color: ink, size: 16),
           arrow,
         ],
         Flexible(
@@ -441,6 +450,7 @@ class _PageLinkState extends State<_PageLink> {
             children: [
               l.text(
                 label,
+                decorative: true,
                 size: 13,
                 height: l._leading,
                 weight: l.brutal ? 700 : 400,
@@ -449,6 +459,7 @@ class _PageLinkState extends State<_PageLink> {
               ),
               l.text(
                 widget.page.title,
+                decorative: true,
                 size: 16,
                 height: l._leading,
                 weight: 500,
@@ -460,7 +471,7 @@ class _PageLinkState extends State<_PageLink> {
         ),
         if (next) ...[
           arrow,
-          if (l.ascii) l.text('[$dir]', color: ink, size: 16),
+          if (l.ascii) l.text('[$dir]', decorative: true, color: ink, size: 16),
         ],
       ],
     );

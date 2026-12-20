@@ -135,6 +135,7 @@ nav[aria-label=Footer] a span{display:block}
   font-weight:950!important
 }
 .reader-listing{margin:0;overflow-x:auto;box-sizing:border-box}
+.reader-listing:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 /* Match the horizontal gutter as well as the thumb. Platform scrollbars
    otherwise add height to every overflowing code block or table in the article. */
 .reader-document:not([data-stylesheet=win95]) :is(.reader-listing,.au-scroll-x){

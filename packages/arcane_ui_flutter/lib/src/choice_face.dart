@@ -80,6 +80,58 @@ class CheckboxInsets extends InheritedWidget {
     ];
   }
 
+  // Shadcn uses one-em labels. Even after assigning the gaps to short
+  // labels, a 48px target can add height to the group. Spend any unused
+  // inset below a disabled last row before growing the panel.
+  static Widget lastRow(
+    a.ArcaneTheme theme,
+    a.Flex group,
+    List<EdgeInsets> rows,
+    Widget child,
+  ) {
+    final items = group.children.cast<a.ArcaneCheckbox>();
+    final edge = rows.last;
+    return LayoutBuilder(
+      key: child.key,
+      builder: (context, bounds) {
+        final painter = TextPainter(
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        );
+        var remaining = edge.bottom;
+        for (final (index, item) in items.indexed) {
+          if (remaining <= 0) break;
+          if (item.disabled ||
+              item.onChanged == null ||
+              item.description != null) {
+            continue;
+          }
+          final face = ChoiceFace.resolve(
+            theme,
+            ChoiceKind.checkbox,
+            item.size,
+            item.color,
+          )!;
+          painter.text = TextSpan(
+            text: item.label,
+            style: face.label(true).copyWith(fontFamily: theme.font),
+          );
+          painter.layout(
+            maxWidth: math.max(0, bounds.maxWidth - face.slot - face.gap),
+          );
+          final natural =
+              math.max(painter.height, face._width) + rows[index].vertical;
+          remaining -= math.max(0, kMinInteractiveDimension - natural);
+        }
+        painter.dispose();
+        return CheckboxInsets(
+          edge.copyWith(bottom: math.max(0, remaining)),
+          child: child,
+        );
+      },
+    );
+  }
+
   @override
   bool updateShouldNotify(CheckboxInsets oldWidget) =>
       padding != oldWidget.padding || group != oldWidget.group;

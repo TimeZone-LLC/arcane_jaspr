@@ -14,6 +14,33 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadReaderTestFonts);
 
+  testWidgets('Ascii background stays readable at double text size', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    tester.platformDispatcher.defaultRouteNameTestValue = '/jaspr/ascii';
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    final services = a.PlatformServices()
+      ..register(a.Operation.read, (_) => const a.Result.success(null));
+    await tester.pumpWidget(
+      ArcaneApp(services: services, child: const DocsApp()),
+    );
+    await tester.pump(const Duration(milliseconds: 360));
+    final selected = find.descendant(
+      of: find.text('Nebula'),
+      matching: find.byType(RichText),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(selected).didExceedMaxLines,
+      isFalse,
+    );
+    expect(find.semantics.byLabel(RegExp('01  Nebula')), findsOne);
+  });
+
   for (final id in ['minimalism', 'ascii']) {
     final ascii = id == 'ascii';
     final style = originalStyles.firstWhere((s) => s.id == id);
