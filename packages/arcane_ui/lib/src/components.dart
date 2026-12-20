@@ -757,7 +757,9 @@ class ArcanePagination extends StatelessWidget {
 
     final count = Text('Page $currentPage of $totalPages');
     final buttons = Wrap(
-      alignment: WrapAlignment.center,
+      alignment: face != null && (face.ascii || face.print)
+          ? WrapAlignment.start
+          : WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: face?.gap ?? 4,
       runSpacing: face?.print == true ? 12 : face?.gap ?? 4,

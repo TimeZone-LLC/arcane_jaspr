@@ -241,17 +241,20 @@ class _Landing {
     if (!print) {
       return fill == null ? child : Container(color: Color(fill), child: child);
     }
-    final offset = colors.isDark ? (small ? 2.5 : 4.8) : (small ? 4.0 : 8.8);
+    // Both illustrated styles draw the perimeter and hard shadow with
+    // the control ink, independently of the article divider color.
+    final offset = colors.isDark ? (small ? 2.56 : 4.8) : (small ? 4.0 : 8.8);
     return Container(
       decoration: BoxDecoration(
         color: Color(fill ?? colors.card),
-        border: Border.all(color: Color(colors.border), width: comic ? 1 : 3),
-        borderRadius: comic ? Radius.xs : Radius.none,
+        border: Border.all(
+          color: Color(style.controlBorder),
+          width: comic ? 1 : 3,
+        ),
+        borderRadius: comic ? (small ? Radius.md : Radius.xs) : Radius.none,
         boxShadow: [
           BoxShadow(
-            color: Color(
-              comic ? (colors.isDark ? 0xff111315 : 0xff171717) : 0xff000000,
-            ),
+            color: Color(style.controlBorder),
             offsetX: offset,
             offsetY: offset,
           ),
@@ -499,14 +502,15 @@ class _Landing {
                 : const SizedBox.shrink(),
           );
     Widget entry(String label, String value) {
-      final foreground = print ? 0xffffffff : ink;
+      final foreground = print && !colors.isDark ? 0xffffffff : ink;
       return Container(
         padding: const EdgeInsets.all(15.2),
         decoration: print
             ? BoxDecoration(
                 color: Color(colors.isDark ? 0xff080808 : 0xff1a1a1a),
+                borderRadius: comic ? Radius.xs : Radius.none,
                 border: Border.all(
-                  color: Color(colors.border),
+                  color: Color(style.controlBorder),
                   width: comic ? 1 : 2,
                 ),
               )

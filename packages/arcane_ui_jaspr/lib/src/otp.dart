@@ -11,6 +11,7 @@ h.Component _otpSlots(
   final disabled = control.disabled || config.disabled;
   final size = a.ComponentSize.values.byName(config.size.name).buttonSize;
   final face = size == a.ButtonSize.md ? theme.fieldFace(size) : null;
+  final shrinkDigits = face != null && (face.comic || face.brutal);
   final width = math.max(44.0, theme.controlHeight(size));
 
   void focus(web.HTMLInputElement field, int index) {
@@ -40,6 +41,15 @@ h.Component _otpSlots(
       controlled: true,
       _el(
         'span',
+        css: {
+          if (shrinkDigits) ...{
+            // Wrap before the borders and a scaled digit consume the slot.
+            'width': _px(face.digitWidth),
+            'flex': '1 1 1.25rem',
+            'max-width': 'max(${_px(face.digitWidth)}, 1.25rem)',
+            'min-width': '0',
+          },
+        },
         children: [
           _el(
             'input',
@@ -66,7 +76,9 @@ h.Component _otpSlots(
                 ..._fieldStyle(face),
                 'display': 'block',
                 'box-sizing': 'border-box',
-                'width': face.ascii
+                'width': shrinkDigits
+                    ? '100%'
+                    : face.ascii
                     ? '2.5ch'
                     : 'max(${_px(face.digitWidth)}, 1.5em)',
                 'min-height': 'max(${_px(face.digitHeight)}, 1.5em)',
@@ -163,7 +175,10 @@ h.Component _otpSlots(
       css: {
         'display': 'flex',
         'flex-wrap': 'wrap',
-        'gap': face?.ascii == true ? '.6ch' : _px(face?.digitGap ?? 6),
+        if (shrinkDigits)
+          'gap': 'clamp(4px, 1vw, ${_px(face.digitGap)})'
+        else
+          'gap': face?.ascii == true ? '.6ch' : _px(face?.digitGap ?? 6),
         'align-items': 'center',
       },
       children: [

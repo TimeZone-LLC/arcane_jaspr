@@ -1,6 +1,6 @@
 part of 'article.dart';
 
-const boxedDemo = Slot<({bool stretch, Widget child})>('reader.boxed-demo');
+const boxedDemo = Slot<({String layout, Widget child})>('reader.boxed-demo');
 
 /// A live example in a theme showcase. The lab supplies its own heading,
 /// component picker and reset action, and always uses the surrounding theme.
@@ -246,7 +246,13 @@ class _PreviewState extends State<_Preview> {
             key: const Key('ascii-sample'),
             constraints: const BoxConstraints(minHeight: 256),
             padding: EdgeInsets.symmetric(
-              horizontal: widget.compact ? 22.4 : 32,
+              // The narrow toolbar needs the frame gutter to keep its
+              // labels intact. The original breaks them mid-word at 320px.
+              horizontal: widget.compact && widget.component == 'button-group'
+                  ? 12
+                  : widget.compact
+                  ? 22.4
+                  : 32,
               vertical: widget.compact ? 27.2 : 32,
             ),
             alignment: Alignment.center,
@@ -257,11 +263,17 @@ class _PreviewState extends State<_Preview> {
     );
   }
 
-  // Back and Continue need 247px in NeuBrutalism and 217px in NeuComic.
-  // Share the remaining space between the two frames, reserving 6px for
-  // the panel shadow and 8px for the outer gutter on the smallest phones.
+  // Reserve space for the widest row and its shadow on narrow phones.
+  // The alignment toggles are wider than Back and Continue in NeuComic.
+  bool get grouped =>
+      widget.component == 'button-group' || widget.component == 'toggle-group';
+
   double get actionInset {
-    final row = brutal ? 248.0 : 218.0;
+    final row = brutal
+        ? 248.0
+        : widget.component == 'toggle-group'
+        ? 256.0
+        : 218.0;
     final borders = brutal ? 6.0 : 2.0;
     return (widget.viewportWidth - row) / 2 - 16 - borders;
   }
@@ -340,16 +352,20 @@ class _PreviewState extends State<_Preview> {
     double fit(double breakpoint, double minimum) =>
         (inset - (breakpoint - widget.viewportWidth) / 2).clamp(minimum, inset);
     final horizontal = switch (widget.component) {
-      'button-group' when bold => (actionInset - 20).clamp(6.0, inset),
+      // Intrinsic rows can extend into the sample padding. The available
+      // column can be narrow even on tablets with both rails visible.
+      'button-group' || 'toggle-group' when !classic => 6.0,
+      'breadcrumb' when bold => 6.0,
       'chart' => fit(375, 12),
       'calendar' => fit(calendarBreakpoint.toDouble(), 4),
       _ => inset,
     };
     // These demos nest actions inside a second padded surface. A centered
     // action can use its inset, while stretched actions must stay aligned.
-    final stretch = switch (widget.component) {
-      'spacing' || 'effects' => true,
-      'styling' || 'empty' => false,
+    final layout = switch (widget.component) {
+      'spacing' || 'effects' => 'stretch',
+      'styling' => 'center',
+      'empty' => 'empty',
       _ => null,
     };
     const native = bool.fromEnvironment('dart.library.ui');
@@ -362,10 +378,10 @@ class _PreviewState extends State<_Preview> {
       variant: CardVariant.ghost,
       border: false,
       padding: EdgeInsets.zero,
-      child: stretch == null
+      child: layout == null
           ? padded ?? widget.sample
           : PlatformSlot(boxedDemo, (
-              stretch: stretch,
+              layout: layout,
               child: widget.sample,
             ), fallback: widget.sample),
     );
@@ -596,9 +612,13 @@ class _PreviewState extends State<_Preview> {
             : Container(
                 // Flutter rounds each line to a logical pixel. Reserve the
                 // fractional leading so long samples keep their full height.
-                constraints: BoxConstraints(
-                  minHeight: sourceText.split('\n').length * 13 * 1.65,
-                ),
+                // The browser already lays out each line at its own subpixel
+                // precision. An extra minimum would move the next heading.
+                constraints: const bool.fromEnvironment('dart.library.ui')
+                    ? BoxConstraints(
+                        minHeight: sourceText.split('\n').length * 13 * 1.65,
+                      )
+                    : null,
                 alignment: Alignment.centerLeft,
                 child: text,
               ),
@@ -648,7 +668,7 @@ class _PreviewState extends State<_Preview> {
       ),
     );
     const inset = 20.0;
-    final outerInset = widget.component == 'button-group' && bold
+    final outerInset = grouped && bold
         ? (actionInset - 6).clamp(8.0, inset)
         : inset;
     // Win95 selects are 46px tall. Other action rows have 44px tap targets.

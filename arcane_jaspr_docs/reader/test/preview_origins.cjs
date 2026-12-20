@@ -15,10 +15,10 @@ function measure(sample) {
   return {frame: rect(frame), sample: rect(sample)}
 }
 
-function actions(sample) {
+function actions(sample, id) {
   const heading = document.querySelector('.kb-style-slot-active .prose h1, [aria-label="Article"] h1')
   const left = sample.getBoundingClientRect().left
-  const buttons = Array.from(sample.querySelectorAll('button'), button => {
+  const buttons = Array.from(sample.querySelectorAll(id === 'breadcrumb' ? 'a' : 'button'), button => {
     const {x, y, width, height} = button.getBoundingClientRect()
     return [x - left, y, width, height]
   })
@@ -28,8 +28,8 @@ function actions(sample) {
 async function run() {
   const browser = await chromium.launch({executablePath: process.env.CHROME_EXECUTABLE})
   try {
-    // Cover an expanding frame, a short inline link and a full-width sample.
-    for (const id of ['checkbox', 'item', 'skeleton', 'button-group']) {
+    const responsive = ['button-group', 'toggle-group', 'empty', 'breadcrumb']
+    for (const id of ['checkbox', 'item', 'skeleton', ...responsive]) {
       const route = 'docs/components/' + id
       const [source, app] = await Promise.all([
         open(browser, original + route + '/'), open(browser, reader + '#/jaspr/' + route)
@@ -41,13 +41,32 @@ async function run() {
         await Promise.all([select(source, theme, true), select(app, theme, false)])
         const [expected, actual] = await Promise.all([reference.evaluate(measure), sample.evaluate(measure)])
         const name = [id, theme, colorScheme].join('-')
-        assert.deepEqual(actual, expected, name)
+        if (['checkbox', 'item', 'skeleton', 'button-group'].includes(id)) {
+          assert.deepEqual(actual, expected, name)
+        }
         console.log(name, actual.frame.y, actual.sample.y)
-        if (id === 'button-group' && ['neucomic', 'neubrutalism'].includes(theme)) {
+        const print = ['neucomic', 'neubrutalism'].includes(theme)
+        if (responsive.includes(id) && (print || ['minimalism', 'shadcn'].includes(theme))) {
           const pair = [source, app]
-          for (const width of [375, 320]) {
+          for (const width of [912, 640, 639, 375, 320]) {
             await Promise.all(pair.map(page => resize(page, width, 900)))
-            const [target, rendered] = await Promise.all([reference.evaluate(actions), sample.evaluate(actions)])
+            const [target, rendered] = await Promise.all([reference.evaluate(actions, id), sample.evaluate(actions, id)])
+            // A narrow column can occur on either side of the sidebar breakpoint.
+            // Check the whole sample as well as each action inside it.
+            const [before, after] = await Promise.all([reference.evaluate(measure), sample.evaluate(measure)])
+            for (const key of ['x', 'y', 'width', 'height']) {
+              assert.ok(Math.abs(before.sample[key] - after.sample[key]) <= 1,
+                name + ' at ' + width + ' ' + key + ' ' + JSON.stringify([before.sample, after.sample]))
+            }
+            if (id !== 'button-group' || !print || width > 375) {
+              assert.equal(target.buttons.length, {'button-group':6, 'toggle-group':3, empty:1, breadcrumb:2}[id], name)
+              assert.equal(rendered.buttons.length, target.buttons.length, name)
+              for (const [i, box] of target.buttons.entries()) {
+                assert.ok(box.every((n, j) => Math.abs(n - rendered.buttons[i][j]) <= 1),
+                  name + ' at ' + width + ' control ' + i + ' ' + JSON.stringify([box, rendered.buttons[i]]))
+              }
+              continue
+            }
             // Allow one Chromium layout unit for rounding fractional margins.
             for (const key of ['left', 'heading']) {
               assert.ok(Math.abs(rendered[key] - target[key]) <= 1 / 64, name + ' ' + key + ' at ' + width)

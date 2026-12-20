@@ -317,6 +317,7 @@ class _AsciiState extends _ShowcaseState<_AsciiShowcase> {
                     appearance: instrument,
                     variant: ButtonVariant.ghost,
                     disabled: reduced,
+                    motionPaused: !enabled,
                     label: reduced
                         ? 'Still'
                         : enabled

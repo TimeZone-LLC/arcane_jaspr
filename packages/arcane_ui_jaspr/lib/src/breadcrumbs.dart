@@ -7,6 +7,9 @@ h.Component _breadcrumbs(
 ) {
   final face = a.BreadcrumbFace(theme, trail);
   final source = trail.source;
+  final gap = face.themed && face.compact
+      ? 'var(--crumb-gap, 0.375rem)'
+      : _px(face.gap);
   h.Component item(int index) {
     final entry = trail.entry(index);
     final uri = entry.destination;
@@ -23,7 +26,7 @@ h.Component _breadcrumbs(
         'display': 'flex',
         'align-items': 'center',
         'max-width': '100%',
-        'gap': _px(face.gap),
+        'gap': gap,
       },
       children: [
         if (index > 0)
@@ -115,6 +118,9 @@ h.Component _breadcrumbs(
           'style',
           children: [
             const h.Component.text('''
+@media(min-width:640px){
+  .arcane-ui [data-trail]{--crumb-gap:0.625rem}
+}
 .arcane-ui [data-trail] :is(a,button):is(:hover,:focus-visible,:active){
   color:var(--crumb-hover)!important;background:var(--crumb-fill)!important
 }
@@ -131,7 +137,7 @@ h.Component _breadcrumbs(
           'display': 'flex',
           'flex-wrap': 'wrap',
           'align-items': 'center',
-          'gap': _px(face.gap),
+          'gap': gap,
           'list-style': 'none',
           if (face.themed) ...{
             'font-family': _family(face.font),

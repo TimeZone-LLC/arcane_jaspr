@@ -9,9 +9,13 @@ import 'package:arcane_ui_theme/arcane_ui_theme.dart'
 
 class AsciiButton extends Button {
   final AsciiAction? appearance;
+
+  /// Playback actions change their label, so they have no pressed state.
+  final bool? motionPaused;
   const AsciiButton({
     required this.appearance,
     required super.label,
+    this.motionPaused,
     super.variant,
     super.onPressed,
     super.semanticLabel,

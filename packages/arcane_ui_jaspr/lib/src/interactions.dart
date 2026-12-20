@@ -310,9 +310,13 @@ $_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visi
 $_enabled[data-ascii-label][data-arcane-control=secondary]:is(:hover,:focus-visible,[aria-pressed=true])::after{color:var(--accent)}
 .arcane-ui [data-ascii-label][data-arcane-control=ghost]::before{content:"‹" / "";color:var(--muted)}
 .arcane-ui [data-ascii-label][data-arcane-control=ghost]::after{content:"›" / "";color:var(--muted)}
+.arcane-ui [data-ascii-label][data-arcane-control=ghost][data-motion-paused=true]::before,
 $_enabled[data-ascii-label][data-arcane-control=ghost]:is(:hover,:focus-visible,[aria-pressed=true])::before{content:"[" / "";color:var(--accent)}
+.arcane-ui [data-ascii-label][data-arcane-control=ghost][data-motion-paused=true]::after,
 $_enabled[data-ascii-label][data-arcane-control=ghost]:is(:hover,:focus-visible,[aria-pressed=true])::after{content:"]" / "";color:var(--accent)}
+$_enabled[data-ascii-label][data-motion-paused=true],
 $_enabled[data-ascii-label][data-arcane-control=ghost][aria-pressed=true]{color:var(--ascii-secondary)!important}
+.arcane-ui [data-ascii-label][data-motion-paused=true]:disabled{color:var(--muted)!important}
 /* Text ornaments mirror the Ascii stylesheet and stay out of the label. */
 .arcane-ui [data-ascii-label][data-arcane-control=primary]::after{content:"→" / ""}
 .arcane-ui [data-ascii-label][data-arcane-control=secondary]::before{content:"[" / "";color:var(--ascii-secondary)}

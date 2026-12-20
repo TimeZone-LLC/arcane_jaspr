@@ -24,6 +24,17 @@ async function measure(page, source, width, height = 920) {
         getComputedStyle(el).textDecorationLine.includes('underline'))
       return {...rect(link),underline}
     }
+    const paint = el => {
+      const frames = []
+      const ink = getComputedStyle(el).color
+      for (let n=el; n && n!==root; n=n.parentElement) {
+        const s = getComputedStyle(n)
+        if (parseFloat(s.borderTopWidth)) {
+          frames.push([s.borderTop,s.borderRadius,s.backgroundColor,s.boxShadow])
+        }
+      }
+      return {ink,frames}
+    }
     const title = root.querySelector('h1')
     const style = getComputedStyle(root)
     return {
@@ -31,6 +42,8 @@ async function measure(page, source, width, height = 920) {
         ? rect(root.querySelector('.kb-landing-hero')).width
         : root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
       title:rect(title),
+      actionPaint:paint(text('Explore Ascii')),
+      terminalPaint:paint(text('Write Markdown once.')),
       titleOverflow:title.scrollWidth-title.clientWidth,
       pageOverflow:document.documentElement.scrollWidth-innerWidth,
       explore:action('Explore Ascii'), browse:action('Browse Components'),
@@ -68,6 +81,12 @@ async function main() {
           }
         }
         const bold = theme==='neucomic'||theme==='neubrutalism'
+        if (bold) {
+          for (const key of ['actionPaint','terminalPaint']) {
+            assert.ok(expected[key].frames.length>=2,label+' missing '+key)
+            assert.deepEqual(actual[key],expected[key],label+' '+key)
+          }
+        }
         // Between the two desktop rails the original printed headings can
         // run into the terminal. Keep the reader stacked in narrow columns.
         const narrowPrint = bold && width>900 && expected.articleWidth<680

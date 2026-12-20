@@ -3751,6 +3751,7 @@ h.Component _button(
         if (w.comic || w.framed) 'aria-label': ?w.accessibleName,
       },
       if (terminal || face?.terminal == true) 'data-ascii-label': '',
+      if (w is a.AsciiButton) 'data-motion-paused': ?w.motionPaused?.toString(),
       if (face != null) 'data-button-style': face.style.name,
       if (w is a.InputGroupButton && face?.classic == true)
         'data-win95-input-action': '',

@@ -41,7 +41,7 @@ final _slots = webSlots()
     boxedDemo,
     (demo, render) => dom.div(
       classes: 'reader-boxed-demo',
-      attributes: {'data-layout': demo.stretch ? 'stretch' : 'center'},
+      attributes: {'data-layout': demo.layout},
       [render(demo.child)],
     ),
   )

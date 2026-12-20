@@ -2,8 +2,61 @@
 // These details can differ even when component bounds and colors agree.
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,original,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,resize,original,reader,colorScheme} = require('./style_pages.cjs')
 const {difference} = require('./pixels.cjs')
+
+async function checkEnlargedDigits(page,sample,name) {
+  const zoom = await page.addStyleTag({content:'html{font-size:200%!important}'})
+  try {
+    await resize(page,320,860)
+    const slots = await sample.locator('input').evaluateAll(inputs=>{
+      const ctx = document.createElement('canvas').getContext('2d')
+      return inputs.map(input=>{
+        const s = getComputedStyle(input)
+        ctx.font = s.fontWeight+' '+s.fontSize+' '+s.fontFamily
+        const widest = Math.max(...Array.from('0123456789',d=>ctx.measureText(d).width))
+        const box = input.getBoundingClientRect()
+        return {top:box.top, size:parseFloat(s.fontSize), fits:input.clientWidth >= widest &&
+          box.left >= 0 && box.right <= innerWidth}
+      })
+    })
+    assert.equal(slots.length,6,name)
+    assert.ok(slots.every(s=>s.size >= 32 && s.fits),name+' enlarged digits fit')
+    assert.ok(slots.at(-1).top > slots[0].top + 32,name+' enlarged digits wrap')
+  } finally {
+    await zoom.evaluate(el=>el.remove())
+  }
+}
+
+async function checkControlRows(id,pages,samples,choose) {
+  function positions(root,selector) {
+    const frame = root.getBoundingClientRect()
+    return [...root.querySelectorAll(selector)].map(control=>{
+      const b = control.getBoundingClientRect()
+      return [b.x-frame.x,b.y-frame.y,b.width,b.height]
+    })
+  }
+  const pagination = id === 'pagination'
+  const themes = pagination ? ['ascii','neucomic','neubrutalism'] : ['neucomic','neubrutalism']
+  for (const theme of themes) {
+    await choose(theme)
+    for (const width of [320,375,768,912]) {
+      await Promise.all(pages.map(page=>resize(page,width,860)))
+      const [expected,actual] = await Promise.all(samples.map(el=>
+        el.evaluate(positions,pagination ? 'button' : 'input')))
+      const name = [theme,colorScheme,width,id].join(' ')
+      assert.equal(expected.length,pagination ? 10 : 6,name)
+      assert.equal(actual.length,expected.length,name)
+      if (pagination && width <= 375) assert.ok(expected.at(-1)[1] > expected[0][1],name+' wraps')
+      if (!pagination) assert.ok(actual.every(box=>box[1]===actual[0][1]),name+' single row')
+      actual.forEach((box,i)=>assert.ok(
+        box.every((v,j)=>Math.abs(v-expected[i][j]) <= 1),
+        name+' control '+i+' '+box+' vs '+expected[i]))
+    }
+    if (!pagination) await checkEnlargedDigits(pages[1],samples[1],theme+' '+colorScheme)
+    await Promise.all(pages.map(page=>resize(page,1440,920)))
+  }
+}
 
 async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_EXECUTABLE})
@@ -12,6 +65,7 @@ async function main() {
       ['breadcrumb',['neucomic','neubrutalism']],
       ['empty',['win95']],
       ['select',['win95']],
+      ['input-otp',['neucomic','neubrutalism']],
       ['pagination',['neon']],
       ['sidebar',['neon']],
     ]) {
@@ -24,6 +78,7 @@ async function main() {
         app.locator('[aria-label=Article] .arcane-ui section').first(),
       ]
       const choose = theme => Promise.all([select(source,theme,true),select(app,theme,false)])
+      if (id === 'pagination' || id === 'input-otp') await checkControlRows(id,[source,app],samples,choose)
       // Follow the same switch into Win95 as the complete component sweep.
       if (id === 'select') await choose('minimalism')
       for (const theme of themes) {

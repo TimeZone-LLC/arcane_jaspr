@@ -89,10 +89,19 @@ body{margin:0;-webkit-font-smoothing:antialiased}
    Keep stretched actions aligned, allowing up to 9rem for the label
    before wrapping. The badge retains a 4px inset past its last glyph. */
 .reader-boxed-demo{display:contents}
+/* Keep the empty state at least as wide as its action and inner padding. */
+.arcane-ui section:has(>.reader-boxed-demo[data-layout=empty]
+  button:is([data-button-style=neucomic],[data-button-style=neubrutalism])){
+  min-width:min-content
+}
+.reader-boxed-demo[data-layout=empty]
+  button:is([data-button-style=neucomic],[data-button-style=neubrutalism]){
+  white-space:nowrap
+}
 .reader-boxed-demo[data-layout=stretch] button[data-button-style=neubrutalism]{
   padding-inline:clamp(6px,calc(50% - 4.5rem),24px)!important
 }
-.reader-boxed-demo[data-layout=center] button[data-button-style=neubrutalism]{
+.reader-boxed-demo:is([data-layout=center],[data-layout=empty]) button[data-button-style=neubrutalism]{
   flex-shrink:0;max-width:calc(100% + 36px)!important
 }
 .reader-boxed-demo:has(button[data-button-style=neubrutalism]) [data-badge=status]{

@@ -81,6 +81,8 @@ async function measure(page,reference) {
     const iconWidth = glyph ? Math.round(glyph.getBoundingClientRect().width) : 0
     const date = [...root.querySelectorAll('div,span')].findLast(el=>
       el.textContent.includes('2025-01-11'))
+    const edit = root.querySelector(reference ? '.kb-edit-link a' : 'a[aria-label="Edit this page"]')
+    const editLabel = [...edit.querySelectorAll('span')].findLast(el=>el.textContent.trim()==='Edit this page')
     const digits = [getComputedStyle(title).fontVariantNumeric]
     if (date) {
       const run = [...date.childNodes].find(n=>n.textContent.includes('2025-01-11'))
@@ -90,6 +92,7 @@ async function measure(page,reference) {
     }
     return {
       digits,
+      editInk:rgba(getComputedStyle(editLabel).color),
       title:text(title), body:text(body), fill:fill(title), iconWidth,
       contents:[label.innerText.trim(),toc.fontSize,toc.lineHeight,parseFloat(toc.letterSpacing)||0],
       inline:[inline.textContent,code.fontSize,code.padding,code.borderTopWidth,code.borderRadius],

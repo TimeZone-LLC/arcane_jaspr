@@ -159,6 +159,7 @@ extension _Footer on _Layout {
         : 'arcane_jaspr_docs/arcane_jaspr_docs_web/content';
     final file = page.isIndex ? (path.isEmpty ? 'index' : '$path/index') : path;
     final muted = css.tokens.mutedForeground;
+    final editInk = ascii || brutal ? css.link : muted;
     final saved = state.saved.contains(state.current.id);
     final edit = Card(
       variant: CardVariant.ghost,
@@ -178,15 +179,15 @@ extension _Footer on _Layout {
             height: 44,
             child: Center(
               child: ascii
-                  ? text('✎', size: 16, color: muted)
-                  : icon(ArcaneIcon.squarePen, ink: muted),
+                  ? text('✎', size: 16, color: editInk)
+                  : icon(ArcaneIcon.squarePen, ink: editInk),
             ),
           ),
           text(
             'Edit this page',
             size: 14,
             height: _leading,
-            color: muted,
+            color: editInk,
             weight: brutal ? 700 : 400,
           ),
         ],
