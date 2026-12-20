@@ -1,6 +1,7 @@
 // Run with a statically built reader, e.g. node home.cjs http://localhost:19848/reader/
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const {pickerLabels} = require('./style_pages.cjs')
 const path = require('node:path')
 const {chromium, webkit} = require('playwright')
 const base = (process.argv.slice(2).find(a => !a.startsWith('--')) ||
@@ -152,7 +153,7 @@ async function main() {
         await button('Previous background').click()
         await scene.waitFor()
         const scenes = article.getByRole('combobox',{name:'Background'})
-        assert.equal(await scenes.locator('option').count(),15)
+        assert.equal((await pickerLabels(scenes)).length,15)
       } else if (name === 'Minimalism') {
         const orbit = article.locator('.au-orbit')
         await orbit.waitFor()
@@ -180,7 +181,8 @@ async function main() {
         await shot(name,1440)
         await button('Pause motion').click()
         await button('Resume motion').click()
-        assert.equal(await article.getByRole('combobox',{name:'Component',exact:true}).locator('option').count(),83)
+        const components = article.getByRole('combobox',{name:'Component',exact:true})
+        assert.equal((await pickerLabels(components)).length,83)
       }
       if (name === 'Windows 95') {
         for (const label of ['Explore Ascii','Browse Components']) {

@@ -167,6 +167,18 @@ void main() {
       );
       expect(tester.getRect(copy), before);
       if (theme == 'ascii') {
+        // Scrolling a long listing must leave both right hooks on the frame.
+        for (final (start, end) in [('╭─', '╮'), ('╰─', '╯')]) {
+          final rule = tester.getRect(
+            find.textContaining(RegExp('^$start')).first,
+          );
+          final hook = tester.getRect(find.text(end).first);
+          expect(rule.left, closeTo(margin, .1));
+          expect(hook.left, closeTo(rule.right, .1));
+          expect(hook.right, closeTo(375 - margin, .1));
+          expect(hook.center.dy, closeTo(rule.center.dy, .1));
+          expect(hook.width, greaterThan(0));
+        }
         await tester.tapAt(before.bottomCenter - const Offset(0, 2));
       } else {
         await tester.tap(copy);

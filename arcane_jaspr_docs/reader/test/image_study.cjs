@@ -1,7 +1,7 @@
 // node image_study.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,resize,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,chooseOption,resize,reader,colorScheme} = require('./style_pages.cjs')
 
 // In-memory fixtures let us check exact glyphs without reading personal files.
 async function fixture(page,format,white) {
@@ -109,7 +109,7 @@ async function main() {
     assert.equal(await picture.textContent(),expected,'invalid input preserves the image')
 
     await page.setViewportSize({width:320,height:840})
-    await article.getByRole('combobox',{name:'Color',exact:true}).selectOption({label:'Source'})
+    await chooseOption(article.getByRole('combobox',{name:'Color',exact:true}),'Source')
     await button('Invert').click()
     assert.equal(await button('Invert').getAttribute('aria-pressed'),'true')
     const inverted = Array(24).fill(' '.repeat(48)+'@'.repeat(48)).join('\n')

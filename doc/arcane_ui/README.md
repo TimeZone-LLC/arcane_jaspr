@@ -862,7 +862,7 @@ In [Gallery → Records](../../showcase/arcane_ui/app/lib/app.dart), resizePage 
 
 On the web, the ID above gives the dialog the ID `session-count` and the button the ID `session-count-trigger`. For an explicit trigger ID, option groups, custom filtering or disabled choices, use `ArcaneCombobox<T>`. The CLI flags Jaspr interaction groups and `onChangedAction`. Keep these browser actions in the web host and pass the new shared value through `onChanged`. Option headings on `ComboboxOption.group` are supported.
 
-The early shared preview used `Selector(options: ..., value: ..., label: ...)` for a native string menu. Change that call to `ArcaneSelect.strings` with the same arguments. This factory builds the native dropdown used by the theme and scene controls. Use `ArcaneSelect` directly when option values differ from their labels. Existing Jaspr applications keep their original constructors.
+The early shared preview used `Selector(options: ..., value: ..., label: ...)` for a native string menu. Change that call to `ArcaneSelect.strings` with the same arguments. This factory builds a themed dropdown for both web and Flutter. It uses the same menu as the theme and scene controls. Use `ArcaneSelect` directly when option values differ from their labels. Existing Jaspr applications keep their original constructors.
 
 ### Search choices asynchronously
 

@@ -1,7 +1,7 @@
 // node home_labs.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {open,select,resize,original,reader,colorScheme} = require('./style_pages.cjs')
+const {open,select,chooseOption,pickerLabels,resize,original,reader,colorScheme} = require('./style_pages.cjs')
 
 // The notes and links follow the live examples directly. Measure from the
 // document origin because the two pages may have different scroll offsets.
@@ -84,7 +84,7 @@ async function checkLab(browser,theme) {
       if (ascii) {
         const sourcePicker = lab.locator('select').first()
         const options = el=>Array.from(el.options,o=>o.label)
-        assert.deepEqual(await picker.evaluate(options),await sourcePicker.evaluate(options))
+        assert.deepEqual(await pickerLabels(picker),await sourcePicker.evaluate(options))
         const controlBox = async (select,reset) => {
           const [field,action] = await Promise.all([select.boundingBox(),reset.boundingBox()])
           return {field:field.width,action:action.width,gap:action.x-field.x-field.width,
@@ -150,7 +150,7 @@ async function checkLab(browser,theme) {
       }
       await reset.click()
       await button('Clicked 0').waitFor()
-      await picker.selectOption({label:ascii?'checkbox':'Checkbox'})
+      await chooseOption(picker,ascii?'checkbox':'Checkbox')
       await article.locator('code').filter({hasText:'ArcaneCheckbox('}).waitFor()
       await code.waitFor({state:'hidden'})
       const check = article.getByRole('checkbox',{name:/Enable notifications/})
@@ -159,7 +159,7 @@ async function checkLab(browser,theme) {
       assert.equal(await check.isChecked(),false)
       await reset.click()
       assert.equal(await check.isChecked(),true)
-      await picker.selectOption({label:ascii?'button':'Button'})
+      await chooseOption(picker,ascii?'button':'Button')
       await button('Clicked 0').waitFor()
       await code.waitFor()
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)

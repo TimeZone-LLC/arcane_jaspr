@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/menu.dart' show NativeMenu;
 import 'package:arcane_ui_flutter/src/field_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -228,7 +229,7 @@ void main() {
       await hold.up();
       await tester.pumpAndSettle();
     }
-    final select = find.byType(DropdownButton<String>);
+    final select = find.byType(NativeMenu);
     await tester.tap(select);
     await tester.pumpAndSettle();
     final option = find.text('Two').hitTestable().last;

@@ -171,9 +171,7 @@ void main() {
     expect(find.text('Choose review'), findsOneWidget);
     for (final action in ['Cancel', 'Confirm']) {
       await press('12:15 AM');
-      final period = find.byType(f.DropdownButton<String>).last;
-      expect(tester.widget<f.DropdownButton<String>>(period).value, 'AM');
-      await tester.tap(period);
+      await tester.tap(find.text('AM'));
       await tester.pumpAndSettle();
       await press('PM');
       await press(action);
@@ -1155,7 +1153,7 @@ void main() {
       await tap('Cancel');
       expect(p.storage, isEmpty);
       await tap('12:15 AM');
-      await tester.tap(find.byType(f.DropdownButton<String>).last);
+      await tester.tap(find.text('AM'));
       await tester.pumpAndSettle();
       await tap('PM');
       await tap('Set time');
@@ -2016,13 +2014,13 @@ void main() {
       tester.widget<f.TextField>(find.byType(f.TextField)).enabled,
       isFalse,
     );
+    final choice = find.bySemanticsLabel('Choice');
     expect(
       tester
-          .widget<f.DropdownButton<String>>(
-            find.byType(f.DropdownButton<String>),
-          )
-          .onChanged,
-      isNull,
+          .getSemantics(choice)
+          .getSemanticsData()
+          .hasAction(ui.SemanticsAction.tap),
+      isFalse,
     );
   });
 

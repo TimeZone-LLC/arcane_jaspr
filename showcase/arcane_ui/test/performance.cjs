@@ -1,5 +1,6 @@
 // Run against a release site. Intervals between animation callbacks include
 // browser scheduling and are distinct from Flutter's build and raster times.
+const {choose} = require('./picker.cjs')
 const {chromium} = require('playwright')
 const {root, server} = require('./site.cjs')
 const assert = require('node:assert/strict')
@@ -160,8 +161,8 @@ async function run() {
     // A wide or tall scene must cover the viewport even at the grid limit.
     await page.setViewportSize({width:1920,height:1080})
     await page.emulateMedia({reducedMotion:'reduce'})
-    await page.getByRole('combobox',{name:'Scene'}).selectOption({label:'dust'})
-    await page.getByRole('combobox',{name:'Glyphs'}).selectOption({label:'binary'})
+    await choose(page.getByRole('combobox',{name:'Scene'}), {label:'dust'})
+    await choose(page.getByRole('combobox',{name:'Glyphs'}), {label:'binary'})
     await page.addStyleTag({content:'pre[data-scene]{width:1728px!important;height:960px!important}'})
     await field.scrollIntoViewIfNeeded()
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('pre[data-scene] span')).some(span=>span.textContent.split('\n').length>=52),null,{timeout:3000})

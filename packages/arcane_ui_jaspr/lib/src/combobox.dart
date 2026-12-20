@@ -245,6 +245,7 @@ class _ComboboxState extends h.State<_Combobox> {
         '--option-focus': _color(ascii ? p.secondaryForeground : field.ring),
       },
       children: [
+        if (ascii) _asciiMenuRule('top'),
         if (search is a.TextInput && search != footer)
           _el(
             'div',
@@ -331,6 +332,7 @@ class _ComboboxState extends h.State<_Combobox> {
           ],
         ),
         if (footer != null) host.render(footer),
+        if (ascii) _asciiMenuRule('bottom'),
       ],
     );
   }

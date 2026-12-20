@@ -187,7 +187,7 @@ const _menuSkinCss = '''
   --control-pressed-opacity:1;--control-pressed-filter:none;
 }
 .arcane-ui [data-menu-hover]:where(:not([data-menu-style=neon])) > [data-menu-index]:not(:disabled,[disabled]):is(:hover,:focus-visible),
-.arcane-ui [data-menu-style=neon] > [aria-checked]:not(:disabled,[disabled]):is(:hover,:focus-visible) {
+.arcane-ui [data-menu-style=neon] > :is([aria-checked],[aria-selected]):not(:disabled,[disabled]):is(:hover,:focus-visible) {
   background:var(--menu-hover)!important;color:var(--menu-hover-ink)!important
 }
 .arcane-ui :is([data-menu-style=shadcn],[data-menu-style=minimalism]) > [data-menu-destructive]:not(:disabled):is(:hover,:focus-visible){

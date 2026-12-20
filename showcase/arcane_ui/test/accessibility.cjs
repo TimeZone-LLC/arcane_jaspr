@@ -1,3 +1,4 @@
+const {labels, choose} = require('./picker.cjs')
 const {chromium} = require('playwright')
 const {root,server} = require('./site.cjs')
 const fs = require('node:fs')
@@ -16,7 +17,7 @@ async function run() {
     await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')})
     const button = name=>page.getByRole('button',{name,exact:true})
     const selector=page.getByRole('combobox',{name:'Theme',exact:true})
-    const themes=await selector.locator('option').allTextContents()
+    const themes=await labels(selector)
     assert.ok(themes.length>0)
     assert.equal(new Set(themes).size,themes.length)
     async function checkKeyboardFocus(theme, variant = '') {
@@ -89,9 +90,9 @@ async function run() {
       }
       const darkSurfaces=new Set()
       for(const theme of themes){
-        await selector.selectOption({label:theme})
+        await choose(selector, {label:theme})
         await page.evaluate(()=>window.scrollTo(0,0))
-        assert.equal(await selector.inputValue(),theme)
+        assert.equal(await selector.getAttribute('value'),theme)
         await check(screen,theme)
         if(screen==='Dashboard') await checkKeyboardFocus(theme)
         if(screen==='Gallery') await checkPresence(theme)
@@ -191,7 +192,7 @@ async function run() {
         if(enlarged.length) failures.push([screen,theme,'enlarged',enlarged])
         await page.setViewportSize({width:375,height:830})
       }
-      await selector.selectOption({label:'ShadCN'})
+      await choose(selector, {label:'ShadCN'})
       console.log('Checked',screen)
     }
     await button('Dashboard').click()
@@ -428,7 +429,7 @@ async function run() {
     const picker=page.getByRole('button',{name:'Choose image'})
     const waiting=page.getByRole('status',{name:'Choosing image'})
     for(const theme of themes){
-      await selector.selectOption({label:theme})
+      await choose(selector, {label:theme})
       const promise=page.waitForEvent('filechooser')
       await picker.click()
       const dialog=await promise

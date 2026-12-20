@@ -2431,7 +2431,6 @@ h.Component _primitive(
     );
   }
   if (w is a.ArcaneSelect) {
-    final selected = w.selection;
     final face = t.fieldFace(
       w.size.buttonSize,
       select: true,
@@ -2447,59 +2446,9 @@ h.Component _primitive(
         invalid: w.invalid,
         describedBy: w.describedBy,
       );
-      h.Component native(
-        Map<String, String> extra,
-        Map<String, h.EventCallback> events,
-      ) => _el(
-        'select',
-        css: {
-          if (w.fullWidth) 'width': '100%',
-          if (face == null)
-            ..._controlStyle(t, w.size.buttonSize)
-          else
-            ..._fieldStyle(face),
-        },
-        attrs: {
-          ...extra,
-          'value': ?selected,
-          if (!w.enabled || control.disabled) 'disabled': '',
-          if (w.name != null) 'name': w.name!,
-          if (w.ariaLabel != null) 'aria-label': w.ariaLabel!,
-          if (w.required) 'required': '',
-          ...control.attributes,
-        },
-        events: {
-          ...events,
-          'change': (e) => w.select((e.target as web.HTMLSelectElement).value),
-        },
-        children: [
-          if (w.placeholder != null || selected == null)
-            _el(
-              'option',
-              attrs: {
-                'disabled': '',
-                'value': '',
-                if (selected == null) 'selected': '',
-              },
-              children: [text(w.placeholder ?? '')],
-            ),
-          for (final item in w.options)
-            _el(
-              'option',
-              attrs: {
-                'value': item.value,
-                if (item.disabled) 'disabled': '',
-                if (item.value == selected) 'selected': 'true',
-              },
-              children: [text(item.label)],
-            ),
-        ],
-      );
       return control.wrap(
         w.label,
-        face != null && (face.comic || face.brutal)
-            ? _SelectPopup(w, control, t, native)
-            : native(const {}, const {}),
+        _SelectField(w, control, face).menu(host, t),
         face: face,
         fullWidth: w.fullWidth,
       );

@@ -282,7 +282,7 @@ async function run() {
           assert.deepEqual(readerFrames,sourceFrames,name+' control positions and rail glyphs')
         }
         if (theme === 'ascii' && id === 'select') {
-          const chevron = sample.locator('select + [aria-hidden=true]')
+          const chevron = sample.locator('.au-picker > span[aria-hidden=true]')
           assert.equal(await chevron.textContent(),'⌄',name+' chevron')
         }
         if (id === 'tabs' && ['win95','neucomic'].includes(theme)) {

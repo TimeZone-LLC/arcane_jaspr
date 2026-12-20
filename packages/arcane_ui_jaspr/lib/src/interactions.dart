@@ -194,7 +194,7 @@ class _FeedbackCardState extends h.State<_FeedbackCard> {
 const _actions =
     '.arcane-ui :is(button,[role=button],summary,[data-arcane-control])';
 const _enabled =
-    '$_actions:not(:disabled,[aria-disabled=true],[aria-busy=true])';
+    '$_actions:not(:disabled,[aria-disabled=true],[aria-busy=true],[data-select-trigger])';
 final _interactionCss =
     '''
 $_actions{

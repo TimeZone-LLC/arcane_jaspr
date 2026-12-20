@@ -10,6 +10,7 @@ import 'package:arcane_app/app.dart';
 import 'package:arcane_app/cover.dart';
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
 import 'package:arcane_ui_test/arcane_ui_test.dart';
+import 'package:jaspr/dom.dart' as dom;
 import 'package:jaspr/jaspr.dart' as jaspr;
 import 'package:jaspr_test/client_test.dart';
 import 'package:web/web.dart' as web;
@@ -35,6 +36,20 @@ void expectModifiedLink(web.Element link) {
     web.window.removeEventListener('click', observe);
   }
   expect(intercepted, isFalse);
+}
+
+Future<void> chooseOption(web.HTMLButtonElement trigger, String value) async {
+  trigger.scrollIntoView();
+  trigger.click();
+  await pumpEventQueue();
+  expect(trigger.getAttribute('aria-expanded'), 'true', reason: trigger.id);
+  final option =
+      web.document.querySelector(
+            '[data-select-popup] [role="option"][value="$value"]',
+          )!
+          as web.HTMLButtonElement;
+  option.click();
+  await pumpEventQueue();
 }
 
 class BrowserDriver implements Driver {
@@ -372,16 +387,14 @@ void main() {
       final family = BrowserDriver().button('Serif');
       final next = BrowserDriver().button('Next');
       final select =
-          table.querySelector('select[aria-label=Scene]')!
-              as web.HTMLSelectElement;
+          table.querySelector('[data-select-trigger][aria-label=Scene]')!
+              as web.HTMLButtonElement;
       expect(family.getBoundingClientRect().height, 44);
       expect(web.window.getComputedStyle(next).fontSize, '14.4px');
       expect(web.window.getComputedStyle(select).fontSize, '13.6px');
       family.click();
       next.click();
-      select.value = 'Ocean';
-      select.dispatchEvent(web.Event('change'));
-      await pumpEventQueue();
+      await chooseOption(select, 'Ocean');
       expect(taps, ['Serif', 'Next', 'Ocean']);
     },
   );
@@ -2018,6 +2031,43 @@ void main() {
     },
   );
 
+  testClient('a required select validates and submits its chosen value', (
+    tester,
+  ) async {
+    String? value;
+    tester.pumpComponent(
+      jaspr.StatefulBuilder(
+        builder: (_, setState) => dom.form([
+          ArcaneApp(
+            child: ArcaneSelect(
+              id: 'region',
+              name: 'region',
+              ariaLabel: 'Region',
+              required: true,
+              value: value,
+              options: const [ArcaneSelectOption(label: 'West', value: 'west')],
+              onChanged: (choice) => setState(() => value = choice),
+            ),
+          ),
+        ]),
+      ),
+    );
+    await pumpEventQueue();
+    final trigger =
+        web.document.querySelector('#region')! as web.HTMLButtonElement;
+    final form = trigger.form!;
+    expect(form.querySelector('select'), isNull);
+    expect(form.checkValidity(), isFalse);
+    await pumpEventQueue();
+    expect(web.document.activeElement, trigger);
+    expect(trigger.getAttribute('aria-invalid'), 'true');
+    await chooseOption(trigger, 'west');
+    expect(trigger.textContent, 'West');
+    expect(trigger.hasAttribute('aria-invalid'), isFalse);
+    expect(form.checkValidity(), isTrue);
+    expect(web.FormData(form).get('region').dartify(), 'west');
+  });
+
   testClient(
     'switch labels activate their input and stale validation links clear',
     (tester) async {
@@ -2071,7 +2121,7 @@ void main() {
       final input =
           web.document.querySelector('#share')! as web.HTMLInputElement;
       final select =
-          web.document.querySelector('#team')! as web.HTMLSelectElement;
+          web.document.querySelector('#team')! as web.HTMLButtonElement;
       final label =
           web.document.querySelector('label[for=share]')!
               as web.HTMLLabelElement;
@@ -2082,9 +2132,7 @@ void main() {
         expect(el.getAttribute('aria-invalid'), 'true');
       }
       label.click();
-      select.value = 'blue';
-      select.dispatchEvent(web.Event('change'));
-      await pumpEventQueue();
+      await chooseOption(select, 'blue');
       expect(changes, ['true', 'blue']);
       clear();
       await pumpEventQueue();
@@ -3275,13 +3323,13 @@ void main() {
     await driver.expectText('Choose review');
     for (final action in ['Cancel', 'Confirm']) {
       await driver.press('12:15 AM');
-      final fields = web.document.querySelectorAll('dialog select');
+      final fields = web.document.querySelectorAll(
+        'dialog [data-select-trigger]',
+      );
       expect(fields.length, 3);
-      final period = fields.item(2)! as web.HTMLSelectElement;
+      final period = fields.item(2)! as web.HTMLButtonElement;
       expect(period.value, 'AM');
-      period.value = 'PM';
-      period.dispatchEvent(web.Event('change'));
-      await pumpEventQueue();
+      await chooseOption(period, 'PM');
       await driver.press(action);
     }
     await driver.expectText('12:15 PM');
@@ -3500,11 +3548,14 @@ void main() {
       await pumpEventQueue();
       web.CSSStyleDeclaration style(String selector) =>
           web.window.getComputedStyle(web.document.querySelector(selector)!);
-      for (final selector in ['button', 'input', 'select']) {
+      for (final selector in ['button', 'input', '[data-select-trigger]']) {
         final css = style(selector);
         expect(css.fontSize, '18px');
         expect(css.paddingLeft, '19px');
-        expect(css.minHeight, selector == 'select' ? '64px' : '56px');
+        expect(
+          css.minHeight,
+          selector == '[data-select-trigger]' ? '64px' : '56px',
+        );
       }
       expect(style('.field-layout').gap, '13px');
       expect(style('button').backgroundColor, 'rgb(34, 197, 94)');

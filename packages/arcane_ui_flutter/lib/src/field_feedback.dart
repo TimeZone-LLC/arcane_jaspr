@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart' show computeHitSlop, kPrimaryButton;
 import 'package:flutter/material.dart';
 
 /// Observe the existing control instead of competing for taps, drags or focus.
-/// This also works with the internal focus nodes of ListTile and DropdownButton.
 class FieldFeedback extends StatefulWidget {
   const FieldFeedback({
     required this.theme,
@@ -93,48 +92,4 @@ class _FieldFeedbackState extends State<FieldFeedback> {
       ),
     );
   }
-}
-
-/// DropdownButton owns the popup's InkWell and keyboard traversal. Its selected
-/// item in the closed field is rendered separately by selectedItemBuilder.
-class NativeSelectOption extends DropdownMenuItem<String> {
-  const NativeSelectOption({
-    required this.theme,
-    required this.selected,
-    required super.value,
-    required super.enabled,
-    required super.child,
-    super.key,
-  });
-
-  final a.ArcaneTheme theme;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) => FieldFeedback(
-    theme: theme,
-    enabled: enabled,
-    focused: Focus.maybeOf(context)?.hasFocus ?? false,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: selected ? Color(theme.colors.accent) : null,
-        borderRadius: BorderRadius.circular(theme.radius),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            color: Color(
-              !enabled
-                  ? theme.colors.muted
-                  : selected
-                  ? theme.colors.onAccent
-                  : theme.colors.ink,
-            ),
-          ),
-          child: super.build(context),
-        ),
-      ),
-    ),
-  );
 }

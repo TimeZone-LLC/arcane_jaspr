@@ -36,32 +36,51 @@ Widget asciiRule(
   OriginalChrome style, {
   double height = 16,
   String prefix = '',
+  String suffix = '',
   bool dotted = true,
-}) => Stack(
-  children: [
-    SizedBox(width: double.infinity, height: height),
-    Positioned(
-      left: 0,
-      right: 0,
-      top: (height - 16) / 2,
-      height: 16,
-      child: Text(
-        prefix + (dotted ? '┄' * 360 : '─' * 440),
-        maxLines: 1,
-        selectable: false,
-        excludeSemantics: true,
-        whiteSpace: WhiteSpace.nowrap,
-        overflow: TextOverflow.clip,
-        style: TextStyle(
-          fontFamily: style.bodyFont,
-          fontSize: 16,
-          height: 1,
-          color: asciiRuleColor(style),
-        ),
+}) {
+  final ink = TextStyle(
+    fontFamily: style.bodyFont,
+    fontSize: 16,
+    height: 1,
+    color: asciiRuleColor(style),
+  );
+  Widget cells(String text) => Text(
+    text,
+    maxLines: 1,
+    selectable: false,
+    excludeSemantics: true,
+    whiteSpace: WhiteSpace.nowrap,
+    overflow: TextOverflow.clip,
+    style: ink,
+  );
+  final stroke = cells(prefix + (dotted ? '┄' * 360 : '─' * 440));
+  return Stack(
+    children: [
+      SizedBox(width: double.infinity, height: height),
+      Positioned(
+        left: 0,
+        right: 0,
+        top: (height - 16) / 2,
+        height: 16,
+        // Reserve a full glyph for the end cap. Only the stroke may clip.
+        child: suffix.isEmpty
+            ? stroke
+            : Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: stroke,
+                    ),
+                  ),
+                  cells(suffix),
+                ],
+              ),
       ),
-    ),
-  ],
-);
+    ],
+  );
+}
 
 /// Render the document tree with shared widgets. Keep its original h1 when
 /// present, including pages whose navigation title differs from their heading.

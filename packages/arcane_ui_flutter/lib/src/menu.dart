@@ -21,6 +21,8 @@ class ActionContent extends InheritedWidget {
 
 class NativeMenu extends StatefulWidget {
   final a.ArcaneDropdownMenu menu;
+  final Widget? fieldTrigger;
+  final FocusNode? fieldFocus;
   final a.ArcaneTheme theme;
   final bool disabled;
   final Widget Function(a.Widget) render;
@@ -28,6 +30,8 @@ class NativeMenu extends StatefulWidget {
   final a.VoidCallback? Function(a.MenuItemAction) resolve;
   const NativeMenu({
     required this.menu,
+    this.fieldTrigger,
+    this.fieldFocus,
     required this.theme,
     required this.disabled,
     required this.render,
@@ -42,12 +46,14 @@ class NativeMenu extends StatefulWidget {
 
 class _NativeMenuState extends State<NativeMenu> {
   final anchor = MenuController();
-  final trigger = FocusNode(debugLabel: 'Menu trigger');
+  final fallback = FocusNode(debugLabel: 'Menu trigger');
+  FocusNode get trigger => widget.fieldFocus ?? fallback;
   final first = FocusNode(debugLabel: 'First menu choice');
   final last = FocusNode(debugLabel: 'Last menu choice');
   final selected = FocusNode(debugLabel: 'Selected menu choice');
 
-  bool get custom => widget.menu.triggerLabel != null;
+  bool get custom =>
+      widget.fieldTrigger != null || widget.menu.triggerLabel != null;
   bool get classic =>
       widget.theme.controls?.buttonStyle == a.ButtonStyleId.win95;
   OverlayEntry? modal;
@@ -166,7 +172,7 @@ class _NativeMenuState extends State<NativeMenu> {
   @override
   void dispose() {
     removeModal();
-    trigger.dispose();
+    fallback.dispose();
     first.dispose();
     last.dispose();
     selected.dispose();
@@ -399,7 +405,7 @@ class _NativeMenuState extends State<NativeMenu> {
       a.MenuItemCheckbox() => item.checked,
       _ => null,
     };
-    if (checked != null && theme.controls?.buttonStyle != null) {
+    if (checked != null && (custom || theme.controls?.buttonStyle != null)) {
       final radio = item is a.MenuItemRadio;
       // Keep the check state, label, focus and tap action on one node.
       // MenuItemButton merges only its own descendants.
@@ -494,7 +500,9 @@ class _NativeMenuState extends State<NativeMenu> {
                 child: Semantics(
                   label: menu.triggerDescription,
                   excludeSemantics: menu.triggerDescription != null,
-                  child: ActionContent(child: widget.render(source)),
+                  child: ActionContent(
+                    child: widget.fieldTrigger ?? widget.render(source),
+                  ),
                 ),
               ),
             ),

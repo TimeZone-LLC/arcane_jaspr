@@ -1,7 +1,7 @@
 // node field_styles.cjs [original-root] [reader-root] [--dark]
 const assert = require('node:assert/strict')
 const {chromium} = require('playwright')
-const {original, reader, colorScheme, themes, open, select, resize} = require('./style_pages.cjs')
+const {original, reader, colorScheme, themes, open, select, chooseOption, resize} = require('./style_pages.cjs')
 
 async function groupedFields(browser) {
   const route = 'docs/components/input-group'
@@ -96,9 +96,9 @@ async function run() {
           }
         }
         if (type === 'select') {
-          await after.selectOption('enterprise')
-          assert.equal(await after.inputValue(),'enterprise',label)
-          await after.selectOption('pro')
+          await chooseOption(after,'Enterprise')
+          assert.equal(await after.getAttribute('value'),'enterprise',label)
+          await chooseOption(after,'Pro')
         } else {
           const text = type==='textarea' ? 'One\nTwo' : 'name@example.com'
           await after.fill(text)

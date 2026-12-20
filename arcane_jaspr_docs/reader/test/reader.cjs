@@ -122,7 +122,7 @@ async function run() {
     await page.goto(base, {waitUntil:'networkidle'})
     const reader = role('button','Reader theme')
     const preview = role('combobox','Preview theme')
-    const {themes} = require('./style_pages.cjs')
+    const {themes,chooseOption} = require('./style_pages.cjs')
     const {checkToolbar} = require('./toolbar_spacing.cjs')
     const logo = page.locator('.reader-toolbar a[aria-label="ArcaneJaspr"]')
     const choose = async theme => {
@@ -207,7 +207,7 @@ async function run() {
     await click('Outline')
     await article.getByText('Outline selected.',{exact:true}).waitFor()
     await click('View code')
-    await preview.selectOption({label:'Neon'})
+    await chooseOption(preview,'Neon')
     await role('button','Clicked 1').waitFor()
     await nav.getByRole('button',{name:'Save this article'}).click()
     await click('Dark mode')

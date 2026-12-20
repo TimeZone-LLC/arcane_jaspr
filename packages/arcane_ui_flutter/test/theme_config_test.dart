@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/menu.dart' show NativeMenu;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -408,7 +409,7 @@ void main() {
         13,
       );
       final select = find.ancestor(
-        of: find.byType(DropdownButton<String>),
+        of: find.byType(NativeMenu),
         matching: find.byType(InputDecorator),
       );
       expect(tester.getSize(select).height, greaterThanOrEqualTo(64));

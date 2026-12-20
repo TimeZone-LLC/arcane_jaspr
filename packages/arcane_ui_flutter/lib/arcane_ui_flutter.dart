@@ -1947,17 +1947,23 @@ h.Widget _primitive(
       ],
     );
   }
-  if (w is a.ArcaneDropdownMenu) {
-    return NativeMenu(
-      menu: w,
-      theme: t,
-      render: render,
-      disabled: groupDisabled,
-      resolve: (item) => item.action(c),
-      trigger: (button, node, inactive) =>
-          renderButton(button, focusNode: node, inactive: inactive),
-    );
-  }
+  NativeMenu renderMenu(
+    a.ArcaneDropdownMenu menu, {
+    bool disabled = false,
+    h.Widget? fieldTrigger,
+    h.FocusNode? fieldFocus,
+  }) => NativeMenu(
+    menu: menu,
+    theme: t,
+    render: render,
+    disabled: groupDisabled || disabled,
+    fieldTrigger: fieldTrigger,
+    fieldFocus: fieldFocus,
+    resolve: (item) => item.action(c),
+    trigger: (button, node, inactive) =>
+        renderButton(button, focusNode: node, inactive: inactive),
+  );
+  if (w is a.ArcaneDropdownMenu) return renderMenu(w);
   if (w is a.Button) return renderButton(w);
   if (w is a.SliderTrack) {
     final slider = w.slider;
@@ -2370,75 +2376,75 @@ h.Widget _primitive(
       scenePicker: scenePicker,
       labelMetrics: w.labelMetrics,
     );
-    final menu = h.DropdownButtonHideUnderline(
-      child: h.DropdownButton<String>(
-        enableFeedback: false,
-        dropdownColor: h.Color(p.surface),
-        borderRadius: radius,
-        elevation: t.elevation.round(),
-        focusColor: h.Colors.transparent,
-        menuWidth: largeScene
-            ? (h.MediaQuery.sizeOf(context).width - 24).clamp(0.0, 420.0)
-            : null,
-        selectedItemBuilder: (_) => [
-          for (final item in w.options)
-            h.Align(
-              alignment: h.AlignmentDirectional.centerStart,
-              child: h.Text(
-                largeScene
-                    ? item.label.replaceFirst(RegExp(r'^\d+  '), '')
-                    : item.label,
-                semanticsLabel: largeScene ? item.label : null,
-                maxLines: 1,
-                overflow: h.TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        focusNode: scope == null ? null : FieldTarget.of(context),
-        isExpanded: w.fullWidth || face != null,
-        padding: face?.padding,
-        icon: face?.selectIcon,
-        iconSize: face == null
-            ? 24
-            : face.classic
-            ? face.height - 4
-            : 16,
-        iconEnabledColor: face == null ? null : h.Color(face.ink),
-        isDense: controls != null,
-        style:
-            face?.textStyle ??
-            (controls == null
-                ? null
-                : h.Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontSize: controls.fontSize)),
-        itemHeight: w.size == a.ComponentSize.lg ? 56 : 48,
-        value: w.selection,
-        hint: w.placeholder == null
-            ? null
-            : h.Text(
-                w.placeholder!,
-                style: face?.textStyle.copyWith(color: h.Color(face.hint)),
-              ),
+    final selected = w.options
+        .where((item) => item.value == w.value)
+        .firstOrNull;
+    final value = selected?.label ?? w.placeholder ?? '';
+    final menuLabel =
+        w.ariaLabel ??
+        label ??
+        scope?.label?.text ??
+        w.placeholder ??
+        'Options';
+    final control = renderMenu(
+      a.ArcaneDropdownMenu(
+        trigger: w,
+        triggerLabel: label == null ? w.ariaLabel : null,
+        triggerDescription: value,
+        menuLabel: menuLabel,
         items: [
           for (final item in w.options)
-            NativeSelectOption(
-              theme: t,
-              selected: item.value == w.selection,
+            a.MenuItemRadio(
+              group: w.id ?? menuLabel,
+              label: item.label,
               value: item.value,
-              enabled: !item.disabled,
-              child: h.Text(item.label),
+              selected: item == selected,
+              disabled: item.disabled,
+              onChanged: w.select,
             ),
         ],
-        onChanged: enabled
-            ? (v) {
-                if (v != null) w.select(v);
-              }
-            : null,
+      ),
+      disabled: !enabled,
+      fieldFocus: scope == null ? null : FieldTarget.of(context),
+      fieldTrigger: h.ConstrainedBox(
+        constraints: h.BoxConstraints(
+          minHeight:
+              face?.height ??
+              (controls != null
+                  ? 24
+                  : w.size == a.ComponentSize.lg
+                  ? 56
+                  : 48),
+        ),
+        child: h.Padding(
+          padding: face?.padding ?? h.EdgeInsets.zero,
+          child: h.Row(
+            children: [
+              h.Expanded(
+                child: h.Text(
+                  largeScene
+                      ? value.replaceFirst(RegExp(r'^\d+  '), '')
+                      : value,
+                  maxLines: 1,
+                  overflow: h.TextOverflow.ellipsis,
+                  style:
+                      (face?.textStyle ??
+                              h.Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontSize: controls?.fontSize))
+                          ?.copyWith(
+                            color: selected == null
+                                ? h.Color(face?.hint ?? p.muted)
+                                : null,
+                          ),
+                ),
+              ),
+              face?.selectIcon ??
+                  h.Icon(h.Icons.arrow_drop_down, color: h.Color(p.muted)),
+            ],
+          ),
+        ),
       ),
     );
-    final control = w.ariaLabel != null && label == null
-        ? h.Semantics(label: w.ariaLabel, child: menu)
-        : menu;
     return fieldSemantics(
       scope,
       face == null

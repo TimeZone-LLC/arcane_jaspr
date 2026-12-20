@@ -1,3 +1,4 @@
+const {labels, choose} = require('./picker.cjs')
 const assert = require('node:assert/strict')
 const {webkit} = require('playwright')
 const {server,checkDrawerSize,checkGalleryChoices} = require('./site.cjs')
@@ -86,11 +87,11 @@ async function run() {
     await page.getByText('4 of 4 digits entered', {exact:true}).waitFor()
     const selector = page.getByRole('combobox', {name:'Theme', exact:true})
     const priority = page.getByRole('combobox', {name:'Priority', exact:true})
-    const themes = await selector.locator('option').allTextContents()
+    const themes = await labels(selector)
     assert.ok(themes.includes('Ascii'))
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
     for (const theme of themes) {
-      await selector.selectOption({label:theme})
+      await choose(selector, {label:theme})
       await page.evaluate(() => new Promise(resolve =>
         requestAnimationFrame(() => requestAnimationFrame(resolve))))
       assert.deepEqual(await values(), ['0','1','2','3'])
@@ -117,7 +118,7 @@ async function run() {
         return {
           available:panel.clientWidth, content:panel.scrollWidth,
           wrap:getComputedStyle(select).whiteSpace,
-          prompt:select.selectedOptions[0].label,
+          prompt:select.textContent.trim(),
         }
       })
       assert.ok(layout.content <= layout.available + 1, theme+' '+JSON.stringify(layout))
@@ -125,10 +126,10 @@ async function run() {
       if (theme === 'Ascii') assert.equal(layout.wrap, 'normal')
     }
 
-    await priority.selectOption('urgent')
+    await choose(priority, 'urgent')
     await page.setViewportSize({width:780, height:320})
     await page.waitForFunction(() => innerWidth === 780)
-    assert.equal(await priority.inputValue(), 'urgent')
+    assert.equal(await priority.getAttribute('value'), 'urgent')
     await digit(1).tap()
     await page.keyboard.press('Backspace')
     await page.getByText('3 of 4 digits entered', {exact:true}).waitFor()
@@ -142,7 +143,7 @@ async function run() {
     assert.deepEqual(await values(), ['','','',''])
     await page.setViewportSize({width:320, height:780})
     await page.waitForFunction(() => innerWidth === 320)
-    assert.equal(await priority.inputValue(), 'urgent')
+    assert.equal(await priority.getAttribute('value'), 'urgent')
     await firstRole.tap()
     assert.equal(await firstRole.getAttribute('aria-pressed'),'false')
     await button('Review roles').tap()
@@ -174,7 +175,7 @@ async function run() {
     await page.goBack()
     await trail.waitFor()
     assert.ok(page.url().endsWith('#/gallery'))
-    assert.equal(await priority.inputValue(), 'urgent')
+    assert.equal(await priority.getAttribute('value'), 'urgent')
     assert.deepEqual(errors, [])
     console.log('WebKit', browser.version(), 'passed', themes.length,
       'themes at double text size, rotation, indexed digit editing, card selection, touch navigation and Back')

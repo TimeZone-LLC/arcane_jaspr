@@ -432,8 +432,6 @@ class _CodeState extends State<_Code> {
             child: content,
           );
 
-    // A single glyph run keeps the rounded corners and horizontal stroke
-    // on the same baseline even at fractional display scales.
     // The illustrated themes put the border on the positioning container.
     final inset = (lexicon ? 8.0 : 20.0) + (framed ? s.codeBorderWidth : 0.0);
     final block = Stack(
@@ -445,9 +443,9 @@ class _CodeState extends State<_Code> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                asciiRule(s, prefix: '╭', dotted: false),
+                asciiRule(s, prefix: '╭', suffix: '╮', dotted: false),
                 panel,
-                asciiRule(s, prefix: '╰', dotted: false),
+                asciiRule(s, prefix: '╰', suffix: '╯', dotted: false),
               ],
             ),
           )

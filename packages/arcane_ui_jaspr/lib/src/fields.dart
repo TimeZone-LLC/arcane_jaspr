@@ -44,7 +44,6 @@ Map<String, String> _fieldStyle(a.FieldFace f) => {
         : f.comic || f.brutal
         ? '2.625rem'
         : '2.5rem',
-    if (f.comic || f.brutal) 'field-sizing': 'content',
   },
   if (f.classic)
     'box-shadow': f.palette.isDark
@@ -124,14 +123,14 @@ final _fieldCss =
 .arcane-ui .field-layout[data-auto-label]>:first-child:not(:only-child){flex:auto;overflow-wrap:anywhere}
 .arcane-ui .field-layout[data-auto-label]>:last-child{flex:1 1 0%;min-width:0}
 .arcane-ui .field-layout[data-auto-label=neucomic]>:first-child:not(:only-child) label{letter-spacing:.055em}
-.arcane-ui [data-field] :is(input,textarea,select):focus{
+.arcane-ui [data-field] :is(input,textarea,[data-select-trigger]):focus{
   outline:none;--field-state-edge:var(--field-active)
 }
 .arcane-ui [data-field] :is(input,textarea)::placeholder{color:var(--field-hint);font-weight:var(--field-hint-weight)}
-.arcane-ui [data-field] :is(input,textarea,select):disabled{opacity:.55;cursor:not-allowed}
-.arcane-ui [data-field] :is(input,textarea,select)[aria-invalid=true]{--field-state-edge:var(--field-error)}
-.arcane-ui [data-field=shadcn] :is(input,textarea,select){box-shadow:0 1px 2px #0000000d}
-.arcane-ui [data-field=shadcn] :is(input,textarea,select):focus{
+.arcane-ui [data-field] :is(input,textarea,[data-select-trigger]):disabled{opacity:.55;cursor:not-allowed}
+.arcane-ui [data-field] :is(input,textarea,[data-select-trigger])[aria-invalid=true]{--field-state-edge:var(--field-error)}
+.arcane-ui [data-field=shadcn] :is(input,textarea,[data-select-trigger]){box-shadow:0 1px 2px #0000000d}
+.arcane-ui [data-field=shadcn] :is(input,textarea,[data-select-trigger]):focus{
   box-shadow:0 1px 2px #0000000d,0 0 0 3px color-mix(in srgb,var(--field-focus) 50%,transparent)
 }
 .arcane-ui .field-layout [data-field=win95] input:not([data-digit]){--field-editor-min:2rem}
@@ -153,24 +152,24 @@ final _fieldCss =
 }
 /* Keep fractional glyph advances when the Win95 editor shares a row with an action. */
 .arcane-ui div:has(>[data-win95-input-action])>div:has(>[data-field=win95]){width:fit-content!important}
-.arcane-ui [data-field=win95] :is(input,textarea,select):focus{
+.arcane-ui [data-field=win95] :is(input,textarea,[data-select-trigger]):focus{
   outline:1px dotted currentColor;outline-offset:-4px
 }
 .arcane-ui [data-field=minimalism] :is(input,textarea):focus-visible,
 .arcane-ui [data-field=neon] input:focus-visible,
-.arcane-ui [data-field=neucomic] :is(input,textarea,select):focus-visible{
+.arcane-ui [data-field=neucomic] :is(input,textarea,[data-select-trigger]):focus-visible{
   outline:2px solid var(--field-focus);outline-offset:2px
 }
-.arcane-ui [data-field=neubrutalism] :is(input,textarea,select){
+.arcane-ui [data-field=neubrutalism] :is(input,textarea,[data-select-trigger]){
   box-shadow:var(--field-shift) var(--field-shift) var(--field-shadow)
 }
-.arcane-ui [data-field=neubrutalism] :is(input,textarea,select):focus{
+.arcane-ui [data-field=neubrutalism] :is(input,textarea,[data-select-trigger]):focus{
   outline:3px solid var(--field-focus);outline-offset:2px;
   box-shadow:var(--field-raised) var(--field-raised) var(--field-shadow)
 }
 .arcane-ui [data-field=neubrutalism] :is(input,textarea):focus{translate:-1px -1px}
-.arcane-ui [data-field=neubrutalism] select:focus{box-shadow:none}
-.arcane-ui :is([data-field=neubrutalism],[data-field=neucomic],[data-field=neon]) select:focus{
+.arcane-ui [data-field=neubrutalism] [data-select-trigger]:focus{box-shadow:none}
+.arcane-ui :is([data-field=neubrutalism],[data-field=neucomic],[data-field=neon]) [data-select-trigger]:focus{
   --field-state-edge:var(--field-focus)
 }
 .arcane-ui .au-terminal-field>[data-ascii-frame]{
@@ -184,7 +183,6 @@ final _fieldCss =
 .arcane-ui .au-terminal-field>:is(input,textarea){max-width:100%;caret-color:var(--field-mark)}
 .arcane-ui .au-terminal-field>input{display:inline-block}
 .arcane-ui .au-terminal-field>textarea{display:block}
-.arcane-ui .au-picker>select{width:100%;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .arcane-ui .au-picker::after{
   content:"${a.ArcaneIcon.chevronDown().character}" / "";position:absolute;right:14px;top:50%;
   width:1rem;height:1rem;transform:translateY(-50%);pointer-events:none;

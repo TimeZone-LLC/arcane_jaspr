@@ -1320,7 +1320,7 @@ Future<void> checkThemeLayouts(
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'width $width');
     for (final theme in ArcaneTheme.presets) {
-      final dropdown = find.byType(f.DropdownButton<String>).first;
+      final dropdown = find.bySemanticsLabel(RegExp(r'^Theme\b')).first;
       await tester.ensureVisible(dropdown);
       await tester.tap(dropdown);
       await tester.pumpAndSettle();

@@ -207,7 +207,7 @@ node lexicon_block_labels.cjs
 node lexicon_block_labels.cjs --dark
 ```
 
-The popup checks compare the reader with the original themes at 375px and 1440px. They check the date picker’s 42 day cells, month navigation, focus and selection, including touch scrolling on a 667×320 screen. They also cover combobox filtering, keyboard and pointer selection, command shortcuts, popovers, hover cards, and opening and dismissing dialogs, prompts, sheets and drawers. The Select check covers the two custom menus in NeuComic and NeuBrutalism. Both keep the browser's form control for labels, validation and submission.
+The popup checks compare the reader with the original themes at 375px and 1440px. They check the date picker’s 42 day cells, month navigation, focus and selection, including touch scrolling on a 667×320 screen. They also cover combobox filtering, keyboard and pointer selection, command shortcuts, popovers, hover cards, and opening and dismissing dialogs, prompts, sheets and drawers. The Select check opens the code example picker in all seven Jaspr themes at desktop and phone widths. It also compares NeuComic and NeuBrutalism with their original menus. Web and Flutter use the themed menu for all `ArcaneSelect` fields. On the web, named and required fields retain form submission and validation.
 
 The reader limits drawers to the viewport on small screens. Minimalism and Shadcn drawers can use the full viewport height even when the example is shorter. Neon uses its card color behind open panels to keep the content legible. The Lexicon block checks compare Markdown tab labels, code and frame labels, color values and file tree indentation.
 

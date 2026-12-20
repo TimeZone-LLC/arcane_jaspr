@@ -151,17 +151,23 @@ _MenuSkin _classicMenuSkin(
   );
 }
 
+h.Component _asciiMenuRule(String edge) =>
+    _el('span', attrs: {'aria-hidden': 'true', 'data-menu-rule': edge});
+
 final _classicMenuCss =
     '''
 .arcane-ui [data-menu-style=ascii]{--menu-line:"${'─' * 160}"}
-.arcane-ui [data-menu-style=ascii]::before,
-.arcane-ui [data-menu-style=ascii]::after{
-  display:block;contain:inline-size;white-space:pre;overflow:hidden;color:var(--menu-rule);user-select:none
+.arcane-ui [data-menu-rule]{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;contain:inline-size;
+  white-space:pre;color:var(--menu-rule);user-select:none
 }
-.arcane-ui [data-menu-style=ascii]::before{content:"╭─ ✦ " var(--menu-line) / ""}
-.arcane-ui [data-menu-style=ascii]::after{content:"╰" var(--menu-line) / ""}
+.arcane-ui [data-menu-rule]::before{overflow:hidden}
+.arcane-ui [data-menu-rule=top]::before{content:"╭─ ✦ " var(--menu-line) / ""}
+.arcane-ui [data-menu-rule=top]::after{content:"╮" / ""}
+.arcane-ui [data-menu-rule=bottom]::before{content:"╰" var(--menu-line) / ""}
+.arcane-ui [data-menu-rule=bottom]::after{content:"╯" / ""}
 .arcane-ui [data-menu-style=ascii]>[role=separator]::before{content:var(--menu-line) / ""}
-.arcane-ui [data-menu-style=ascii]:not([data-context-panel],[data-menubar-panel])>[aria-checked]:enabled:is(:hover,:focus-visible){
+.arcane-ui [data-menu-style=ascii]:not([data-context-panel],[data-menubar-panel])>:is([aria-checked],[aria-selected]):enabled:is(:hover,:focus-visible){
   text-decoration:underline!important;text-underline-offset:.28em
 }
 .arcane-ui [data-menu-style=win95] [role^=menuitem] :is(kbd,small,svg){color:inherit!important}

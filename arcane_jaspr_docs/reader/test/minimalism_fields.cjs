@@ -4,7 +4,7 @@ const {chromium} = require('playwright')
 const {original, reader, colorScheme, select, resize} = require('./style_pages.cjs')
 
 const editors = [
-  ['input','input'], ['field','input'], ['input-group','input'], ['select','select'],
+  ['input','input'], ['field','input'], ['input-group','input'], ['select','select, [role=combobox]'],
   ['combobox','button'], ['date-picker','button'], ['textarea','textarea'], ['input-otp','input'],
 ]
 

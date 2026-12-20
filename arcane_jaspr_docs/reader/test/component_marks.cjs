@@ -85,7 +85,10 @@ async function main() {
         await choose(theme)
         const name = [id,theme,colorScheme].join('-')
         if (id === 'select') {
-          const values = await Promise.all(samples.map(el => el.locator('select').inputValue()))
+          const values = await Promise.all([
+            samples[0].locator('select').inputValue(),
+            samples[1].getByRole('combobox').getAttribute('value'),
+          ])
           assert.deepEqual(values,['pro','pro'],name)
         }
         const images = await Promise.all(samples.map(async el => {

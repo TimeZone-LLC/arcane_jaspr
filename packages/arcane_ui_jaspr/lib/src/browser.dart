@@ -897,7 +897,7 @@ h.Component multilineText(String value) => h.Component.text(value);
 
 void focusMenu(h.BuildContext context, int? index) {
   final selector = index == null
-      ? '[aria-haspopup=menu],[data-nav-trigger],select[aria-haspopup=listbox],[data-combobox-trigger],[data-date-trigger]'
+      ? '[aria-haspopup=menu],[data-nav-trigger],[data-select-trigger],[data-combobox-trigger],[data-date-trigger]'
       : '[data-menu-index="$index"]';
   final root = _element(context);
   final target = root?.querySelector(selector) as web.HTMLElement?;

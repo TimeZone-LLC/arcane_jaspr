@@ -1525,7 +1525,7 @@ class ArcaneSelect extends Widget {
     super.key,
   });
 
-  /// Native menu for simple string choices whose labels are also their values.
+  /// Themed menu for simple string choices whose labels are also their values.
   factory ArcaneSelect.strings({
     required List<String> options,
     required String value,

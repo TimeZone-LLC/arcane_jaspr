@@ -2331,7 +2331,10 @@ void main() {
     expect(html, contains('id="title-description"'));
     expect(html, contains('id="title-error"'));
     expect(html, contains('<li>Missing name</li><li>Too short</li>'));
-    final select = RegExp(r'<select[^>]*>').firstMatch(html)![0]!;
+    expect(html, isNot(contains('<select')));
+    final select = RegExp(r'<button[^>]*data-select-trigger[^>]*>')
+        .firstMatch(html)![0]!;
+    expect(select, contains('role="combobox"'));
     expect(select, contains('id="priority"'));
     expect(select, contains('disabled'));
     expect(select, isNot(contains('aria-invalid')));

@@ -1,7 +1,7 @@
 // node ascii_frames.cjs [original-root] [reader-root] [--dark] [--webkit]
 const assert = require('node:assert/strict')
 const {chromium,webkit} = require('playwright')
-const {select,registry,resize,original,reader,colorScheme} = require('./style_pages.cjs')
+const {select,registry,chooseOption,pickerLabels,resize,original,reader,colorScheme} = require('./style_pages.cjs')
 const engine = process.argv.includes('--webkit') ? webkit : chromium
 
 function measure(grid) {
@@ -33,9 +33,11 @@ async function run() {
       await select(page,'ascii',!i)
       const scope = page.locator(i?'[aria-label=Article]':'.kb-style-slot-active')
       const grid = scope.locator(i?'pre[data-scene]':'.ascii-grid').first()
-      const picker = scope.locator('select:visible').filter({hasText:'01 Nebula'}).first()
-      const labels = await picker.locator('option').allTextContents()
-      return {page,grid,picker,labels}
+      const picker = i ? scope.getByRole('combobox',{name:'Background',exact:true})
+        : scope.locator('select:visible').filter({hasText:'01 Nebula'}).first()
+      const labels = i ? await pickerLabels(picker) : await picker.locator('option').allTextContents()
+      const choose = index => i ? chooseOption(picker,labels[index]) : picker.selectOption({index})
+      return {page,grid,choose,labels}
     }))
     const [source,app] = sites
     assert.equal(source.labels.length,15)
@@ -49,8 +51,8 @@ async function run() {
         await resize(page,width,height)
       }))
       for (const [index,label] of source.labels.entries()) {
-        const [expected,actual] = await Promise.all(sites.map(async({page,grid,picker})=>{
-          await picker.selectOption({index})
+        const [expected,actual] = await Promise.all(sites.map(async({page,grid,choose})=>{
+          await choose(index)
           await page.evaluate(()=>scrollTo(0,0))
           await resize(page,width,height)
           return grid.evaluate(measure)
@@ -80,9 +82,9 @@ async function run() {
     await app.page.waitForFunction(before=>document.querySelector('pre[data-scene]').textContent!==before,initial)
     await app.page.emulateMedia({reducedMotion:'reduce'})
     await moving.waitFor({state:'hidden'})
-    const reset = await Promise.all(sites.map(async({page,picker,grid})=>{
+    const reset = await Promise.all(sites.map(async({page,choose,grid})=>{
       await resize(page,1440,920)
-      await picker.selectOption({index:0})
+      await choose(0)
       await resize(page,1440,920)
       return grid.evaluate(measure)
     }))

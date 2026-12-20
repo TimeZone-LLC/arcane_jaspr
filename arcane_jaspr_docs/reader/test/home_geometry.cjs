@@ -25,12 +25,13 @@ async function measure(page,theme,source,width) {
     const action = name=>rect([...root.querySelectorAll('a,button')].find(el=>el.textContent.trim()===name))
     if (theme === 'ascii') return {
       field:rect(root.querySelector('pre')),
-      background:rect(root.querySelector('select')),
+      background:rect(root.querySelector(source ? 'select' : '[role=combobox]')),
       previous:action('←'),
       next:action('→'),
       alphabet:rect(root.querySelector(source ? '#alphabet h2 > span.arcane-text:last-of-type' : 'h2')),
       banner:rect(root.querySelector('input')),
-      family:rect([...root.querySelectorAll('select')].find(el=>el.textContent.includes('Density'))),
+      family:rect(source ? [...root.querySelectorAll('select')].find(el=>el.textContent.includes('Density'))
+        : [...root.querySelectorAll('[role=combobox]')].find(el=>el.labels[0]?.textContent==='Character family')),
       components:action('Components'),
       source:action('Source ↗'),
     }
@@ -41,7 +42,7 @@ async function measure(page,theme,source,width) {
       explore:action('Explore components'),
       motion:rect(root.querySelector('h2')),
       specimen:rect(root.querySelector('input')),
-      duration:rect(root.querySelector('select')),
+      duration:rect(root.querySelector(source ? 'select' : '[role=combobox]')),
       pause:action('Pause specimens'),
       replay:action('Replay motion'),
     }

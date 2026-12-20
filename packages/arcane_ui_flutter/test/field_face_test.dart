@@ -1,7 +1,9 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:arcane_ui_flutter/src/menu.dart' show NativeMenu;
 import 'package:arcane_ui_flutter/src/button_face.dart' show TerminalFrame;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -36,7 +38,7 @@ void main() {
     );
     for (final (label, control) in [
       ('Email', find.byType(TextField)),
-      ('Plan', find.byType(DropdownButton<String>)),
+      ('Plan', find.byType(NativeMenu)),
     ]) {
       final title = find.text(label);
       final style = tester.widget<Text>(title).style!;
@@ -48,6 +50,65 @@ void main() {
       );
       expect(tester.getSize(control).height, closeTo(36, .1));
     }
+  });
+
+  testWidgets('ASCII scene fields keep full labels and skip disabled choices', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final theme = a.ArcaneTheme(
+      'ascii',
+      columns: a.ArcaneTheme.grid,
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff006b80)),
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.ascii),
+    );
+    final changes = <String>[];
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: a.Center(
+            child: a.SizedBox(
+              width: 240,
+              child: a.AsciiSceneSelect(
+                compact: true,
+                ariaLabel: 'Scene',
+                value: 'fog',
+                onChanged: changes.add,
+                options: const [
+                  a.ArcaneSelectOption(label: '01  Sky', value: 'sky'),
+                  a.ArcaneSelectOption(label: '02  Fog', value: 'fog'),
+                  a.ArcaneSelectOption(
+                    label: '03  Sea',
+                    value: 'sea',
+                    disabled: true,
+                  ),
+                  a.ArcaneSelectOption(label: '04  Ice', value: 'ice'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final field = find.byType(NativeMenu);
+    expect(find.text('Fog'), findsOneWidget);
+    expect(tester.getSemantics(field).label, 'Scene\n02  Fog');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNWidgets(4));
+    expect(Focus.of(tester.element(find.text('02  Fog'))).hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(Focus.of(tester.element(find.text('04  Ice'))).hasFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(changes, ['ice']);
+    expect(find.byType(MenuItemButton), findsNothing);
+    expect(Focus.of(tester.element(find.text('Fog'))).hasFocus, isTrue);
   });
 
   testWidgets('ASCII date keeps separate ink-free open and clear targets', (
@@ -134,7 +195,7 @@ void main() {
         await tester.pumpAndSettle();
         final editor = find.byType(TextField).first;
         final multiline = find.byType(TextField).last;
-        final select = find.byType(DropdownButton<String>);
+        final select = find.byType(NativeMenu);
         TerminalFrame editorFrame() => tester
             .widgetList<CustomPaint>(
               find.ancestor(of: editor, matching: find.byType(CustomPaint)),

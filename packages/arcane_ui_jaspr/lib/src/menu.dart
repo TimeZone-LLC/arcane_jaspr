@@ -4,7 +4,8 @@ class _Menu extends h.StatefulComponent {
   final a.ArcaneDropdownMenu menu;
   final _Host host;
   final a.ArcaneTheme theme;
-  const _Menu(this.menu, this.host, this.theme);
+  final _SelectField? field;
+  const _Menu(this.menu, this.host, this.theme, {this.field});
 
   @override
   h.State<_Menu> createState() => _MenuState();
@@ -21,6 +22,7 @@ class _MenuState extends h.State<_Menu> {
   a.VoidCallback? detach;
   Timer? hold;
   bool held = false;
+  bool invalidSelection = false;
   ({int id, double x, double y})? touch;
 
   void cancelHold() {
@@ -88,6 +90,10 @@ class _MenuState extends h.State<_Menu> {
   void didUpdateComponent(_Menu oldComponent) {
     super.didUpdateComponent(oldComponent);
     final menu = component.menu;
+    if (component.field?.required != true ||
+        component.field?.model.selection != null) {
+      invalidSelection = false;
+    }
     if (!menu.enabled || menu is! a.ArcaneContextMenu) cancelHold();
     final requested = menu.isOpen ?? (oldComponent.menu.isOpen == null && open);
     final visible = menu.enabled && requested;
@@ -314,10 +320,17 @@ class _MenuState extends h.State<_Menu> {
       key: h.ValueKey((path.length, index)),
       attrs: {
         if (uri == null) 'type': 'button' else 'href': uri.toString(),
-        'role': switch (item) {
-          a.MenuItemCheckbox() => 'menuitemcheckbox',
-          a.MenuItemRadio() => 'menuitemradio',
-          _ => 'menuitem',
+        if (component.field != null && item is a.MenuItemRadio) ...{
+          'role': 'option',
+          'value': item.value,
+          'aria-selected': '${item.selected}',
+        } else ...{
+          if (checked != null) 'aria-checked': '$checked',
+          'role': switch (item) {
+            a.MenuItemCheckbox() => 'menuitemcheckbox',
+            a.MenuItemRadio() => 'menuitemradio',
+            _ => 'menuitem',
+          },
         },
         'aria-label': item.label,
         'tabindex': item.enabled && active == index ? '0' : '-1',
@@ -325,7 +338,6 @@ class _MenuState extends h.State<_Menu> {
         if (destructive) 'data-menu-destructive': '',
         if (!item.enabled) 'disabled': '',
         if (item is a.MenuItemSubmenu) 'aria-haspopup': 'menu',
-        if (checked != null) 'aria-checked': '$checked',
         if (description != null) 'aria-describedby': '$id-hint-$index',
       },
       css: {
@@ -451,7 +463,14 @@ class _MenuState extends h.State<_Menu> {
     final contextual = menu is a.ArcaneContextMenu;
     final style = component.theme.controls?.buttonStyle;
     final themed = style != null && component.theme.colors.roles != null;
-    final skin = open ? _MenuSkin.forTheme(component.theme, menu) : null;
+    final field = component.field;
+    final printField = field?.printStyle == true;
+    final ascii = themed && style == a.ButtonStyleId.ascii;
+    final skin = !open
+        ? null
+        : printField
+        ? field!.printSkin(component.theme)
+        : _MenuSkin.forTheme(component.theme, menu);
     final custom = menu.triggerLabel != null && !contextual;
     final fitTrigger = custom && menu.width == null;
     final anchored =
@@ -462,7 +481,7 @@ class _MenuState extends h.State<_Menu> {
         !menu.inMenubar &&
         style != a.ButtonStyleId.minimalism &&
         style != a.ButtonStyleId.shadcn;
-    final triggerId = button.id ?? '$id-trigger';
+    final triggerId = field?.control.id ?? button.id ?? '$id-trigger';
     final destination = button.destination;
     final attributes = {
       'id': triggerId,
@@ -480,9 +499,11 @@ class _MenuState extends h.State<_Menu> {
             key.preventDefault();
             show();
           }
-        } else if (key.key == 'ArrowDown' || key.key == 'ArrowUp') {
+        } else if (key.key == 'ArrowDown' ||
+            key.key == 'ArrowUp' ||
+            field != null && key.key == 'F4') {
           key.preventDefault();
-          show(last: key.key == 'ArrowUp');
+          show(last: field == null && key.key == 'ArrowUp');
         }
       },
       if (contextual && menu.enabled) ...{
@@ -538,7 +559,21 @@ class _MenuState extends h.State<_Menu> {
         'max-width': '100%',
       },
       children: [
-        if (custom)
+        if (field != null) ...[
+          field.trigger(
+            component.theme,
+            attributes,
+            {
+              ...events,
+              if (menu.enabled) 'click': (_) => open ? close() : show(),
+            },
+            menu.enabled,
+            open,
+            invalidSelection,
+          ),
+          if (field.required || field.model.name != null)
+            field.formValue(() => setState(() => invalidSelection = true)),
+        ] else if (custom)
           _el(
             'button',
             attrs: {
@@ -597,7 +632,9 @@ class _MenuState extends h.State<_Menu> {
             attrs: {
               'id': id,
               'popover': 'manual',
-              'role': 'menu',
+              'role': field != null ? 'listbox' : 'menu',
+              if (field != null) 'data-select-popup': '',
+              if (printField) 'data-print-picker': style!.name,
               if (skin != null) 'data-menu-style': style!.name,
               if (skin?.hover != null) 'data-menu-hover': '',
               if (anchored) 'data-menu-anchor-width': '',
@@ -624,6 +661,10 @@ class _MenuState extends h.State<_Menu> {
               'overflow-y': 'auto',
               if (skin != null) ...{
                 ...skin.panel,
+                // WebKit can skip backdrop blur on a top-layer listbox.
+                // Code below it must stay visually separate from the choices.
+                if (field != null && style == a.ButtonStyleId.neon)
+                  'background': 'var(--menu-card)',
                 '--menu-hover': ?skin.hover,
                 '--menu-hover-ink': ?skin.hoverInk,
                 '--menu-danger': _color(
@@ -641,8 +682,9 @@ class _MenuState extends h.State<_Menu> {
               },
               if (fitTrigger) ...{
                 'width': 'max-content',
-                'min-width':
-                    'min(var(--menu-trigger-width, 0px), 100vw - 16px)',
+                'min-width': printField
+                    ? 'min(max(192px, var(--menu-trigger-width, 0px)), 100vw - 16px)'
+                    : 'min(var(--menu-trigger-width, 0px), 100vw - 16px)',
                 'max-width': 'calc(100vw - 16px)',
                 'overscroll-behavior': 'contain',
               },
@@ -652,6 +694,7 @@ class _MenuState extends h.State<_Menu> {
               },
             },
             children: [
+              if (ascii) _asciiMenuRule('top'),
               if (parent != null)
                 choice(
                   skin,
@@ -671,6 +714,7 @@ class _MenuState extends h.State<_Menu> {
                   css: {'padding': '12px'},
                   children: [component.host.render(menu.footer!)],
                 ),
+              if (ascii) _asciiMenuRule('bottom'),
             ],
           ),
       ],
@@ -687,7 +731,7 @@ const _menubarCss = '''
   border-right:2px solid currentColor;border-bottom:2px solid currentColor;
   transform:translateY(-12%) rotate(45deg)
 }
-.arcane-ui [role=menuitemradio]>[data-minimal-indicator]::after{
+.arcane-ui :is([role=menuitemradio],[role=option])>[data-minimal-indicator]::after{
   content:"";box-sizing:border-box;width:.375rem;height:.375rem;
   border:1px solid currentColor;background:currentColor;border-radius:50%
 }

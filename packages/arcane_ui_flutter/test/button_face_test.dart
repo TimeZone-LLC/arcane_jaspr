@@ -155,11 +155,8 @@ void main() {
         DefaultTextStyle.of(tester.element(find.text('Next'))).style.fontSize,
         14.4,
       );
-      final picker = find.byType(DropdownButton<String>);
-      expect(
-        tester.widget<DropdownButton<String>>(picker).style!.fontSize,
-        13.6,
-      );
+      final picker = find.text('Sky');
+      expect(tester.widget<Text>(picker).style!.fontSize, 13.6);
       await tester.tap(find.text('Serif'));
       await tester.tap(find.text('Next'));
       await tester.tap(picker);

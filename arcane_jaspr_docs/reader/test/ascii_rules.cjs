@@ -23,7 +23,7 @@ async function inspect({png, scale}) {
     const y = Math.round(middle + (i ? -5 : 5) * scale)
     const stack = []
     for (let x = 0; x < 9 * scale; x++) if (ink(x,y)) stack.push([x,y])
-    if (!stack.length) return 'missing corner'
+    if (!stack.length) return 'missing left corner'
 
     // Follow only pixels connected to the vertical stroke. Scanning each
     // column independently misses an offset line that clears the corner.
@@ -43,9 +43,12 @@ async function inspect({png, scale}) {
         }
       }
     }
-    // The screenshot rounds the bounding box out to whole CSS pixels.
-    return end >= image.width - Math.ceil(2 * scale) - 1 ? 'joined' :
-      'stroke stops at ' + end + ' of ' + image.width
+    // A straight rule clipped at the edge also spans the listing. Follow
+    // the curve back inward to the same scanline as the left hook.
+    for (let x = image.width - 1; x >= image.width - 9 * scale; x--) {
+      if (seen.has(y * image.width + x)) return 'joined'
+    }
+    return 'missing or disconnected right corner, stroke stops at ' + end + ' of ' + image.width
   })
 }
 
@@ -81,7 +84,7 @@ async function checkRules(browser,base) {
     for (const width of [1440,375,320]) {
       await resize(page,width,950)
       const frame = page.locator('.reader-listing-frame').first()
-      const rules = frame.locator('span[aria-hidden=true]').filter({hasText:/^[╭╰]─/})
+      const rules = frame.locator('span[aria-hidden=true]').filter({hasText:/^[╭╰]/})
       assert.equal(await rules.count(),2)
       const png = (await frame.screenshot({animations:'disabled'})).toString('base64')
       const result = await page.evaluate(inspect,{png,scale})

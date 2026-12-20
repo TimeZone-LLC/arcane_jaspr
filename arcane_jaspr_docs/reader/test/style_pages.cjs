@@ -75,6 +75,26 @@ async function resize(page,width,height) {
   })
 }
 
+// Read the same options users see. The original sites still use native
+// fields, while the reader mounts a themed listbox only when opened.
+async function pickerLabels(field) {
+  await field.click()
+  const popup = field.page().getByRole('listbox')
+  await popup.waitFor()
+  const labels = await popup.getByRole('option').evaluateAll(rows=>
+    rows.map(row=>row.getAttribute('aria-label')))
+  await field.page().keyboard.press('Escape')
+  await popup.waitFor({state:'hidden'})
+  return labels
+}
+
+async function chooseOption(field,name) {
+  await field.click()
+  const popup = field.page().getByRole('listbox')
+  await popup.getByRole('option',{name,exact:true}).click()
+  await popup.waitFor({state:'hidden'})
+}
+
 async function registry(page) {
   return page.evaluate(() => {
     for (const script of document.scripts) {
@@ -85,4 +105,4 @@ async function registry(page) {
   })
 }
 
-module.exports = {registry, resize, original, reader, colorScheme, themes, open, select}
+module.exports = {registry, resize, original, reader, colorScheme, themes, open, select, chooseOption, pickerLabels}
