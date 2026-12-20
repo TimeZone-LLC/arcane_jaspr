@@ -5,6 +5,57 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('focused Win95 radio mark uses the selected label ink', (
+    tester,
+  ) async {
+    final theme = a.ArcaneTheme(
+      'win95',
+      columns: a.ArcaneTheme.grid,
+      controls: const a.ControlConfig(buttonStyle: a.ButtonStyleId.win95),
+      colors: a.Palette.fromSeed(const a.ThemeSeed(primary: 0xff000080)),
+    );
+    await tester.pumpWidget(
+      ArcaneApp(
+        child: a.Theme(
+          data: theme,
+          child: a.Center(
+            child: a.ArcaneDropdownMenu(
+              trigger: const a.Text('Choose theme'),
+              triggerLabel: 'Reader theme',
+              menuLabel: 'Stylesheets',
+              items: [
+                for (final name in ['Ascii', 'Windows 95'])
+                  a.MenuItemRadio(
+                    label: name,
+                    group: 'Stylesheets',
+                    value: name,
+                    selected: name == 'Windows 95',
+                    onChanged: (_) {},
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    f.Color? ink(Finder child) => tester
+        .widget<f.RichText>(
+          find.descendant(of: child, matching: find.byType(f.RichText)),
+        )
+        .text
+        .style
+        ?.color;
+    final label = find.text('Windows 95');
+    expect(f.Focus.of(tester.element(label)).hasFocus, isTrue);
+    expect(ink(label), f.Color(theme.colors.roles!.primaryForeground));
+    expect(ink(find.byIcon(f.Icons.circle)), ink(label));
+  });
+
   testWidgets('navigation dropdown uses the sheet chevron and opens on tap', (
     tester,
   ) async {

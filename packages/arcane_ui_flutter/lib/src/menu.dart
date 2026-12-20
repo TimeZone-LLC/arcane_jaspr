@@ -314,6 +314,17 @@ class _NativeMenuState extends State<NativeMenu> {
         palette != null &&
         (states.contains(WidgetState.focused) ||
             states.contains(WidgetState.hovered));
+    final foreground = WidgetStateProperty.resolveWith<Color>(
+      (states) => Color(
+        states.contains(WidgetState.disabled)
+            ? colors.muted
+            : highlighted(states)
+            ? palette!.primaryForeground
+            : destructive
+            ? colors.textInk(colors.fill(a.ButtonVariant.destructive))
+            : palette?.popoverForeground ?? colors.ink,
+      ),
+    );
     final buttonStyle = ButtonStyle(
       animationDuration: Duration.zero,
       padding: classic
@@ -346,17 +357,8 @@ class _NativeMenuState extends State<NativeMenu> {
         ),
       ),
       minimumSize: WidgetStatePropertyAll(Size.square(theme.targetSize)),
-      foregroundColor: WidgetStateProperty.resolveWith(
-        (states) => Color(
-          states.contains(WidgetState.disabled)
-              ? colors.muted
-              : highlighted(states)
-              ? palette!.primaryForeground
-              : destructive
-              ? colors.textInk(colors.fill(a.ButtonVariant.destructive))
-              : palette?.popoverForeground ?? colors.ink,
-        ),
-      ),
+      foregroundColor: foreground,
+      iconColor: foreground,
     );
     final shortcut = switch (item) {
       a.MenuItemAction(:final shortcut) ||
