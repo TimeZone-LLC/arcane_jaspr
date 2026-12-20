@@ -3,9 +3,29 @@ import 'dart:async';
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs_native/reader_fonts.dart';
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 final readerSlots = nativeSlots()
+  ..registerLayout(
+    readerFrame,
+    (frame, render) => CallbackShortcuts(
+      bindings: {
+        if (frame.picker != null)
+          const SingleActivator(LogicalKeyboardKey.escape): frame.dismissPicker,
+      },
+      // Pointer activation can leave the reader without a focused control.
+      // Keep the same stack mounted when the picker opens and closes.
+      child: Focus(
+        autofocus: frame.picker != null,
+        skipTraversal: true,
+        includeSemantics: false,
+        child: Stack(
+          children: [render(frame.body), ...frame.layers.map(render)],
+        ),
+      ),
+    ),
+  )
   ..registerLayout(
     readerPaging,
     (links, render) => IntrinsicHeight(

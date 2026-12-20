@@ -1,6 +1,6 @@
-// node toolbar_brand.cjs [original-root] [reader-root] [--dark]
+// node toolbar_brand.cjs [original-root] [reader-root] [--dark] [--webkit]
 const assert = require('node:assert/strict')
-const {chromium} = require('playwright')
+const {chromium,webkit} = require('playwright')
 const {open,select,resize,original,reader,themes,colorScheme} = require('./style_pages.cjs')
 
 function measure(source) {
@@ -22,6 +22,7 @@ function measure(source) {
     ['.kb-topbar-github','[aria-label="GitHub"]'],
   ].map(pair=>bar.querySelector(pair[source ? 0 : 1]).getBoundingClientRect().width)
   return {
+    compact:matchMedia('(max-width: 720px)').matches,
     width:box.width,widths,home:brand.getAttribute('href'),
     hit:brand.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),
     label:name && type(name),symbol:mark && type(mark),
@@ -119,11 +120,13 @@ async function check(browser,site) {
           assert.deepEqual(actual.symbol,expected.symbol,name+' emblem')
           assert.equal(actual.family,expected.family,name+' emblem face')
         }
-        const emblemOnly = site==='jaspr' && width<=720 && (theme==='win95' || expected.symbol)
+        // WebKit can retain a scrollbar when switching out of Win95.
+        // Use the original CSS breakpoint, which can differ from innerWidth.
+        const emblemOnly = site==='jaspr' && expected.compact && (theme==='win95' || expected.symbol)
         if (emblemOnly) {
           assert.equal(actual.width,expected.width,name+' compact logo')
           assert.equal(actual.label,undefined,name+' compact label')
-        } else if (!expected.symbol || width>=721) {
+        } else if (!expected.symbol || !expected.compact) {
           // Keep a visible Home link where the original clips the wordmark
           // but supplies no emblem. Its type still comes from the same theme.
           assert.deepEqual(actual.label,expected.label,name+' wordmark')
@@ -143,7 +146,9 @@ async function check(browser,site) {
 }
 
 async function run() {
-  const browser = await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']})
+  const browser = process.argv.includes('--webkit')
+    ? await webkit.launch()
+    : await chromium.launch({ignoreDefaultArgs:['--hide-scrollbars']})
   try {
     for (const site of ['jaspr','lexicon']) await check(browser,site)
     console.log('Mobile Home targets, brand type and Win95 controls passed',colorScheme)

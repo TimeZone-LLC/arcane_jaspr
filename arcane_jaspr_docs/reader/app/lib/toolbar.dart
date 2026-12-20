@@ -79,7 +79,7 @@ extension _Toolbar on _Layout {
       : 6;
   double get pickerInset => classic
       ? 2
-      : ascii || scaled <= 720
+      : ascii || compactToolbar
       ? 6
       : 12;
   double get arrowGap => classic
@@ -157,7 +157,7 @@ extension _Toolbar on _Layout {
                   : 7.7);
     // The source shortens both selects before moving them to the drawer.
     // Keep enough room for longer names even with a compact arrow inset.
-    final minimum = scaled <= 720 && !ascii
+    final minimum = compactToolbar && !ascii
         ? (brutal && !palette ? 116 : 112)
         : (palette ? colors : theme);
     return math.max(
@@ -511,7 +511,7 @@ extension _Toolbar on _Layout {
                 color: ink,
                 family: brandFont,
                 weight: 900,
-                size: !lexicon && scaled <= 720 ? 14 : 18.88,
+                size: !lexicon && compactToolbar ? 14 : 18.88,
                 height: 1,
               ),
             ),
@@ -676,7 +676,7 @@ extension _Toolbar on _Layout {
       ? 14.0
       : 8.0;
   // Keep the wide touch targets in the compact Win95 title bar.
-  double get toolbarButton => classic && scaled <= 720 ? 44 : controlHeight;
+  double get toolbarButton => classic && compactToolbar ? 44 : controlHeight;
   double get toolbarPadding => classic
       ? 4.0
       : ascii
@@ -736,7 +736,7 @@ extension _Toolbar on _Layout {
     final room = space - (nav ? navWidth + gap : 0);
     // The compact Jaspr header keeps the flag or initial as its Home link.
     // Themes without an emblem still need a visible wordmark.
-    final compactMark = !lexicon && (classic || brutal) && scaled <= 720;
+    final compactMark = !lexicon && (classic || brutal) && compactToolbar;
     final narrow =
         compactMark ||
         (!standard &&

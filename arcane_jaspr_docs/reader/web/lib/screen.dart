@@ -248,26 +248,56 @@ final _slots = webSlots()
 class Screen extends StatelessComponent {
   const Screen({super.key});
   @override
-  Component build(BuildContext context) =>
-      ArcaneApp(services: webServices(), slots: _slots, child: const DocsApp());
+  Component build(BuildContext context) => ArcaneApp(
+    services: webServices(),
+    slots: _slots,
+    child: const bool.fromEnvironment('dart.library.js_interop')
+        ? DocsApp(compactToolbar: _compactToolbar)
+        : const DocsApp(),
+  );
 }
+
+bool _compactToolbar() => web.window.matchMedia('(max-width: 720px)').matches;
 
 // The browser draws its main scrollbar on html, outside the themed subtree.
 // Keep these rules tied to the mounted document as its palette changes.
 String _documentStyle(ReaderFrame frame) {
   final colors = frame.tokens;
-  final ink = switch (frame.stylesheet) {
-    'ascii' || 'neon' =>
-      '${a.Color(colors.primary).hex} ${a.Color(colors.background).hex}',
-    'minimalism' || 'shadcn' =>
-      'color-mix(in srgb, ${a.Color(frame.canvasBorder).hex} 72%, transparent) transparent',
-    _ => 'auto',
-  };
   final scheme = frame.dark ? 'dark' : 'light';
   final canvas =
       'html,body{background-color:${a.Color(frame.canvas).hex};color-scheme:$scheme}';
   if (frame.stylesheet == 'win95') return canvas;
-  return '${canvas}html{scrollbar-width:thin;scrollbar-color:$ink}';
+  // WebKit can keep a custom document scrollbar after leaving Win95.
+  // Give that track the new theme's dimensions and paint on both roots.
+  final printed =
+      frame.stylesheet == 'neucomic' || frame.stylesheet == 'neubrutalism';
+  final muted =
+      frame.stylesheet == 'shadcn' || frame.stylesheet == 'minimalism';
+  final size = printed
+      ? '.55rem'
+      : muted
+      ? '.5rem'
+      : '8px';
+  final edge = printed ? a.Color(frame.controlBorder).hex : 'transparent';
+  final track = muted ? 'transparent' : a.Color(colors.background).hex;
+  final thumb = muted
+      ? 'color-mix(in srgb, ${a.Color(frame.canvasBorder).hex} 72%, transparent)'
+      : a.Color(colors.primary).hex;
+  final ink = printed ? 'auto' : '$thumb $track';
+  final radius = switch (frame.stylesheet) {
+    'neon' => 2,
+    'shadcn' => 4,
+    _ => 0,
+  };
+  return '''
+${canvas}html,body{scrollbar-width:thin;scrollbar-color:$ink}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:$size;height:$size}
+html::-webkit-scrollbar-track,body::-webkit-scrollbar-track{background:$track}
+html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb{
+  background:$thumb;border:2px solid $edge;border-radius:${radius}px;
+  background-clip:padding-box
+}
+''';
 }
 
 class _Document extends StatefulComponent {

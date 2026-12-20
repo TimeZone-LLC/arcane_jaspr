@@ -1,5 +1,6 @@
 import 'package:arcane_docs/app.dart';
 import 'package:arcane_docs/original_styles.dart';
+import 'package:arcane_docs_native/main.dart' show readerSlots;
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +74,11 @@ void main() {
           return const a.Result<void>.success(null);
         });
       await tester.pumpWidget(
-        ArcaneApp(services: services, child: const DocsApp()),
+        ArcaneApp(
+          services: services,
+          slots: readerSlots,
+          child: const DocsApp(),
+        ),
       );
       await tester.pumpAndSettle();
       if (width == 320) {
@@ -87,11 +92,22 @@ void main() {
       expect(styles, hasLength(7));
       expect(originalStyles, hasLength(33));
       expect(lexiconStyles, hasLength(21));
-      Finder control(String label) => find
-          .byWidgetPredicate(
-            (w) => w is Semantics && w.properties.label == label,
-          )
-          .first;
+      Finder labeled(String label) => find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == label,
+      );
+      Finder control(String label) => labeled(label).first;
+      for (final (trigger, menu) in [
+        ('Reader theme', 'Stylesheets'),
+        ('Palette', 'Palettes'),
+      ]) {
+        await tester.tap(control(trigger));
+        await tester.pumpAndSettle();
+        expect(labeled(menu), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(labeled(menu), findsNothing);
+        expect(preference, isNull);
+      }
       for (final s in styles.values) {
         await tester.tap(control('Reader theme'));
         await tester.pumpAndSettle();

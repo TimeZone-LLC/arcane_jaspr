@@ -54,7 +54,10 @@ Widget _region(Slot<Widget> slot, Widget child) =>
     PlatformSlot(slot, child, fallback: child);
 
 class DocsApp extends StatefulWidget {
-  const DocsApp({super.key});
+  /// Browser hosts can resolve the toolbar breakpoint using the same media
+  /// query as the original styles, including WebKit's scrollbar treatment.
+  final bool Function()? compactToolbar;
+  const DocsApp({super.key, this.compactToolbar});
   @override
   State<DocsApp> createState() => _DocsState();
 }
@@ -311,6 +314,9 @@ class _Layout {
   // measured width still determines how much space is available to draw.
   double get viewportWidth => bounds.viewportWidth ?? width;
   double get scaled => viewportWidth / bounds.textScale;
+  late final bool compactToolbar = bounds.textScale == 1
+      ? (state.widget.compactToolbar?.call() ?? scaled <= 720)
+      : scaled <= 720;
   bool get desktop => scaled > 900;
   bool get asciiLanding =>
       ascii &&
