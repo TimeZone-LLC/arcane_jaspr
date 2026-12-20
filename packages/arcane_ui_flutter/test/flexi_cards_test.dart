@@ -27,6 +27,50 @@ Finder tile(String name) => find
     .first;
 
 void main() {
+  testWidgets('only the outer tile paints hover while focus stays visible', (
+    tester,
+  ) async {
+    for (final theme in a.ArcaneTheme.presets) {
+      await tester.pumpWidget(
+        ArcaneApp(
+          services: a.PlatformServices(),
+          child: a.Theme(
+            data: theme,
+            child: a.ArcaneFlexiCards(
+              heightPreLock: 240,
+              items: [item('Details')],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.ancestor(
+        of: find.text('Details'),
+        matching: find.byType(f.InkWell),
+      );
+      f.CustomPaint face() => tester.widget<f.CustomPaint>(
+        find.descendant(of: action, matching: find.byType(f.CustomPaint)).first,
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(action));
+      await tester.pumpAndSettle();
+      final tileBox = tester.widget<f.AnimatedContainer>(tile('Details'));
+      final decoration = tileBox.decoration! as f.BoxDecoration;
+      expect(decoration.border!.top.color, f.Color(theme.colors.focusRing));
+      expect(face().foregroundPainter, isNull, reason: theme.name);
+      expect(face().painter, isNull, reason: theme.name);
+      await mouse.down(tester.getCenter(action));
+      await tester.pumpAndSettle();
+      expect(face().foregroundPainter, isNull, reason: theme.name);
+      await mouse.cancel();
+      await mouse.removePointer();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(face().foregroundPainter, isNotNull, reason: theme.name);
+      await tester.pumpWidget(const f.SizedBox.shrink());
+    }
+  });
+
   testWidgets('one-sided height lock can animate to and from natural height', (
     tester,
   ) async {

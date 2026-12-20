@@ -22,6 +22,8 @@ h.Component _flexiCards(a.FlexiCardRun run, a.ArcaneTheme theme, _Host host) {
       attrs: {'data-flexi-card': '$i', if (selected) 'data-active': ''},
       css: {
         'box-sizing': 'border-box',
+        'display': 'flex',
+        'flex-direction': 'column',
         'min-width': 'min(100%, ${_px(group.minCardWidth)})',
         'max-width': '100%',
         'flex':

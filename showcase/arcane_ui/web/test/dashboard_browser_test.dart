@@ -3793,6 +3793,55 @@ void main() {
     },
   );
 
+  testClient('NeuComic flexi cards keep one full-height action when expanded', (
+    tester,
+  ) async {
+    tester.pumpComponent(
+      ArcaneApp(
+        services: memoryServices(),
+        child: Theme(
+          data: ArcaneTheme.neuComic,
+          child: SizedBox(
+            width: 520,
+            child: ArcaneFlexiCards(
+              transitionDuration: 0,
+              items: [
+                FlexiCardItem(
+                  icon: ArcaneIcon.house(),
+                  shortText: 'Structure',
+                  longText: 'Group sections.',
+                ),
+                FlexiCardItem(
+                  icon: ArcaneIcon.save(),
+                  shortText: 'Details',
+                  longText: 'Adjust alignment and spacing across each section.',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpEventQueue();
+    final tile = web.document.querySelector('[data-flexi-card="0"]')!;
+    tile.dispatchEvent(
+      web.PointerEvent(
+        'pointerenter',
+        web.PointerEventInit(pointerType: 'mouse'),
+      ),
+    );
+    await pumpEventQueue();
+    final action = tile.querySelector('button')!;
+    expect(tile.hasAttribute('data-active'), isTrue);
+    expect(
+      action.getBoundingClientRect().height,
+      closeTo(tile.clientHeight, 1),
+    );
+    // Synthetic pointer events expand the tile without triggering CSS :hover.
+    final style = web.window.getComputedStyle(action);
+    expect(style.getPropertyValue('--control-hover').trim(), 'none');
+  });
+
   testClient(
     'card locks, equal widths and motion preferences survive narrow parents',
     (tester) async {

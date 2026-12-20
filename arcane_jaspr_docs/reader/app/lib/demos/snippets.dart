@@ -780,28 +780,28 @@ const _snippets = <String, String>{
         ArcaneToggleSwitch(
           value: selected.contains(ComponentSize.sm),
           size: ComponentSize.sm,
-          label: 'Compact control',
+          label: 'Small switch',
           onChanged: (v) => toggle(ComponentSize.sm, v),
         ),
         ArcaneToggleSwitch(
           value: selected.contains(ComponentSize.md),
-          label: 'Enable sync',
+          label: 'Medium switch',
           onChanged: (v) => toggle(ComponentSize.md, v),
         ),
         ArcaneToggleSwitch(
           value: selected.contains(ComponentSize.lg),
           size: ComponentSize.lg,
-          label: 'Automatically synchronize changes across workspaces',
+          label: 'Large switch with a label that wraps on narrow screens',
           onChanged: (v) => toggle(ComponentSize.lg, v),
         ),
         const ArcaneToggleSwitch(
           value: false,
-          label: 'Unavailable option',
+          label: 'Medium switch (disabled, off)',
           disabled: true,
         ),
         const ArcaneToggleSwitch(
           value: true,
-          label: 'Required option',
+          label: 'Medium switch (disabled, on)',
           disabled: true,
         ),
       ],
@@ -1281,30 +1281,21 @@ const _snippets = <String, String>{
   authorTitle: 'Component specimen',
   rating: 4,
 );''',
-  'flexi-cards':
-      r'''Widget flexiCardsExample(String choice, ValueChanged<String> change) {
-  final items = [
+  'flexi-cards': r'''Widget flexiCardsExample() => ArcaneFlexiCards(
+  gap: 12,
+  items: [
     FlexiCardItem(
       icon: ArcaneIcon.box(),
       shortText: 'Structure',
-      longText: 'Hover, focus, or select a card to explore its content.',
-      onTap: () => change('Structure selected'),
+      longText: 'Arrange content into sections.',
     ),
     FlexiCardItem(
       icon: ArcaneIcon.settings(),
       shortText: 'Details',
-      longText: 'The surrounding cards adjust to make room.',
-      onTap: () => change('Details selected'),
+      longText: 'Adjust spacing and alignment.',
     ),
-  ];
-  return Collection(
-    children: [
-      ArcaneFlexiCards(items: items, gap: 12),
-      ArcaneFlexiCardsSimple(items: items, gap: 12),
-      Text(choice),
-    ],
-  );
-}''',
+  ],
+);''',
   'flow': r'''Widget flowExample(String choice, ValueChanged<String> change) => Wrap(
   spacing: 12,
   runSpacing: 12,
@@ -2065,8 +2056,7 @@ ArcaneSpecRow(label: 'Storage', value: '128 GB')''',
   'flexi-cards':
       r'''import 'package:arcane_jaspr/component/card/flexi_cards.dart';
 
-ArcaneFlexiCards(items: items)
-ArcaneFlexiCardsSimple(items: items)''',
+ArcaneFlexiCards(items: items, gap: '0.75rem')''',
   'flow': r'''Wrap(spacing: 12, runSpacing: 12, children: controls)''',
   'gutter':
       r'''Column(children: [Text('Before'), Gutter.large(), Text('After')])''',

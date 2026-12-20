@@ -1239,8 +1239,7 @@ ArcaneToggleGroup(
     symbolName: 'ArcaneFlexiCards',
     sourcePath: 'lib/component/card/flexi_cards.dart',
     code:
-        '''import 'package:arcane_jaspr/component/card/flexi_cards.dart';\n\nArcaneFlexiCards(items: items)
-ArcaneFlexiCardsSimple(items: items)''',
+        '''import 'package:arcane_jaspr/component/card/flexi_cards.dart';\n\nArcaneFlexiCards(items: items, gap: '0.75rem')''',
     previewBuilder: _buildFlexiCardsDemo,
   ),
   DemoDefinition(
@@ -2274,29 +2273,29 @@ Widget _buildSwitchDemo(DemoStateController state) {
       ArcaneToggleSwitch(
         value: state.boolValue('switch-compact'),
         size: ComponentSize.sm,
-        label: 'Compact control',
+        label: 'Small switch',
         onChanged: (bool value) => state.setBool('switch-compact', value),
       ),
       ArcaneToggleSwitch(
         value: state.boolValue('switch-sync', initial: true),
-        label: 'Enable sync',
+        label: 'Medium switch',
         onChanged: (bool value) => state.setBool('switch-sync', value),
       ),
       _demoColumn(
         ArcaneToggleSwitch(
           value: state.boolValue('switch-large', initial: true),
           size: ComponentSize.lg,
-          label: 'Automatically synchronize changes across workspaces',
+          label: 'Large switch with a label that wraps on narrow screens',
           onChanged: (bool value) => state.setBool('switch-large', value),
         ),
         const ArcaneToggleSwitch(
           value: false,
-          label: 'Unavailable option',
+          label: 'Medium switch (disabled, off)',
           disabled: true,
         ),
         const ArcaneToggleSwitch(
           value: true,
-          label: 'Required option',
+          label: 'Medium switch (disabled, on)',
           disabled: true,
         ),
       ),
@@ -2971,13 +2970,13 @@ Widget _buildFlexiCardsDemo(DemoStateController state) {
     FlexiCardItem(
       icon: ArcaneIcon.box(),
       shortText: 'Structure',
-      longText: 'Hover, focus, or select a card to explore its content.',
+      longText: 'Arrange content into sections.',
       onTap: () => state.setString('flexi-choice', 'Structure selected'),
     ),
     FlexiCardItem(
       icon: ArcaneIcon.settings(),
       shortText: 'Details',
-      longText: 'The surrounding cards adjust to make room.',
+      longText: 'Adjust spacing and alignment.',
       onTap: () => state.setString('flexi-choice', 'Details selected'),
     ),
   ];
@@ -2985,8 +2984,6 @@ Widget _buildFlexiCardsDemo(DemoStateController state) {
     Column(
       children: <Widget>[
         ArcaneFlexiCards(items: items, gap: '0.75rem'),
-        const Gutter.medium(),
-        ArcaneFlexiCardsSimple(items: items, gap: '0.75rem'),
         Text(state.stringValue('flexi-choice', initial: 'Select either card.')),
       ],
     ),

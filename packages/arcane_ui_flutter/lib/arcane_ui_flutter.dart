@@ -1517,6 +1517,7 @@ h.Widget _primitive(
                     theme: t,
                     fill: fill,
                     card: w.variant,
+                    parentPaintsFace: FlexiTile.owns(context, w),
                     feedbackChild: feedback == null
                         ? null
                         : () => ActionContent(child: buildFace(feedback())),

@@ -3,6 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 
+// The tile owns the main action's hover edge. Header and footer controls
+// retain their own feedback, including when they are also ghost cards.
+class FlexiTile extends InheritedWidget {
+  const FlexiTile(this.content, {required super.child, super.key});
+
+  final a.Widget content;
+
+  static bool owns(BuildContext context, a.Card card) {
+    final content = context
+        .dependOnInheritedWidgetOfExactType<FlexiTile>()
+        ?.content;
+    return content is a.Collection && content.children.contains(card);
+  }
+
+  @override
+  bool updateShouldNotify(FlexiTile oldWidget) => content != oldWidget.content;
+}
+
 Widget nativeFlexiCards(
   BuildContext context,
   a.FlexiCardRun run,
@@ -26,7 +44,8 @@ Widget nativeFlexiCards(
         final selected = i == run.active;
         final color = selected ? theme.colors.focusRing : theme.borderColor;
         final stroke = theme.borderWidth.clamp(1.0, double.infinity);
-        final content = render(run.content(i));
+        final parts = run.content(i);
+        final content = FlexiTile(parts, child: render(parts));
         final before = group.heightPreLock;
         final after = group.heightPostLock ?? before;
         final body = after == null

@@ -211,6 +211,13 @@ $_actions{
 /* A child painted edge to edge covers inset shadows on the card itself.
    Repeat the ring above its content without intercepting pointer events. */
 .arcane-ui [data-arcane-control=card]{position:relative;box-shadow:var(--card-shadow,none)}
+/* Only the middle action fills the tile. The outer border shows its active
+   state, while controls in the header and footer keep their own feedback. */
+.arcane-ui [data-flexi-card] > div{flex:1 0 auto}
+.arcane-ui [data-flexi-card] > div > [data-arcane-control=card]{
+  display:flex!important;flex-direction:column;flex:1 0 auto;
+  --control-hover:none;--control-pressed:none;--control-lift:none;--card-push:none
+}
 .arcane-ui [data-custom-feedback]{
   --control-hover:none;--control-pressed:none;--control-lift:none;--card-push:none;
   --control-pressed-opacity:1;--control-pressed-filter:none

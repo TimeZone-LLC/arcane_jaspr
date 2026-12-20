@@ -75,6 +75,7 @@ class SurfaceAction extends StatefulWidget {
     this.excludeFromSemantics = false,
     this.focusNode,
     this.card,
+    this.parentPaintsFace = false,
     this.feedbackChild,
     this.restingOffset = 0,
     this.feedbackOffset = 0,
@@ -89,6 +90,7 @@ class SurfaceAction extends StatefulWidget {
   final bool excludeFromSemantics;
   final FocusNode? focusNode;
   final a.CardVariant? card;
+  final bool parentPaintsFace;
   final ValueGetter<Widget>? feedbackChild;
   final double restingOffset;
   final double feedbackOffset;
@@ -128,6 +130,7 @@ class _SurfaceActionState extends State<SurfaceAction> {
         a.ButtonVariant.ghost,
         fill: widget.fill,
         card: widget.card,
+        parentPaintsFace: widget.parentPaintsFace,
         feedbackChild: widget.feedbackChild,
         restingOffset: widget.restingOffset,
         feedbackOffset: widget.feedbackOffset,
@@ -230,6 +233,7 @@ ButtonLayerBuilder buttonFeedback(
   double restingOffset = 0,
   double feedbackOffset = 0,
   bool outerEffect = false,
+  bool parentPaintsFace = false,
 }) => (context, states, child) {
   final enabled = !states.contains(WidgetState.disabled);
   final held = enabled && states.contains(WidgetState.pressed);
@@ -262,7 +266,9 @@ ButtonLayerBuilder buttonFeedback(
   }
   // A ghost card wraps a control that paints its own surface. Keep the
   // keyboard ring without painting a second face across its hit target.
-  final ghost = style == a.SurfaceStyle.bold && card == a.CardVariant.ghost;
+  final ghost =
+      card == a.CardVariant.ghost &&
+      (style == a.SurfaceStyle.bold || parentPaintsFace);
   final interactive = !ghost && (held || hover);
   if (style == a.SurfaceStyle.bold && motion && !field) {
     final comic = theme.name.toLowerCase().contains('neucomic');
@@ -282,7 +288,11 @@ ButtonLayerBuilder buttonFeedback(
       transformHitTests: false,
       child: child,
     );
-  } else if (ghost && !motion) {
+  } else if (ghost &&
+      (style == a.SurfaceStyle.bold ||
+          style == a.SurfaceStyle.classic ||
+          style == a.SurfaceStyle.terminal ||
+          style == a.SurfaceStyle.paper)) {
     child = Opacity(opacity: held ? .9 : 1, child: child);
   }
   final control = CustomPaint(

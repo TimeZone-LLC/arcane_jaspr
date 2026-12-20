@@ -149,6 +149,42 @@ void main([List<String> args = const []]) {
     expect(binding.widget.key, isNot(componentDemo('checkbox')!.key));
   });
 
+  test('switch labels match the size, value and availability', () {
+    final container = _preview('switch').build() as Container;
+    final switches = (container.child as Column).children
+        .cast<ArcaneToggleSwitch>();
+    expect(switches.map((s) => (s.size, s.value, s.disabled)), [
+      (ComponentSize.sm, false, false),
+      (ComponentSize.md, true, false),
+      (ComponentSize.lg, true, false),
+      (ComponentSize.md, false, true),
+      (ComponentSize.md, true, true),
+    ]);
+    expect(switches.map((s) => s.label), [
+      'Small switch',
+      'Medium switch',
+      startsWith('Large switch'),
+      'Medium switch (disabled, off)',
+      'Medium switch (disabled, on)',
+    ]);
+    expect(switches[2].label!.length, greaterThan(40));
+  });
+
+  test('flexi cards show a single pair with built-in selection', () {
+    final binding = _preview('flexi-cards');
+    FlexiCardRun run() => binding.build() as FlexiCardRun;
+    expect(run().group.items.map((item) => item.shortText), [
+      'Structure',
+      'Details',
+    ]);
+    expect(run().group.items.every((item) => item.onTap == null), isTrue);
+    run().pin(1);
+    binding.update(componentDemo('flexi-cards') as StatefulWidget);
+    expect(run().pinned, 1);
+    run().pin(1);
+    expect(run().pinned, isNull);
+  });
+
   test('dialog opens and closes without leaving the reader', () {
     final binding = _preview('dialog');
     List<Widget> children() => (binding.build() as Collection).children;

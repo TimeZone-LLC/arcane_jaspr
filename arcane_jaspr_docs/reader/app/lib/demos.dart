@@ -121,7 +121,7 @@ Widget? componentDemo(String? component, {ValueChanged<Uri>? onNavigate}) {
     'pricing-card' => edit(false, _pricingCardExample),
     'stat-card' => edit(128, _statCardExample),
     'testimonial-card' => _testimonialCardExample(),
-    'flexi-cards' => edit('Select either card.', _flexiCardsExample),
+    'flexi-cards' => _flexiCardsExample(),
     'flow' => edit('', _flowExample),
     'gutter' => _gutterExample(),
     'gallery' => edit('Select or move a type study.', _galleryExample),
