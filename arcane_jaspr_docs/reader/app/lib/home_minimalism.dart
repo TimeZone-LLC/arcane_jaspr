@@ -73,14 +73,16 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
   final targets = ScrollTargetController();
   bool motion = true;
   int replay = 0;
-  int orbitRevision = 0;
+  int exampleRevision = 0;
   int milliseconds = 1400;
   String specimen = 'Precision, character by character.';
 
-  void toggleMotion() => setState(() {
-    motion = !motion;
+  // The source workbench replays the studies and the selected example
+  // together. The hero orbit keeps its place and the lab keeps its filters.
+  void restartStudies() {
     replay++;
-  });
+    exampleRevision++;
+  }
 
   Widget glyph(String text, double viewport) {
     final side = (viewport * .05).clamp(40.0, 68.0);
@@ -181,7 +183,7 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                     label: motion ? 'Pause motion' : 'Resume motion',
                     pressed: !motion,
                     disabled: reduced,
-                    onPressed: toggleMotion,
+                    onPressed: () => setState(() => motion = !motion),
                   ),
                 ],
               ),
@@ -191,7 +193,6 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
             gap: 0,
             children: [
               MinimalismOrbit(
-                key: Key('orbit-$orbitRevision'),
                 animated: animate,
                 children: [
                   for (final mark in ['Aa', '+ / :', '01', 'a'])
@@ -382,7 +383,7 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                 ],
                 onChanged: (value) => setState(() {
                   milliseconds = int.parse(value);
-                  replay++;
+                  restartStudies();
                 }),
               ),
             ),
@@ -397,17 +398,17 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                     label: motion ? 'Pause specimens' : 'Enable motion',
                     pressed: !motion,
                     disabled: reduced,
-                    onPressed: toggleMotion,
+                    onPressed: () => setState(() {
+                      motion = !motion;
+                      restartStudies();
+                    }),
                   ),
                   MinimalismButton(
                     variant: ButtonVariant.primary,
                     fullWidth: compact,
                     label: 'Replay motion',
                     disabled: !animate,
-                    onPressed: () => setState(() {
-                      orbitRevision++;
-                      replay++;
-                    }),
+                    onPressed: () => setState(restartStudies),
                   ),
                 ];
                 return compact
@@ -446,6 +447,8 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
                 id: 'component-lab',
                 child: _MinimalismLab(
                   animated: animate,
+                  revision: exampleRevision,
+                  reset: () => setState(restartStudies),
                   viewportWidth: widget.viewportWidth,
                 ),
               ),
@@ -462,7 +465,14 @@ class _MinimalismState extends _ShowcaseState<_MinimalismShowcase> {
 class _MinimalismLab extends StatefulWidget {
   final bool animated;
   final double? viewportWidth;
-  const _MinimalismLab({required this.animated, this.viewportWidth});
+  final int revision;
+  final VoidCallback reset;
+  const _MinimalismLab({
+    required this.animated,
+    required this.revision,
+    required this.reset,
+    this.viewportWidth,
+  });
   static const groups = {
     'Controls': [
       'button',
@@ -622,7 +632,6 @@ class _MinimalismLabState extends State<_MinimalismLab> {
   String family = 'Controls';
   String component = 'button';
   String query = '';
-  int revision = 0;
   bool indexOpen = false;
 
   String label(String id) => id
@@ -738,17 +747,14 @@ class _MinimalismLabState extends State<_MinimalismLab> {
                 height: 1.6,
               ),
             ),
-            Button.ghost(
-              label: 'Reset example',
-              onPressed: () => setState(() => revision++),
-            ),
+            Button.ghost(label: 'Reset example', onPressed: widget.reset),
           ],
         ),
         LayoutBuilder(
           builder: (_, box) => showcaseDemo(
             component,
             viewportWidth: widget.viewportWidth ?? box.maxWidth,
-            key: Key('$component-$revision'),
+            key: Key('$component-${widget.revision}'),
           ),
         ),
         _exampleIndex(context),

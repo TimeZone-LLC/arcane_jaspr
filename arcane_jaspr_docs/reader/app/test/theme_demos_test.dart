@@ -177,10 +177,15 @@ void main() {
       _preview(binding).whereType<MinimalismOrbit>().single.key,
       orbit.key,
     );
+    final specimen = _preview(binding).whereType<MinimalismReveal>().first;
     _tap(binding, 'Replay motion');
     expect(
+      _preview(binding).whereType<MinimalismReveal>().first.key,
+      isNot(specimen.key),
+    );
+    expect(
       _preview(binding).whereType<MinimalismOrbit>().single.key,
-      isNot(orbit.key),
+      orbit.key,
     );
     items
         .whereType<TextInput>()

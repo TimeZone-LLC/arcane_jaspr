@@ -15,7 +15,8 @@ const _artFallback = ['Hack', 'SFMono-Regular', 'Consolas', 'monospace'];
 class NativeScene extends StatefulWidget {
   final a.AsciiField config;
   final a.AsciiMotionSettings motion;
-  const NativeScene(this.config, this.motion, {super.key});
+  final Widget? child;
+  const NativeScene(this.config, this.motion, {this.child, super.key});
   @override
   State<NativeScene> createState() => _Scene();
 }
@@ -108,41 +109,54 @@ class _Scene extends State<NativeScene>
         (config.child == null ||
             (widget.motion.enabled &&
                 !MediaQuery.disableAnimationsOf(context)));
-    return Semantics(
+    final scene = Semantics(
       label: config.label,
       excludeSemantics: true,
       child: watchVisibility(
-        MouseRegion(
-          onHover: (e) => pointer.value = e.localPosition,
-          onExit: (_) => pointer.value = null,
-          child: Listener(
-            onPointerDown: (e) => pointer.value = e.localPosition,
-            onPointerCancel: (_) => pointer.value = null,
-            // Flutter still dispatches pointer moves to this listener
-            // after the enclosing scroll view has won the gesture. Clear
-            // the brush once, then let the scene paint on its own clock.
-            onPointerMove: (e) {
-              pointer.value =
-                  e.kind == ui.PointerDeviceKind.touch && scroll?.value == true
-                  ? null
-                  : e.localPosition;
-            },
-            onPointerUp: (_) => pointer.value = null,
-            child: CustomPaint(
-              willChange: moving,
-              size: Size(double.infinity, config.height),
-              painter: _Painter(
-                config,
-                widget.motion,
-                _frame,
-                pointer,
-                _cache,
-                moving,
-                interactive,
-              ),
-            ),
+        CustomPaint(
+          willChange: moving,
+          size: Size(double.infinity, config.height),
+          painter: _Painter(
+            config,
+            widget.motion,
+            _frame,
+            pointer,
+            _cache,
+            moving,
+            interactive,
           ),
         ),
+      ),
+    );
+    // Observe raw events above both layers so controls keep their gestures
+    // and semantics while the backdrop repaints independently.
+    return MouseRegion(
+      onHover: (e) => pointer.value = e.localPosition,
+      onExit: (_) => pointer.value = null,
+      child: Listener(
+        onPointerDown: (e) => pointer.value = e.localPosition,
+        onPointerCancel: (_) => pointer.value = null,
+        // Flutter still sends moves after the enclosing scroll view wins.
+        // Clear the brush once, then let the scene paint on its own clock.
+        onPointerMove: (e) {
+          final scrolling =
+              e.kind == ui.PointerDeviceKind.touch && scroll?.value == true;
+          // Pointer capture can deliver drag moves even after onExit.
+          pointer.value = scrolling || !context.size!.contains(e.localPosition)
+              ? null
+              : e.localPosition;
+        },
+        onPointerUp: (e) {
+          if (e.kind != ui.PointerDeviceKind.mouse) pointer.value = null;
+        },
+        child: widget.child == null
+            ? scene
+            : Stack(
+                children: [
+                  scene,
+                  Positioned.fill(child: Center(child: widget.child)),
+                ],
+              ),
       ),
     );
   }

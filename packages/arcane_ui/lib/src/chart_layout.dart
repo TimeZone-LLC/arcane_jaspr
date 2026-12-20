@@ -52,6 +52,7 @@ Widget _chartLayout(
       children: [
         Text(
           value,
+          role: TextRole.paragraph,
           textAlign: end ? TextAlign.end : TextAlign.start,
           style: typography,
         ),
@@ -187,6 +188,7 @@ Widget _chartLayout(
                 for (final value in values)
                   high == low ? 0 : (value - low) / (high - low),
               ]),
+              role: TextRole.paragraph,
               whiteSpace: WhiteSpace.pre,
               selectable: false,
               style: TextStyle(

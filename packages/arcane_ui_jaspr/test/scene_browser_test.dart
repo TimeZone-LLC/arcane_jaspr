@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:js_interop';
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_jaspr/arcane_ui_jaspr.dart';
@@ -75,6 +76,38 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(scene.hasAttribute('data-animating'), isTrue);
     expect(frames.samples.length, greaterThan(1));
+  });
+
+  testClient('mouse release keeps the brush until exit or cancellation', (
+    tester,
+  ) async {
+    final frames = _Frames();
+    tester.pumpComponent(
+      ArcaneApp(child: a.AsciiField(controller: frames, speed: 0)),
+    );
+    await frames.ready.future;
+    final scene = web.document.querySelector('pre[data-scene]')!;
+    final box = scene.getBoundingClientRect();
+    final pointer = web.PointerEventInit(
+      pointerType: 'mouse',
+      clientX: (box.left + box.width / 2).round(),
+      clientY: (box.top + box.height / 2).round(),
+    );
+    Future<String?> send(String event) async {
+      scene.dispatchEvent(web.PointerEvent(event, pointer));
+      final next = Completer<void>();
+      web.window.requestAnimationFrame(((num _) => next.complete()).toJS);
+      await next.future;
+      return scene.textContent;
+    }
+
+    final initial = scene.textContent;
+    for (final exit in ['pointerleave', 'pointercancel']) {
+      final brushed = await send('pointerdown');
+      expect(brushed, isNot(initial));
+      expect(await send('pointerup'), brushed);
+      expect(await send(exit), initial);
+    }
   });
 
   testClient('paused backdrop ignores pointer input and stays asleep', (

@@ -89,6 +89,11 @@ void main() {
   // Measure below the entire example. These samples expose extra tap
   // padding around actions and rounding errors in long code listings.
   for (final (slug, family, width, title, top) in [
+    // Chart labels and the ASCII waveform have fractional line heights.
+    ('chart', 'neon', 375.0, 'ArcaneChart', 827.23),
+    ('chart', 'neon', 1440.0, 'ArcaneChart', 828.03),
+    ('chart', 'ascii', 375.0, 'ArcaneChart', 511.67),
+    ('chart', 'ascii', 1440.0, 'ArcaneChart', 530.39),
     ('button', 'neucomic', 375.0, 'Button', 932.77),
     ('progress', 'win95', 1440.0, 'ArcaneProgressBar', 789.80),
     ('scroll-area', 'win95', 1440.0, 'ArcaneScrollArea', 950.88),

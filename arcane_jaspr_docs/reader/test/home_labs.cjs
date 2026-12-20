@@ -88,6 +88,16 @@ async function checkLab(browser,theme) {
         await page.evaluate(()=>delete window.copiedSnippet)
         assert.ok(await button('Clicked 1').isVisible())
       }
+      if (!ascii) {
+        // Replaying the studies resets the active example without restarting
+        // the orbit or changing the selected component.
+        const orbit = await article.locator('.au-orbit').elementHandle()
+        await button('Replay motion').click()
+        await button('Clicked 0').waitFor()
+        assert.ok(await orbit.evaluate(el => el.isConnected),'Replay replaced the hero orbit')
+        await button('Clicked 0').click()
+        await button('Clicked 1').waitFor()
+      }
       await reset.click()
       await button('Clicked 0').waitFor()
       await picker.selectOption({label:ascii?'checkbox':'Checkbox'})

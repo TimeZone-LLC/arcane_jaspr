@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'dart:ui' show FrameTiming, ImageByteFormat;
+import 'dart:ui' show FrameTiming, ImageByteFormat, PointerDeviceKind;
 
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:arcane_ui_flutter/arcane_ui_flutter.dart';
@@ -235,6 +235,88 @@ void main() {
       expect(second.capture(), isNot(grid));
     },
   );
+
+  testWidgets('the brush follows the pointer over text and live controls', (
+    tester,
+  ) async {
+    final controller = a.AsciiFieldController();
+    var taps = 0;
+    await tester.pumpWidget(
+      ArcaneApp(
+        services: a.PlatformServices(),
+        child: a.Center(
+          child: a.SizedBox(
+            width: 360,
+            child: a.AsciiField(
+              controller: controller,
+              label: 'Night sky',
+              speed: 0,
+              child: a.Column(
+                mainAxisSize: a.MainAxisSize.min,
+                children: [
+                  const a.Text('A universe made of characters.'),
+                  const a.SizedBox(height: 60),
+                  a.AsciiButton(
+                    appearance: a.AsciiAction.compactHero,
+                    label: 'Components',
+                    onPressed: () => taps++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Night sky'), findsOneWidget);
+    expect(find.bySemanticsLabel('Components'), findsOneWidget);
+    final heading = tester.getCenter(
+      find.text('A universe made of characters.'),
+    );
+    final button = tester.getCenter(find.text('Components'));
+    final resting = controller.capture();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer();
+    await mouse.moveTo(heading);
+    await tester.pump();
+    final overHeading = controller.capture();
+    expect(overHeading, isNot(resting));
+    await mouse.moveTo(button);
+    await tester.pump();
+    final overButton = controller.capture();
+    expect(overButton, isNot(resting));
+    expect(overButton, isNot(overHeading));
+    await mouse.down(button);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(taps, 1);
+    expect(controller.capture(), overButton);
+    await mouse.moveTo(f.Offset.zero);
+    await tester.pump();
+    expect(controller.capture(), resting);
+    await mouse.down(heading);
+    await mouse.moveTo(f.Offset.zero);
+    await mouse.up();
+    await tester.pump();
+    expect(controller.capture(), resting);
+    await mouse.removePointer();
+
+    final touch = await tester.startGesture(button);
+    await tester.pump();
+    expect(controller.capture(), overButton);
+    await touch.moveTo(heading);
+    await tester.pump();
+    expect(controller.capture(), overHeading);
+    await touch.cancel();
+    await tester.pump();
+    expect(controller.capture(), resting);
+    expect(taps, 1);
+    await tester.tapAt(button);
+    await tester.pumpAndSettle();
+    expect(taps, 2);
+    expect(controller.capture(), resting);
+  });
 
   testWidgets('a paused scene repaints when only fitGrid changes', (
     tester,

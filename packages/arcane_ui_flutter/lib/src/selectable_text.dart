@@ -1,5 +1,6 @@
 import 'package:arcane_ui/arcane_ui.dart' as a;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 /// Text can take focus for copying without adding a tab stop before each
 /// control. Embedded links and buttons keep their own traversal behavior.
@@ -82,4 +83,88 @@ List<TextSpan>? codeLines(
     }
   }
   return line == 0 ? null : result;
+}
+
+/// Match the CSS block height without splitting a selectable paragraph or
+/// scaling glyphs. Flutter rounds the line advance before it wraps the text.
+Widget fractionalBlock(BuildContext context, a.TextStyle? style, Widget child) {
+  final size = style?.fontSize;
+  final height = style?.height;
+  if (size == null || height == null || height < 1) return child;
+  final advance = MediaQuery.textScalerOf(context).scale(size) * height;
+  if (!advance.isFinite || advance < 1 || advance == advance.round()) {
+    return child;
+  }
+  return _LineBox(advance, child: child);
+}
+
+class _LineBox extends SingleChildRenderObjectWidget {
+  final double advance;
+  const _LineBox(this.advance, {required super.child});
+
+  @override
+  _RenderLineBox createRenderObject(BuildContext context) =>
+      _RenderLineBox(advance);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLineBox renderObject) {
+    renderObject.advance = advance;
+  }
+}
+
+class _RenderLineBox extends RenderShiftedBox {
+  double _advance;
+  _RenderLineBox(this._advance) : super(null);
+
+  set advance(double value) {
+    if (_advance == value) return;
+    _advance = value;
+    markNeedsLayout();
+  }
+
+  double _height(double height) {
+    final rounded = _advance.round();
+    // A taller inline widget or a clipped final line breaks the uniform grid.
+    if (height % rounded != 0) return height;
+    // Keep the adjustment inside the surrounding leading for long paragraphs.
+    final delta = height / rounded * (_advance - rounded);
+    return height + delta.clamp(-_advance * .12, _advance * .12);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(super.computeMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(super.computeMaxIntrinsicHeight(width));
+
+  Size _size(BoxConstraints constraints, Size natural) =>
+      constraints.constrain(Size(natural.width, _height(natural.height)));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _size(constraints, child!.getDryLayout(constraints));
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final natural = child!.getDryLayout(constraints);
+    final value = child!.getDryBaseline(constraints, baseline);
+    return value == null
+        ? null
+        : value + (_size(constraints, natural).height - natural.height) / 2;
+  }
+
+  @override
+  void performLayout() {
+    final text = child!..layout(constraints, parentUsesSize: true);
+    size = _size(constraints, text.size);
+    (text.parentData! as BoxParentData).offset = Offset(
+      0,
+      (size.height - text.size.height) / 2,
+    );
+  }
 }

@@ -1228,6 +1228,11 @@ h.Widget _primitive(
           ? NativeSelectableText(text)
           : text,
     );
+    if (!decorated &&
+        lines == null &&
+        (w.role == a.TextRole.paragraph || w.heading)) {
+      return fractionalBlock(context, w.style, content);
+    }
     if (w is! a.TextSpan || !decorated) return content;
     final edge = w.border;
     return h.Container(
@@ -1284,9 +1289,19 @@ h.Widget _primitive(
             ],
       ),
     );
-    final content = ActionContent.contains(context)
+    final selectable = ActionContent.contains(context)
         ? text
         : NativeSelectableText(text);
+    final content =
+        w.children.every(
+          (run) =>
+              run is a.Text &&
+              run.whiteSpace != a.WhiteSpace.pre &&
+              (run.role != a.TextRole.code ||
+                  run is a.TextSpan && run.decorated),
+        )
+        ? fractionalBlock(context, w.style, selectable)
+        : selectable;
     return switch (w.role) {
       a.TextRole.title ||
       a.TextRole.section ||
@@ -2421,11 +2436,10 @@ h.Widget _primitive(
     return NativeSignal(w, a.AsciiMotionScope.of(c), render);
   }
   if (w is a.AsciiField) {
-    final scene = NativeScene(w, a.AsciiMotionScope.of(c));
-    if (w.child == null) return scene;
-    return h.Stack(
-      alignment: h.Alignment.center,
-      children: [scene, render(w.child!)],
+    return NativeScene(
+      w,
+      a.AsciiMotionScope.of(c),
+      child: w.child == null ? null : render(w.child!),
     );
   }
   throw UnsupportedError('Missing Flutter renderer for ${w.runtimeType}');

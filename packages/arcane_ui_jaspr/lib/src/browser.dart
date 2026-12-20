@@ -710,8 +710,8 @@ VoidCallback animate(
     y = null;
     wake();
   }).toJS;
+  // A mouse can still hover after release. Touch pointers leave on lift.
   target.addEventListener('pointerleave', exits);
-  target.addEventListener('pointerup', exits);
   target.addEventListener('pointercancel', exits);
   // A paused scene still redraws when the host changes its effect.
   final config =
@@ -739,7 +739,6 @@ VoidCallback animate(
     target.removeEventListener('pointermove', moves);
     target.removeEventListener('pointerdown', moves);
     target.removeEventListener('pointerleave', exits);
-    target.removeEventListener('pointerup', exits);
     target.removeEventListener('pointercancel', exits);
     prefers.removeEventListener('change', motion);
     web.document.removeEventListener('visibilitychange', motion);

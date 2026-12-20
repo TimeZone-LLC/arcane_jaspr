@@ -48,6 +48,60 @@ void main() {
   final install = book.pages.singleWhere(
     (p) => p.id == 'lexicon/guide/basics/installation',
   );
+  testWidgets(
+    'NeuBrutalism preserves fractional line heights in wrapped Installation prose',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 900);
+      addTearDown(tester.view.reset);
+      final style = lexiconStyles.firstWhere((s) => s.id == 'neubrutalism');
+      await tester.pumpWidget(
+        ArcaneApp(
+          child: a.ArcaneThemeProvider(
+            theme: style.themeFor(false),
+            brightness: a.Brightness.light,
+            child: a.ArcaneScrollArea(
+              height: 900,
+              padding: const a.EdgeInsets.symmetric(horizontal: 16),
+              child: Article(page: install, open: (_) {}, viewportWidth: 320),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // At 288px of usable width the original Inter paragraphs take three
+      // and five lines. Measure from the preceding block so rounding cannot
+      // hide in the text's leading or accumulate from earlier sections.
+      final date = tester.getBottomLeft(find.text('2025-01-11')).dy;
+      final yaml = find
+          .byWidgetPredicate(
+            (w) =>
+                w is SingleChildScrollView &&
+                w.scrollDirection == Axis.horizontal,
+          )
+          .first;
+      final afterYaml = tester.getBottomLeft(yaml).dy;
+      double headingTop(String text) => tester
+          .getTopLeft(
+            find.byWidgetPredicate(
+              (w) => w is RichText && w.text.toPlainText() == text,
+            ),
+          )
+          .dy;
+      // Include the metadata's lower padding and the 3px panel borders.
+      const line = 16 * 1.72;
+      expect(
+        headingTop('Add Dependencies') - date,
+        closeTo(13.6 + 3 + 24 + 3 * line + 68, .5),
+      );
+      expect(
+        headingTop('Install') - afterYaml,
+        closeTo(3 + 24 + 5 * line + 68, .5),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   for (final id in ['ascii', 'minimalism', 'neon', 'shadcn', 'neubrutalism']) {
     testWidgets(
       '$id inline code keeps the installation paragraph line height',
