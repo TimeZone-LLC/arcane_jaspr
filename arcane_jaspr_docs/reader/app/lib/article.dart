@@ -239,6 +239,45 @@ class _ArticleState extends State<Article> {
     if (target == null && !external) {
       return child ?? Text(title, style: labelStyle);
     }
+    Widget label() {
+      final text = Text(
+        title,
+        selectable: false,
+        style: labelStyle.copyWith(
+          color: Color(style.link),
+          fontWeight: boldTheme ? FontWeight.w700 : labelStyle.fontWeight,
+          decoration: boldTheme || (lexicon && style.id != 'neon')
+              ? TextDecoration.underline
+              : TextDecoration.none,
+        ),
+      );
+      if (!lexicon ||
+          !(href.startsWith('https://') || href.startsWith('http://'))) {
+        return text;
+      }
+      // Lexicon reserves .95em for its .7em external link indicator.
+      final em = labelStyle.fontSize ?? style.bodySize;
+      return RichText(
+        children: [
+          text,
+          Text(
+            ArcaneIcon.arrowUpRight().character,
+            excludeSemantics: true,
+            selectable: false,
+            style: TextStyle(
+              fontFamily: const bool.fromEnvironment('dart.library.ui')
+                  ? 'packages/arcane_ui_flutter/ArcaneLucide'
+                  : 'ArcaneLucide',
+              fontSize: em * .7,
+              letterSpacing: em * .25,
+              height: 1,
+              color: Color(style.link),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Card(
       href: target != null ? '#/${target.id}' : href,
       onNavigate: target == null ? null : (_) => widget.open(target),
@@ -248,21 +287,7 @@ class _ArticleState extends State<Article> {
       padding: EdgeInsets.zero,
       border: false,
       variant: CardVariant.ghost,
-      child:
-          child ??
-          Text(
-            title,
-            selectable: false,
-            style: labelStyle.copyWith(
-              color: Color(style.link),
-              fontWeight: boldTheme ? FontWeight.w700 : labelStyle.fontWeight,
-              decoration:
-                  boldTheme ||
-                      (paragraphStyle != null && lexicon && style.id != 'neon')
-                  ? TextDecoration.underline
-                  : TextDecoration.none,
-            ),
-          ),
+      child: child ?? label(),
     );
   }
 
@@ -819,7 +844,15 @@ class _ArticleState extends State<Article> {
     final records = ascii && !lexicon && widget.viewportWidth <= 608;
     final heavy = style.id == 'neubrutalism';
     final frame = boldTheme || classic;
-    final edge = Color(style.border);
+    final webLexicon =
+        lexicon && !const bool.fromEnvironment('dart.library.ui');
+    final tokens = style.tokens;
+    // Lexicon applies the same hairlines to tables and controls.
+    final edge = Color(
+      webLexicon && (spaciousProse || heavy)
+          ? style.controlBorder
+          : style.border,
+    );
     final outer = heavy
         ? 3.0
         : classic
@@ -835,9 +868,23 @@ class _ArticleState extends State<Article> {
         : classic
         ? 0.0
         : rowRule;
-    final fill = ascii
-        ? null
-        : Color(boldTheme ? style.tokens.primary : style.tokens.muted);
+    final fill = switch (style.id) {
+      'ascii' => null,
+      'minimalism' when webLexicon => Color(tokens.card),
+      'shadcn' when webLexicon => Color(
+        PaletteGenerator.blendColors(
+          tokens.accent,
+          tokens.background,
+          tokens.isDark ? .72 : .52,
+        ),
+      ),
+      _ => Color(boldTheme ? tokens.primary : tokens.muted),
+    };
+    final headingInk = switch (style.id) {
+      'ascii' when webLexicon && tokens.isDark => style.link,
+      _ when boldTheme => tokens.primaryForeground,
+      _ => style.heading,
+    };
     Widget cellText(md.Element cell) {
       final nodes = cell.children ?? <md.Node>[];
       if (cell.tag == 'th' && nodes.singleOrNull is md.Text) {
@@ -852,9 +899,7 @@ class _ArticleState extends State<Article> {
                 : classic
                 ? FontWeight.w700
                 : FontWeight.w600,
-            color: Color(
-              boldTheme ? style.tokens.primaryForeground : style.heading,
-            ),
+            color: Color(headingInk),
           ),
         );
       }
@@ -912,7 +957,9 @@ class _ArticleState extends State<Article> {
     // content. The flex layout below keeps the same cells on native hosts.
     return ProseTable(
       rows: cells,
-      textStyle: body,
+      textStyle: webLexicon && heavy
+          ? body.copyWith(backgroundColor: Color(tokens.card))
+          : body,
       headingBackground: fill,
       line: edge,
       frameWidth: frame ? outer : 0,

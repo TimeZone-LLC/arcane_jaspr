@@ -104,7 +104,8 @@ node minimalism_touch.cjs --dark
 node dropdown_menu.cjs
 node dropdown_menu.cjs --dark
 for test in combobox_popup select_popup date_popup dialog_panels command_choices floating_panels \
-    ascii_frames ascii_card carousel_geometry minimalism_motion lexicon_article_icons; do
+    ascii_frames ascii_card carousel_geometry minimalism_motion reader_pickers \
+    form_touch lexicon_article_icons lexicon_endings lexicon_links lexicon_tables; do
   node "${test}.cjs"
   node "${test}.cjs" --dark
   node "${test}.cjs" --webkit
@@ -120,6 +121,8 @@ node ascii_studies.cjs
 node ascii_studies.cjs --dark
 node landing_geometry.cjs
 node landing_geometry.cjs --dark
+node landing_links.cjs
+node landing_links.cjs --dark
 node home_labs.cjs
 node home_labs.cjs --dark
 node image_study.cjs
@@ -155,6 +158,8 @@ node lexicon_columns.cjs
 node lexicon_columns.cjs --dark
 node lexicon_breadcrumbs.cjs
 node lexicon_breadcrumbs.cjs --dark
+node lexicon_breadcrumbs.cjs --jaspr
+node lexicon_breadcrumbs.cjs --jaspr --dark
 node lexicon_prose.cjs
 node lexicon_prose.cjs --dark
 node lexicon_index.cjs
@@ -184,6 +189,8 @@ The reader limits drawers to the viewport on small screens. Minimalism and Shadc
 The Lexicon article checks compare the reading column, inline icons, file tree markers and card spacing at 320, 375, 768 and 1440 pixels. The desktop check also compares hover and press feedback.
 
 The card checks cover Ascii padding on both sides of the 500px breakpoint. The carousel check compares wrapping, card spacing and whether you can scroll to the last card on a phone.
+
+The toolbar picker checks compare document scrollbar styles with the originals. They also verify that opening a menu preserves the page width and scroll position, that each row responds across its full width, and that Escape returns focus without moving the phone drawer. The touch checks compare fields, actions, switches and verification digits at 320, 375 and 768 pixels.
 
 The navigation checks compare sidebar rows and hover and press styles with the original sites. They also check touch cancellation, keyboard activation and navigation to repeated headings. The Lexicon prose check measures the distance between headings around lists, quotes, callouts and a theme reference table at 375 and 1440 pixels.
 

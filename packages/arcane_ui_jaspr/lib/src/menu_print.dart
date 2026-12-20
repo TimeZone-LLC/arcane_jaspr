@@ -31,6 +31,9 @@ _MenuSkin _printMenuSkin(
       'max-width': 'calc(100vw - 16px)',
       'padding': '6px',
       'overflow-x': 'hidden',
+      'scrollbar-width': 'thin',
+      'scrollbar-color':
+          '${_color(palette.primary)} ${_color(palette.background)}',
       'font-family': family,
       'line-height': comic ? '1.5' : '1.7',
       'background': comic && !dark

@@ -28,11 +28,14 @@ LexiconPage? _pageFor(String route) =>
 typedef ReaderFrame = ({
   Widget body,
   List<Widget> layers,
+  String? picker,
+  VoidCallback dismissPicker,
   String page,
   int reopens,
   double top,
   double outer,
   String stylesheet,
+  ThemePalette tokens,
   bool dark,
   void Function(String title) trackSection,
 });
@@ -235,6 +238,8 @@ class _DocsState extends State<DocsApp> {
     paletteMenu = paletteMenu == palettes ? null : palettes;
   });
 
+  void dismissPicker() => setState(() => paletteMenu = null);
+
   void toggleGroup(String group) => setState(() {
     if (!collapsed.remove(group)) collapsed.add(group);
   });
@@ -395,11 +400,15 @@ class _Layout {
     double radius = 0,
     ValueGetter<Widget>? feedbackChild,
     bool currentPage = false,
+    bool fillWidth = false,
+    bool? pressed,
     double restingOffset = 0,
     double feedbackOffset = 0,
   }) => Card(
     feedbackChild: feedbackChild,
     currentPage: currentPage,
+    fillWidth: fillWidth,
+    pressed: pressed,
     restingOffset: restingOffset,
     feedbackOffset: feedbackOffset,
     variant: CardVariant.ghost,
@@ -486,7 +495,7 @@ class _Layout {
       if (state.paletteMenu != null) ...[
         Positioned.fill(
           child: OnGesture.press(
-            action: () => state.toggleMenu(state.paletteMenu!),
+            action: state.dismissPicker,
             child: Container(color: const Color(0x01000000)),
           ),
         ),
@@ -504,11 +513,18 @@ class _Layout {
       child: PlatformSlot(readerFrame, (
         body: content,
         layers: layers,
+        picker: switch (state.paletteMenu) {
+          null => null,
+          true => 'Palette',
+          false => 'Reader theme',
+        },
+        dismissPicker: state.dismissPicker,
         page: state.current.id,
         reopens: state.reopens,
         top: top,
         outer: outer,
         stylesheet: css.id,
+        tokens: css.tokens,
         dark: night,
         trackSection: state.trackSection,
       ), fallback: Stack(children: [content, ...layers])),

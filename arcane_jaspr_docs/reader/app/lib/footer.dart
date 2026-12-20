@@ -33,10 +33,11 @@ extension _Footer on _Layout {
             size: sidebar ? 13 : 14,
             weight: brutal ? 700 : 400,
             height: _leading,
-            color: sidebar && ascii
-                ? css.link
-                : sidebar && brutal
+            underline: !sidebar && brutal,
+            color: sidebar && brutal
                 ? css.navInk
+                : ascii || brutal
+                ? css.link
                 : css.tokens.mutedForeground,
             wrap: true,
           ),
@@ -91,7 +92,10 @@ extension _Footer on _Layout {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!lexicon) const SizedBox(height: 48),
-        if (!ascii) Container(height: lexicon ? 1 : stroke, color: Color(line)),
+        if (ascii)
+          rule()
+        else
+          Container(height: 1, color: Color(css.tokens.border)),
         if (lexicon)
           Align(
             alignment: Alignment.topCenter,
@@ -180,7 +184,7 @@ extension _Footer on _Layout {
             child: Center(
               child: ascii
                   ? text('✎', size: 16, color: editInk)
-                  : icon(ArcaneIcon.squarePen, ink: editInk),
+                  : icon(ArcaneIcon.pencil, ink: editInk),
             ),
           ),
           text(
@@ -188,6 +192,7 @@ extension _Footer on _Layout {
             size: 14,
             height: _leading,
             color: editInk,
+            underline: brutal,
             weight: brutal ? 700 : 400,
           ),
         ],
@@ -219,25 +224,7 @@ extension _Footer on _Layout {
       ),
       if (page.tags.isNotEmpty) ...[
         const SizedBox(height: 32),
-        if (!ascii) Container(height: stroke, color: Color(line)),
-        const SizedBox(height: 24),
-        text('Tags', size: 14, weight: 600, height: _leading, color: muted),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 7.2,
-          runSpacing: 7.2,
-          children: [
-            for (final tag in page.tags)
-              text(
-                tag,
-                size: 13.76,
-                weight: 500,
-                height: 1.2,
-                color: muted,
-                wrap: true,
-              ),
-          ],
-        ),
+        _tags(page.tags),
       ],
       if (paging) ...[
         const SizedBox(height: 32),
@@ -247,6 +234,56 @@ extension _Footer on _Layout {
         ),
       ],
     ];
+  }
+
+  // Tags and pagination share the print stylesheet's outer frame. The
+  // page links inside that frame retain their own smaller shadows.
+  BoxDecoration get _printFrame => BoxDecoration(
+    color: Color(css.tokens.card),
+    border: Border(width: stroke, color: Color(line)),
+    boxShadow: comic
+        ? null
+        : [BoxShadow(color: Color(line), offsetX: 5, offsetY: 5)],
+  );
+
+  Widget _tags(List<String> tags) {
+    final muted = css.tokens.mutedForeground;
+    return Container(
+      padding: brutal
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13.6)
+          : null,
+      decoration: brutal ? _printFrame : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!brutal) ...[
+            Container(
+              height: 1,
+              color: Color(ascii ? css.tokens.border : line),
+            ),
+            const SizedBox(height: 24),
+          ],
+          text('Tags', size: 14, weight: 600, height: _leading, color: muted),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 7.2,
+            runSpacing: 8.8,
+            children: [
+              for (final tag in tags)
+                text(
+                  tag,
+                  size: 13.76,
+                  weight: 500,
+                  height: 1.2,
+                  color: muted,
+                  wrap: true,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _readingTime(LexiconPage page) {
@@ -342,12 +379,7 @@ extension _Footer on _Layout {
               ],
             )
           : brutal
-          ? Container(
-              decoration: BoxDecoration(
-                border: Border(width: stroke, color: Color(line)),
-              ),
-              child: links,
-            )
+          ? Container(decoration: _printFrame, child: links)
           : links,
     );
   }

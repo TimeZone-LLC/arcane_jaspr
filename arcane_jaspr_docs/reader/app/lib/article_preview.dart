@@ -356,6 +356,8 @@ class _PreviewState extends State<_Preview> {
       // column can be narrow even on tablets with both rails visible.
       'button-group' || 'toggle-group' when !classic => 6.0,
       'breadcrumb' when bold => 6.0,
+      'input-otp' when style.id == 'minimalism' || style.id == 'shadcn' => 6.0,
+      'switch' when brutal => fit(364, 22),
       'chart' => fit(375, 12),
       'calendar' => fit(calendarBreakpoint.toDouble(), 4),
       _ => inset,
@@ -583,10 +585,12 @@ class _PreviewState extends State<_Preview> {
     );
     final code = Container(
       color: Color(classic ? style.sidebar : style.tokens.card),
-      padding: EdgeInsets.symmetric(
-        vertical: ascii ? 12 : 16,
-        horizontal: ascii ? (widget.compact ? 9.6 : 22.4) : 16,
-      ),
+      padding: ascii
+          ? EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: widget.compact ? 9.6 : 22.4,
+            )
+          : null,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: ascii
@@ -610,6 +614,9 @@ class _PreviewState extends State<_Preview> {
             // Keep the code out of an inline text baseline on the web.
             // The horizontal viewport has no bounded width to stretch to.
             : Container(
+                // Keep the inset inside the scroller so long lines can
+                // reach the edge of the code panel on narrow screens.
+                padding: const EdgeInsets.all(16),
                 // Flutter rounds each line to a logical pixel. Reserve the
                 // fractional leading so long samples keep their full height.
                 // The browser already lays out each line at its own subpixel
@@ -715,9 +722,12 @@ class _PreviewState extends State<_Preview> {
             Align(
               alignment: Alignment.centerLeft,
               child: Container(
-                margin: EdgeInsets.only(top: comic ? 13 : 14),
+                // Close the floating top edge without moving the label or
+                // the example below it. The panel supplies the left edge.
+                margin: EdgeInsets.only(top: comic ? 12 : 11),
                 color: edge,
                 padding: EdgeInsets.only(
+                  top: brutal ? 3 : 1,
                   right: brutal ? 3 : 1,
                   bottom: brutal ? 3 : 1,
                 ),

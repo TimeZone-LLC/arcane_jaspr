@@ -18,6 +18,9 @@ const landingPath =
       })
     >('reader.landing-path');
 
+// Scope the browser's link decoration to the original landing sections.
+const landingSections = Slot<Widget>('reader.landing-sections');
+
 /// The shared documentation sections from content/Landing/index.md.
 class JasprLanding extends StatelessWidget {
   final ValueChanged<LexiconPage> open;
@@ -112,7 +115,14 @@ class _Landing {
       ? 20
       : 24;
 
-  Widget build() => Center(
+  Widget build() {
+    final content = sections();
+    return shared
+        ? PlatformSlot(landingSections, content, fallback: content)
+        : content;
+  }
+
+  Widget sections() => Center(
     child: Container(
       width: double.infinity,
       constraints: BoxConstraints(maxWidth: maxWidth),
@@ -142,8 +152,10 @@ class _Landing {
     FontWeight weight = FontWeight.w400,
     double height = 1.5,
     int? color,
+    int? background,
     TextRole role = TextRole.inline,
     bool link = false,
+    bool feedback = false,
     bool uppercase = false,
   }) {
     final heading = role == TextRole.title || role == TextRole.section;
@@ -170,7 +182,11 @@ class _Landing {
         fontWeight: weight,
         fontSize: size,
         color: Color(color ?? ink),
-        decoration: link && print ? TextDecoration.underline : null,
+        backgroundColor: background == null ? null : Color(background),
+        decoration: link && (print || feedback)
+            ? TextDecoration.underline
+            : null,
+        decorationColor: print && feedback ? Color(style.controlBorder) : null,
         letterSpacing: role == TextRole.section
             ? style.h2Spacing * (print ? size / style.h2Size : 1)
             : role == TextRole.title
@@ -316,7 +332,6 @@ class _Landing {
         onNavigate: (_) => open(page),
       );
     }
-    final fill = primary == true ? colors.primary : colors.card;
     final color = ascii
         ? colors.primary
         : action
@@ -324,20 +339,28 @@ class _Landing {
         : print
         ? ink
         : style.link;
-    Widget child = text(
-      action && ascii ? '[ $label ]' : label,
-      size: action
-          ? 15.2
-          : windows
-          ? 24
-          : 16,
-      height: action ? 1 : line,
-      weight: print ? FontWeight.w700 : FontWeight.w800,
-      color: color,
-      link: true,
-    );
-    if (action) {
-      child = Container(
+    // The landing links keep their geometry on hover and press. Only the
+    // light printed sheets recolor the secondary action on hover.
+    Widget face(bool feedback) {
+      final caption = text(
+        action && ascii ? '[ $label ]' : label,
+        size: action
+            ? 15.2
+            : windows
+            ? 24
+            : 16,
+        height: action ? 1 : line,
+        weight: print ? FontWeight.w700 : FontWeight.w800,
+        color: color,
+        background: !action && print && feedback ? colors.primary : null,
+        link: true,
+        feedback: feedback,
+      );
+      if (!action) return caption;
+      final fill = primary || (print && !darkPrint && feedback)
+          ? colors.primary
+          : colors.card;
+      final child = Container(
         constraints: BoxConstraints(minHeight: print ? (comic ? 42 : 38) : 44),
         alignment: Alignment.center,
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
@@ -347,10 +370,11 @@ class _Landing {
               ? null
               : Border.all(color: Color(colors.border)),
         ),
-        child: child,
+        child: caption,
       );
-      child = frame(child, fill: ascii ? null : fill, small: true);
+      return frame(child, fill: ascii ? null : fill, small: true);
     }
+
     return Card(
       variant: CardVariant.ghost,
       border: false,
@@ -359,7 +383,8 @@ class _Landing {
       ariaLabel: label,
       href: '#/${page.id}',
       onNavigate: (_) => open(page),
-      child: child,
+      feedbackChild: shared ? () => face(true) : null,
+      child: face(false),
     );
   }
 

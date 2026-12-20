@@ -396,10 +396,12 @@ extension _Navigation on _Layout {
               tap,
               id: id,
               radius: css.navRadius,
-              feedbackChild: menu ? null : () => face(true),
+              fillWidth: menu,
+              pressed: menu ? active : null,
+              feedbackChild: () => face(true),
               currentPage: id == state.current.id,
               restingOffset: brutal && active && !menu ? 2 : 0,
-              feedbackOffset: brutal ? 2 : 0,
+              feedbackOffset: brutal && !menu ? 2 : 0,
             ),
     );
     if (!classic || !nested || menu) return link;
@@ -686,34 +688,23 @@ extension _Navigation on _Layout {
         }
       }
     }
-    final color = classic
-        ? css.navInk
-        : ascii
-        ? accent
-        : lexicon
-        ? css.tokens.foreground
-        : css.body;
-    // Lexicon's links share one treatment at every depth. Its separator
-    // is regular text, even when sidebar entries use a heavier weight.
+    final color = ascii ? accent : css.tokens.foreground;
+    // All ancestors share the same link style. The separator stays at
+    // regular weight even when the navigation rail uses bold labels.
     Widget destination(String label, LexiconPage target, {bool root = false}) {
-      final emphasized = brutal && (lexicon || root);
       return click(
         label,
         text(
           label,
           size: 14,
           height: lineHeight,
-          color: emphasized
+          color: brutal
               ? css.body
-              : ascii || classic && !root
+              : ascii
               ? css.link
               : css.tokens.mutedForeground,
-          weight: lexicon
-              ? (brutal ? 700 : 400)
-              : root
-              ? (brutal ? 800 : 400)
-              : css.navWeight,
-          underline: emphasized,
+          weight: brutal ? 700 : 400,
+          underline: brutal,
           wrap: !root,
         ),
         () => state.open(target),
@@ -730,7 +721,7 @@ extension _Navigation on _Layout {
         text(
           ascii ? '/' : '›',
           size: 14,
-          weight: lexicon ? 400 : css.navWeight,
+          weight: 400,
           height: lineHeight,
           color: css.tokens.mutedForeground,
         ),
@@ -770,9 +761,7 @@ extension _Navigation on _Layout {
         ],
       ),
     );
-    return lexicon
-        ? NavigationRegion(label: 'Breadcrumb', child: trail)
-        : trail;
+    return NavigationRegion(label: 'Breadcrumb', child: trail);
   }
 
   Widget toc(List<md.Element> titles, {bool inline = false}) {

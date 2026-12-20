@@ -486,10 +486,18 @@ final _choiceCss =
 .arcane-ui .check:has(>input[data-choice=shadcn][role=switch]){line-height:1}
 .arcane-ui .check:has(>input[data-choice=neucomic][role=switch]){line-height:1.5}
 .arcane-ui .check:has(>input[data-choice=neubrutalism][role=switch]){line-height:1.7}
+/* These styles use the label's line box as the row height on touch too.
+   Preserve the 44px rows in Minimalism, ASCII and the Win95 touch layout. */
+.arcane-ui .check:has(>input[type=checkbox]:is([data-choice=shadcn],[data-choice=neon])),
+.arcane-ui .check:has(>input[type=checkbox]:is([data-choice=neucomic],[data-choice=neubrutalism]):not([role=switch])){min-height:0}
 @media (pointer:fine),(pointer:none){
-  .arcane-ui .check:has(>input[data-choice]:not([role=switch])),
-  .arcane-ui .check:has(>input[role=switch]:is([data-choice=minimalism],[data-choice=shadcn],[data-choice=neon],[data-choice=win95])){min-height:0}
-  .arcane-ui .check:has(>input[data-choice=ascii]:not([role=switch])){min-height:44px}
+  .arcane-ui .check:has(>input[data-choice][type=radio]),
+  .arcane-ui .check:has(>input:is([data-choice=minimalism],[data-choice=win95])){min-height:0}
+  .arcane-ui .check:has(>input[data-choice=ascii][type=radio]){min-height:44px}
+}
+@media (pointer:coarse),(max-width:600px){
+  .arcane-ui .check:has(>input[data-choice=win95][type=checkbox]){min-height:44px}
+  $_check[data-choice=win95]{width:1.25rem;height:1.25rem}
 }
 .arcane-ui .check:has(>input[data-choice][type=radio]),
 .arcane-ui .check:has(>input[data-choice][type=checkbox]):has(small){align-items:flex-start}
@@ -668,6 +676,9 @@ $_choice:focus-visible{outline-offset:3px}
   $_check[data-choice=win95]:checked::after,$_switch[data-choice=win95]:checked::after{
     top:50%;left:50%;width:12px;height:12px;border:0;transform:translate(-50%,-50%);background:currentColor;
     mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v2H0zM1 4h1v2H1zM2 5h1v2H2zM3 4h1v2H3zM4 3h1v2H4zM5 2h1v2H5zM6 1h1v2H6z'/%3E%3C/svg%3E") center/contain no-repeat
+  }
+  @media (pointer:coarse),(max-width:600px){
+    $_check[data-choice=win95]:checked::after{width:.875rem;height:.875rem}
   }
   $_choice[data-choice=ascii]{
     display:grid;place-content:center;

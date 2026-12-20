@@ -5,6 +5,10 @@ Map<String, String> _printSelectPanel(a.ArcaneTheme theme) => {
   'width': '192px',
   'max-height': '320px',
   'overflow-y': 'auto',
+  // Keep both select and combobox rows aligned when a filter changes
+  // whether the list needs a scrollbar.
+  'scrollbar-gutter': 'stable',
+  'overscroll-behavior': 'contain',
   'font-size': '1rem',
   'font-weight': '400',
   '--picker-fill': _color(theme.colors.roles!.muted),

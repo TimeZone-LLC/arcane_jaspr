@@ -1,9 +1,10 @@
-// node lexicon_breadcrumbs.cjs [original-root] [reader-root] [--dark]
+// node lexicon_breadcrumbs.cjs [original-root] [reader-root] [--dark] [--jaspr]
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const { open, select, original, reader, colorScheme } = require('./style_pages.cjs')
 
-const route = 'lexicon/guide/advanced/keyboard-shortcuts'
+const jaspr = process.argv.includes('--jaspr')
+const route = jaspr ? 'jaspr/docs/components/alert-dialog' : 'lexicon/guide/advanced/keyboard-shortcuts'
 const trail = page => page.getByRole('navigation', { name: 'Breadcrumb', exact: true })
 
 async function measure(page, width, source) {
@@ -33,7 +34,9 @@ async function measure(page, width, source) {
         }),
       }
     }
-    const top = nav.getBoundingClientRect().top
+    // Measure from the first line of text. Win95 places its frame
+    // padding outside the nav in the original and inside in the reader.
+    const top = nav.querySelector(source ? 'a' : 'a span').getBoundingClientRect().top
     const links = [...nav.querySelectorAll('a')]
     const labels = source
       ? [...links, nav.querySelector('[aria-current=page]')]
@@ -62,7 +65,7 @@ async function measure(page, width, source) {
 }
 
 async function hoverStyle(page, source) {
-  const link = trail(page).getByRole('link', { name: 'Guide', exact: true })
+  const link = trail(page).getByRole('link', { name: jaspr ? 'Documentation' : 'Guide', exact: true })
   await link.hover()
   return link.evaluate((link, source) => {
     const style = getComputedStyle(source ? link : link.querySelector('span'))
@@ -78,7 +81,7 @@ async function check() {
       open(browser, new URL('/arcane_' + route + '/', original).href),
       open(browser, reader + '#/' + route),
     ])
-    for (const theme of ['ascii', 'minimalism', 'shadcn', 'neon', 'neubrutalism']) {
+    for (const theme of ['ascii', 'minimalism', 'shadcn', 'neon', 'neubrutalism', ...(jaspr ? ['neucomic', 'win95'] : [])]) {
       await Promise.all(pages.map(async (page, i) => {
         await page.setViewportSize({ width: 1440, height: 900 })
         await select(page, theme, i === 0)
@@ -91,7 +94,14 @@ async function check() {
         assert.deepEqual(actual.separators, expected.separators, name + ' separators')
         for (const [index, {box, ...style}] of expected.labels.entries()) {
           const {box: measured, ...rendered} = actual.labels[index]
+          // The reader exposes the components index under its book slug.
+          if (style.path === 'jaspr/docs/components') style.path += '-catalog'
           assert.deepEqual(rendered, style, name + ' ' + style.text)
+          // The Win95 reader puts the desktop rail in a drawer on phones.
+          if (theme === 'win95' && width === 320) {
+            assert.ok(measured[0] >= 0 && measured[0] + measured[2] <= width + 1, name)
+            continue
+          }
           assert.ok(box.every((v, i) => Math.abs(v - measured[i]) <= 1),
             name + ' ' + style.text + ' expected ' + box + ', got ' + measured)
           assert.ok(measured[0] >= 0 && measured[0] + measured[2] <= width + 1, name)

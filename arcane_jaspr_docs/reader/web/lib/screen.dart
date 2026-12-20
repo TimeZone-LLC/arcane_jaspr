@@ -9,7 +9,8 @@ import 'package:arcane_docs/article.dart'
         lexiconProse,
         listingFrame;
 import 'package:arcane_docs/book.dart' show book;
-import 'package:arcane_docs/home_landing.dart' show landingPath;
+import 'package:arcane_docs/home_landing.dart'
+    show landingPath, landingSections;
 import 'package:arcane_docs/lexicon_blocks.dart'
     show lexiconInlineSlot, lexiconLinkHover, lexiconTabsSlot;
 import 'package:arcane_ui/arcane_ui.dart' as a;
@@ -22,6 +23,10 @@ import 'package:universal_web/web.dart' as web;
 part 'article_links.dart';
 
 final _slots = webSlots()
+  ..registerLayout(
+    landingSections,
+    (child, render) => dom.div(classes: 'reader-landing', [render(child)]),
+  )
   ..registerLayout(
     landingPath,
     (path, render) => dom.div(
@@ -242,6 +247,25 @@ class Screen extends StatelessComponent {
       ArcaneApp(services: webServices(), slots: _slots, child: const DocsApp());
 }
 
+// The browser draws its main scrollbar on html, outside the themed subtree.
+// Keep these rules tied to the mounted document as its palette changes.
+String _scrollbar(ReaderFrame frame) {
+  final colors = frame.tokens;
+  final ink = switch (frame.stylesheet) {
+    'ascii' || 'neon' =>
+      '${a.Color(colors.primary).hex} ${a.Color(colors.background).hex}',
+    'minimalism' =>
+      'color-mix(in srgb, ${a.Color(colors.border).hex} 72%, transparent) transparent',
+    // Shadcn uses its page border here, distinct from its control border.
+    'shadcn' =>
+      'color-mix(in srgb, ${frame.dark ? '#323232' : '#bdbdbd'} 72%, transparent) transparent',
+    _ => 'auto',
+  };
+  return frame.stylesheet == 'win95'
+      ? ''
+      : 'html{scrollbar-width:thin;scrollbar-color:$ink}';
+}
+
 class _Document extends StatefulComponent {
   const _Document(this.frame, this.render);
   final ReaderFrame frame;
@@ -273,6 +297,58 @@ class _DocumentState extends State<_Document> {
       if (_pending case final frame?) web.window.cancelAnimationFrame(frame);
     }
     super.dispose();
+  }
+
+  void _syncPicker(String? previous) {
+    context.binding.addPostFrameCallback(() {
+      if (!mounted) return;
+      final picker = component.frame.picker;
+      final button = web.document.querySelector(
+        'button[aria-label="${picker ?? previous}"]',
+      ) as web.HTMLElement?;
+      if (button == null) return;
+      final focus = web.FocusOptions(preventScroll: true);
+      if (picker == null) {
+        button.focus(focus);
+        return;
+      }
+      final layer =
+          web.document.querySelector('.reader-layers') as web.HTMLElement?;
+      final list = layer?.querySelector(
+        '[aria-label="Stylesheets"],[aria-label="Palettes"]',
+      ) as web.HTMLElement?;
+      if (layer == null || list == null) return;
+      final trigger = button.getBoundingClientRect();
+      final ceiling = component.frame.top;
+      final below = trigger.bottom + 6;
+      final above = trigger.top - ceiling - 6;
+      final remaining = web.window.innerHeight - below;
+      final drawer =
+          button.closest('[aria-label="Documentation navigation"]') != null;
+      final flip = drawer && above > remaining;
+      final room = flip
+          ? above
+          : web.window.innerHeight - (drawer ? below : ceiling);
+      final limit = (room - 16).clamp(1, web.window.innerHeight);
+      layer.style.setProperty('--picker-height', '${limit}px');
+      final panel = layer.lastElementChild!;
+      final top = flip
+          ? trigger.top - panel.getBoundingClientRect().height - 6
+          : drawer
+          ? below
+          : ceiling;
+      layer.style.setProperty('--picker-top', '${top}px');
+      if (previous == picker) return;
+      final selected =
+          list.querySelector('button[aria-pressed=true]') as web.HTMLElement?;
+      if (selected == null) return;
+      selected.focus(focus);
+      final row = selected.getBoundingClientRect();
+      final bounds = list.getBoundingClientRect();
+      if (row.bottom > bounds.bottom) {
+        list.scrollTop += row.bottom - bounds.bottom;
+      }
+    });
   }
 
   // The original Ascii rail follows the most recent heading above 140px.
@@ -355,6 +431,9 @@ class _DocumentState extends State<_Document> {
     if (const bool.fromEnvironment('dart.library.js_interop')) {
       final before = oldComponent.frame;
       final after = component.frame;
+      if (before.picker != null || after.picker != null) {
+        _syncPicker(before.picker);
+      }
       _syncArticle(
         changed: after.page != before.page || after.reopens != before.reopens,
       );
@@ -367,6 +446,16 @@ class _DocumentState extends State<_Document> {
     final render = component.render;
     return dom.div(
       classes: 'reader-document',
+      events: {
+        if (frame.picker != null)
+          'keydown': (event) {
+            final key = event as web.KeyboardEvent;
+            if (key.key == 'Escape' && !key.isComposing) {
+              key.preventDefault();
+              frame.dismissPicker();
+            }
+          },
+      },
       attributes: {
         'data-stylesheet': frame.stylesheet,
         'data-mode': frame.dark ? 'dark' : 'light',
@@ -378,10 +467,18 @@ class _DocumentState extends State<_Document> {
         },
       ),
       [
+        Component.element(
+          tag: 'style',
+          children: [Component.text(_scrollbar(frame))],
+        ),
         _skipLink(frame.page),
         render(frame.body),
         if (frame.layers.isNotEmpty)
-          dom.div(classes: 'reader-layers', frame.layers.map(render).toList()),
+          dom.div(
+            classes: 'reader-layers',
+            attributes: {if (frame.picker != null) 'data-picker': ''},
+            frame.layers.map(render).toList(),
+          ),
       ],
     );
   }

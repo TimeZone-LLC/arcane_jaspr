@@ -33,7 +33,19 @@ import 'package:test/test.dart';
   addTearDown(state.dispose);
   final root = state.build() as Column;
   final body = root.children.last;
-  final content = body is Align ? (body.child as Container).child : body;
+  Widget? content = body;
+  if (body is Align) {
+    final measure = body.child;
+    if (measure is PlatformSlot<({OriginalChrome style, Widget child})>) {
+      expect(measure.slot, same(lexiconProse));
+      final fallback = measure.fallback as Container;
+      expect(fallback.child, same(measure.data.child));
+      expect(fallback.constraints!.maxWidth, measure.data.style.proseWidth);
+      content = measure.data.child;
+    } else {
+      content = (measure as Container).child;
+    }
+  }
   return (article: root, content: content as Column, context: context);
 }
 

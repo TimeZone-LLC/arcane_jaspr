@@ -135,6 +135,22 @@ final _fieldCss =
   box-shadow:0 1px 2px #0000000d,0 0 0 3px color-mix(in srgb,var(--field-focus) 50%,transparent)
 }
 .arcane-ui .field-layout [data-field=win95] input:not([data-digit]){--field-editor-min:2rem}
+@media (pointer:coarse),(max-width:600px){
+  .arcane-ui [data-field=win95] input:not([data-digit]){min-height:44px!important}
+}
+@media (pointer:coarse){
+  /* Keep iOS from zooming focused editors. The original single-line
+     controls use a fixed 20px line even when their touch text grows. */
+  .arcane-ui :is([data-field=minimalism],[data-field=shadcn]) :is(input,textarea){
+    font-size:1rem!important;line-height:1.25rem!important
+  }
+  .arcane-ui [data-field=neon] input{font-size:1rem!important}
+  /* The shared cap assumes desktop font metrics. Let the browser measure
+     the touch editor while its flexible wrapper reserves the action. */
+  .arcane-ui [data-input-group]>div>div>div:has(>[data-field]>input){
+    max-width:100%!important
+  }
+}
 /* Keep fractional glyph advances when the Win95 editor shares a row with an action. */
 .arcane-ui div:has(>[data-win95-input-action])>div:has(>[data-field=win95]){width:fit-content!important}
 .arcane-ui [data-field=win95] :is(input,textarea,select):focus{

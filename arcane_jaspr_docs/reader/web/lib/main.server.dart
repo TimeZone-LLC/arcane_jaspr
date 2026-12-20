@@ -5,6 +5,20 @@ import 'package:arcane_docs_web/screen.dart';
 import 'package:jaspr/server.dart';
 import 'package:jaspr/dom.dart' show RawText;
 
+// The reader runs without the original Win95 package. Keep the four
+// 16px scroll button bitmaps aligned with win95_pixel_assets.dart.
+const _arrowSvg =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' "
+    "viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath";
+const String _arrowUp = 'M7 6h1v1H7zM6 7h3v1H6zM5 8h5v1H5zM4 9h7v1H4z';
+const String _arrowDown = 'M4 6h7v1H4zM5 7h5v1H5zM6 8h3v1H6zM7 9h1v1H7z';
+const String _arrowLeft =
+    'M9 4h1v1H9zM8 5h2v1H8zM7 6h3v1H7zM6 7h4v1H6zM7 8h3v1H7zM8 9h2v1H8z'
+    'M9 10h1v1H9z';
+const String _arrowRight =
+    'M6 4h1v1H6zM6 5h2v1H6zM6 6h3v1H6zM6 7h4v1H6zM6 8h3v1H6zM6 9h2v1H6z'
+    'M6 10h1v1H6z';
+
 void main() {
   Jaspr.initializeApp(options: defaultServerOptions);
   runApp(
@@ -175,7 +189,19 @@ body{margin:0;-webkit-font-smoothing:antialiased}
 .reader-document [aria-label="Article"] :not(.scroll-area .scroll-area *){scroll-margin-top:var(--pin)}
 .reader-layers{position:fixed;inset:0 var(--outer);z-index:60;pointer-events:none}
 .reader-layers>div{pointer-events:auto}
-html:has(.reader-layers){overflow:hidden}
+/* Backdrops dismiss an overlay. A pressed button translation here can
+   move the whole backdrop away from a pointer at the viewport edge. */
+.reader-layers>div>[role=button]{
+  --control-lift:none;--control-push:none;--control-hover:none;
+  --control-pressed:none;--control-pressed-filter:none;--control-pressed-opacity:1
+}
+.reader-layers[data-picker]>div:last-child{top:var(--picker-top)!important}
+.reader-layers[data-picker] :is([aria-label="Stylesheets"],[aria-label="Palettes"]){
+  max-height:var(--picker-height)!important;overscroll-behavior:contain
+}
+/* Only the navigation drawer is modal. Opening a toolbar picker must
+   preserve the document scrollbar, scroll position and content width. */
+html:has(.reader-layers [aria-label="Documentation navigation"]){overflow:hidden}
 .arcane-ui [aria-label="Article"] [style*="display: grid"]{grid-template-columns:minmax(0,1fr)}
 .arcane-ui .arcane-ui{min-height:0}
 .arcane-ui span>a{display:inline!important}
@@ -189,7 +215,7 @@ html:has(.reader-layers){overflow:hidden}
 .arcane-ui div>a[data-arcane-control=card]>span{display:block!important}
 .arcane-ui span>a[data-arcane-control=card]>span{display:inline!important}
 .arcane-ui span>a:hover{text-decoration:underline!important;text-underline-offset:.18em}
-.reader-document[data-stylesheet=neubrutalism] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]>span{
+.reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic]) nav[aria-label="Breadcrumb"] a[data-arcane-control=card]>span{
   text-underline-offset:3px;text-decoration-thickness:2px!important
 }
 @media(hover:hover){
@@ -199,7 +225,7 @@ html:has(.reader-layers){overflow:hidden}
   .reader-document[data-stylesheet=ascii] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
     color:var(--accent)!important;text-underline-offset:.25em
   }
-  .reader-document[data-stylesheet=neubrutalism] nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
+  .reader-document:is([data-stylesheet=neubrutalism],[data-stylesheet=neucomic]) nav[aria-label="Breadcrumb"] a[data-arcane-control=card]:hover>span{
     color:black!important;background:var(--accent)
   }
 }
@@ -212,19 +238,59 @@ html:has(.reader-layers){overflow:hidden}
     transform:translate(3px,3px)
   }
 }
-.reader-document[data-stylesheet=win95]{
-  --high:#fff;--light:#dfdfdf;--shade:#808080
+/* The document scrolls on html, outside the themed reader element. */
+html:has(.reader-document[data-stylesheet=win95]){
+  --high:#fff;--light:#dfdfdf;--shade:#808080;--w95-face:#c0c0c0;--w95-field:#fff;
+  --w95-raised:inset -1px -1px #000,inset 1px 1px var(--high),inset -2px -2px var(--shade),inset 2px 2px var(--light);
+  --w95-up:url("$_arrowSvg d='$_arrowUp'/%3E%3C/svg%3E");
+  --w95-down:url("$_arrowSvg d='$_arrowDown'/%3E%3C/svg%3E");
+  --w95-left:url("$_arrowSvg d='$_arrowLeft'/%3E%3C/svg%3E");
+  --w95-right:url("$_arrowSvg d='$_arrowRight'/%3E%3C/svg%3E");
+  scrollbar-width:auto;scrollbar-color:auto;
+  &::-webkit-scrollbar{width:16px;height:16px}
+  &::-webkit-scrollbar-track{
+    --tile:linear-gradient(45deg,var(--w95-face) 25%,transparent 25% 75%,var(--w95-face) 75%);
+    background:var(--tile) 0 0/2px 2px,var(--tile) 1px 1px/2px 2px var(--w95-field);
+    border-radius:0
+  }
+  &::-webkit-scrollbar-thumb,&::-webkit-scrollbar-button{
+    background:var(--w95-face);box-shadow:var(--w95-raised);border-radius:0
+  }
+  &::-webkit-scrollbar-thumb{min-width:20px;min-height:20px}
+  &::-webkit-scrollbar-button{
+    display:block;width:16px;height:16px;background-repeat:no-repeat;background-size:16px 16px
+  }
+  &::-webkit-scrollbar-button:vertical:decrement{background-image:var(--w95-up)}
+  &::-webkit-scrollbar-button:vertical:increment{background-image:var(--w95-down)}
+  &::-webkit-scrollbar-button:horizontal:decrement{background-image:var(--w95-left)}
+  &::-webkit-scrollbar-button:horizontal:increment{background-image:var(--w95-right)}
+  &::-webkit-scrollbar-button:active{box-shadow:inset 0 0 0 1px var(--shade);background-position:1px 1px}
+  &::-webkit-scrollbar-button:start:increment,&::-webkit-scrollbar-button:end:decrement{display:none}
+  &::-webkit-scrollbar-corner{background:var(--w95-face);border-radius:0}
 }
-.reader-document[data-stylesheet=win95][data-mode=dark]{
-  --high:#8e8e8e;--light:#646464;--shade:#1c1c1c
+html:has(.reader-document[data-stylesheet=win95][data-mode=dark]){
+  --high:#8e8e8e;--light:#646464;--shade:#1c1c1c;--w95-face:#3a3a3a;--w95-field:#242424;
+  --w95-up:url("$_arrowSvg fill='white' d='$_arrowUp'/%3E%3C/svg%3E");
+  --w95-down:url("$_arrowSvg fill='white' d='$_arrowDown'/%3E%3C/svg%3E");
+  --w95-left:url("$_arrowSvg fill='white' d='$_arrowLeft'/%3E%3C/svg%3E");
+  --w95-right:url("$_arrowSvg fill='white' d='$_arrowRight'/%3E%3C/svg%3E")
 }
 .reader-document[data-stylesheet=win95] nav[aria-label="Previous and next page"] a::after{
   content:"";position:absolute;inset:0;pointer-events:none;
-  box-shadow:inset -1px -1px #000,inset 1px 1px var(--high),inset -2px -2px var(--shade),inset 2px 2px var(--light)
+  box-shadow:var(--w95-raised)
 }
 .reader-document[data-stylesheet=win95] nav[aria-label="Previous and next page"] a:is(:active,[data-arcane-held])::after{
   box-shadow:inset -1px -1px var(--high),inset 1px 1px #000,inset -2px -2px var(--light),inset 2px 2px var(--shade)
 }
+.reader-landing{display:contents}
+[data-stylesheet=shadcn] .reader-landing a span{text-underline-offset:2px}
+:is([data-stylesheet=neucomic],[data-stylesheet=neubrutalism]) .reader-landing a span{
+  text-underline-offset:3px;text-decoration-thickness:2px!important
+}
+@media(hover:hover){
+  .reader-landing a:hover{opacity:.8!important}
+}
+.reader-landing a:is(:active,[data-arcane-held]){opacity:.8!important}
 /* Contain the reader panes. Nested previews must allow scrolling the article
    when their contents fit, including horizontal groups of initials. */
 .arcane-ui .scroll-area:not(.scroll-area .scroll-area){overscroll-behavior:contain}

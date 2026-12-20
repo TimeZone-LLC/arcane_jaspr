@@ -550,7 +550,17 @@ Widget lexiconBlock(
                   height: style.bodyLineHeight / style.bodySize,
                 ),
               ),
-              if (location != null) label(location.toUpperCase()),
+              if (location != null)
+                label(
+                  location.toUpperCase(),
+                  color: Color(
+                    PaletteGenerator.blendColors(
+                      style.tokens.primary,
+                      style.tokens.foreground,
+                      .7,
+                    ),
+                  ),
+                ),
               if (attrs['type'] case final String type) label(type, type: true),
               if (attrs['required'] == 'true')
                 label('REQUIRED', color: const Color(0xffef4444)),
@@ -604,6 +614,11 @@ Widget lexiconBlock(
     case 'Update':
       final panel = kind == 'Panel';
       final banner = kind == 'Banner';
+      final decoration =
+          attrs.containsKey('href') &&
+              const {'minimalism', 'shadcn', 'neubrutalism'}.contains(style.id)
+          ? TextDecoration.underline
+          : null;
       final (inset, titleSize) = switch (kind) {
         'Panel' => (15.2, 14.4),
         'Banner' => (12.8, 14.56),
@@ -641,6 +656,7 @@ Widget lexiconBlock(
                       role: TextRole.paragraph,
                       style: small.copyWith(
                         fontSize: titleSize,
+                        decoration: decoration,
                         height: banner ? 1.25 : 1.2,
                       ),
                     ),
@@ -657,6 +673,7 @@ Widget lexiconBlock(
                 node,
                 description.copyWith(
                   fontSize: panel ? 14.4 : 14.08,
+                  decoration: decoration,
                   height: banner ? leading : 1.55,
                 ),
               ),
@@ -717,7 +734,8 @@ Widget lexiconBlock(
       final group = column([
         if (!grouped) divider,
         if (heading.isNotEmpty) ...[
-          Padding(
+          Container(
+            color: grouped ? Color(style.tokens.muted) : null,
             padding: EdgeInsets.symmetric(vertical: code ? 8 : 9.6),
             child: Text(
               code ? heading.toUpperCase() : heading,
@@ -754,7 +772,11 @@ Widget lexiconBlock(
       if (!grouped) return group;
       return Container(
         decoration: BoxDecoration(
+          color: Color(style.tokens.card),
           border: Border.all(color: Color(style.codeBorder), width: 3),
+          boxShadow: [
+            BoxShadow(color: Color(style.codeBorder), offsetX: 5, offsetY: 5),
+          ],
         ),
         child: group,
       );
@@ -1313,7 +1335,7 @@ Icon _icon(
     'info' => ArcaneIcon.info,
     'rocket' => ArcaneIcon.rocket,
     'settings' => ArcaneIcon.settings,
-    'github' => ArcaneIcon.github,
+    'github' => ArcaneIcon.gitFork,
     'book' => ArcaneIcon.book,
     'globe' => ArcaneIcon.globe,
     'activity' => ArcaneIcon.activity,

@@ -261,6 +261,14 @@ class _Node extends h.StatelessComponent {
           _ => w.build(c),
         },
       );
+      if (w is a.ArcaneInputGroup && built is a.Row) {
+        return _el(
+          'div',
+          attrs: {'data-input-group': ''},
+          css: {'display': 'contents'},
+          children: [host.render(built)],
+        );
+      }
       if (w is a.ArcaneDialog &&
           built is a.Panel &&
           w.child is! a.CommandRegion &&

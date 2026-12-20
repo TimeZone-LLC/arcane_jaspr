@@ -1,0 +1,111 @@
+// node reader_pickers.cjs [original-root] [reader-root] [--dark] [--webkit]
+const assert = require('node:assert/strict')
+const {chromium,webkit} = require('playwright')
+const {open,select,resize,original,reader,themes,colorScheme} = require('./style_pages.cjs')
+
+function inspect(menu,webkit) {
+  const {left,top,right,bottom} = menu.getBoundingClientRect()
+  const buttons = [...menu.querySelectorAll('button')]
+  const widths = buttons.map(button=>button.getBoundingClientRect().width)
+  // WebKit temporarily intercepts the last 15px with an overlay scrollbar
+  // when focusing an offscreen choice. Still verify the full width above.
+  const inset = webkit && menu.scrollHeight>menu.clientHeight ? 16 : 5
+  const rows = buttons.map(button=>{
+    const box = button.getBoundingClientRect()
+    const y = box.top+box.height/2
+    if (y<=top || y>=bottom) return true
+    return button.contains(document.elementFromPoint(left+menu.clientWidth-inset,y))
+  })
+  return {width:menu.clientWidth,widths,rows,left,top,right,bottom,overflow:menu.scrollWidth-menu.clientWidth}
+}
+function scrollbar() {
+  const root = document.documentElement
+  const style = getComputedStyle(root)
+  return [style.scrollbarWidth,style.scrollbarColor,style.scrollbarGutter]
+}
+
+async function run() {
+  const engine = process.argv.includes('--webkit') ? webkit : chromium
+  const browser = await engine.launch()
+  let count = 0
+  try {
+    for (const book of ['jaspr','lexicon']) {
+      const source = await open(browser,new URL('/arcane_'+book+'/',original).href+(book==='jaspr'?'docs/':''))
+      const page = await open(browser,reader+'#/'+book+'/docs')
+      page.setDefaultTimeout(6000)
+      const button = name=>page.getByRole('button',{name,exact:true})
+      const position = ()=>page.evaluate(()=>[scrollY,document.documentElement.clientWidth,
+        getComputedStyle(document.documentElement).overflowY])
+      for (const id of Object.keys(themes)) {
+        if (book==='lexicon' && ['neucomic','win95'].includes(id)) continue
+        await resize(page,1440,900)
+        await Promise.all([select(page,id,false),select(source,id,true)])
+        assert.deepEqual(await page.evaluate(scrollbar),await source.evaluate(scrollbar),
+          [book,id,colorScheme,'document scrollbar'].join(' '))
+        for (const [width,height] of [[1440,900],[844,390],[375,710]]) {
+          await resize(page,width,height)
+          if (width<600) await button('Browse docs').click()
+          // Win95's toolbar scrolls with the page. Keep its trigger visible.
+          else await page.evaluate(y=>scrollTo(0,y),id==='win95' ? 0 : 140)
+          for (const [label,name] of [['Reader theme','Stylesheets'],['Palette','Palettes']]) {
+            if (!await button(label).count() && label==='Palette' && book==='lexicon' &&
+              !['neubrutalism','shadcn'].includes(id)) continue
+            const drawer = page.locator('.reader-layers [aria-label="Documentation navigation"]')
+            const drawerTop = width<600 ? (await drawer.boundingBox()).y : null
+            // Compare layout without the printed themes' transient hover translation.
+            const layout = ()=>button(label).evaluate(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight])
+            const triggerLayout = await layout()
+            const before = await position()
+            await button(label).click()
+            const menu=page.getByRole('region',{name,exact:true})
+            await menu.waitFor()
+            await resize(page,width,height)
+            const key = [book,id,width,label,colorScheme].join(' ')
+            assert.deepEqual(await position(),before,key+' document scroll changed')
+            if (width>=600) {
+              assert.ok(!['hidden','clip'].includes(before[2]),key+' locked document')
+            }
+            const options = menu.getByRole('button')
+            const active = menu.getByRole('button',{pressed:true})
+            assert.equal(await active.count(),1,key+' selection')
+            assert.ok(await active.evaluate(el=>el===document.activeElement),key+' selection focus')
+            const anchor = await button(label).boundingBox()
+            const box = await menu.boundingBox()
+            assert.ok(box.y>=anchor.y+anchor.height-1 || box.y+box.height<=anchor.y+1,key+' covers trigger')
+            await options.first().hover()
+            const face = await menu.evaluate(inspect,engine===webkit)
+            assert.ok(face.widths.length>0 && face.widths.every(w=>Math.abs(w-face.width)<=1),key+JSON.stringify(face))
+            assert.ok(face.rows.every(Boolean),key+' missing hit area on right edge')
+            assert.ok(face.left>=0 && face.right<=width+1 && face.top>=0 && face.bottom<=height+1 &&
+              face.overflow<=1,key+JSON.stringify(face))
+            if (width===844 || (width<600 && label==='Reader theme')) {
+              await page.keyboard.press('ArrowDown')
+              assert.ok(await menu.evaluate(el=>{
+                const items = [...el.querySelectorAll('button')]
+                const selected = items.findIndex(item=>item.getAttribute('aria-pressed')==='true')
+                return document.activeElement===items[(selected+1)%items.length]
+              }),key+' ArrowDown did not focus the next row')
+              await page.keyboard.press('Escape')
+            } else {
+              // Printed themes translate ordinary controls when held. The
+              // dismissal surface must keep its corner under the pointer.
+              await page.mouse.click(2,2)
+            }
+            await menu.waitFor({state:'hidden'})
+            assert.ok(await button(label).evaluate(el=>el===document.activeElement),key+' did not return focus')
+            assert.deepEqual(await position(),before,key+' scroll changed on close')
+            if (drawerTop!==null) {
+              assert.equal((await drawer.boundingBox()).y,drawerTop,key+' drawer shifted on close')
+              assert.deepEqual(await layout(),triggerLayout,key+' trigger shifted on close')
+            }
+            count++
+          }
+          if (width<600) await button('Close navigation').click()
+        }
+      }
+      await Promise.all([page.close(),source.close()])
+    }
+    console.log(engine.name(),colorScheme,count,'picker menus retained full rows and document scroll')
+  } finally { await browser.close() }
+}
+run().catch(error=>{console.error(error);process.exitCode=1})

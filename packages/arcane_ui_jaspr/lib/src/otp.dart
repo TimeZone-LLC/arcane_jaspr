@@ -11,7 +11,8 @@ h.Component _otpSlots(
   final disabled = control.disabled || config.disabled;
   final size = a.ComponentSize.values.byName(config.size.name).buttonSize;
   final face = size == a.ButtonSize.md ? theme.fieldFace(size) : null;
-  final shrinkDigits = face != null && (face.comic || face.brutal);
+  final compact = face != null && (face.minimal || face.shadcn);
+  final shrinkDigits = face != null && (face.comic || face.brutal || compact);
   final width = math.max(44.0, theme.controlHeight(size));
 
   void focus(web.HTMLInputElement field, int index) {
@@ -175,7 +176,7 @@ h.Component _otpSlots(
       css: {
         'display': 'flex',
         'flex-wrap': 'wrap',
-        if (shrinkDigits)
+        if (shrinkDigits && !compact)
           'gap': 'clamp(4px, 1vw, ${_px(face.digitGap)})'
         else
           'gap': face?.ascii == true ? '.6ch' : _px(face?.digitGap ?? 6),
