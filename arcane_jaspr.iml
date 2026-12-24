@@ -12,7 +12,6 @@
       <excludeFolder url="file://$MODULE_DIR$/arcane_jaspr_neon/arcane_neon_web/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/arcane_jaspr_neon/arcane_neon_web/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/arcane_jaspr_neon/arcane_neon_web/build" />
-      <excludeFolder url="file://$MODULE_DIR$/.claude" />
       <excludeFolder url="file://$MODULE_DIR$/.idea" />
       <excludeFolder url="file://$MODULE_DIR$/arcane_jaspr_neon/.idea" />
       <excludeFolder url="file://$MODULE_DIR$/arcane_jaspr_neon/arcane_neon_web/.idea" />

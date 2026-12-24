@@ -6,9 +6,6 @@
 *.swp
 .buildlog/
 .history
-.codegraph/
-
-
 
 # Flutter repo-specific
 /bin/cache/
@@ -130,68 +127,6 @@ app.*.symbols
 # JetBrains IDEs
 **/.idea/
 
-# AI Crap
-**/.claude/
-**/.claude_context/
-**/claude.md
-**/CLAUDE.md
-**/.claudeignore
-**/.openai/
-**/.chatgpt/
-**/.codex/
-**/.gemini/
-**/.bard/
-**/.cursor/
-**/.cursorignore
-**/.cursorrules
-**/.aider*
-**/.aiderignore
-**/.continue/
-**/.continuerc*
-**/.copilot/
-**/.github/copilot/
-**/.codeium/
-**/.tabnine/
-**/.tabnine_root
-**/.kite/
-**/.sourcegraph/
-**/.cody/
-**/.windsurf/
-**/.warp/
-**/.codestory/
-**/.supermaven/
-**/.devpilot/
-**/.amazonq/
-**/.codewhisperer/
-**/.aws/amazonq/
-**/.devin/
-**/.bolt/
-**/.v0/
-**/.replit/
-**/.replitai/
-**/.pieces/
-**/.phind/
-**/.ai/
-**/.agents/
-**/AGENTS.md
-**/.llm/
-**/.aiconfig
-**/.airc
-**/.zed/
-**/.cline/
-**/.clinerules
-**/.roo/
-**/.roorules
-**/.augment/
-**/.sourcery.yaml
-**/.refact/
-**/.mentat/
-**/.gpteng/
-**/.sweep/
-**/sweep.yaml
-**/.qodo/
-**/.trae/
-
 # OS generated
 .DS_Store
 .DS_Store?
@@ -236,7 +171,6 @@ node_modules/
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
-.playwright-mcp/
 .qa/
 
 CONSOLIDATION_PLAN.md

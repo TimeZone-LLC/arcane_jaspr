@@ -326,10 +326,6 @@ List<File> _collectFiles(Directory directory, String extension) {
       continue;
     }
 
-    if (entity.path.endsWith('/Plan.md')) {
-      continue;
-    }
-
     files.add(entity);
   }
 

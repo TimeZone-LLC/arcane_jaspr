@@ -68,7 +68,7 @@ jobs:
       # Plain `dart analyze` (no --fatal-infos): the packages ship pre-existing
       # analyzer infos (prefer_const_constructors, use_null_aware_elements, etc.)
       # that would fail --fatal-infos. This still fails the build on any
-      # error or warning. Mirrors the commands documented in AGENTS.md.
+      # error or warning.
       - name: Analyze
         working-directory: ${{ matrix.package }}
         run: dart analyze ${{ matrix.analyze_paths }}

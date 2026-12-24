@@ -1,4 +1,7 @@
-AGENTS.md
+/*.md
+!/README.md
+!/CHANGELOG.md
+!/LICENSE.md
 arcane_jaspr.iml
 /arcane_jaspr_codex/
 /arcane_jaspr_docs/

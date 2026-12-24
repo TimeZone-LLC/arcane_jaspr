@@ -250,7 +250,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Executable design-language policy.** The documentation browser audit now
   exercises static and interactive states at 375px, 768px, and 1440px and
   mutation-tests every banned family. Source and render contracts reject
-  visible nested semantic surfaces and reader-facing AI citation or tracking
+  visible nested semantic surfaces and reader-facing citation markup or tracking
   leaks.
 - **Local-font hard break.** `ArcaneStylesheet.externalCssUrls` and ArcaneApp's
   remote stylesheet injection were removed. Core, ShadCN, Neon, and

@@ -29,8 +29,8 @@ const Map<String, String> upperAbbreviations = <String, String>{
 
 /// Decorative icons excluded from the product-facing API.
 ///
-/// These symbols are strongly associated with generic AI-generated chrome and
-/// are intentionally unavailable rather than merely discouraged.
+/// These symbols read as stock decoration and are intentionally unavailable
+/// rather than merely discouraged.
 const Set<String> forbiddenIconNames = <String>{
   'sparkle',
   'sparkles',

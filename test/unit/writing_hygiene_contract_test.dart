@@ -2,18 +2,18 @@ import 'dart:io';
 
 import 'package:jaspr_test/jaspr_test.dart';
 
-final RegExp _obviousAiPhrase = RegExp(
+final RegExp _fillerPhrase = RegExp(
   r'''\b(?:great question|excellent point|you['’]re absolutely right|i hope this helps|feel free to reach out|let me know if you need anything else|as of my last update|i don['’]t have access to real-time data|experts believe|studies show|industry leaders agree|let['’]s dive in|let['’]s explore|delve into|game[- ]chang(?:er|ing)|cutting[- ]edge|testament to|the future looks bright|only time will tell|at the end of the day)\b''',
   caseSensitive: false,
 );
 
 final RegExp _citationLeak = RegExp(
-  r'''(?:cite\s*turn\d+\w+\d+|contentReference\[oaicite:\d+\]|oai_citation|\[attached_file:\d+\]|grok_card)''',
+  r'''(?:cite\s*turn\d+\w+\d+|contentReference\[|\[attached_file:\d+\])''',
   caseSensitive: false,
 );
 
-final RegExp _aiTracking = RegExp(
-  r'''(?:utm_source=(?:chatgpt\.com|copilot\.com|openai|claude\.ai|perplexity\.ai)|referrer=grok\.com)''',
+final RegExp _trackingLink = RegExp(
+  r'''(?:utm_source=|[?&]referrer=)''',
   caseSensitive: false,
 );
 
@@ -47,23 +47,23 @@ Iterable<File> _readerFacingSources() sync* {
 }
 
 void main() {
-  test('reader-facing copy excludes obvious AI boilerplate and tool leaks', () {
+  test('reader-facing copy excludes filler phrases and tracking links', () {
     for (final File file in _readerFacingSources()) {
       final String source = file.readAsStringSync();
       expect(
-        _obviousAiPhrase.firstMatch(source),
+        _fillerPhrase.firstMatch(source),
         isNull,
-        reason: '${file.path} contains obvious AI boilerplate',
+        reason: '${file.path} contains a filler phrase',
       );
       expect(
         _citationLeak.firstMatch(source),
         isNull,
-        reason: '${file.path} contains AI citation markup',
+        reason: '${file.path} contains citation markup',
       );
       expect(
-        _aiTracking.firstMatch(source),
+        _trackingLink.firstMatch(source),
         isNull,
-        reason: '${file.path} contains AI referral tracking',
+        reason: '${file.path} contains a tracking link',
       );
     }
   });
